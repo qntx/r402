@@ -139,14 +139,14 @@ pub enum SignatureShapeError {
 
 /// Classifies signature bytes.
 ///
-/// Non-65-byte unwrapped signatures are contract-defined bytes. A 65-byte
-/// unwrapped signature must have a valid recovery id; other lengths are not
-/// rejected here because contract wallets define their own encoding.
+/// A 65-byte signature with a valid recovery id is an ECDSA candidate.
+/// Every other unwrapped shape is opaque contract-defined bytes until the
+/// payer's deployment status is known; in particular, a contract wallet may
+/// use a 65-byte encoding whose final byte is not an ECDSA recovery id.
 ///
 /// # Errors
 ///
-/// [`SignatureShapeError`] for an invalid ECDSA recovery id or a malformed
-/// ERC-6492 wrapper.
+/// [`SignatureShapeError::MalformedErc6492`] for a malformed ERC-6492 wrapper.
 pub fn classify(bytes: &Bytes) -> Result<ClassifiedSignature, SignatureShapeError> {
     if has_erc6492_suffix(bytes) {
         let end = bytes.len().saturating_sub(32);
@@ -162,9 +162,24 @@ pub fn classify(bytes: &Bytes) -> Result<ClassifiedSignature, SignatureShapeErro
         }));
     }
     if bytes.len() == 65 {
-        return EcdsaSignature::parse(bytes).map(ClassifiedSignature::Ecdsa);
+        if let Ok(signature) = EcdsaSignature::parse(bytes) {
+            return Ok(ClassifiedSignature::Ecdsa(signature));
+        }
     }
     Ok(ClassifiedSignature::Contract(bytes.clone()))
+}
+
+pub(crate) fn has_high_s_ecdsa_shape(bytes: &[u8]) -> bool {
+    if bytes.len() != 65 {
+        return false;
+    }
+    let Some(s_bytes) = bytes
+        .get(32..64)
+        .and_then(|part| <[u8; 32]>::try_from(part).ok())
+    else {
+        return false;
+    };
+    U256::from_be_bytes(s_bytes) > SECP256K1N_HALF
 }
 
 /// Whether the bytes end with the ERC-6492 magic suffix.

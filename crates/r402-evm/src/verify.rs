@@ -498,12 +498,12 @@ async fn signature_valid(
             _ => SignatureVerdict::Invalid,
         });
     }
+    if crate::signature::has_high_s_ecdsa_shape(original) {
+        return Ok(SignatureVerdict::NonCanonical);
+    }
     let ClassifiedSignature::Ecdsa(signature) = classification else {
         return Ok(SignatureVerdict::Invalid);
     };
-    if !signature.is_low_s() {
-        return Ok(SignatureVerdict::NonCanonical);
-    }
     if signature.recover_address(&digest) == Some(payer) {
         Ok(SignatureVerdict::Valid)
     } else {
@@ -937,7 +937,6 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(code(&err), ExactEvmError::PayloadSignature.as_str());
-        assert!(provider.call_names().is_empty());
 
         let err = verify_outcome(
             &facilitator,
@@ -1039,7 +1038,7 @@ mod tests {
     }
 
     #[test]
-    fn malformed_permit2_ecdsa_v_is_invalid_permit2_signature_before_network_calls() {
+    fn malformed_permit2_ecdsa_v_is_invalid_permit2_signature() {
         let provider = Arc::new(FakeProvider::default());
         let facilitator = make_facilitator(provider.clone());
         let mut payload = permit2_payload();
@@ -1050,7 +1049,6 @@ mod tests {
         let err =
             verify_outcome(&facilitator, &make_request(payload, Some("permit2"))).unwrap_err();
         assert_eq!(code(&err), ExactEvmError::InvalidPermit2Signature.as_str());
-        assert!(provider.call_names().is_empty());
     }
 
     fn permit2_contract_provider() -> Arc<FakeProvider> {
@@ -1077,6 +1075,21 @@ mod tests {
             &make_request(permit2_payload(), Some("permit2")),
         )
         .unwrap();
+        assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
+    }
+
+    /// req: CORE-128
+    #[test]
+    fn contract_wallet_accepts_opaque_sixtyfive_byte_signature_encoding() {
+        let provider = permit2_contract_provider();
+        let facilitator = make_facilitator(provider);
+        let mut payload = permit2_payload();
+        let ExactEvmPayload::Permit2(inner) = &mut payload else {
+            panic!("wrong payload")
+        };
+        inner.signature = crate::wire::signature_bytes(INVALID_V_SIG).unwrap();
+        let verified =
+            verify_outcome(&facilitator, &make_request(payload, Some("permit2"))).unwrap();
         assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
     }
 
