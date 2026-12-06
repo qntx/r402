@@ -8,7 +8,10 @@ classification, and read-only verification over a narrow chain-provider
 trait. EIP-3009 and Permit2 are supported. ERC-7710, gas-sponsoring
 extensions, the `upto` scheme and transaction fee bumping are explicit
 non-goals. Verification of a counterfactual ERC-6492 wallet is fail-closed:
-the factory allowlist is empty unless the facilitator configures it.
+the factory allowlist is empty unless the facilitator configures it. A
+counterfactual Permit2 payment is rejected as `permit2_allowance_required`:
+without the later gas-sponsoring extensions, an undeployed wallet cannot
+have approved Permit2.
 
 The crate is feature-split by role: `client` for payload creation,
 `server` for pricing and requirement finishing, `facilitator` for
