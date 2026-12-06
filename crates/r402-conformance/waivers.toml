@@ -260,3 +260,139 @@ decided = "2026-12-06"
 id      = "SCHEME-EXACT-EVM-079"
 reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
 decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-094"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-095"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-100"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-113"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-137"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-139"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-140"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-141"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-142"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-143"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-144"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-145"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-146"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-147"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-148"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-149"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-150"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-151"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-152"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-153"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-154"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-155"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-156"
+reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-193"
+reason  = "operational sponsor control of repeated sponsored ATA rent (per-owner tracking, rate limits); owned by the facilitator product's limits (stage 2, ARCHITECTURE §10); r402-svm ships ataCreationSponsored = false by default"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-194"
+reason  = "operational sponsor control of repeated sponsored ATA rent (per-owner tracking, rate limits); owned by the facilitator product's limits (stage 2, ARCHITECTURE §10); r402-svm ships ataCreationSponsored = false by default"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-205"
+reason  = "client application policy hook; owned by the r402-client engine (stage 1a lane), which runs its policies before any mechanism's create_payload is called"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-206"
+reason  = "display behaviour of applications; r402 renders no user interface"
+decided = "2026-12-06"
+
