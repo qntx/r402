@@ -16,9 +16,11 @@ fmt-check:
 taplo:
     npx --yes @taplo/cli@0.7.0 fmt --check
 
-# Run clippy with the pinned nightly over every target and feature
+# Run clippy with the pinned nightly and the pinned stable toolchain
+# (CI runs both; their lint sets differ)
 lint:
     cargo +{{nightly}} clippy --workspace --all-targets --all-features -- -D warnings
+    cargo clippy --workspace --all-targets --all-features -- -D warnings
 
 # Run all tests with all features enabled
 test:
