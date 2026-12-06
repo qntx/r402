@@ -8,32 +8,19 @@ edition = "2024"
 cargo-fuzz = true
 
 [dependencies]
-libfuzzer-sys  = "0.4.13"
-serde_json     = "1.0.154"
-bytes          = "1.11.1"
-http           = "1.4.0"
-http-body-util = "0.1.3"
-reqwest        = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
-tower          = { version = "0.5.3", features = ["util"] }
-
-[dependencies.r402-client]
-path = "../crates/r402-client"
-
-[dependencies.r402-facilitator]
-path = "../crates/r402-facilitator"
-
-[dependencies.r402-http]
-path     = "../crates/r402-http"
-features = ["server", "client"]
-
-[dependencies.r402-server]
-path = "../crates/r402-server"
-
-[dependencies.r402-testkit]
-path = "../crates/r402-testkit"
+libfuzzer-sys = "0.4.13"
+serde_json    = "1.0.154"
 
 [dependencies.r402-core]
 path = "../crates/r402-core"
+
+[dependencies.r402-evm]
+path = "../crates/r402-evm"
+
+[dependencies.alloy-primitives]
+version = "1.7.3"
+default-features = false
+features = ["std", "k256"]
 
 # Isolated from the parent workspace so the main gates never see libFuzzer.
 [workspace]
@@ -117,29 +104,22 @@ doc   = false
 bench = false
 
 [[bin]]
-name  = "http_seller_headers"
-path  = "fuzz_targets/http_seller_headers.rs"
+name  = "evm_payload"
+path  = "fuzz_targets/evm_payload.rs"
 test  = false
 doc   = false
 bench = false
 
 [[bin]]
-name  = "http_buyer_headers"
-path  = "fuzz_targets/http_buyer_headers.rs"
+name  = "evm_extra"
+path  = "fuzz_targets/evm_extra.rs"
 test  = false
 doc   = false
 bench = false
 
 [[bin]]
-name  = "idempotency_key"
-path  = "fuzz_targets/idempotency_key.rs"
-test  = false
-doc   = false
-bench = false
-
-[[bin]]
-name  = "facilitator_bodies"
-path  = "fuzz_targets/facilitator_bodies.rs"
+name  = "evm_signature"
+path  = "fuzz_targets/evm_signature.rs"
 test  = false
 doc   = false
 bench = false
