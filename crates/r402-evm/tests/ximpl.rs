@@ -23,7 +23,8 @@ use r402_core::mechanism::{ClientMechanism, PayloadContext};
 use r402_core::time::UnixTime;
 use r402_core::version::X402Version;
 use r402_core::wire::{Object, PaymentPayload, PaymentRequest, PaymentRequirements};
-use r402_evm::client::{Entropy, ExactEvmClient, LocalSigner};
+use r402_evm::client::{ExactEvmClient, LocalSigner};
+use r402_evm::entropy::Entropy;
 use r402_evm::provider::{
     CallOutcome, CallRequest, FeeData, Provider, Receipt, SendOutcome, SendRejection,
 };
