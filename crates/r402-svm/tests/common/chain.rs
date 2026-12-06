@@ -440,6 +440,7 @@ pub(crate) async fn send_instructions(
     rpc.send_and_confirm(&transaction).await
 }
 
+#[derive(Clone)]
 pub(crate) struct TestToken {
     pub(crate) mint: Address,
     pub(crate) buyer_ata: Address,
