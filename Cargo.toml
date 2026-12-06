@@ -37,6 +37,7 @@ thiserror  = { version = "2.0.21", default-features = false, features = ["std"] 
 proptest = "1.12.0"
 toml     = { version = "1.2.3", default-features = false, features = ["parse", "serde"] }
 futures-executor = "=0.3.30"
+tokio            = { version = "=1.54.1", default-features = false, features = ["rt", "net", "time"] }
 
 [profile.release]
 codegen-units = 1

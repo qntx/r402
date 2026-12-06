@@ -258,6 +258,9 @@ impl Settlement for ExactEvmFacilitator {
                     crate::provider::SendRejection::GasLimitReached => {
                         "send rejected: gas limit reached"
                     }
+                    crate::provider::SendRejection::Unreachable => {
+                        "send rejected: endpoint unreachable"
+                    }
                 }))),
             }
         })

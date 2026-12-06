@@ -92,6 +92,8 @@ pub enum SendRejection {
     UnsupportedType,
     /// The node's gas limit was reached.
     GasLimitReached,
+    /// No configured endpoint could be reached; the transaction certainly was not sent.
+    Unreachable,
 }
 
 /// Read access plus raw-transaction send. Every implementation method is one

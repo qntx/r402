@@ -28,14 +28,7 @@ pub trait Signer: Send + Sync {
     ) -> BoxFuture<'a, Result<[u8; 65], Box<dyn std::error::Error + Send + Sync>>>;
 }
 
-/// Randomness used for replay nonces, injected for deterministic tests.
-pub trait Entropy: Send + Sync {
-    /// Fills `out` with random bytes.
-    ///
-    /// # Errors
-    /// Any operating-system randomness failure.
-    fn fill(&self, out: &mut [u8]) -> Result<(), Box<dyn std::error::Error + Send + Sync>>;
-}
+pub use crate::entropy::Entropy;
 
 /// Operating-system entropy.
 #[derive(Clone, Copy, Debug, Default)]
