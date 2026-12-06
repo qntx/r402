@@ -160,18 +160,24 @@ def main():
     def header(value):
         return base64.b64encode(compact(value))
 
-    add(
-        "http_seller_headers",
-        "fixed-valid-signature",
-        b"payment-signature\0" + header(payload) + b"\0",
-    )
-    add(
-        "http_buyer_headers",
-        "fixed-valid-offer-receipt",
-        header(required) + b"\0" + header(receipt),
-    )
-    add("facilitator_bodies", "fixed-verify-valid", b"\0" + compact(request))
-    add("facilitator_bodies", "fixed-settle-valid", b"\1" + compact(request))
+    for index in range(3):
+        nonce = f"seed-{index}"
+        payload["payload"]["nonce"] = nonce
+        payload["payload"]["validBefore"] = str(1_800_000_060 + index)
+        receipt["transaction"] = f"seed-tx-{index}"
+        request["paymentPayload"] = payload
+        add(
+            "http_seller_headers",
+            f"fixed-valid-signature-{index}",
+            b"payment-signature\0" + header(payload) + b"\0",
+        )
+        add(
+            "http_buyer_headers",
+            f"fixed-valid-offer-receipt-{index}",
+            header(required) + b"\0" + header(receipt),
+        )
+        add("facilitator_bodies", f"fixed-verify-valid-{index}", b"\0" + compact(request))
+        add("facilitator_bodies", f"fixed-settle-valid-{index}", b"\1" + compact(request))
     add("facilitator_bodies", "fixed-supported", b"\2")
 
     counts = {}
