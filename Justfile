@@ -61,15 +61,15 @@ readme:
 
 # Print the public API listing of r402-core
 api:
-    python3 tools/public-api.py
+    python3 tools/public-api.py r402-core r402-evm
 
 # Regenerate the frozen public API listing crates/r402-core/public-api.txt
 api-write:
-    python3 tools/public-api.py --write
+    python3 tools/public-api.py --write r402-core r402-evm
 
 # Check the public API of r402-core against its frozen listing
 api-check:
-    python3 tools/public-api.py --check
+    python3 tools/public-api.py --check r402-core r402-evm
 
 # Fuzz one target for `secs` seconds (nightly + cargo-fuzz required)
 fuzz target secs='60':
