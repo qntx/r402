@@ -6,7 +6,10 @@ The closed set of v2 wire types with strict serialisation and bounded
 decoding, CAIP-2 network identifiers, atomic amounts and seller price
 parsing, the base64 header codec, the error-code table, payment flows,
 the extension merge rule, the three mechanism traits and the settlement
-state machine with its ledger trait and an in-memory ledger.
+state machine with its ledger trait and an in-memory ledger. The state
+machine records the transaction reference in the ledger before anything
+is sent (write-ahead), so a crash after the send never loses a payment
+and no payment is ever sent twice.
 
 No async runtime, no HTTP, no system clock and no randomness: time
 arrives through `time::Clock` and `time::Sleeper`, tasks are spawned

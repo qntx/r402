@@ -29,7 +29,6 @@ use r402_core::wire::{PaymentPayload, PaymentRequirements};
 use r402_testkit::fake::{FakeMechanism, request};
 use r402_testkit::runtime::ManualRuntime;
 use r402_testkit::time::ManualClock;
-use r402_testkit::trace::Trace;
 use serde_json::json;
 
 struct Nonce {
@@ -62,9 +61,7 @@ impl ClientMechanism for Nonce {
 fn a_scheme_builds_validates_and_settles_without_a_transport() {
     let clock = Arc::new(ManualClock::new(UnixTime::from_secs(1_000)));
     let runtime = ManualRuntime::new(Arc::clone(&clock));
-    let trace_clock: Arc<dyn Clock> = Arc::<ManualClock>::clone(&clock);
-    let trace = Trace::new(trace_clock);
-    let facilitator = Arc::new(FakeMechanism::new(BTreeMap::new(), trace).unwrap());
+    let facilitator = Arc::new(FakeMechanism::new(BTreeMap::new()).unwrap());
     let requirements = request("seed", UnixTime::from_secs(2_000))
         .unwrap()
         .payment_requirements;

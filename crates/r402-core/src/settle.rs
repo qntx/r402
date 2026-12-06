@@ -1,7 +1,12 @@
 //! The settlement state machine (architecture §4.6).
 //!
 //! [`settle`] drives one settlement through the ledger and the mechanism's
-//! chain steps:
+//! chain steps, in the order reserve, [`prepare`](Settlement::prepare),
+//! [`record_broadcast`](SettlementLedger::record_broadcast),
+//! [`submit`](Settlement::submit), observe. The transaction reference is
+//! written to the ledger before anything is sent (write-ahead): when the
+//! record fails, nothing is sent, the reservation is released if possible
+//! and the ledger's [`Fault`] is returned.
 //!
 //! 1. It reserves the payment's key. A settled key replays the stored
 //!    outcome, a pending key is reconciled by observing its transaction, a
@@ -10,15 +15,29 @@
 //! 2. The reservation lives until the payment's validity window ends (or
 //!    the deadline, whichever is later), never for a fixed time.
 //! 3. The deadline is enforced here, on the observation phase. A
-//!    settlement that may broadcast must run to completion; [`spawn_settle`]
-//!    runs it as a detached task so that dropping the caller's future
-//!    (client disconnect, HTTP timeout) cannot cancel it between broadcast
-//!    and the ledger record.
-//! 4. After a broadcast it observes with bounded exponential backoff until
+//!    settlement must run to completion once it holds a reservation;
+//!    [`spawn_settle`] runs it as a detached task so that dropping the
+//!    caller's future (client disconnect, HTTP timeout) cannot cancel it
+//!    between the record and the send, or before the outcome is stored.
+//! 4. After the send it observes with bounded exponential backoff until
 //!    the deadline, then answers `settlement_pending` with the transaction
 //!    and leaves the pending record for a later call to reconcile.
-//! 5. A reservation is released only when the mechanism reports that
-//!    nothing was broadcast.
+//! 5. A reservation is released only when nothing can land: after a
+//!    rejected or failed `prepare` and after a failed record (nothing was
+//!    sent), and after a rejected `submit` (the transaction was certainly
+//!    not accepted), so the same payment may be settled again. A failed
+//!    `submit` is an unknown outcome: the record stays pending and the
+//!    transaction is observed exactly as after a successful send.
+//!
+//! A process that dies at any point after the record leaves a pending
+//! record: a later call for the same payment observes the recorded
+//! transaction and either stores its outcome or answers
+//! `settlement_pending`, until the validity window ends; then the key is
+//! free again and the chain itself refuses the expired payment. A
+//! transaction that was prepared and recorded but never sent therefore
+//! answers `settlement_pending` until its payment expires. That is the
+//! price of never sending a payment twice and never losing one that was
+//! paid.
 
 use std::future::{Future, poll_fn};
 use std::pin::{Pin, pin};
@@ -31,7 +50,7 @@ use crate::error::{ErrorCode, Fault, FaultKind, Rejection};
 use crate::mechanism::FacilitatorMechanism;
 use crate::network::Network;
 use crate::settlement::{
-    Broadcast, Observation, Reservation, SettleContext, SettledOutcome, Settlement,
+    Broadcast, Lease, Observation, Reservation, SettleContext, SettledOutcome, Settlement,
     SettlementLedger, TxRef,
 };
 use crate::time::{Clock, Sleeper, UnixTime};
@@ -55,14 +74,14 @@ impl Backoff {
 /// Settles `request` through `settlement` and `ledger` (rules 1–5 of the
 /// module documentation).
 ///
-/// The future must be driven to completion once the mechanism may have
-/// broadcast; use [`spawn_settle`] wherever the caller can be cancelled.
+/// The future must be driven to completion once it holds a reservation;
+/// use [`spawn_settle`] wherever the caller can be cancelled.
 ///
 /// # Errors
 ///
-/// A [`Fault`] when the ledger cannot reserve the key, or when the
-/// mechanism's broadcast failed in an unknown state (the key then stays
-/// reserved until its TTL).
+/// A [`Fault`] when the ledger cannot reserve the key or record the
+/// transaction, or when the mechanism's `prepare` failed. Nothing was
+/// sent in any of these cases.
 pub async fn settle(
     request: &PaymentRequest,
     settlement: &dyn Settlement,
@@ -93,24 +112,30 @@ pub async fn settle(
                 now: clock.now(),
                 deadline,
             };
-            match settlement.broadcast(request, &ctx).await? {
-                Err(rejection) => {
-                    // A failed release leaves the key reserved until its TTL,
-                    // which is fail-closed; the answer is still the rejection.
-                    ledger.release(&lease).await.unwrap_or_default();
+            let prepared = match settlement.prepare(request, &ctx).await {
+                Ok(Ok(prepared)) => prepared,
+                Ok(Err(rejection)) => {
+                    release(ledger, &lease).await;
                     return Ok(SettleResponse::failure(network.clone(), &rejection, None));
                 }
-                Ok(broadcast) => {
-                    // Without the record the key stays reserved, so no other
-                    // call can broadcast again before the TTL ends; the
-                    // transaction is observed either way.
-                    ledger
-                        .record_broadcast(&lease, &broadcast)
-                        .await
-                        .unwrap_or_default();
-                    (lease, broadcast)
+                Err(fault) => {
+                    release(ledger, &lease).await;
+                    return Err(fault);
                 }
+            };
+            if let Err(error) = ledger.record_broadcast(&lease, prepared.broadcast()).await {
+                release(ledger, &lease).await;
+                return Err(error.into());
             }
+            let submit_ctx = SettleContext {
+                now: clock.now(),
+                deadline,
+            };
+            if let Ok(Err(rejection)) = settlement.submit(&prepared, &submit_ctx).await {
+                release(ledger, &lease).await;
+                return Ok(SettleResponse::failure(network.clone(), &rejection, None));
+            }
+            (lease, prepared.broadcast().clone())
         }
     };
     let Some(observation) =
@@ -130,6 +155,12 @@ pub async fn settle(
     // `duplicate_settlement` until the TTL ends.
     ledger.complete(&lease, &outcome).await.unwrap_or_default();
     Ok(outcome_response(network, &outcome))
+}
+
+/// Frees a reservation for which nothing can land. A failed release
+/// leaves the key reserved or pending until its TTL, which is fail-closed.
+async fn release(ledger: &dyn SettlementLedger, lease: &Lease) {
+    ledger.release(lease).await.unwrap_or_default();
 }
 
 enum Final {

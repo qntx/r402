@@ -1,5 +1,6 @@
-//! The settlement state machine, rules 1–5 of architecture §4.6, and the
-//! `settlement_pending` semantics of core specification §9.
+//! The settlement state machine, rules 1–5 of architecture §4.6, the
+//! write-ahead ordering of record and send, and the `settlement_pending`
+//! semantics of core specification §9.
 
 #![allow(
     unused_crate_dependencies,
@@ -15,18 +16,24 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::pin::pin;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
-use r402_core::error::{ErrorCode, Fault, FaultKind};
+use r402_core::BoxFuture;
+use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::FacilitatorMechanism;
 use r402_core::settle::{Backoff, SettleJob, settle, spawn_settle};
-use r402_core::settlement::{Broadcast, Reservation, SettlementKey, SettlementLedger, TxRef};
+use r402_core::settlement::{
+    Observation, Prepared, Reservation, SettleContext, Settlement, SettlementKey, SettlementLedger,
+    TxRef,
+};
 use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::{PaymentRequest, SettleResponse};
 use r402_testkit::fake::{
-    ChainScript, FakeMechanism, InstrumentedLedger, ObserveStep, PAYER, request,
+    ChainScript, FakeMechanism, InstrumentedLedger, InstrumentedSettlement, ObserveStep, PAYER,
+    PrepareStep, SubmitStep, request,
 };
 use r402_testkit::runtime::ManualRuntime;
 use r402_testkit::time::ManualClock;
@@ -42,12 +49,21 @@ struct World {
     clock: Arc<ManualClock>,
     runtime: Arc<ManualRuntime>,
     trace: Arc<Trace>,
-    mechanism: Arc<FakeMechanism>,
+    chain: Arc<FakeMechanism>,
+    settlement: Arc<InstrumentedSettlement<FakeMechanism>>,
     ledger: Arc<dyn SettlementLedger>,
 }
 
 impl World {
     fn new(scripts: &[(&str, ChainScript)], ledger_faults: &[usize]) -> Self {
+        Self::with_capacity(scripts, ledger_faults, 64)
+    }
+
+    fn with_capacity(
+        scripts: &[(&str, ChainScript)],
+        ledger_faults: &[usize],
+        capacity: usize,
+    ) -> Self {
         let clock = Arc::new(ManualClock::new(T0));
         let trace_clock: Arc<dyn Clock> = Arc::<ManualClock>::clone(&clock);
         let trace = Trace::new(trace_clock);
@@ -55,9 +71,13 @@ impl World {
             .iter()
             .map(|(n, s)| ((*n).to_owned(), s.clone()))
             .collect();
-        let mechanism = Arc::new(FakeMechanism::new(scripts, Arc::clone(&trace)).unwrap());
+        let chain = Arc::new(FakeMechanism::new(scripts).unwrap());
+        let settlement = Arc::new(InstrumentedSettlement::new(
+            Arc::clone(&chain),
+            Arc::clone(&trace),
+        ));
         let ledger_clock: Arc<dyn Clock> = Arc::<ManualClock>::clone(&clock);
-        let inner: Arc<dyn SettlementLedger> = Arc::new(MemoryLedger::new(64, ledger_clock));
+        let inner: Arc<dyn SettlementLedger> = Arc::new(MemoryLedger::new(capacity, ledger_clock));
         let faults: BTreeSet<usize> = ledger_faults.iter().copied().collect();
         let ledger: Arc<dyn SettlementLedger> =
             Arc::new(InstrumentedLedger::new(inner, Arc::clone(&trace), faults));
@@ -65,15 +85,16 @@ impl World {
             runtime: ManualRuntime::new(Arc::clone(&clock)),
             clock,
             trace,
-            mechanism,
+            chain,
+            settlement,
             ledger,
         }
     }
 
     fn settle(&self, request: &PaymentRequest, deadline_in: u64) -> Result<SettleResponse, Fault> {
-        let (request, mechanism, ledger, clock) = (
+        let (request, settlement, ledger, clock) = (
             request.clone(),
-            Arc::clone(&self.mechanism),
+            Arc::clone(&self.settlement),
             Arc::clone(&self.ledger),
             Arc::clone(&self.clock),
         );
@@ -84,7 +105,7 @@ impl World {
         self.runtime.block_on(async move {
             settle(
                 &request,
-                mechanism.settlement(),
+                settlement.as_ref(),
                 ledger.as_ref(),
                 clock.as_ref(),
                 clock.as_ref(),
@@ -113,6 +134,40 @@ impl World {
             .map(|r| (r.at, r.event))
             .collect()
     }
+
+    fn prepared(&self, nonce: &str) -> u32 {
+        self.chain.prepared(nonce)
+    }
+
+    fn landed(&self, nonce: &str) -> u32 {
+        self.chain.landed(nonce)
+    }
+
+    /// A bare driver future of one settle, for the drop tests.
+    fn driver(
+        &self,
+        request: &PaymentRequest,
+        deadline: UnixTime,
+    ) -> impl Future<Output = Result<SettleResponse, Fault>> + use<> {
+        let (request, settlement, ledger, clock) = (
+            request.clone(),
+            Arc::clone(&self.settlement),
+            Arc::clone(&self.ledger),
+            Arc::clone(&self.clock),
+        );
+        async move {
+            settle(
+                &request,
+                settlement.as_ref(),
+                ledger.as_ref(),
+                clock.as_ref(),
+                clock.as_ref(),
+                deadline,
+                BACKOFF,
+            )
+            .await
+        }
+    }
 }
 
 const fn valid(secs: u64) -> UnixTime {
@@ -120,7 +175,15 @@ const fn valid(secs: u64) -> UnixTime {
 }
 
 fn send(steps: &[ObserveStep]) -> ChainScript {
-    ChainScript::Send(steps.to_vec())
+    ChainScript::send(steps)
+}
+
+fn script(prepare: PrepareStep, submit: &[SubmitStep], observe: &[ObserveStep]) -> ChainScript {
+    ChainScript {
+        prepare,
+        submit: submit.to_vec(),
+        observe: observe.to_vec(),
+    }
 }
 
 /// req: CORE-124
@@ -132,7 +195,7 @@ fn rule_1_a_settled_payment_is_replayed() {
     let second = world.settle(&paid, 10).unwrap();
     assert!(first.success);
     assert_eq!(first, second, "the stored outcome is replayed");
-    assert_eq!(world.mechanism.sent("a"), 1, "never broadcast twice");
+    assert_eq!(world.landed("a"), 1, "never sent twice");
 }
 
 #[test]
@@ -148,32 +211,48 @@ fn rule_1_a_settle_in_flight_gets_duplicate_settlement() {
         Some(ErrorCode::DuplicateSettlement.as_str())
     );
     assert_eq!(response.transaction, "");
-    assert_eq!(world.mechanism.sent("a"), 0);
+    assert_eq!(world.prepared("a"), 0);
 }
 
 /// req: CORE-122
 #[test]
 fn rule_1_a_pending_payment_is_reconciled_not_rebroadcast() {
     let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[]);
+    let paid = request("a", valid(60)).unwrap();
     let Reservation::Acquired(lease) = world.reserve("a") else {
         panic!("key not free")
     };
-    let broadcast = Broadcast {
-        tx: TxRef::new("tx-a-1"),
-        payer: Some(PAYER.to_owned()),
+    let (settlement, ledger) = (Arc::clone(&world.settlement), Arc::clone(&world.ledger));
+    let ctx = SettleContext {
+        now: T0,
+        deadline: valid(10),
     };
-    let ledger = Arc::clone(&world.ledger);
+    let prepared = world.runtime.block_on({
+        let (settlement, paid) = (Arc::clone(&settlement), paid.clone());
+        async move {
+            let prepared = settlement
+                .prepare(&paid, &ctx)
+                .await
+                .unwrap()
+                .unwrap_or_else(|rejection| panic!("prepare rejected: {rejection:?}"));
+            settlement.submit(&prepared, &ctx).await.unwrap().unwrap();
+            prepared
+        }
+    });
+    // Another process signed and sent the transaction, recorded it and
+    // died; its broadcast is `tx-a-1` and the chain accepted it.
+    assert_eq!(prepared.broadcast().tx.as_str(), "tx-a-1");
     world
         .runtime
-        .block_on(async move { ledger.record_broadcast(&lease, &broadcast).await })
+        .block_on(async move { ledger.record_broadcast(&lease, prepared.broadcast()).await })
         .unwrap();
-    let response = world.settle(&request("a", valid(60)).unwrap(), 10).unwrap();
+    let response = world.settle(&paid, 10).unwrap();
     assert!(response.success, "{response:?}");
     assert_eq!(response.transaction, "tx-a-1");
     assert_eq!(
-        world.mechanism.sent("a"),
-        0,
-        "the pending transaction is observed, not broadcast again"
+        world.prepared("a"),
+        1,
+        "the pending transaction is observed, not prepared again"
     );
 }
 
@@ -185,10 +264,25 @@ fn rule_1_the_ledger_fails_closed() {
         .unwrap_err();
     assert_eq!(fault.kind(), FaultKind::Ledger);
     assert_eq!(
-        world.mechanism.sent("a"),
+        world.prepared("a"),
         0,
-        "no broadcast without the ledger"
+        "nothing is prepared without the ledger"
     );
+}
+
+#[test]
+fn rule_1_a_full_ledger_is_a_distinct_fault() {
+    let world = World::with_capacity(&[], &[], 1);
+    world.settle(&request("a", valid(60)).unwrap(), 10).unwrap();
+    let fault = world
+        .settle(&request("b", valid(60)).unwrap(), 10)
+        .unwrap_err();
+    assert_eq!(fault.kind(), FaultKind::LedgerFull);
+    assert_eq!(
+        fault.to_string(),
+        "ledger full: no new settlement until reservations expire"
+    );
+    assert_eq!(world.prepared("b"), 0, "a full ledger prepares nothing");
 }
 
 /// req: CORE-127
@@ -236,7 +330,7 @@ fn poll_once<F: Future>(future: std::pin::Pin<&mut F>) -> Poll<F::Output> {
 }
 
 #[test]
-fn rule_3_dropping_the_caller_never_cancels_between_broadcast_and_record() {
+fn rule_3_dropping_the_caller_never_cancels_between_record_and_submit() {
     let mut checked = 0;
     for drop_after in 0..40 {
         let steps = [
@@ -247,7 +341,7 @@ fn rule_3_dropping_the_caller_never_cancels_between_broadcast_and_record() {
         ];
         let world = World::new(&[("a", send(&steps))], &[]);
         let mechanism: Arc<dyn FacilitatorMechanism> =
-            Arc::<FakeMechanism>::clone(&world.mechanism);
+            Arc::<InstrumentedSettlement<FakeMechanism>>::clone(&world.settlement);
         let job = SettleJob {
             request: request("a", valid(60)).unwrap(),
             mechanism,
@@ -271,15 +365,15 @@ fn rule_3_dropping_the_caller_never_cancels_between_broadcast_and_record() {
         drop(handle);
         world.runtime.run_until_idle();
         assert_eq!(
-            world.mechanism.sent("a"),
+            world.landed("a"),
             1,
-            "drop after {drop_after}: exactly one broadcast"
+            "drop after {drop_after}: exactly one transaction landed"
         );
         let recorded = world.events(|e| matches!(e, Event::RecordBroadcast { result: Ok(()), .. }));
         assert_eq!(
             recorded.len(),
             1,
-            "drop after {drop_after}: the broadcast was recorded"
+            "drop after {drop_after}: the transaction was recorded before the send"
         );
         assert!(
             matches!(world.reserve("a"), Reservation::Settled(_)),
@@ -298,32 +392,112 @@ fn rule_3_dropping_the_caller_never_cancels_between_broadcast_and_record() {
 fn rule_3_why_settlement_is_spawned_dropping_the_driver_itself_strands_the_key() {
     let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[]);
     let paid = request("a", valid(60)).unwrap();
-    let (mechanism, ledger, clock) = (
-        Arc::clone(&world.mechanism),
-        Arc::clone(&world.ledger),
-        Arc::clone(&world.clock),
-    );
     {
-        let mut driver = pin!(settle(
-            &paid,
-            mechanism.settlement(),
-            ledger.as_ref(),
-            clock.as_ref(),
-            clock.as_ref(),
-            valid(10),
-            BACKOFF
-        ));
+        let mut driver = pin!(world.driver(&paid, valid(10)));
         while world
-            .events(|e| matches!(e, Event::Broadcast { .. }))
+            .events(|e| matches!(e, Event::Prepare { .. }))
             .is_empty()
         {
             assert!(poll_once(driver.as_mut()).is_pending());
         }
     }
-    assert_eq!(world.mechanism.sent("a"), 1);
+    assert_eq!(world.landed("a"), 0, "nothing was sent yet");
     assert!(
         matches!(world.reserve("a"), Reservation::InFlight),
-        "the broadcast was never recorded"
+        "the reservation is stranded until its TTL"
+    );
+    assert!(
+        world
+            .events(|e| matches!(e, Event::RecordBroadcast { .. }))
+            .is_empty(),
+        "the transaction was never recorded"
+    );
+}
+
+/// A settlement whose observations never answer on their own: every poll
+/// advances the clock and immediately re-wakes itself, so the deadline
+/// timer only fires if the driver does not starve it.
+struct BusyObservation {
+    inner: Arc<FakeMechanism>,
+    clock: Arc<ManualClock>,
+    polls: Arc<AtomicUsize>,
+}
+
+impl Settlement for BusyObservation {
+    fn key(&self, request: &PaymentRequest) -> Result<SettlementKey, Rejection> {
+        self.inner.key(request)
+    }
+
+    fn valid_until(&self, request: &PaymentRequest) -> Result<UnixTime, Rejection> {
+        self.inner.valid_until(request)
+    }
+
+    fn prepare<'a>(
+        &'a self,
+        request: &'a PaymentRequest,
+        ctx: &'a SettleContext,
+    ) -> BoxFuture<'a, Result<Result<Prepared, Rejection>, Fault>> {
+        self.inner.prepare(request, ctx)
+    }
+
+    fn submit<'a>(
+        &'a self,
+        prepared: &'a Prepared,
+        ctx: &'a SettleContext,
+    ) -> BoxFuture<'a, Result<Result<(), Rejection>, Fault>> {
+        self.inner.submit(prepared, ctx)
+    }
+
+    fn observe<'a>(
+        &'a self,
+        _tx: &'a TxRef,
+        _ctx: &'a SettleContext,
+    ) -> BoxFuture<'a, Result<Observation, Fault>> {
+        let (clock, polls) = (Arc::clone(&self.clock), Arc::clone(&self.polls));
+        Box::pin(std::future::poll_fn(move |cx| {
+            if polls.fetch_add(1, Ordering::SeqCst) > 1000 {
+                return Poll::Ready(Ok(Observation::Confirmed { amount: None }));
+            }
+            clock.advance(Duration::from_secs(1));
+            cx.waker().wake_by_ref();
+            Poll::Pending
+        }))
+    }
+}
+
+#[test]
+fn rule_3_a_ready_timer_is_not_starved_by_a_busy_observation() {
+    let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[]);
+    let polls = Arc::new(AtomicUsize::new(0));
+    let busy = BusyObservation {
+        inner: Arc::clone(&world.chain),
+        clock: Arc::clone(&world.clock),
+        polls: Arc::clone(&polls),
+    };
+    let paid = request("a", valid(60)).unwrap();
+    let (ledger, clock) = (Arc::clone(&world.ledger), Arc::clone(&world.clock));
+    let response = world.runtime.block_on(async move {
+        settle(
+            &paid,
+            &busy,
+            ledger.as_ref(),
+            clock.as_ref(),
+            clock.as_ref(),
+            valid(10),
+            BACKOFF,
+        )
+        .await
+    });
+    let response = response.unwrap();
+    assert_eq!(
+        response.error_reason.as_deref(),
+        Some("settlement_pending"),
+        "the deadline won against the busy observation: {response:?}"
+    );
+    let count = polls.load(Ordering::SeqCst);
+    assert!(
+        count <= 20,
+        "the busy observation was polled {count} times, the timer was starved"
     );
 }
 
@@ -345,7 +519,7 @@ fn rule_4_observes_with_bounded_backoff_then_answers_pending() {
     assert_eq!(pending.error_reason.as_deref(), Some("settlement_pending"));
     assert_eq!(
         pending.transaction, "tx-a-1",
-        "pending carries the broadcast transaction"
+        "pending carries the recorded transaction"
     );
     assert_eq!(pending.network.as_str(), "fake:1");
     let times: Vec<u64> = world
@@ -365,7 +539,7 @@ fn rule_4_observes_with_bounded_backoff_then_answers_pending() {
     let reconciled = world.settle(&paid, 10).unwrap();
     assert!(reconciled.success);
     assert_eq!(reconciled.transaction, "tx-a-1");
-    assert_eq!(world.mechanism.sent("a"), 1);
+    assert_eq!(world.prepared("a"), 1);
 }
 
 #[test]
@@ -390,42 +564,216 @@ fn rule_4_a_failed_transaction_is_final() {
 }
 
 #[test]
-fn rule_5_release_only_when_nothing_was_broadcast() {
+fn rule_5_a_prepare_rejection_releases_the_key() {
+    let world = World::new(&[("a", script(PrepareStep::Reject, &[], &[]))], &[]);
+    let response = world.settle(&request("a", valid(60)).unwrap(), 10).unwrap();
+    assert_eq!(response.error_reason.as_deref(), Some("insufficient_funds"));
+    assert_eq!(response.transaction, "");
+    assert!(
+        world
+            .events(|e| matches!(e, Event::RecordBroadcast { .. }))
+            .is_empty(),
+        "a rejected prepare records nothing"
+    );
+    assert!(
+        matches!(world.reserve("a"), Reservation::Acquired(_)),
+        "a prepare rejection frees the key"
+    );
+    assert_eq!(world.landed("a"), 0);
+}
+
+#[test]
+fn rule_5_a_prepare_fault_releases_the_key() {
+    let world = World::new(&[("a", script(PrepareStep::Fault, &[], &[]))], &[]);
+    let fault = world
+        .settle(&request("a", valid(60)).unwrap(), 10)
+        .unwrap_err();
+    assert_eq!(fault.kind(), FaultKind::Network);
+    let releases = world.events(|e| matches!(e, Event::Release { result: Ok(()), .. }));
+    assert_eq!(releases.len(), 1, "the failed prepare released the key");
+    assert!(
+        matches!(world.reserve("a"), Reservation::Acquired(_)),
+        "a prepare fault frees the key: nothing can land"
+    );
+}
+
+#[test]
+fn rule_5_a_failed_record_sends_nothing() {
+    let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[1]);
+    let fault = world
+        .settle(&request("a", valid(60)).unwrap(), 10)
+        .unwrap_err();
+    assert_eq!(fault.kind(), FaultKind::Ledger);
+    assert!(
+        world
+            .events(|e| matches!(e, Event::Submit { .. }))
+            .is_empty(),
+        "nothing is submitted without the write-ahead record"
+    );
+    let releases = world.events(|e| matches!(e, Event::Release { result: Ok(()), .. }));
+    assert_eq!(releases.len(), 1, "the unrecorded reservation was released");
+    assert!(
+        matches!(world.reserve("a"), Reservation::Acquired(_)),
+        "a failed record frees the key"
+    );
+    assert_eq!(world.landed("a"), 0);
+}
+
+#[test]
+fn rule_5_a_submit_rejection_releases_the_record_for_a_retry() {
     let world = World::new(
-        &[
-            ("rejected", ChainScript::Reject),
-            ("unknown", ChainScript::Fault),
-        ],
+        &[(
+            "a",
+            script(
+                PrepareStep::Sign,
+                &[SubmitStep::Reject, SubmitStep::Accept],
+                &[ObserveStep::Confirmed],
+            ),
+        )],
         &[],
     );
-    let rejected = request("rejected", valid(60)).unwrap();
-    let response = world.settle(&rejected, 10).unwrap();
-    assert_eq!(response.error_reason.as_deref(), Some("insufficient_funds"));
-    assert!(
-        matches!(world.reserve("rejected"), Reservation::Acquired(_)),
-        "a rejection frees the key"
+    let paid = request("a", valid(60)).unwrap();
+    let rejected = world.settle(&paid, 10).unwrap();
+    assert_eq!(
+        rejected.error_reason.as_deref(),
+        Some("unexpected_settle_error")
     );
+    assert_eq!(rejected.transaction, "", "a rejected submit sends nothing");
+    let recorded = world
+        .events(|e| matches!(e, Event::RecordBroadcast { result: Ok(()), .. }))
+        .len();
+    let released = world
+        .events(|e| matches!(e, Event::Release { result: Ok(()), .. }))
+        .len();
+    assert_eq!((recorded, released), (1, 1), "recorded, then released");
+    let order: Vec<&str> = world
+        .events(|e| {
+            matches!(e, Event::RecordBroadcast { result: Ok(()), .. })
+                || matches!(e, Event::Release { result: Ok(()), .. })
+        })
+        .iter()
+        .map(|(_, e)| match e {
+            Event::RecordBroadcast { .. } => "record",
+            _ => "release",
+        })
+        .collect();
+    assert_eq!(order, ["record", "release"]);
+    let settled = world.settle(&paid, 10).unwrap();
+    assert!(settled.success, "{settled:?}");
+    assert_eq!(settled.transaction, "tx-a-2", "the retry prepared anew");
+    assert_eq!(world.landed("a"), 1, "only the retry landed");
+}
 
-    let unknown = request("unknown", valid(60)).unwrap();
-    assert_eq!(
-        world.settle(&unknown, 10).unwrap_err().kind(),
-        FaultKind::Network
+#[test]
+fn rule_5_a_submit_fault_that_landed_is_observed() {
+    let world = World::new(
+        &[(
+            "a",
+            script(
+                PrepareStep::Sign,
+                &[SubmitStep::FaultLanded],
+                &[ObserveStep::Confirmed],
+            ),
+        )],
+        &[],
     );
-    let releases = world.events(
-        |e| matches!(e, Event::Release { lease, .. } if lease.key().as_str() == "fake:unknown"),
-    );
+    let response = world.settle(&request("a", valid(60)).unwrap(), 10).unwrap();
+    assert!(response.success, "{response:?}");
+    assert_eq!(response.transaction, "tx-a-1");
     assert!(
-        releases.is_empty(),
-        "an unknown broadcast state is never released"
+        world
+            .events(|e| matches!(e, Event::Release { .. }))
+            .is_empty(),
+        "an unknown submit state is never released"
     );
-    let retry = world.settle(&unknown, 10).unwrap();
+}
+
+#[test]
+fn rule_5_a_submit_fault_that_did_not_land_stays_pending_until_expiry() {
+    let world = World::new(
+        &[(
+            "a",
+            script(PrepareStep::Sign, &[SubmitStep::FaultLost], &[]),
+        )],
+        &[],
+    );
+    let paid = request("a", valid(60)).unwrap();
+    let pending = world.settle(&paid, 10).unwrap();
+    assert_eq!(pending.error_reason.as_deref(), Some("settlement_pending"));
+    assert_eq!(pending.transaction, "tx-a-1");
+    let retry = world.settle(&paid, 10).unwrap();
+    assert_eq!(retry.error_reason.as_deref(), Some("settlement_pending"));
+    assert_eq!(retry.transaction, "tx-a-1");
     assert_eq!(
-        retry.error_reason.as_deref(),
-        Some("duplicate_settlement"),
-        "the key stays reserved until its TTL"
+        world.prepared("a"),
+        1,
+        "the lost transaction is never repeated"
     );
     world.clock.advance(Duration::from_secs(61));
-    let late = world.settle(&unknown, 10).unwrap();
+    let late = world.settle(&paid, 10).unwrap();
+    assert_eq!(
+        late.error_reason.as_deref(),
+        Some("invalid_exact_evm_payload_authorization_valid_before"),
+        "after the window the chain refuses"
+    );
+    assert_eq!(world.landed("a"), 0);
+}
+
+/// At stage 0 the defect trace was: the transaction is broadcast, the
+/// process is killed before the record reaches the ledger, the key stays
+/// `InFlight` until the validity window ends — the buyer paid and the
+/// seller can never answer success, because repeating the send could pay
+/// twice. Write-ahead reverses the order: the record lands in the ledger
+/// before anything is sent, so a kill after the send leaves a pending
+/// record the next call reconciles.
+#[test]
+fn write_ahead_a_process_killed_after_sending_still_settles() {
+    let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[]);
+    let paid = request("a", valid(60)).unwrap();
+    {
+        let mut driver = pin!(world.driver(&paid, valid(10)));
+        while world
+            .events(|e| matches!(e, Event::Submit { .. }))
+            .is_empty()
+        {
+            assert!(poll_once(driver.as_mut()).is_pending());
+        }
+    }
+    assert_eq!(world.landed("a"), 1, "the transaction did leave");
+    assert!(
+        matches!(world.reserve("a"), Reservation::Pending { .. }),
+        "the write-ahead record survives the kill"
+    );
+    let response = world.settle(&paid, 10).unwrap();
+    assert!(response.success, "{response:?}");
+    assert_eq!(response.transaction, "tx-a-1");
+    assert_eq!(world.prepared("a"), 1);
+    assert_eq!(world.landed("a"), 1);
+}
+
+#[test]
+fn write_ahead_a_crash_between_record_and_submit_answers_pending_until_expiry() {
+    let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[]);
+    let paid = request("a", valid(60)).unwrap();
+    {
+        let mut driver = pin!(world.driver(&paid, valid(10)));
+        while world
+            .events(|e| matches!(e, Event::RecordBroadcast { result: Ok(()), .. }))
+            .is_empty()
+        {
+            assert!(poll_once(driver.as_mut()).is_pending());
+        }
+    }
+    assert_eq!(world.landed("a"), 0, "the transaction was never sent");
+    let pending = world.settle(&paid, 10).unwrap();
+    assert_eq!(pending.error_reason.as_deref(), Some("settlement_pending"));
+    assert_eq!(
+        pending.transaction, "tx-a-1",
+        "the recorded transaction is answered pending"
+    );
+    assert_eq!(world.landed("a"), 0);
+    world.clock.advance(Duration::from_secs(61));
+    let late = world.settle(&paid, 10).unwrap();
     assert_eq!(
         late.error_reason.as_deref(),
         Some("invalid_exact_evm_payload_authorization_valid_before"),

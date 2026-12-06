@@ -4,7 +4,8 @@
 //! It is atomic only within one process: a facilitator with more than one
 //! process serving `/settle` needs a shared durable ledger. It is bounded:
 //! at capacity it first drops expired entries and then refuses new keys
-//! with [`LedgerError::Full`] instead of evicting live reservations.
+//! with [`LedgerError::Full`] instead of evicting live reservations (see
+//! [`MemoryLedger::new`] for sizing).
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -26,8 +27,15 @@ enum State {
 #[derive(Debug)]
 struct Entry {
     token: u64,
+    reconcile: u64,
     expires: UnixTime,
     state: State,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Role {
+    Holder,
+    Reconciler,
 }
 
 impl Entry {
@@ -35,7 +43,7 @@ impl Entry {
         match &self.state {
             State::Reserved => Reservation::InFlight,
             State::Pending(broadcast) => Reservation::Pending {
-                lease: Lease::new(key.clone(), self.token),
+                lease: Lease::new(key.clone(), self.reconcile),
                 broadcast: broadcast.clone(),
             },
             State::Settled(outcome) => Reservation::Settled(outcome.clone()),
@@ -64,9 +72,31 @@ impl std::fmt::Debug for MemoryLedger {
     }
 }
 
+const fn role_of(entry: &Entry, token: u64) -> Option<Role> {
+    if entry.token == token {
+        Some(Role::Holder)
+    } else if entry.reconcile == token {
+        Some(Role::Reconciler)
+    } else {
+        None
+    }
+}
+
 impl MemoryLedger {
     /// A ledger holding at most `capacity` live keys, reading time from
     /// `clock`.
+    ///
+    /// An entry, settled ones included, lives until its payment's
+    /// validity window ends (or the settle deadline, if later). This is
+    /// intended: the stored outcome must be replayed, and an unknown
+    /// transaction must never be repeated, for as long as the payment can
+    /// still land. A payment valid for years (a far-future EIP-3009
+    /// `validBefore`) therefore holds its entry for years. Size `capacity`
+    /// for the most payments accepted within the longest validity window
+    /// the facilitator lets through verification; once it is reached the
+    /// ledger refuses new payments ([`LedgerError::Full`], a
+    /// [`FaultKind::LedgerFull`](crate::error::FaultKind::LedgerFull)
+    /// fault) until entries expire, instead of evicting live ones.
     #[must_use]
     pub fn new(capacity: usize, clock: Arc<dyn Clock>) -> Self {
         Self {
@@ -101,9 +131,10 @@ impl MemoryLedger {
                 return Err(LedgerError::Full);
             }
             let token = entries.next_token;
-            entries.next_token = token.wrapping_add(1);
+            entries.next_token = token.wrapping_add(2);
             let entry = Entry {
                 token,
+                reconcile: token.wrapping_add(1),
                 expires: now.saturating_add(ttl),
                 state: State::Reserved,
             };
@@ -115,15 +146,16 @@ impl MemoryLedger {
     fn update(
         &self,
         lease: &Lease,
-        f: impl FnOnce(&mut Entry) -> Result<bool, LedgerError>,
+        f: impl FnOnce(&mut Entry, Role) -> Result<bool, LedgerError>,
     ) -> Result<(), LedgerError> {
         self.with(|entries, now| {
-            let entry = entries
+            let (entry, role) = entries
                 .map
                 .get_mut(lease.key())
-                .filter(|entry| entry.token == lease.token() && entry.expires > now)
+                .filter(|entry| entry.expires > now)
+                .and_then(|entry| role_of(entry, lease.token()).map(|role| (entry, role)))
                 .ok_or(LedgerError::LeaseLost)?;
-            if f(entry)? {
+            if f(entry, role)? {
                 entries.map.remove(lease.key());
             }
             Ok(())
@@ -145,13 +177,13 @@ impl SettlementLedger for MemoryLedger {
         lease: &'a Lease,
         broadcast: &'a Broadcast,
     ) -> BoxFuture<'a, Result<(), LedgerError>> {
-        let result = self.update(lease, |entry| match &entry.state {
-            State::Reserved => {
+        let result = self.update(lease, |entry, role| match (&entry.state, role) {
+            (State::Reserved, Role::Holder) => {
                 entry.state = State::Pending(broadcast.clone());
                 Ok(false)
             }
-            State::Pending(recorded) if recorded == broadcast => Ok(false),
-            State::Pending(_) | State::Settled(_) => Err(LedgerError::Conflict),
+            (State::Pending(recorded), Role::Holder) if recorded == broadcast => Ok(false),
+            _ => Err(LedgerError::Conflict),
         });
         Box::pin(std::future::ready(result))
     }
@@ -161,7 +193,7 @@ impl SettlementLedger for MemoryLedger {
         lease: &'a Lease,
         outcome: &'a SettledOutcome,
     ) -> BoxFuture<'a, Result<(), LedgerError>> {
-        let result = self.update(lease, |entry| match &entry.state {
+        let result = self.update(lease, |entry, _| match &entry.state {
             State::Reserved | State::Pending(_) => {
                 entry.state = State::Settled(outcome.clone());
                 Ok(false)
@@ -173,9 +205,9 @@ impl SettlementLedger for MemoryLedger {
     }
 
     fn release<'a>(&'a self, lease: &'a Lease) -> BoxFuture<'a, Result<(), LedgerError>> {
-        let result = self.update(lease, |entry| match entry.state {
-            State::Reserved => Ok(true),
-            State::Pending(_) | State::Settled(_) => Err(LedgerError::Conflict),
+        let result = self.update(lease, |entry, role| match (&entry.state, role) {
+            (State::Reserved | State::Pending(_), Role::Holder) => Ok(true),
+            _ => Err(LedgerError::Conflict),
         });
         Box::pin(std::future::ready(result))
     }

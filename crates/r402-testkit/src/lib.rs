@@ -2,11 +2,14 @@
 //!
 //! A manual clock and sleeper, a deterministic executor that also serves
 //! as the [`Spawn`](r402_core::settle::Spawn) of tests, a scripted fake
-//! facilitator mechanism and an instrumented ledger wrapper, the reference
-//! model of the settlement state machine, the differential driver that
-//! checks the real driver and ledger against it under random
+//! facilitator mechanism and instrumented settlement and ledger wrappers,
+//! the reference model of the settlement state machine, the differential
+//! driver that checks the real driver and ledger against it under random
 //! interleavings, ledger faults and crashes, and the ledger conformance
-//! suite every ledger backend runs.
+//! suite every ledger backend runs. A mechanism crate plugs into the
+//! driver through the [`ScriptedChain`](differential::ScriptedChain) seam:
+//! it scripts its chain's answers and the driver schedules its mechanism
+//! exactly as it schedules the fake.
 //!
 //! Nothing here is used outside tests.
 #![forbid(unsafe_code)]

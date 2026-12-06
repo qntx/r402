@@ -107,7 +107,7 @@ jobs:
       rust-version: ${{ needs.toolchain.outputs.nightly }}
 
   conformance:
-    name: reqcheck, dep direction, readme, census
+    name: reqcheck, dep direction, readme, census, public API
     needs: toolchain
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -128,6 +128,7 @@ jobs:
       - name: Install the pinned nightly for the census clippy run
         run: rustup toolchain install "$NIGHTLY" --profile minimal --component clippy
       - run: python3 tools/census.py
+      - run: python3 tools/public-api.py --check
 
   gate:
     if: always()

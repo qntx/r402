@@ -2,8 +2,10 @@
 //!
 //! Each case builds a fresh ledger with `make`, handing it a manual clock
 //! the suite advances, and checks one rule of the ledger contract: atomic
-//! reservation, the reconcile and replay answers, lease takeover after
-//! expiry, release only before a broadcast, and fail-closed capacity.
+//! reservation, the reconcile lease and the replay answers, the holder
+//! releasing a record it is certain never landed, lease takeover after
+//! expiry, release refused once the outcome is stored, and fail-closed
+//! capacity.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -51,17 +53,20 @@ impl<L: SettlementLedger> Case<L> {
             other => self.fail(("expected Acquired", other)),
         }
     }
+
+    fn broadcast(&self, tx: &str) -> Result<Broadcast, SuiteFailure> {
+        match TxRef::new(tx) {
+            Ok(tx) => Ok(Broadcast {
+                tx,
+                payer: Some("payer".to_owned()),
+            }),
+            Err(error) => self.fail(error),
+        }
+    }
 }
 
 fn key(name: &str) -> SettlementKey {
     SettlementKey::new(format!("suite:{name}"))
-}
-
-fn broadcast(tx: &str) -> Broadcast {
-    Broadcast {
-        tx: TxRef::new(tx),
-        payer: Some("payer".to_owned()),
-    }
 }
 
 /// Runs every case against ledgers built by `make`; `capacity` is the
@@ -88,7 +93,8 @@ where
     pending_is_reconciled(case("pending is reconciled")).await?;
     settled_is_replayed(case("settled is replayed")).await?;
     release_frees_before_broadcast(case("release frees before broadcast")).await?;
-    release_refused_after_broadcast(case("release refused after broadcast")).await?;
+    holder_releases_a_pending_record(case("holder releases a pending record")).await?;
+    release_refused_after_the_outcome(case("release refused after the outcome")).await?;
     expired_lease_is_lost(case("expired lease is lost")).await?;
     capacity_fails_closed(case("capacity fails closed"), capacity).await
 }
@@ -106,7 +112,7 @@ async fn reserve_is_exclusive<L: SettlementLedger>(c: Case<L>) -> Result<(), Sui
 
 async fn pending_is_reconciled<L: SettlementLedger>(c: Case<L>) -> Result<(), SuiteFailure> {
     let lease = c.acquire(&key("a"), 60).await?;
-    let sent = broadcast("tx-a");
+    let sent = c.broadcast("tx-a")?;
     c.expect(
         c.ledger.record_broadcast(&lease, &sent).await.is_ok(),
         "record_broadcast failed",
@@ -115,27 +121,61 @@ async fn pending_is_reconciled<L: SettlementLedger>(c: Case<L>) -> Result<(), Su
         c.ledger.record_broadcast(&lease, &sent).await.is_ok(),
         "repeated record_broadcast failed",
     )?;
-    let other = c.ledger.record_broadcast(&lease, &broadcast("tx-b")).await;
+    let other = c
+        .ledger
+        .record_broadcast(&lease, &c.broadcast("tx-b")?)
+        .await;
     c.expect(
         other == Err(LedgerError::Conflict),
         ("second broadcast recorded", &other),
     )?;
-    match c.ledger.reserve(&key("a"), Duration::from_secs(60)).await {
+    let reconcile = match c.ledger.reserve(&key("a"), Duration::from_secs(60)).await {
         Ok(Reservation::Pending {
-            lease: shared,
+            lease: reconcile,
             broadcast: found,
-        }) => c.expect(
-            shared == lease && found == sent,
-            ("pending answer", &shared, &found),
-        ),
-        unexpected => c.fail(("expected Pending", unexpected)),
-    }
+        }) => {
+            c.expect(
+                reconcile != lease && reconcile.key() == lease.key() && found == sent,
+                ("pending answer", &reconcile, &found),
+            )?;
+            reconcile
+        }
+        unexpected => return c.fail(("expected Pending", unexpected)),
+    };
+    let record = c.ledger.record_broadcast(&reconcile, &sent).await;
+    c.expect(
+        record == Err(LedgerError::Conflict),
+        ("reconcile lease recorded", &record),
+    )?;
+    let release = c.ledger.release(&reconcile).await;
+    c.expect(
+        release == Err(LedgerError::Conflict),
+        ("reconcile lease released", &release),
+    )?;
+    let still = c.ledger.reserve(&key("a"), Duration::from_secs(60)).await;
+    c.expect(
+        matches!(still, Ok(Reservation::Pending { .. })),
+        ("state after refused reconcile calls", &still),
+    )?;
+    let outcome = SettledOutcome::Confirmed {
+        broadcast: sent,
+        amount: None,
+    };
+    c.expect(
+        c.ledger.complete(&reconcile, &outcome).await.is_ok(),
+        "reconcile complete failed",
+    )?;
+    let settled = c.ledger.reserve(&key("a"), Duration::from_secs(60)).await;
+    c.expect(
+        settled == Ok(Reservation::Settled(outcome)),
+        ("settled after reconcile complete", &settled),
+    )
 }
 
 async fn settled_is_replayed<L: SettlementLedger>(c: Case<L>) -> Result<(), SuiteFailure> {
     let lease = c.acquire(&key("a"), 60).await?;
     let outcome = SettledOutcome::Confirmed {
-        broadcast: broadcast("tx-a"),
+        broadcast: c.broadcast("tx-a")?,
         amount: None,
     };
     c.expect(
@@ -147,7 +187,7 @@ async fn settled_is_replayed<L: SettlementLedger>(c: Case<L>) -> Result<(), Suit
         "repeated complete failed",
     )?;
     let failed = SettledOutcome::Failed {
-        broadcast: broadcast("tx-a"),
+        broadcast: c.broadcast("tx-a")?,
         rejection: Rejection::new(&ErrorCode::InvalidTransactionState),
     };
     let different = c.ledger.complete(&lease, &failed).await;
@@ -179,26 +219,64 @@ async fn release_frees_before_broadcast<L: SettlementLedger>(
     )
 }
 
-async fn release_refused_after_broadcast<L: SettlementLedger>(
+async fn holder_releases_a_pending_record<L: SettlementLedger>(
     c: Case<L>,
 ) -> Result<(), SuiteFailure> {
     let lease = c.acquire(&key("a"), 60).await?;
     c.expect(
         c.ledger
-            .record_broadcast(&lease, &broadcast("tx-a"))
+            .record_broadcast(&lease, &c.broadcast("tx-a")?)
             .await
             .is_ok(),
         "record_broadcast failed",
     )?;
+    let reconcile = match c.ledger.reserve(&key("a"), Duration::from_secs(60)).await {
+        Ok(Reservation::Pending {
+            lease: reconcile, ..
+        }) => reconcile,
+        unexpected => return c.fail(("expected Pending", unexpected)),
+    };
+    c.expect(
+        c.ledger.release(&lease).await.is_ok(),
+        "the holder cannot release a record nothing sent",
+    )?;
+    let again = c.acquire(&key("a"), 60).await?;
+    c.expect(
+        again != lease && again != reconcile,
+        "a new reservation reused a released lease",
+    )?;
+    let outcome = SettledOutcome::Confirmed {
+        broadcast: c.broadcast("tx-a")?,
+        amount: None,
+    };
+    let stale = c.ledger.complete(&reconcile, &outcome).await;
+    c.expect(
+        stale == Err(LedgerError::LeaseLost),
+        ("complete with the dead reconcile lease", &stale),
+    )
+}
+
+async fn release_refused_after_the_outcome<L: SettlementLedger>(
+    c: Case<L>,
+) -> Result<(), SuiteFailure> {
+    let lease = c.acquire(&key("a"), 60).await?;
+    let outcome = SettledOutcome::Confirmed {
+        broadcast: c.broadcast("tx-a")?,
+        amount: None,
+    };
+    c.expect(
+        c.ledger.complete(&lease, &outcome).await.is_ok(),
+        "complete failed",
+    )?;
     let release = c.ledger.release(&lease).await;
     c.expect(
         release == Err(LedgerError::Conflict),
-        ("release after broadcast", &release),
+        ("release after the outcome", &release),
     )?;
-    let state = c.ledger.reserve(&key("a"), Duration::from_secs(60)).await;
+    let replay = c.ledger.reserve(&key("a"), Duration::from_secs(60)).await;
     c.expect(
-        matches!(state, Ok(Reservation::Pending { .. })),
-        ("state after refused release", &state),
+        replay == Ok(Reservation::Settled(outcome)),
+        ("state after refused release", &replay),
     )
 }
 
@@ -212,11 +290,20 @@ async fn expired_lease_is_lost<L: SettlementLedger>(c: Case<L>) -> Result<(), Su
     c.expect(fresh != stale, "takeover reused the stale lease")?;
     let record = c
         .ledger
-        .record_broadcast(&stale, &broadcast("tx-stale"))
+        .record_broadcast(&stale, &c.broadcast("tx-stale")?)
         .await;
     c.expect(
         record == Err(LedgerError::LeaseLost),
         ("stale record_broadcast", &record),
+    )?;
+    let outcome = SettledOutcome::Confirmed {
+        broadcast: c.broadcast("tx-stale")?,
+        amount: None,
+    };
+    let complete = c.ledger.complete(&stale, &outcome).await;
+    c.expect(
+        complete == Err(LedgerError::LeaseLost),
+        ("stale complete", &complete),
     )?;
     let release = c.ledger.release(&stale).await;
     c.expect(

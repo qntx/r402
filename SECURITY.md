@@ -38,5 +38,11 @@ fixed release is out.
   the same payment twice.
 - Settlement idempotency depends on mechanisms deriving the ledger
   reservation TTL from the payment's validity window. A mechanism that
-  uses a fixed short TTL can re-broadcast a payment whose first
-  settlement is still valid.
+  uses a fixed short TTL can re-send a payment whose first settlement
+  is still valid.
+- The ledger records the transaction reference before anything is sent
+  (write-ahead), so a crash after the send never loses a payment and no
+  payment is ever sent twice. The trade-off: a transaction that was
+  recorded but never sent answers `settlement_pending` until the payment
+  expires, because the chain cannot tell it apart from one still
+  propagating.

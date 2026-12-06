@@ -190,6 +190,9 @@ pub enum FaultKind {
     Network,
     /// The settlement ledger was unavailable.
     Ledger,
+    /// The settlement ledger is at capacity and refuses new payments
+    /// until reservations expire; retrying sooner fails the same way.
+    LedgerFull,
     /// An operation did not finish within its bound.
     Timeout,
     /// A spawned task ended without producing its result.
@@ -199,10 +202,11 @@ pub enum FaultKind {
 impl fmt::Display for FaultKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Network => "network",
-            Self::Ledger => "ledger",
-            Self::Timeout => "timeout",
-            Self::Task => "task",
+            Self::Network => "network fault",
+            Self::Ledger => "ledger fault",
+            Self::LedgerFull => "ledger full: no new settlement until reservations expire",
+            Self::Timeout => "timeout fault",
+            Self::Task => "task fault",
         })
     }
 }
@@ -211,7 +215,7 @@ impl fmt::Display for FaultKind {
 /// printing it can never leak the source's URLs or response bodies; the
 /// source stays available to logs through [`std::error::Error::source`].
 #[derive(Debug, thiserror::Error)]
-#[error("{kind} fault")]
+#[error("{kind}")]
 pub struct Fault {
     kind: FaultKind,
     #[source]
