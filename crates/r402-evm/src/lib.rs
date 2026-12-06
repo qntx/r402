@@ -48,6 +48,8 @@
         clippy::needless_pass_by_value,
         clippy::missing_assert_message,
         clippy::too_many_lines,
+        clippy::excessive_nesting,
+        clippy::significant_drop_tightening,
         reason = "unit tests use concise panic-driven fixtures, exhaustive tables and explicitly shadowed independent cases"
     )
 )]

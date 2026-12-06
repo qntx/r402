@@ -654,9 +654,10 @@ mod tests {
     }
 
     fn transfer_input() -> Bytes {
-        let signature = match classify(&crate::wire::signature_bytes(SIG).unwrap()).unwrap() {
-            ClassifiedSignature::Ecdsa(signature) => signature,
-            _ => panic!("test signature must be ECDSA"),
+        let ClassifiedSignature::Ecdsa(signature) =
+            classify(&crate::wire::signature_bytes(SIG).unwrap()).unwrap()
+        else {
+            panic!("test signature must be ECDSA")
         };
         crate::settle::transfer_with_authorization_ecdsa(&authorization(), &signature)
     }

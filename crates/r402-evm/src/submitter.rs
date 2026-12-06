@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use alloy_consensus::{SignableTransaction, TxEip1559, TxLegacy};
-use alloy_primitives::{Address, B256, Bytes, TxKind, U256};
+use alloy_primitives::{Address, B256, Bytes, Signature, TxKind, U256};
 use alloy_signer::SignerSync;
 use alloy_signer_local::PrivateKeySigner;
 use r402_core::BoxFuture;
@@ -382,6 +382,19 @@ impl AccountSubmitter {
         drop(states);
     }
 
+    fn sign_hash_or_release(
+        &self,
+        signer: &PrivateKeySigner,
+        sighash: &B256,
+        account: Address,
+        nonce: u64,
+    ) -> Result<Signature, Fault> {
+        signer.sign_hash_sync(sighash).map_err(|_| {
+            self.release_unsigned(account, nonce);
+            Fault::new(FaultKind::Task, SubmitterError::SigningFailed)
+        })
+    }
+
     fn finish_send(&self, tx: &SignedTx, rejection: Option<SendRejection>) {
         let mut states = self.lock();
         if let Some(state) = states.get_mut(&tx.account) {
@@ -467,13 +480,8 @@ impl Submitter for AccountSubmitter {
                     input: request.data.clone(),
                 };
                 let sighash = tx.signature_hash();
-                let signature = match signer.sign_hash_sync(&sighash) {
-                    Ok(signature) => signature,
-                    Err(_) => {
-                        self.release_unsigned(account.address(), nonce);
-                        return Err(Fault::new(FaultKind::Task, SubmitterError::SigningFailed));
-                    }
-                };
+                let signature =
+                    self.sign_hash_or_release(&signer, &sighash, account.address(), nonce)?;
                 let signed = tx.into_signed(signature);
                 let mut raw = Vec::with_capacity(signed.eip2718_encoded_length());
                 signed.eip2718_encode(&mut raw);
@@ -491,13 +499,8 @@ impl Submitter for AccountSubmitter {
                     input: request.data.clone(),
                 };
                 let sighash = tx.signature_hash();
-                let signature = match signer.sign_hash_sync(&sighash) {
-                    Ok(signature) => signature,
-                    Err(_) => {
-                        self.release_unsigned(account.address(), nonce);
-                        return Err(Fault::new(FaultKind::Task, SubmitterError::SigningFailed));
-                    }
-                };
+                let signature =
+                    self.sign_hash_or_release(&signer, &sighash, account.address(), nonce)?;
                 let signed = tx.into_signed(signature);
                 let mut raw = Vec::with_capacity(signed.eip2718_encoded_length());
                 signed.eip2718_encode(&mut raw);
