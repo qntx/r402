@@ -18,7 +18,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use base64::Engine;
 use r402_core::settle::Spawn;
 use r402_core::time::{Clock, Sleeper, UnixTime};
-use r402_svm::programs::{ATA_PROGRAM, SYSTEM_PROGRAM, associated_token_address};
+use r402_svm::programs::{
+    ATA_PROGRAM, SYSTEM_PROGRAM, TOKEN_2022_PROGRAM, associated_token_address,
+};
 use serde_json::{Value, json};
 use solana_address::Address;
 use solana_hash::Hash;
@@ -95,16 +97,36 @@ impl TestRpc {
             .expect("rent exemption number")
     }
 
-    pub(crate) async fn latest_blockhash(&self) -> Hash {
-        self.call("getLatestBlockhash", json!([{"commitment":"confirmed"}]))
+    pub(crate) async fn latest_blockhash_details(&self) -> (Hash, u64) {
+        let value = self
+            .call("getLatestBlockhash", json!([{"commitment":"confirmed"}]))
             .await
-            .expect("latest blockhash")
+            .expect("latest blockhash");
+        let blockhash = value
             .get("value")
             .and_then(|value| value.get("blockhash"))
             .and_then(Value::as_str)
             .expect("blockhash field")
             .parse()
-            .expect("parse blockhash")
+            .expect("parse blockhash");
+        let last_valid = value
+            .get("value")
+            .and_then(|value| value.get("lastValidBlockHeight"))
+            .and_then(Value::as_u64)
+            .expect("last valid block height");
+        (blockhash, last_valid)
+    }
+
+    pub(crate) async fn latest_blockhash(&self) -> Hash {
+        self.latest_blockhash_details().await.0
+    }
+
+    pub(crate) async fn block_height(&self, commitment: &str) -> u64 {
+        self.call("getBlockHeight", json!([{"commitment":commitment}]))
+            .await
+            .expect("block height")
+            .as_u64()
+            .expect("block height number")
     }
 
     pub(crate) async fn confirm(&self, signature: &Signature) {
@@ -231,6 +253,8 @@ impl Validator {
             .arg("18503")
             .arg("--dynamic-port-range")
             .arg("18504-18530")
+            .arg("--ticks-per-slot")
+            .arg("32")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::inherit())
@@ -331,6 +355,48 @@ pub(crate) fn mint_to(
     }
 }
 
+pub(crate) fn initialize_transfer_fee_config(
+    mint: &Address,
+    authority: &Address,
+    basis_points: u16,
+    maximum_fee: u64,
+    token_program: &Address,
+) -> Instruction {
+    // spl-token-2022-interface transfer_fee/instruction.rs: prefix 26,
+    // Initialize subinstruction 0, COption authorities, then u16/u64 LE.
+    let mut data = Vec::with_capacity(78);
+    data.extend_from_slice(&[26, 0, 1]);
+    data.extend_from_slice(authority.as_ref());
+    data.push(1);
+    data.extend_from_slice(authority.as_ref());
+    data.extend_from_slice(&basis_points.to_le_bytes());
+    data.extend_from_slice(&maximum_fee.to_le_bytes());
+    Instruction {
+        program_id: *token_program,
+        accounts: vec![AccountMeta::new(*mint, false)],
+        data,
+    }
+}
+
+pub(crate) fn initialize_transfer_hook(
+    mint: &Address,
+    authority: &Address,
+    hook_program: &Address,
+    token_program: &Address,
+) -> Instruction {
+    // spl-token-2022-interface transfer_hook/instruction.rs: prefix 36,
+    // Initialize subinstruction 0, then MaybeNull authority and program id.
+    let mut data = Vec::with_capacity(66);
+    data.extend_from_slice(&[36, 0]);
+    data.extend_from_slice(authority.as_ref());
+    data.extend_from_slice(hook_program.as_ref());
+    Instruction {
+        program_id: *token_program,
+        accounts: vec![AccountMeta::new(*mint, false)],
+        data,
+    }
+}
+
 pub(crate) fn create_ata_idempotent(
     payer: &Address,
     ata: &Address,
@@ -388,7 +454,16 @@ pub(crate) async fn setup_token(
     token_program: Address,
     buyer_balance: u64,
 ) -> TestToken {
-    setup_token_inner(rpc, buyer, merchant, token_program, buyer_balance, true).await
+    setup_token_inner(
+        rpc,
+        buyer,
+        merchant,
+        token_program,
+        buyer_balance,
+        true,
+        MintExtension::None,
+    )
+    .await
 }
 
 pub(crate) async fn setup_token_without_merchant(
@@ -398,7 +473,98 @@ pub(crate) async fn setup_token_without_merchant(
     token_program: Address,
     buyer_balance: u64,
 ) -> TestToken {
-    setup_token_inner(rpc, buyer, merchant, token_program, buyer_balance, false).await
+    setup_token_inner(
+        rpc,
+        buyer,
+        merchant,
+        token_program,
+        buyer_balance,
+        false,
+        MintExtension::None,
+    )
+    .await
+}
+
+pub(crate) async fn setup_transfer_fee_token(
+    rpc: &TestRpc,
+    buyer: &Keypair,
+    merchant: &Address,
+    buyer_balance: u64,
+    basis_points: u16,
+    maximum_fee: u64,
+) -> TestToken {
+    setup_token_inner(
+        rpc,
+        buyer,
+        merchant,
+        TOKEN_2022_PROGRAM,
+        buyer_balance,
+        true,
+        MintExtension::TransferFee {
+            basis_points,
+            maximum_fee,
+        },
+    )
+    .await
+}
+
+pub(crate) async fn setup_transfer_hook_token(
+    rpc: &TestRpc,
+    buyer: &Keypair,
+    merchant: &Address,
+    buyer_balance: u64,
+    hook_program: &Address,
+) -> TestToken {
+    setup_token_inner(
+        rpc,
+        buyer,
+        merchant,
+        TOKEN_2022_PROGRAM,
+        buyer_balance,
+        true,
+        MintExtension::TransferHook {
+            program: *hook_program,
+        },
+    )
+    .await
+}
+
+enum MintExtension {
+    None,
+    TransferFee { basis_points: u16, maximum_fee: u64 },
+    TransferHook { program: Address },
+}
+
+impl MintExtension {
+    const fn mint_space(&self) -> u64 {
+        match self {
+            Self::None => 82,
+            Self::TransferFee { .. } => 278,
+            Self::TransferHook { .. } => 234,
+        }
+    }
+
+    fn instructions(&self, mint: &Address, authority: &Address) -> Vec<Instruction> {
+        match self {
+            Self::None => Vec::new(),
+            Self::TransferFee {
+                basis_points,
+                maximum_fee,
+            } => vec![initialize_transfer_fee_config(
+                mint,
+                authority,
+                *basis_points,
+                *maximum_fee,
+                &TOKEN_2022_PROGRAM,
+            )],
+            Self::TransferHook { program } => vec![initialize_transfer_hook(
+                mint,
+                authority,
+                program,
+                &TOKEN_2022_PROGRAM,
+            )],
+        }
+    }
 }
 
 async fn setup_token_inner(
@@ -408,6 +574,7 @@ async fn setup_token_inner(
     token_program: Address,
     buyer_balance: u64,
     create_merchant: bool,
+    extension: MintExtension,
 ) -> TestToken {
     let mint = Keypair::new();
     let mint_address = mint.pubkey();
@@ -416,9 +583,17 @@ async fn setup_token_inner(
         associated_token_address(&buyer_address, &mint_address, &token_program).expect("buyer ATA");
     let merchant_ata =
         associated_token_address(merchant, &mint_address, &token_program).expect("merchant ATA");
-    let rent = rpc.rent_exemption(82).await;
-    let mut instructions = vec![
-        create_account(&buyer_address, &mint_address, rent, 82, &token_program),
+    let mint_space = extension.mint_space();
+    let rent = rpc.rent_exemption(mint_space).await;
+    let mut instructions = vec![create_account(
+        &buyer_address,
+        &mint_address,
+        rent,
+        mint_space,
+        &token_program,
+    )];
+    instructions.extend(extension.instructions(&mint_address, &buyer_address));
+    instructions.extend([
         initialize_mint2(&mint_address, &buyer_address, 6, &token_program),
         create_ata_idempotent(
             &buyer_address,
@@ -427,7 +602,7 @@ async fn setup_token_inner(
             &mint_address,
             &token_program,
         ),
-    ];
+    ]);
     if create_merchant {
         instructions.push(create_ata_idempotent(
             &buyer_address,

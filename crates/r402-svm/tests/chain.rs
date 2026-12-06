@@ -25,21 +25,21 @@
 mod chain;
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::Engine;
 use chain::{
     RPC_URL, SKIP_MESSAGE, SystemClock, TestRpc, TestToken, Validator, setup_token,
-    setup_token_without_merchant,
+    setup_token_without_merchant, setup_transfer_fee_token, setup_transfer_hook_token,
 };
 use r402_core::error::ErrorCode;
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::{
     ClientMechanism, FacilitatorMechanism, PayloadContext, ServerMechanism, Verified, VerifyContext,
 };
-use r402_core::settle::{self, Backoff};
-use r402_core::settlement::SettlementLedger;
-use r402_core::time::Clock;
+use r402_core::settle::{self, Backoff, SettleJob, spawn_settle};
+use r402_core::settlement::{Reservation, SettleContext, SettlementLedger};
+use r402_core::time::{Clock, Sleeper};
 use r402_core::version::X402Version;
 use r402_core::wire::{
     PaymentPayload, PaymentRequest, PaymentRequirements, SettleResponse, SupportedKind,
@@ -203,11 +203,12 @@ async fn verify_payment(
         .unwrap()
 }
 
-async fn settle_on_ledger(
+async fn settle_on_ledger_with_deadline(
     mechanism: &Arc<dyn FacilitatorMechanism>,
     clock: &Arc<SystemClock>,
     request: &PaymentRequest,
     ledger: &Arc<MemoryLedger>,
+    deadline: r402_core::time::UnixTime,
 ) -> SettleResponse {
     let ledger_trait: Arc<dyn SettlementLedger> = Arc::<MemoryLedger>::clone(ledger);
     settle::settle(
@@ -216,7 +217,7 @@ async fn settle_on_ledger(
         ledger_trait.as_ref(),
         clock.as_ref(),
         &chain::TokioSleeper,
-        clock.now().saturating_add(Duration::from_secs(30)),
+        deadline,
         Backoff {
             initial: Duration::from_millis(250),
             max: Duration::from_secs(1),
@@ -224,6 +225,22 @@ async fn settle_on_ledger(
     )
     .await
     .unwrap()
+}
+
+async fn settle_on_ledger(
+    mechanism: &Arc<dyn FacilitatorMechanism>,
+    clock: &Arc<SystemClock>,
+    request: &PaymentRequest,
+    ledger: &Arc<MemoryLedger>,
+) -> SettleResponse {
+    settle_on_ledger_with_deadline(
+        mechanism,
+        clock,
+        request,
+        ledger,
+        clock.now().saturating_add(Duration::from_secs(30)),
+    )
+    .await
 }
 
 async fn settle_payment(actors: &ChainActors, request: &PaymentRequest) -> (String, String) {
@@ -582,9 +599,323 @@ async fn insufficient_funds() {
     );
 }
 
+async fn deadline_pending_then_reconciled() {
+    const INITIAL: u64 = 1_000_000;
+    const AMOUNT: u64 = 71_000;
+    let rpc = TestRpc::new(RPC_URL);
+    let actors = actors().await;
+    let token = setup_token(
+        &rpc,
+        &actors.buyer,
+        &actors.merchant.pubkey(),
+        TOKEN_PROGRAM,
+        INITIAL,
+    )
+    .await;
+    let finished = requirements(&actors, &token, AMOUNT, None);
+    let request = request(&actors, finished).await;
+    let buyer_before = rpc.token_balance(&token.buyer_ata).await;
+    let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&actors.clock);
+    let ledger = Arc::new(MemoryLedger::new(8, clock_trait));
+    let first = settle_on_ledger_with_deadline(
+        &actors.mechanism,
+        &actors.clock,
+        &request,
+        &ledger,
+        actors.clock.now(),
+    )
+    .await;
+    assert!(!first.success, "{first:?}");
+    assert_eq!(
+        first.error_reason.as_deref(),
+        Some(ErrorCode::SettlementPending.as_str())
+    );
+    assert_ne!(first.transaction, "");
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let second = settle_on_ledger(&actors.mechanism, &actors.clock, &request, &ledger).await;
+    assert!(second.success, "{second:?}");
+    assert_eq!(second.transaction, first.transaction);
+    let buyer_after = rpc.token_balance(&token.buyer_ata).await;
+    assert_eq!(buyer_before - buyer_after, AMOUNT);
+    println!(
+        "scenario deadline-pending-reconciled: ok pending={} reconciled={} one_landing",
+        first.transaction, second.transaction
+    );
+}
+
+async fn concurrent_spawn_settles() {
+    const INITIAL: u64 = 1_000_000;
+    const AMOUNT: u64 = 69_000;
+    let rpc = TestRpc::new(RPC_URL);
+    let actors = actors().await;
+    let token = setup_token(
+        &rpc,
+        &actors.buyer,
+        &actors.merchant.pubkey(),
+        TOKEN_PROGRAM,
+        INITIAL,
+    )
+    .await;
+    let finished = requirements(&actors, &token, AMOUNT, None);
+    let request = request(&actors, finished).await;
+    let buyer_before = rpc.token_balance(&token.buyer_ata).await;
+    let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&actors.clock);
+    let ledger = Arc::new(MemoryLedger::new(8, Arc::<dyn Clock>::clone(&clock_trait)));
+    let ledger_trait: Arc<dyn SettlementLedger> = ledger;
+    let sleeper: Arc<dyn Sleeper> = Arc::new(chain::TokioSleeper);
+    let deadline = actors.clock.now().saturating_add(Duration::from_secs(20));
+    let job = || SettleJob {
+        request: request.clone(),
+        mechanism: Arc::<dyn FacilitatorMechanism>::clone(&actors.mechanism),
+        ledger: Arc::<dyn SettlementLedger>::clone(&ledger_trait),
+        clock: Arc::<dyn Clock>::clone(&clock_trait),
+        sleeper: Arc::<dyn Sleeper>::clone(&sleeper),
+        deadline,
+        backoff: Backoff {
+            initial: Duration::from_millis(250),
+            max: Duration::from_secs(1),
+        },
+    };
+    let first_handle = spawn_settle(&chain::TokioSpawn, job());
+    let second_handle = spawn_settle(&chain::TokioSpawn, job());
+    let (first, second) = tokio::join!(first_handle, second_handle);
+    let first = first.unwrap();
+    let second = second.unwrap();
+    let successes = [first.success, second.success]
+        .into_iter()
+        .filter(|success| *success)
+        .count();
+    let duplicate = [&first, &second].into_iter().any(|response| {
+        response.error_reason.as_deref() == Some(ErrorCode::DuplicateSettlement.as_str())
+    });
+    if successes == 2 {
+        assert_eq!(first.transaction, second.transaction);
+    } else {
+        assert_eq!(successes, 1, "first={first:?} second={second:?}");
+        assert!(duplicate, "first={first:?} second={second:?}");
+    }
+    let buyer_after = rpc.token_balance(&token.buyer_ata).await;
+    assert_eq!(buyer_before - buyer_after, AMOUNT);
+    println!(
+        "scenario concurrent-spawn-settles: ok successes={successes} duplicate={duplicate} one_landing"
+    );
+}
+
+async fn wait_finalized_above(rpc: &TestRpc, target: u64) -> (u64, u64) {
+    let started = Instant::now();
+    loop {
+        let height = rpc.block_height("finalized").await;
+        if height > target {
+            return (height, started.elapsed().as_secs());
+        }
+        assert!(
+            started.elapsed() <= Duration::from_secs(150),
+            "finalized height {height} did not pass {target} within 150 seconds"
+        );
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+}
+
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "the crash matrix intentionally walks the reservation, expiry, restart, and verification states in order"
+)]
+async fn crash_record_before_submit_expiry() {
+    const INITIAL: u64 = 1_000_000;
+    const AMOUNT: u64 = 67_000;
+    let rpc = TestRpc::new(RPC_URL);
+    let actors = actors().await;
+    let token = setup_token(
+        &rpc,
+        &actors.buyer,
+        &actors.merchant.pubkey(),
+        TOKEN_PROGRAM,
+        INITIAL,
+    )
+    .await;
+    let finished = requirements(&actors, &token, AMOUNT, None);
+    let request = request(&actors, finished).await;
+    let settlement = actors.mechanism.settlement();
+    let key = settlement.key(&request).unwrap();
+    let valid_until = settlement.valid_until(&request).unwrap();
+    let ttl = valid_until.saturating_since(actors.clock.now());
+    let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&actors.clock);
+    let ledger = Arc::new(MemoryLedger::new(8, clock_trait));
+    let ledger_trait: Arc<dyn SettlementLedger> = Arc::<MemoryLedger>::clone(&ledger);
+    let Reservation::Acquired(lease) = ledger_trait.reserve(&key, ttl).await.unwrap() else {
+        panic!("fresh crash ledger was not acquired");
+    };
+    let prepared = settlement
+        .prepare(
+            &request,
+            &SettleContext {
+                now: actors.clock.now(),
+                deadline: actors.clock.now().saturating_add(Duration::from_secs(30)),
+            },
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    let broadcast = prepared.broadcast().clone();
+    ledger_trait
+        .record_broadcast(&lease, &broadcast)
+        .await
+        .unwrap();
+
+    let pending = settle_on_ledger_with_deadline(
+        &actors.mechanism,
+        &actors.clock,
+        &request,
+        &ledger,
+        actors.clock.now(),
+    )
+    .await;
+    assert_eq!(
+        pending.error_reason.as_deref(),
+        Some(ErrorCode::SettlementPending.as_str())
+    );
+    assert_eq!(pending.transaction, broadcast.tx.as_str());
+
+    let (_hash, prepare_last_valid) = rpc.latest_blockhash_details().await;
+    let conservative_bound = prepare_last_valid.saturating_add(150);
+    let (expiry_height, wait_secs) = wait_finalized_above(&rpc, conservative_bound).await;
+
+    let expired = settle_on_ledger(&actors.mechanism, &actors.clock, &request, &ledger).await;
+    assert!(!expired.success, "{expired:?}");
+    assert_eq!(
+        expired.error_reason.as_deref(),
+        Some(SvmErrorCode::TransactionFailed.as_str())
+    );
+
+    let fresh = fresh_mechanism(&actors);
+    let fresh_settlement = fresh.settlement();
+    let fresh_key = fresh_settlement.key(&request).unwrap();
+    assert_eq!(fresh_key, key);
+    let fresh_valid_until = fresh_settlement.valid_until(&request).unwrap();
+    let fresh_ttl = fresh_valid_until.saturating_since(actors.clock.now());
+    let fresh_clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&actors.clock);
+    let fresh_ledger = Arc::new(MemoryLedger::new(8, fresh_clock_trait));
+    let fresh_ledger_trait: Arc<dyn SettlementLedger> = Arc::<MemoryLedger>::clone(&fresh_ledger);
+    let Reservation::Acquired(fresh_lease) = fresh_ledger_trait
+        .reserve(&fresh_key, fresh_ttl)
+        .await
+        .unwrap()
+    else {
+        panic!("fresh reconcile ledger was not acquired");
+    };
+    fresh_ledger_trait
+        .record_broadcast(&fresh_lease, &broadcast)
+        .await
+        .unwrap();
+    let restart = settle_on_ledger_with_deadline(
+        &fresh,
+        &actors.clock,
+        &request,
+        &fresh_ledger,
+        actors.clock.now().saturating_add(Duration::from_secs(1)),
+    )
+    .await;
+    assert_eq!(
+        restart.error_reason.as_deref(),
+        Some(ErrorCode::SettlementPending.as_str())
+    );
+    assert_eq!(restart.transaction, broadcast.tx.as_str());
+
+    let rejection = verify_payment(&actors.mechanism, &actors.clock, &request)
+        .await
+        .unwrap_err();
+    assert!(
+        rejection.is(&SvmErrorCode::TransactionSimulationFailed),
+        "got {}",
+        rejection.code()
+    );
+    assert_eq!(rejection.message(), Some("blockhash not found"));
+    println!(
+        "scenario crash-record-before-submit: ok j1={} j2={} j3={}/{} expiry_height={expiry_height} wait_secs={wait_secs}",
+        expired.error_reason.clone().unwrap(),
+        restart.error_reason.clone().unwrap(),
+        rejection.code(),
+        rejection.message().unwrap()
+    );
+}
+
+async fn token_2022_transfer_fee() {
+    const INITIAL: u64 = 1_000_000;
+    const AMOUNT: u64 = 100_000;
+    const BASIS_POINTS: u64 = 100;
+    let rpc = TestRpc::new(RPC_URL);
+    let actors = actors().await;
+    let token = setup_transfer_fee_token(
+        &rpc,
+        &actors.buyer,
+        &actors.merchant.pubkey(),
+        INITIAL,
+        u16::try_from(BASIS_POINTS).unwrap(),
+        u64::MAX,
+    )
+    .await;
+    let merchant_before = rpc.token_balance(&token.merchant_ata).await;
+    let buyer_before = rpc.token_balance(&token.buyer_ata).await;
+    let finished = requirements(&actors, &token, AMOUNT, None);
+    let request = request(&actors, finished).await;
+    let (_payer, transaction) = settle_payment(&actors, &request).await;
+    let merchant_after = rpc.token_balance(&token.merchant_ata).await;
+    let buyer_after = rpc.token_balance(&token.buyer_ata).await;
+    let fee = AMOUNT * BASIS_POINTS / 10_000;
+    let received = AMOUNT - fee;
+    // The spec defines the outcome by the TransferChecked amount: the buyer
+    // spends AMOUNT and the transfer-fee extension credits the merchant net of fee.
+    assert_eq!(buyer_before - buyer_after, AMOUNT);
+    assert_eq!(merchant_after - merchant_before, received);
+    rpc.confirm(&transaction.parse().unwrap()).await;
+    println!(
+        "scenario token-2022-transfer-fee: ok transaction={transaction} amount={AMOUNT} fee={fee} merchant_received={received}"
+    );
+}
+
+async fn token_2022_transfer_hook() {
+    const INITIAL: u64 = 1_000_000;
+    const AMOUNT: u64 = 50_000;
+    let rpc = TestRpc::new(RPC_URL);
+    let actors = actors().await;
+    let token = setup_transfer_hook_token(
+        &rpc,
+        &actors.buyer,
+        &actors.merchant.pubkey(),
+        INITIAL,
+        &TOKEN_PROGRAM,
+    )
+    .await;
+    let finished = requirements(&actors, &token, AMOUNT, None);
+    let request = request(&actors, finished).await;
+    let rejection = verify_payment(&actors.mechanism, &actors.clock, &request)
+        .await
+        .unwrap_err();
+    assert!(
+        rejection.is(&SvmErrorCode::TransactionSimulationFailed),
+        "got {}",
+        rejection.code()
+    );
+    println!(
+        "scenario token-2022-transfer-hook: ok rejection={} chain_error={}",
+        rejection.code(),
+        rejection.message().unwrap_or("unknown")
+    );
+}
+
 /// req: SCHEME-EXACT-SVM-016
 /// req: SCHEME-EXACT-SVM-017
+/// req: SCHEME-EXACT-SVM-052
+/// req: SCHEME-EXACT-SVM-097
 /// req: SCHEME-EXACT-SVM-157
+/// req: SCHEME-EXACT-SVM-187
+/// req: SCHEME-EXACT-SVM-188
+/// req: SCHEME-EXACT-SVM-214
+/// req: SCHEME-EXACT-SVM-215
+/// req: SCHEME-EXACT-SVM-216
+/// req: SCHEME-EXACT-SVM-217
+/// req: SCHEME-EXACT-SVM-218
+/// req: SCHEME-EXACT-SVM-219
 #[tokio::test(flavor = "multi_thread")]
 async fn validator_chain_scenarios() {
     let Some(mut validator) = Validator::start() else {
@@ -600,4 +931,9 @@ async fn validator_chain_scenarios() {
     memo_cases().await;
     replayed_transaction().await;
     insufficient_funds().await;
+    deadline_pending_then_reconciled().await;
+    concurrent_spawn_settles().await;
+    crash_record_before_submit_expiry().await;
+    token_2022_transfer_fee().await;
+    token_2022_transfer_hook().await;
 }
