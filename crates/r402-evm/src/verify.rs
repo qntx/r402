@@ -548,22 +548,30 @@ fn settlement_call(
                 ClassifiedSignature::Erc6492(wrapper) if payer_deployed => {
                     ClassifiedSignature::Contract(wrapper.inner)
                 }
+                ClassifiedSignature::Ecdsa(_) if payer_deployed => {
+                    ClassifiedSignature::Contract(payload.signature.clone())
+                }
                 other => other,
             };
             crate::settle::eip3009_settlement_call(asset, &payload.authorization, classification)
         }
         ExactEvmPayload::Permit2(payload) => {
-            let signature = settlement_signature(classification, payer_deployed);
+            let signature =
+                settlement_signature(classification, payer_deployed, &payload.signature);
             crate::settle::permit2_settlement_call(&payload.permit2_authorization, signature)
         }
     }
 }
 
-fn settlement_signature(classification: &ClassifiedSignature, payer_deployed: bool) -> Bytes {
-    match (classification, payer_deployed) {
-        (ClassifiedSignature::Ecdsa(signature), false | true) => signature.normalised_bytes(),
-        (ClassifiedSignature::Contract(bytes), _) => bytes.clone(),
-        (ClassifiedSignature::Erc6492(wrapper), _) => wrapper.inner.clone(),
+fn settlement_signature(
+    classification: &ClassifiedSignature,
+    payer_deployed: bool,
+    original: &Bytes,
+) -> Bytes {
+    match classification {
+        ClassifiedSignature::Erc6492(wrapper) => wrapper.inner.clone(),
+        ClassifiedSignature::Ecdsa(signature) if !payer_deployed => signature.normalised_bytes(),
+        _ => original.clone(),
     }
 }
 
@@ -1076,6 +1084,34 @@ mod tests {
         )
         .unwrap();
         assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
+    }
+
+    /// req: CORE-128
+    #[test]
+    fn deployed_contract_wallets_use_the_bytes_transfer_overload() {
+        let payload = eip3009_payload(SIG);
+        let ExactEvmPayload::Eip3009(inner) = &payload else {
+            panic!("wrong payload")
+        };
+        let classification = classify(&inner.signature).unwrap();
+        let settlement = settlement_call(ASSET, &payload, &classification, true);
+        assert!(settlement.data.starts_with(&crate::settle::selector(
+            "transferWithAuthorization(address,address,uint256,uint256,uint256,bytes32,bytes)"
+        )));
+    }
+
+    /// req: CORE-128
+    #[test]
+    fn permit2_contract_signature_bytes_are_not_reencoded() {
+        let mut raw = crate::wire::signature_bytes(SIG).unwrap().to_vec();
+        let last = raw.last_mut().unwrap();
+        *last = 0;
+        let original = Bytes::from(raw);
+        let classification = classify(&original).unwrap();
+        let contract_encoding = settlement_signature(&classification, true, &original);
+        assert_eq!(contract_encoding, original);
+        let eoa_encoding = settlement_signature(&classification, false, &original);
+        assert_eq!(eoa_encoding.last(), Some(&27));
     }
 
     /// req: CORE-128
