@@ -94,11 +94,25 @@ async fn call(
     path: &str,
     body: &[u8],
 ) -> (u16, BTreeMap<String, String>, Vec<u8>) {
+    call_with_headers(port, method, path, body, &[]).await
+}
+
+async fn call_with_headers(
+    port: u16,
+    method: &str,
+    path: &str,
+    body: &[u8],
+    headers: &[(&str, &str)],
+) -> (u16, BTreeMap<String, String>, Vec<u8>) {
     let mut stream = tokio::net::TcpStream::connect(("127.0.0.1", port))
         .await
         .unwrap();
+    let extra = headers
+        .iter()
+        .map(|(name, value)| format!("{name}: {value}\r\n"))
+        .collect::<String>();
     let head = format!(
-        "{method} {path} HTTP/1.1\r\nhost: 127.0.0.1\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+        "{method} {path} HTTP/1.1\r\nhost: 127.0.0.1\r\ncontent-type: application/json\r\ncontent-length: {}\r\n{extra}connection: close\r\n\r\n",
         body.len()
     );
     stream.write_all(head.as_bytes()).await.unwrap();
@@ -204,7 +218,14 @@ async fn router_contract() {
 
     let slow = request("slow", now().saturating_add(Duration::from_secs(60))).unwrap();
     let slow_body = serde_json::to_vec(&slow).unwrap();
-    let (status, _, body) = call(port, "POST", "/settle", &slow_body).await;
+    let (status, _, body) = call_with_headers(
+        port,
+        "POST",
+        "/settle",
+        &slow_body,
+        &[("idempotency-key", "router-slow")],
+    )
+    .await;
     assert_eq!(status, 504);
     let timeout_body = json(&body);
     assert_eq!(
@@ -213,13 +234,22 @@ async fn router_contract() {
     );
     assert_eq!(
         timeout_body["errorMessage"],
-        Value::from("timed out; the settlement continues, retry the same request for its outcome")
+        Value::from(
+            "timed out; the settlement continues, retry with the same Idempotency-Key for its outcome"
+        )
     );
 
     let mut replayed = None;
     for _ in 0..30 {
         tokio::time::sleep(Duration::from_millis(30)).await;
-        let (status, _, body) = call(port, "POST", "/settle", &slow_body).await;
+        let (status, _, body) = call_with_headers(
+            port,
+            "POST",
+            "/settle",
+            &slow_body,
+            &[("idempotency-key", "router-slow")],
+        )
+        .await;
         assert_eq!(status, 200);
         let body = json(&body);
         if body["success"].as_bool() == Some(true) {
@@ -229,6 +259,29 @@ async fn router_contract() {
     }
     let replayed = replayed.expect("the detached settlement never completed");
     assert_eq!(replayed["transaction"], Value::from("tx-slow-1"));
+
+    let keyed = request("keyed", now().saturating_add(Duration::from_secs(60))).unwrap();
+    let keyed_body = serde_json::to_vec(&keyed).unwrap();
+    let (status, _, body) = call_with_headers(
+        port,
+        "POST",
+        "/settle",
+        &keyed_body,
+        &[("idempotency-key", "router-key")],
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(json(&body)["success"], Value::from(true));
+
+    for headers in [
+        vec![("idempotency-key", "not visible ascii")],
+        vec![("idempotency-key", "one"), ("idempotency-key", "two")],
+    ] {
+        let (status, _, body) =
+            call_with_headers(port, "POST", "/settle", &keyed_body, &headers).await;
+        assert_eq!(status, 400);
+        assert_eq!(json(&body)["errorReason"], Value::from("invalid_payload"));
+    }
 
     facilitator.shutdown(Duration::ZERO).await;
     let (status, _, body) = call(port, "GET", "/health", b"").await;

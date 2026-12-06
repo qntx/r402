@@ -30,9 +30,10 @@ use r402_core::error::Fault;
 use r402_core::ledger::MemoryLedger;
 use r402_core::network::NetworkPattern;
 use r402_core::settle::Spawn;
+use r402_core::settlement::ClaimantKey;
 use r402_core::wire::{PaymentRequest, SettleResponse};
 use r402_facilitator::{Config, FacilitatorBuilder, Outcome, Reply, Runtime};
-use r402_testkit::differential::{Inputs, Summary, run_with, scenarios, schedules};
+use r402_testkit::differential::{Driver, Inputs, Summary, run_with, scenarios, schedules};
 use r402_testkit::fake::{FakeMechanism, NETWORK};
 
 fn cases() -> u32 {
@@ -63,51 +64,54 @@ fn map_reply(reply: Reply<SettleResponse>) -> Result<SettleResponse, Fault> {
     }
 }
 
-fn facilitator_driver(
-    inputs: Inputs,
-) -> Box<dyn Fn(PaymentRequest) -> BoxFuture<'static, Result<SettleResponse, Fault>>> {
+fn facilitator_driver(inputs: Inputs) -> Driver {
     let network: NetworkPattern = NETWORK.parse().unwrap();
-    Box::new(move |request| {
-        let slot = Arc::new(Mutex::new(None));
-        let runtime = Runtime {
-            clock: inputs.clock.clone(),
-            sleeper: inputs.clock.clone(),
-            spawn: Arc::new(InlineSpawn { slot: slot.clone() }),
-        };
-        let config = Config {
-            settle_timeout: Duration::from_secs(inputs.deadline_secs),
-            backoff: inputs.backoff,
-            ..Config::default()
-        };
-        let facilitator = FacilitatorBuilder::new(runtime, inputs.ledger.clone())
-            .config(config)
-            .register([network.clone()], inputs.mechanism.clone())
-            .build()
-            .unwrap();
-        Box::pin(async move {
-            let mut handle = pin!(facilitator.settle(request));
-            let mut detached: Option<BoxFuture<'static, ()>> = None;
-            std::future::poll_fn(|cx| {
-                if let Poll::Ready(reply) = handle.as_mut().poll(cx) {
-                    return Poll::Ready(map_reply(reply));
-                }
-                if detached.is_none() {
-                    detached = slot
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .take();
-                }
-                let finished = detached
-                    .as_mut()
-                    .is_some_and(|task| matches!(task.as_mut().poll(cx), Poll::Ready(())));
-                if finished {
-                    detached = None;
-                }
-                Poll::Pending
+    Box::new(
+        move |request: PaymentRequest, claimant: Option<ClaimantKey>| {
+            let slot = Arc::new(Mutex::new(None));
+            let runtime = Runtime {
+                clock: inputs.clock.clone(),
+                sleeper: inputs.clock.clone(),
+                spawn: Arc::new(InlineSpawn { slot: slot.clone() }),
+            };
+            let config = Config {
+                settle_timeout: Duration::from_secs(inputs.deadline_secs),
+                backoff: inputs.backoff,
+                ..Config::default()
+            };
+            let facilitator = FacilitatorBuilder::new(runtime, inputs.ledger.clone())
+                .config(config)
+                .register([network.clone()], inputs.mechanism.clone())
+                .build()
+                .unwrap();
+            Box::pin(async move {
+                let body = serde_json::to_vec(&request).unwrap();
+                let key = claimant.map(|claimant| claimant.as_str().as_bytes().to_vec());
+                let keys: Vec<&[u8]> = key.as_deref().into_iter().collect();
+                let mut handle = pin!(facilitator.handle_settle(Ok(&body), &keys));
+                let mut detached: Option<BoxFuture<'static, ()>> = None;
+                std::future::poll_fn(|cx| {
+                    if let Poll::Ready(reply) = handle.as_mut().poll(cx) {
+                        return Poll::Ready(map_reply(reply));
+                    }
+                    if detached.is_none() {
+                        detached = slot
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            .take();
+                    }
+                    let finished = detached
+                        .as_mut()
+                        .is_some_and(|task| matches!(task.as_mut().poll(cx), Poll::Ready(())));
+                    if finished {
+                        detached = None;
+                    }
+                    Poll::Pending
+                })
+                .await
             })
-            .await
-        })
-    })
+        },
+    )
 }
 
 static TOTAL: Mutex<Option<Summary>> = Mutex::new(None);

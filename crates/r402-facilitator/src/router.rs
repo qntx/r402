@@ -8,6 +8,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use r402_core::error::{ErrorCode, Rejection};
 use r402_core::limits::MAX_JSON_BYTES;
+use r402_core::settlement::ClaimantKey;
 use r402_core::wire::{SettleResponse, VerifyResponse};
 
 use crate::engine::{Either, race};
@@ -74,13 +75,20 @@ async fn verify(State(state): State<AppState>, request: Request) -> Response {
 }
 
 async fn settle(State(state): State<AppState>, request: Request) -> Response {
+    let idempotency_keys: Vec<Vec<u8>> = request
+        .headers()
+        .get_all(ClaimantKey::HEADER)
+        .iter()
+        .map(|value| value.as_bytes().to_vec())
+        .collect();
     let bytes: Result<bytes::Bytes, axum::Error> =
         to_bytes(request.into_body(), MAX_JSON_BYTES).await;
     let network = state
         .facilitator
         .network_hint(bytes.as_ref().ok().map(AsRef::as_ref));
     let body = bytes.as_ref().map(AsRef::as_ref).map_err(|_| TooLarge);
-    let work = state.facilitator.handle_settle(body);
+    let key_refs: Vec<&[u8]> = idempotency_keys.iter().map(Vec::as_slice).collect();
+    let work = state.facilitator.handle_settle(body, &key_refs);
     let timeout = state
         .facilitator
         .runtime()
@@ -90,7 +98,7 @@ async fn settle(State(state): State<AppState>, request: Request) -> Response {
         Either::Left(reply) => reply_response(&reply),
         Either::Right(()) => {
             let rejection = Rejection::new(&ErrorCode::UnexpectedSettleError).with_message(
-                "timed out; the settlement continues, retry the same request for its outcome",
+                "timed out; the settlement continues, retry with the same Idempotency-Key for its outcome",
             );
             json_response(
                 http::StatusCode::GATEWAY_TIMEOUT,

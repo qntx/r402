@@ -14,6 +14,7 @@
 //! | case | status | body |
 //! |---|---|---|
 //! | transport `TooLarge` or `body.len() > MAX_JSON_BYTES` | 413 | `invalid_payload` |
+//! | malformed or repeated `Idempotency-Key` | 400 | `invalid_payload` |
 //! | undecodable payload or requirements | 400 | the decode code |
 //! | wrong `x402Version` | 200 | `invalid_x402_version` |
 //! | shutdown started | 503 | `unexpected_verify_error` / `unexpected_settle_error`, "facilitator is shutting down" |
@@ -40,6 +41,13 @@
 //! settlement (core specification §6.1): the mechanism re-checks the payment
 //! in `Settlement::prepare`, and a refusal is the §7.2 error response
 //! `200 success:false` with the mechanism's code and an empty transaction.
+//!
+//! A caller may send one `Idempotency-Key` header as the settlement's
+//! claimant. Only that claimant receives `success:true` for a confirmed
+//! payment; other callers receive `duplicate_settlement` with the
+//! transaction. A keyless payment succeeds only for the call that verifiably
+//! stores its confirmed outcome. Failed outcomes are replayed to every
+//! caller.
 #![forbid(unsafe_code)]
 #![cfg_attr(
     test,
