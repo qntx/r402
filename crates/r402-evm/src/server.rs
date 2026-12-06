@@ -229,6 +229,50 @@ mod tests {
         assert_eq!(extra.get("version").unwrap(), "2");
     }
 
+    /// req: SCHEME-EXACT-EVM-026, SCHEME-EXACT-EVM-027, SCHEME-EXACT-EVM-028, SCHEME-EXACT-EVM-029, SCHEME-EXACT-EVM-030
+    #[test]
+    fn permit2_domain_fields_are_conditional_and_filled_when_known() {
+        let method = r402_core::wire::Object::from_iter([(
+            "assetTransferMethod".to_owned(),
+            serde_json::Value::String("permit2".to_owned()),
+        )]);
+        let kind = SupportedKind {
+            x402_version: X402Version,
+            scheme: "exact".parse().unwrap(),
+            network: network(),
+            extra: Some(method),
+        };
+        let draft = PaymentRequirements {
+            scheme: "exact".parse().unwrap(),
+            network: network(),
+            amount: 1_u64.into(),
+            asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e".to_owned(),
+            pay_to: "0x209693Bc6afc0C5328bA36FaF03C514EF312287C".to_owned(),
+            max_timeout_seconds: 60,
+            extra: None,
+        };
+        let finished = server().finish_requirements(draft, &kind).unwrap();
+        let extra = finished.extra.unwrap();
+        assert_eq!(extra.get("assetTransferMethod").unwrap(), "permit2");
+        assert_eq!(extra.get("name").unwrap(), "USDC");
+        assert_eq!(extra.get("version").unwrap(), "2");
+
+        let unknown = PaymentRequirements {
+            scheme: "exact".parse().unwrap(),
+            network: network(),
+            amount: 1_u64.into(),
+            asset: "0x1000000000000000000000000000000000000000".to_owned(),
+            pay_to: "0x209693Bc6afc0C5328bA36FaF03C514EF312287C".to_owned(),
+            max_timeout_seconds: 60,
+            extra: None,
+        };
+        let finished = server().finish_requirements(unknown, &kind).unwrap();
+        let extra = finished.extra.unwrap();
+        assert_eq!(extra.get("assetTransferMethod").unwrap(), "permit2");
+        assert!(!extra.contains_key("name"));
+        assert!(!extra.contains_key("version"));
+    }
+
     #[test]
     fn unknown_eip3009_asset_requires_domain_data() {
         let draft = PaymentRequirements {

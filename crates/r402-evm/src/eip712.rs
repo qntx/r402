@@ -284,6 +284,7 @@ mod tests {
         }
     }
 
+    /// req: SCHEME-EXACT-EVM-009, SCHEME-EXACT-EVM-011
     #[test]
     fn eip3009_signing_hash_matches_independent_vector() {
         // Independent foundry derivation (values in this test):

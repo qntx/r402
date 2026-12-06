@@ -606,6 +606,50 @@ mod tests {
         );
     }
 
+    /// req: SCHEME-EXACT-EVM-004, SCHEME-EXACT-EVM-005, SCHEME-EXACT-EVM-006
+    /// req: CORE-052, CORE-053, CORE-054, CORE-055, CORE-056, CORE-057, CORE-058, CORE-059, CORE-125
+    #[test]
+    fn eip3009_payload_requires_every_field_and_a_32_byte_nonce() {
+        let complete = sample_eip3009().to_object();
+        assert!(
+            ExactEvmPayload::decode(&complete, AssetTransferMethod::Eip3009).is_ok(),
+            "complete payload must decode"
+        );
+        let mut missing_signature = complete.clone();
+        missing_signature.remove("signature");
+        assert!(ExactEvmPayload::decode(&missing_signature, AssetTransferMethod::Eip3009).is_err());
+        let mut missing_authorization = complete.clone();
+        missing_authorization.remove("authorization");
+        assert!(
+            ExactEvmPayload::decode(&missing_authorization, AssetTransferMethod::Eip3009).is_err()
+        );
+        for field in ["from", "to", "value", "validAfter", "validBefore", "nonce"] {
+            let mut object = complete.clone();
+            object
+                .get_mut("authorization")
+                .and_then(Value::as_object_mut)
+                .unwrap()
+                .remove(field);
+            assert!(
+                ExactEvmPayload::decode(&object, AssetTransferMethod::Eip3009).is_err(),
+                "missing authorization.{field} must be rejected"
+            );
+        }
+        let mut short_nonce = complete.clone();
+        short_nonce
+            .get_mut("authorization")
+            .and_then(Value::as_object_mut)
+            .unwrap()
+            .insert(
+                "nonce".to_owned(),
+                Value::String(format!("0x{}", "11".repeat(31))),
+            );
+        assert!(
+            ExactEvmPayload::decode(&short_nonce, AssetTransferMethod::Eip3009).is_err(),
+            "a 31-byte nonce must be rejected"
+        );
+    }
+
     /// req: SCHEME-EXACT-EVM-023
     /// req: SCHEME-EXACT-EVM-024
     /// req: SCHEME-EXACT-EVM-025
@@ -632,6 +676,77 @@ mod tests {
         assert_eq!(
             ExactEvmPayload::decode(&object, AssetTransferMethod::Permit2).unwrap(),
             payload
+        );
+        for field in ["signature", "permit2Authorization"] {
+            let mut missing = object.clone();
+            missing.remove(field);
+            assert!(
+                ExactEvmPayload::decode(&missing, AssetTransferMethod::Permit2).is_err(),
+                "missing permit2 {field} must be rejected"
+            );
+        }
+    }
+
+    /// req: SCHEME-EXACT-EVM-002
+    #[test]
+    fn spec_scheme_exact_evm_002_hand_repaired_permit2_example_decodes() {
+        // SPEC-SCHEME-EXACT-EVM-002 is invalid JSON upstream: this copy removes
+        // the inline comment, adds the comma after `accepted`, and removes the
+        // trailing comma. No field values are changed.
+        let repaired: Value = serde_json::from_str(r#"{
+            "x402Version": 2,
+            "accepted": {
+                "scheme": "exact",
+                "network": "eip155:84532",
+                "amount": "10000",
+                "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+                "maxTimeoutSeconds": 60,
+                "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+                "extra": {
+                    "assetTransferMethod": "permit2",
+                    "name": "USDC",
+                    "version": "2"
+                }
+            },
+            "payload": {
+                "signature": "0x2d6a7588d6acca505cbf0d9a4a227e0c52c6c34008c8e8986a1283259764173608a2ce6496642e377d6da8dbbf5836e9bd15092f9ecab05ded3d6293af148b571c",
+                "permit2Authorization": {
+                    "permitted": {
+                        "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+                        "amount": "10000"
+                    },
+                    "from": "0x857b06519E91e3A54538791bDbb0E22373e36b66",
+                    "spender": "0x402085c248EeA27D92E8b30b2C58ed07f9E20001",
+                    "nonce": "33247007178036348590600198031289925668252061821958005840077069883511451257277",
+                    "deadline": "1740672154",
+                    "witness": {
+                        "to": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+                        "validAfter": "1740672089"
+                    }
+                }
+            }
+        }"#)
+        .unwrap();
+        assert_eq!(
+            repaired["accepted"]["extra"]["assetTransferMethod"].as_str(),
+            Some("permit2")
+        );
+        let payload_object = repaired["payload"].as_object().unwrap();
+        let decoded = ExactEvmPayload::decode(payload_object, AssetTransferMethod::Permit2).unwrap();
+        let ExactEvmPayload::Permit2(payload) = decoded else {
+            panic!("not a Permit2 payload")
+        };
+        assert_eq!(
+            payload.permit2_authorization.spender,
+            crate::networks::EXACT_PERMIT2_PROXY
+        );
+        assert_eq!(
+            payload.permit2_authorization.permitted.amount,
+            U256::from(10000)
+        );
+        assert_eq!(
+            payload.permit2_authorization.witness.to.to_string(),
+            "0x209693Bc6afc0C5328bA36FaF03C514EF312287C"
         );
     }
 
