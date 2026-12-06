@@ -510,7 +510,7 @@ const fn ledger_fault_kind(error: &LedgerError) -> FaultKind {
 fn settled_answer(network: &Network, outcome: &SettledOutcome, claim: Claim) -> SettleResponse {
     match outcome {
         SettledOutcome::Failed { .. } => outcome_response(network, outcome),
-        SettledOutcome::Confirmed { broadcast, .. } if claim == Claim::Own => {
+        SettledOutcome::Confirmed { .. } if claim == Claim::Own => {
             outcome_response(network, outcome)
         }
         SettledOutcome::Confirmed { broadcast, .. } => duplicate_response(network, broadcast),

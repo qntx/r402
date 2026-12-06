@@ -323,7 +323,7 @@ async fn first<L: Future, R: Future>(left: L, right: R) -> Either<L::Output, R::
 fn settled_response(network: &Network, outcome: &SettledOutcome, claim: Claim) -> SettleResponse {
     match outcome {
         SettledOutcome::Failed { .. } => outcome_response(network, outcome),
-        SettledOutcome::Confirmed { broadcast, .. } if claim == Claim::Own => {
+        SettledOutcome::Confirmed { .. } if claim == Claim::Own => {
             outcome_response(network, outcome)
         }
         SettledOutcome::Confirmed { broadcast, .. } => duplicate_response(network, broadcast),
