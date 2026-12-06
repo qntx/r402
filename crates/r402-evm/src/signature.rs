@@ -161,10 +161,10 @@ pub fn classify(bytes: &Bytes) -> Result<ClassifiedSignature, SignatureShapeErro
             inner,
         }));
     }
-    if bytes.len() == 65 {
-        if let Ok(signature) = EcdsaSignature::parse(bytes) {
-            return Ok(ClassifiedSignature::Ecdsa(signature));
-        }
+    if bytes.len() == 65
+        && let Ok(signature) = EcdsaSignature::parse(bytes)
+    {
+        return Ok(ClassifiedSignature::Ecdsa(signature));
     }
     Ok(ClassifiedSignature::Contract(bytes.clone()))
 }
