@@ -38,6 +38,7 @@ axum.workspace         = true
 r402-facilitator       = { workspace = true, features = ["axum"] }
 r402-testkit.workspace = true
 serde_json.workspace   = true
+reqwest                = { workspace = true, features = ["stream"] }
 tokio                  = { workspace = true, features = ["macros", "net", "rt-multi-thread", "time"] }
 tower                  = { workspace = true, features = ["util"] }
 tower-http.workspace   = true
