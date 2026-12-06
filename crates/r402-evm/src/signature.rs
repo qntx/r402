@@ -230,6 +230,15 @@ mod tests {
     }
 
     #[test]
+    fn sixtyfive_byte_non_ecdsa_encoding_remains_contract_bytes() {
+        let bytes = Bytes::from(sig(2));
+        assert_eq!(
+            classify(&bytes).unwrap(),
+            ClassifiedSignature::Contract(bytes)
+        );
+    }
+
+    #[test]
     fn erc6492_wrapper_decodes_and_malformed_wrapper_fails() {
         let factory = Address::ZERO;
         let calldata = Bytes::from(vec![1, 2, 3]);
