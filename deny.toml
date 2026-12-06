@@ -25,6 +25,11 @@ confidence-threshold   = 0.93
 [bans]
 multiple-versions = "warn"
 wildcards         = "deny"
+# Cooldown exception: pin-project-lite 0.2.19, published 2026-12-02, is
+# accepted before the usual seven-day cooldown because every earlier 0.2.x
+# release was yanked on 2026-12-02 for soundness
+# (taiki-e/pin-project-lite#100); it is a non-optional dependency of
+# tracing 0.1. Review by 2027-01-06.
 # r402-testkit and r402-conformance are `publish = false` path
 # dependencies of the workspace and carry no version key; cargo-deny
 # reads a versionless path dependency as a wildcard. Path dependencies

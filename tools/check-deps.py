@@ -44,6 +44,28 @@ FACADE_FORBIDDEN = {"r402-testkit", "r402-conformance"}
 # the workspace.
 DEV_ONLY = {"r402-testkit", "r402-conformance"}
 
+# r402-core's exact transitive closure of normal dependencies.
+CORE_CLOSURE = {
+    "base64",
+    "itoa",
+    "memchr",
+    "pin-project-lite",
+    "proc-macro2",
+    "quote",
+    "r402-core",
+    "serde",
+    "serde_core",
+    "serde_derive",
+    "serde_json",
+    "syn",
+    "thiserror",
+    "thiserror-impl",
+    "tracing",
+    "tracing-core",
+    "unicode-ident",
+    "zmij",
+}
+
 # Forbidden inside r402-core's transitive closure of normal dependencies.
 CORE_FORBIDDEN = {
     "tokio",
@@ -134,7 +156,18 @@ def main():
                 if normal:
                     stack.append(dep["pkg"])
     closure_names = sorted(packages[pid]["name"] for pid in closure if pid in packages)
-    for bad in sorted(CORE_FORBIDDEN & set(closure_names)):
+    actual = set(closure_names)
+    added = sorted(actual - CORE_CLOSURE)
+    missing = sorted(CORE_CLOSURE - actual)
+    if added:
+        violations.append(
+            "r402-core: added transitive normal dependencies: " + ", ".join(added)
+        )
+    if missing:
+        violations.append(
+            "r402-core: missing transitive normal dependencies: " + ", ".join(missing)
+        )
+    for bad in sorted(CORE_FORBIDDEN & actual):
         violations.append(f"r402-core: forbidden transitive normal dependency {bad}")
 
     # async-trait anywhere in the workspace graph.
