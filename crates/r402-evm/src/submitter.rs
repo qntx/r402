@@ -41,6 +41,22 @@ use crate::provider::{FeeData, Provider, SendOutcome, SendRejection};
 pub const RECLAIM_AFTER: std::time::Duration = std::time::Duration::from_secs(120);
 const MAX_IN_FLIGHT_PER_ACCOUNT: usize = 4096;
 
+#[derive(Debug, thiserror::Error)]
+enum SubmitterError {
+    #[error("fee cap exceeded")]
+    FeeCapExceeded,
+    #[error("missing base fee")]
+    MissingBaseFee,
+    #[error("too many signed transactions in flight")]
+    InFlightLimit,
+    #[error("transaction signing failed")]
+    SigningFailed,
+    #[error("nonce overflow")]
+    NonceOverflow,
+    #[error("nonce unavailable")]
+    NonceUnavailable,
+}
+
 /// A transaction to sign.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TxRequest {
@@ -98,6 +114,9 @@ impl std::fmt::Debug for SignedTx {
 pub trait Submitter: Send + Sync {
     /// Facilitator accounts this submitter can use, in EIP-55 form upstream.
     fn accounts(&self) -> Vec<Address>;
+
+    /// The single chain this submitter signs for.
+    fn chain_id(&self) -> u64;
 
     /// Chooses an account, allocates its nonce, selects fees and signs.
     fn sign<'a>(
@@ -168,11 +187,9 @@ impl FacilitatorAccount {
         if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(AccountKeyError);
         }
-        let mut bytes = [0_u8; 32];
-        for (i, byte) in bytes.iter_mut().enumerate() {
-            *byte = u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).map_err(|_| AccountKeyError)?;
-        }
-        Self::from_bytes(bytes)
+        let decoded =
+            alloy_primitives::hex::decode_to_array::<_, 32>(hex).map_err(|_| AccountKeyError)?;
+        Self::from_bytes(decoded)
     }
 
     /// Account address.
@@ -332,17 +349,22 @@ impl AccountSubmitter {
             state.free.insert(nonce);
         }
         if state.signed.len() >= MAX_IN_FLIGHT_PER_ACCOUNT {
-            return Err(Fault::bare(FaultKind::LedgerFull));
+            return Err(Fault::new(
+                FaultKind::Network,
+                SubmitterError::InFlightLimit,
+            ));
         }
         let nonce = if let Some(nonce) = state.free.iter().next().copied() {
             state.free.remove(&nonce);
             nonce
         } else {
-            let next = state.next.ok_or_else(|| Fault::bare(FaultKind::Network))?;
-            state.next = Some(
-                next.checked_add(1)
-                    .ok_or_else(|| Fault::bare(FaultKind::Network))?,
-            );
+            let next = state
+                .next
+                .ok_or_else(|| Fault::new(FaultKind::Network, SubmitterError::NonceUnavailable))?;
+            state.next =
+                Some(next.checked_add(1).ok_or_else(|| {
+                    Fault::new(FaultKind::Network, SubmitterError::NonceOverflow)
+                })?);
             next
         };
         state.signed.insert(nonce, now);
@@ -350,12 +372,17 @@ impl AccountSubmitter {
         Ok(nonce)
     }
 
-    fn finish_send(
-        &self,
-        tx: &SignedTx,
-        accepted_or_unknown: bool,
-        rejection: Option<SendRejection>,
-    ) {
+    fn release_unsigned(&self, account: Address, nonce: u64) {
+        let mut states = self.lock();
+        if let Some(state) = states.get_mut(&account)
+            && state.signed.remove(&nonce).is_some()
+        {
+            state.free.insert(nonce);
+        }
+        drop(states);
+    }
+
+    fn finish_send(&self, tx: &SignedTx, rejection: Option<SendRejection>) {
         let mut states = self.lock();
         if let Some(state) = states.get_mut(&tx.account) {
             state.signed.remove(&tx.nonce);
@@ -366,29 +393,34 @@ impl AccountSubmitter {
             }
         }
         drop(states);
-        let _ = accepted_or_unknown;
     }
 
     fn fees(&self, data: FeeData) -> Result<(u128, u128), Fault> {
         if self.fee_policy.legacy {
             let gas_price = data.gas_price;
             if gas_price > self.fee_policy.max_fee_per_gas {
-                return Err(Fault::bare(FaultKind::Network));
+                return Err(Fault::new(
+                    FaultKind::Network,
+                    SubmitterError::FeeCapExceeded,
+                ));
             }
             Ok((gas_price, 0))
         } else {
             let base = data
                 .base_fee
-                .ok_or_else(|| Fault::bare(FaultKind::Network))?;
+                .ok_or_else(|| Fault::new(FaultKind::Network, SubmitterError::MissingBaseFee))?;
             let priority = data
                 .priority_fee
                 .min(self.fee_policy.max_priority_fee_per_gas);
             let max_fee = base
                 .checked_mul(2)
                 .and_then(|base| base.checked_add(priority))
-                .ok_or_else(|| Fault::bare(FaultKind::Network))?;
+                .ok_or_else(|| Fault::new(FaultKind::Network, SubmitterError::FeeCapExceeded))?;
             if max_fee > self.fee_policy.max_fee_per_gas {
-                return Err(Fault::bare(FaultKind::Network));
+                return Err(Fault::new(
+                    FaultKind::Network,
+                    SubmitterError::FeeCapExceeded,
+                ));
             }
             Ok((max_fee, priority))
         }
@@ -396,6 +428,10 @@ impl AccountSubmitter {
 }
 
 impl Submitter for AccountSubmitter {
+    fn chain_id(&self) -> u64 {
+        self.chain_id
+    }
+
     fn accounts(&self) -> Vec<Address> {
         self.accounts.iter().map(|a| a.address()).collect()
     }
@@ -410,10 +446,16 @@ impl Submitter for AccountSubmitter {
             let Some(account) = self.accounts.get(index) else {
                 return Err(Fault::bare(FaultKind::Task));
             };
-            let nonce = self.allocate(account.address(), ctx.now).await?;
             let fee_data = self.provider.fees().await?;
             let (max_fee, priority) = self.fees(fee_data)?;
-            let signer = account.signer()?;
+            let nonce = self.allocate(account.address(), ctx.now).await?;
+            let signer = match account.signer() {
+                Ok(signer) => signer,
+                Err(fault) => {
+                    self.release_unsigned(account.address(), nonce);
+                    return Err(fault);
+                }
+            };
             let (hash, raw) = if self.fee_policy.legacy {
                 let tx = TxLegacy {
                     chain_id: Some(self.chain_id),
@@ -425,9 +467,13 @@ impl Submitter for AccountSubmitter {
                     input: request.data.clone(),
                 };
                 let sighash = tx.signature_hash();
-                let signature = signer
-                    .sign_hash_sync(&sighash)
-                    .map_err(|_| Fault::bare(FaultKind::Task))?;
+                let signature = match signer.sign_hash_sync(&sighash) {
+                    Ok(signature) => signature,
+                    Err(_) => {
+                        self.release_unsigned(account.address(), nonce);
+                        return Err(Fault::new(FaultKind::Task, SubmitterError::SigningFailed));
+                    }
+                };
                 let signed = tx.into_signed(signature);
                 let mut raw = Vec::with_capacity(signed.eip2718_encoded_length());
                 signed.eip2718_encode(&mut raw);
@@ -445,9 +491,13 @@ impl Submitter for AccountSubmitter {
                     input: request.data.clone(),
                 };
                 let sighash = tx.signature_hash();
-                let signature = signer
-                    .sign_hash_sync(&sighash)
-                    .map_err(|_| Fault::bare(FaultKind::Task))?;
+                let signature = match signer.sign_hash_sync(&sighash) {
+                    Ok(signature) => signature,
+                    Err(_) => {
+                        self.release_unsigned(account.address(), nonce);
+                        return Err(Fault::new(FaultKind::Task, SubmitterError::SigningFailed));
+                    }
+                };
                 let signed = tx.into_signed(signature);
                 let mut raw = Vec::with_capacity(signed.eip2718_encoded_length());
                 signed.eip2718_encode(&mut raw);
@@ -468,14 +518,20 @@ impl Submitter for AccountSubmitter {
         _ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Result<(), SendRejection>, Fault>> {
         Box::pin(async move {
-            let outcome = self.provider.send_raw(tx.raw()).await?;
+            let outcome = match self.provider.send_raw(tx.raw()).await {
+                Ok(outcome) => outcome,
+                Err(fault) => {
+                    self.finish_send(tx, None);
+                    return Err(fault);
+                }
+            };
             let result = match outcome {
                 SendOutcome::Accepted => {
-                    self.finish_send(tx, true, None);
+                    self.finish_send(tx, None);
                     Ok(())
                 }
                 SendOutcome::Rejected(rejection) => {
-                    self.finish_send(tx, false, Some(rejection));
+                    self.finish_send(tx, Some(rejection));
                     Err(rejection)
                 }
             };
@@ -581,8 +637,10 @@ mod tests {
     }
 
     struct NonceProvider {
-        nonce: u64,
+        nonce: Mutex<u64>,
         outcome: Mutex<SendOutcome>,
+        send_error: Mutex<bool>,
+        fee: Mutex<FeeData>,
     }
 
     impl Provider for NonceProvider {
@@ -599,20 +657,20 @@ mod tests {
             Box::pin(async { Ok(Ok(21_000)) })
         }
         fn fees(&self) -> BoxFuture<'_, Result<FeeData, Fault>> {
-            Box::pin(async {
-                Ok(FeeData {
-                    base_fee: Some(1),
-                    priority_fee: 1,
-                    gas_price: 2,
-                })
-            })
+            Box::pin(async { Ok(*self.fee.lock().unwrap()) })
         }
         fn nonce(&self, _: Address, _: bool) -> BoxFuture<'_, Result<u64, Fault>> {
-            let nonce = self.nonce;
+            let nonce = *self.nonce.lock().unwrap();
             Box::pin(async move { Ok(nonce) })
         }
         fn send_raw<'a>(&'a self, _: &'a Bytes) -> BoxFuture<'a, Result<SendOutcome, Fault>> {
-            Box::pin(async { Ok(*self.outcome.lock().unwrap()) })
+            Box::pin(async {
+                if *self.send_error.lock().unwrap() {
+                    Err(Fault::bare(FaultKind::Network))
+                } else {
+                    Ok(*self.outcome.lock().unwrap())
+                }
+            })
         }
         fn transaction_input(
             &self,
@@ -628,23 +686,37 @@ mod tests {
         }
     }
 
-    fn submitter(nonce: u64) -> AccountSubmitter {
+    fn submitter_with(provider: Arc<NonceProvider>, legacy: bool) -> AccountSubmitter {
         let mut key = [0_u8; 32];
         key[31] = 1;
         AccountSubmitter::new(
             vec![FacilitatorAccount::from_bytes(key).unwrap()],
-            Arc::new(NonceProvider {
-                nonce,
-                outcome: Mutex::new(SendOutcome::Accepted),
-            }),
+            provider,
             FeePolicy {
                 max_fee_per_gas: 100,
                 max_priority_fee_per_gas: 10,
-                legacy: false,
+                legacy,
             },
             &"eip155:84532".parse().unwrap(),
         )
         .unwrap()
+    }
+
+    fn provider(nonce: u64) -> Arc<NonceProvider> {
+        Arc::new(NonceProvider {
+            nonce: Mutex::new(nonce),
+            outcome: Mutex::new(SendOutcome::Accepted),
+            send_error: Mutex::new(false),
+            fee: Mutex::new(FeeData {
+                base_fee: Some(1),
+                priority_fee: 1,
+                gas_price: 2,
+            }),
+        })
+    }
+
+    fn submitter(nonce: u64) -> AccountSubmitter {
+        submitter_with(provider(nonce), false)
     }
 
     fn ctx(secs: u64) -> SettleContext {
@@ -679,5 +751,91 @@ mod tests {
         let second =
             block_on(submitter.sign(&request(), &ctx(1 + RECLAIM_AFTER.as_secs()))).unwrap();
         assert_eq!(first.nonce(), second.nonce());
+    }
+
+    #[test]
+    fn send_fault_forgets_nonce_without_freeing_it() {
+        let provider = provider(10);
+        *provider.send_error.lock().unwrap() = true;
+        let submitter = submitter_with(provider, false);
+        let first = block_on(submitter.sign(&request(), &ctx(1))).unwrap();
+        assert!(block_on(submitter.send(&first, &ctx(2))).is_err());
+        let later =
+            block_on(submitter.sign(&request(), &ctx(1 + RECLAIM_AFTER.as_secs()))).unwrap();
+        assert_eq!((first.nonce(), later.nonce()), (10, 11));
+    }
+
+    #[test]
+    fn fee_cap_failure_happens_before_nonce_allocation() {
+        let provider = provider(10);
+        *provider.fee.lock().unwrap() = FeeData {
+            base_fee: Some(100),
+            priority_fee: 10,
+            gas_price: 2,
+        };
+        let submitter = submitter_with(Arc::clone(&provider), false);
+        assert!(block_on(submitter.sign(&request(), &ctx(1))).is_err());
+        *provider.fee.lock().unwrap() = FeeData {
+            base_fee: Some(1),
+            priority_fee: 1,
+            gas_price: 2,
+        };
+        let signed = block_on(submitter.sign(&request(), &ctx(2))).unwrap();
+        assert_eq!(signed.nonce(), 10);
+    }
+
+    #[test]
+    fn nonce_too_low_resyncs_from_pending_nonce() {
+        let provider = provider(10);
+        *provider.outcome.lock().unwrap() = SendOutcome::Rejected(SendRejection::NonceTooLow);
+        let submitter = submitter_with(Arc::clone(&provider), false);
+        let first = block_on(submitter.sign(&request(), &ctx(1))).unwrap();
+        assert!(block_on(submitter.send(&first, &ctx(2))).unwrap().is_err());
+        *provider.nonce.lock().unwrap() = 20;
+        *provider.outcome.lock().unwrap() = SendOutcome::Accepted;
+        let next = block_on(submitter.sign(&request(), &ctx(3))).unwrap();
+        assert_eq!(next.nonce(), 20);
+    }
+
+    #[test]
+    fn other_rejections_return_nonce_to_the_free_list() {
+        let provider = provider(10);
+        *provider.outcome.lock().unwrap() =
+            SendOutcome::Rejected(SendRejection::ReplacementUnderpriced);
+        let submitter = submitter_with(Arc::clone(&provider), false);
+        let first = block_on(submitter.sign(&request(), &ctx(1))).unwrap();
+        assert!(block_on(submitter.send(&first, &ctx(2))).unwrap().is_err());
+        let next = block_on(submitter.sign(&request(), &ctx(3))).unwrap();
+        assert_eq!(next.nonce(), 10);
+    }
+
+    #[test]
+    fn legacy_fee_cap_is_enforced_before_nonce_allocation() {
+        let provider = provider(10);
+        *provider.fee.lock().unwrap() = FeeData {
+            base_fee: None,
+            priority_fee: 0,
+            gas_price: 101,
+        };
+        let submitter = submitter_with(provider, true);
+        assert!(block_on(submitter.sign(&request(), &ctx(1))).is_err());
+    }
+
+    #[test]
+    fn in_flight_cap_is_a_network_fault_with_a_source() {
+        let submitter = submitter(10);
+        {
+            let account = submitter.accounts()[0];
+            let mut states = submitter.states.lock().unwrap();
+            let state = states.entry(account).or_default();
+            state.next = Some(10);
+            for nonce in 10..10 + MAX_IN_FLIGHT_PER_ACCOUNT as u64 {
+                state.signed.insert(nonce, UnixTime::from_secs(1));
+            }
+        }
+        let fault =
+            block_on(submitter.sign(&request(), &ctx(RECLAIM_AFTER.as_secs() - 1))).unwrap_err();
+        assert_eq!(fault.kind(), FaultKind::Network);
+        assert!(std::error::Error::source(&fault).is_some());
     }
 }

@@ -6,7 +6,7 @@
 //! broadcasts or writes state. RPC failures are infrastructure [`Fault`]s,
 //! never business rejections carrying node text.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use alloy_primitives::{Address, Bytes, U256};
@@ -66,44 +66,59 @@ pub struct InvalidChainConfig(Network);
 /// `submitter_accounts` is already part of verification because the exact
 /// settlement simulation is performed from the first facilitator account.
 pub struct ExactEvmFacilitator {
-    pub(crate) networks: BTreeMap<Network, ChainConfig>,
-    submitter_accounts: Vec<Address>,
-    pub(crate) submitter: Option<Arc<dyn crate::submitter::Submitter>>,
+    pub(crate) network: Network,
+    pub(crate) chain: ChainConfig,
+    pub(crate) submitter: Arc<dyn crate::submitter::Submitter>,
+    pub(crate) scheme: r402_core::scheme::Scheme,
+    pub(crate) family: r402_core::network::NetworkPattern,
     eip6492_allowed_factories: BTreeSet<Address>,
 }
 
 impl std::fmt::Debug for ExactEvmFacilitator {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ExactEvmFacilitator")
-            .field("networks", &self.networks)
-            .field("submitter_accounts", &self.submitter_accounts)
+            .field("network", &self.network)
+            .field("chain", &self.chain)
+            .field("signers", &self.signers())
             .field("eip6492_allowed_factories", &self.eip6492_allowed_factories)
-            .field("submitter", &self.submitter.is_some())
             .finish_non_exhaustive()
     }
 }
 
 impl ExactEvmFacilitator {
-    /// Creates a verifier. The chain configuration map is keyed by CAIP-2
-    /// network; callers configure only networks this facilitator serves.
+    /// Creates a facilitator for exactly one network.
+    ///
+    /// One instance serves one network because settlement observation receives
+    /// only a transaction hash and could not choose among several configured
+    /// chains. Engines register one instance per network.
     ///
     /// # Errors
     ///
-    /// [`InvalidChainConfig`] when a configured network is not a canonical
-    /// `eip155:<decimal>` network.
+    /// [`InvalidChainConfig`] when the network is not canonical `eip155` or
+    /// the submitter signs for another chain id.
     pub fn new(
-        networks: BTreeMap<Network, ChainConfig>,
-        submitter_accounts: Vec<Address>,
+        network: Network,
+        chain: ChainConfig,
+        submitter: Arc<dyn crate::submitter::Submitter>,
     ) -> Result<Self, InvalidChainConfig> {
-        for network in networks.keys() {
-            if crate::networks::chain_id(network).is_none() {
-                return Err(InvalidChainConfig(network.clone()));
-            }
+        let Some(chain_id) = crate::networks::chain_id(&network) else {
+            return Err(InvalidChainConfig(network));
+        };
+        if submitter.chain_id() != chain_id {
+            return Err(InvalidChainConfig(network));
         }
+        let scheme = "exact"
+            .parse()
+            .map_err(|_| InvalidChainConfig(network.clone()))?;
+        let family = "eip155:*"
+            .parse()
+            .map_err(|_| InvalidChainConfig(network.clone()))?;
         Ok(Self {
-            networks,
-            submitter_accounts,
-            submitter: None,
+            network,
+            chain,
+            submitter,
+            scheme,
+            family,
             eip6492_allowed_factories: BTreeSet::new(),
         })
     }
@@ -116,39 +131,30 @@ impl ExactEvmFacilitator {
         self
     }
 
-    /// Uses one submitter for every configured network. A submitter itself is
-    /// bound to one chain id; multi-network facilitators should construct one
-    /// facilitator per network or supply a composite implementation.
-    #[must_use]
-    pub fn with_submitter(mut self, submitter: Arc<dyn crate::submitter::Submitter>) -> Self {
-        self.submitter_accounts = submitter.accounts();
-        self.submitter = Some(submitter);
-        self
-    }
-
     /// Facilitator signer addresses in EIP-55 form.
     #[must_use]
     pub fn signers(&self) -> Vec<String> {
-        self.submitter_accounts
+        self.submitter
+            .accounts()
             .iter()
             .map(ToString::to_string)
             .collect()
     }
 
-    /// Verifies a payment without signing, broadcasting or writing state.
-    pub fn verify<'a>(
+    pub(crate) fn verify_payment<'a>(
         &'a self,
         request: &'a PaymentRequest,
         ctx: &'a VerifyContext,
-    ) -> BoxFuture<'a, Result<Result<Verified, Rejection>, Fault>> {
+    ) -> BoxFuture<'a, Result<Result<Verification, Rejection>, Fault>> {
         Box::pin(async move {
             if request.payment_requirements.scheme.as_str() != "exact" {
                 return Ok(Err(Rejection::new(&ErrorCode::UnsupportedScheme)));
             }
             let network = &request.payment_requirements.network;
-            let Some(chain) = self.networks.get(network) else {
+            if network != &self.network {
                 return Ok(Err(Rejection::new(&ErrorCode::InvalidNetwork)));
-            };
+            }
+            let chain = &self.chain;
             if let Err(mismatch) = check_accepted(
                 &request.payment_payload.accepted,
                 &request.payment_requirements,
@@ -166,14 +172,35 @@ impl ExactEvmFacilitator {
             };
             verify_decoded(
                 chain,
-                self.submitter_accounts.first().copied(),
+                self.submitter.accounts().first().copied(),
                 &self.eip6492_allowed_factories,
-                &decoded,
+                decoded,
                 ctx,
             )
             .await
         })
     }
+
+    /// Verifies a payment without signing, broadcasting or writing state.
+    pub fn verify<'a>(
+        &'a self,
+        request: &'a PaymentRequest,
+        ctx: &'a VerifyContext,
+    ) -> BoxFuture<'a, Result<Result<Verified, Rejection>, Fault>> {
+        Box::pin(async move {
+            self.verify_payment(request, ctx).await.map(|outcome| {
+                outcome.map(|verification| Verified {
+                    payer: Some(verification.payer.to_string()),
+                })
+            })
+        })
+    }
+}
+
+pub(crate) struct Verification {
+    pub(crate) payer: Address,
+    pub(crate) decoded: Decoded,
+    pub(crate) settlement: crate::settle::SettlementCall,
 }
 
 pub(crate) struct Decoded {
@@ -227,13 +254,13 @@ async fn verify_decoded(
     chain: &ChainConfig,
     simulation_from: Option<Address>,
     factories: &BTreeSet<Address>,
-    decoded: &Decoded,
+    decoded: Decoded,
     ctx: &VerifyContext,
-) -> Result<Result<Verified, Rejection>, Fault> {
+) -> Result<Result<Verification, Rejection>, Fault> {
     let provider = chain.provider.as_ref();
     let payer = decoded.payload.payer();
 
-    if let Err(rejection) = pure_payload_checks(decoded) {
+    if let Err(rejection) = pure_payload_checks(&decoded) {
         return Ok(Err(rejection.with_payer(payer.to_string())));
     }
     if let Err(rejection) = window_checks(&decoded.payload, ctx.now.as_secs()) {
@@ -411,7 +438,7 @@ async fn verify_decoded(
         .call(&CallRequest {
             from: simulation_from,
             to: settlement.to,
-            data: settlement.data,
+            data: settlement.data.clone(),
         })
         .await?;
     if matches!(outcome, CallOutcome::Reverted(_)) {
@@ -422,8 +449,10 @@ async fn verify_decoded(
         return Ok(Err(payer_rejection(&code, payer)));
     }
 
-    Ok(Ok(Verified {
-        payer: Some(payer.to_string()),
+    Ok(Ok(Verification {
+        payer,
+        decoded,
+        settlement,
     }))
 }
 
@@ -798,9 +827,36 @@ mod tests {
         }
     }
 
+    struct VerifyOnlySubmitter;
+
+    impl crate::submitter::Submitter for VerifyOnlySubmitter {
+        fn accounts(&self) -> Vec<Address> {
+            vec![FACILITATOR]
+        }
+
+        fn chain_id(&self) -> u64 {
+            84532
+        }
+
+        fn sign<'a>(
+            &'a self,
+            _: &'a crate::submitter::TxRequest,
+            _: &'a r402_core::settlement::SettleContext,
+        ) -> BoxFuture<'a, Result<crate::submitter::SignedTx, Fault>> {
+            Box::pin(async { Err(Fault::bare(r402_core::error::FaultKind::Task)) })
+        }
+
+        fn send<'a>(
+            &'a self,
+            _: &'a crate::submitter::SignedTx,
+            _: &'a r402_core::settlement::SettleContext,
+        ) -> BoxFuture<'a, Result<Result<(), crate::provider::SendRejection>, Fault>> {
+            Box::pin(async { Err(Fault::bare(r402_core::error::FaultKind::Task)) })
+        }
+    }
+
     fn make_facilitator(provider: Arc<FakeProvider>) -> ExactEvmFacilitator {
-        let mut networks = BTreeMap::new();
-        networks.insert(
+        ExactEvmFacilitator::new(
             "eip155:84532".parse().unwrap(),
             ChainConfig {
                 provider,
@@ -810,8 +866,9 @@ mod tests {
                 max_priority_fee_per_gas: 1,
                 gas_cap: 1_000_000,
             },
-        );
-        ExactEvmFacilitator::new(networks, vec![FACILITATOR]).unwrap()
+            Arc::new(VerifyOnlySubmitter),
+        )
+        .unwrap()
     }
 
     fn verify_outcome_at(

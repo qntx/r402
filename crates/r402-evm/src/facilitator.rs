@@ -17,10 +17,19 @@ use r402_core::wire::{Object, PaymentRequest};
 use crate::error::ExactEvmError;
 use crate::networks::PERMIT2;
 use crate::provider::CallRequest;
-use crate::signature::classify;
 use crate::submitter::{SignedTx, TxRequest};
-use crate::verify::{ExactEvmFacilitator, decode_pure, settlement_call};
+use crate::verify::{ExactEvmFacilitator, decode_pure};
 use crate::wire::ExactEvmPayload;
+
+#[derive(Debug, thiserror::Error)]
+enum SettlementFault {
+    #[error("gas calculation overflow")]
+    GasOverflow,
+    #[error("invalid transaction reference")]
+    InvalidTxReference,
+    #[error("submitter has no account")]
+    NoAccount,
+}
 
 struct EvmPrepared {
     tx: SignedTx,
@@ -73,13 +82,11 @@ fn valid_before(payload: &ExactEvmPayload) -> (u64, ExactEvmError) {
 
 impl FacilitatorMechanism for ExactEvmFacilitator {
     fn scheme(&self) -> &Scheme {
-        static SCHEME: std::sync::OnceLock<Scheme> = std::sync::OnceLock::new();
-        SCHEME.get_or_init(|| "exact".parse().unwrap_or_else(|_| unreachable!()))
+        &self.scheme
     }
 
     fn family(&self) -> &NetworkPattern {
-        static FAMILY: std::sync::OnceLock<NetworkPattern> = std::sync::OnceLock::new();
-        FAMILY.get_or_init(|| "eip155:*".parse().unwrap_or_else(|_| unreachable!()))
+        &self.family
     }
 
     fn kind_extra(&self, _network: &Network) -> Option<Object> {
@@ -142,46 +149,23 @@ impl Settlement for ExactEvmFacilitator {
     ) -> BoxFuture<'a, Result<Result<Prepared, Rejection>, Fault>> {
         Box::pin(async move {
             let verified = self
-                .verify(request, &VerifyContext { now: ctx.now })
+                .verify_payment(request, &VerifyContext { now: ctx.now })
                 .await?;
-            if let Err(rejection) = verified {
-                return Ok(Err(rejection));
-            }
-            let network = &request.payment_requirements.network;
-            let Some(chain) = self.networks.get(network) else {
-                return Ok(Err(Rejection::new(&ErrorCode::InvalidNetwork)));
-            };
-            let provider = Arc::clone(&chain.provider);
-            let Some(chain_id) = crate::networks::chain_id(network) else {
-                return Ok(Err(Rejection::new(&ErrorCode::InvalidNetwork)));
-            };
-            let decoded = match decode_pure(request, chain_id) {
-                Ok(decoded) => decoded,
+            let verification = match verified {
+                Ok(verification) => verification,
                 Err(rejection) => return Ok(Err(rejection)),
             };
-            let Some(submitter) = self.submitter.clone() else {
-                return Err(Fault::bare(FaultKind::Task));
-            };
-            let payer = decoded.payload.payer();
-            let payer_code = provider.code(payer).await?;
-            let raw_sig = match &decoded.payload {
-                ExactEvmPayload::Eip3009(payload) => &payload.signature,
-                ExactEvmPayload::Permit2(payload) => &payload.signature,
-            };
-            let Ok(classification) = classify(raw_sig) else {
-                return Ok(Err(invalid_payload()));
-            };
-            let call = settlement_call(
-                decoded.asset,
-                &decoded.payload,
-                &classification,
-                !payer_code.is_empty(),
-            );
+            let chain = &self.chain;
+            let provider = Arc::clone(&chain.provider);
+            let submitter = Arc::clone(&self.submitter);
+            let payer = verification.payer;
+            let decoded = verification.decoded;
+            let call = verification.settlement;
             let account = submitter
                 .accounts()
                 .first()
                 .copied()
-                .ok_or_else(|| Fault::bare(FaultKind::Task))?;
+                .ok_or_else(|| Fault::new(FaultKind::Task, SettlementFault::NoAccount))?;
             let gas_request = CallRequest {
                 from: Some(account),
                 to: call.to,
@@ -193,20 +177,20 @@ impl Settlement for ExactEvmFacilitator {
                     ExactEvmPayload::Eip3009(_) => ExactEvmError::TransactionSimulationFailed,
                     ExactEvmPayload::Permit2(_) => ExactEvmError::Permit2SimulationFailed,
                 };
-                return Ok(Err(Rejection::new(&code)));
+                return Ok(Err(Rejection::new(&code).with_payer(payer.to_string())));
             };
             let gas_limit = estimate
                 .checked_mul(6)
                 .map(|v| v / 5 + u64::from(v % 5 != 0))
-                .ok_or_else(|| Fault::bare(FaultKind::Network))?;
+                .ok_or_else(|| Fault::new(FaultKind::Network, SettlementFault::GasOverflow))?;
             if gas_limit > chain.gas_cap {
                 let code = match decoded.payload {
                     ExactEvmPayload::Eip3009(_) => ExactEvmError::TransactionSimulationFailed,
                     ExactEvmPayload::Permit2(_) => ExactEvmError::Permit2SimulationFailed,
                 };
-                return Ok(Err(
-                    Rejection::new(&code).with_message("gas estimate exceeds the configured cap")
-                ));
+                return Ok(Err(Rejection::new(&code)
+                    .with_message("gas estimate exceeds the configured cap")
+                    .with_payer(payer.to_string())));
             }
             let tx = submitter
                 .sign(
@@ -218,8 +202,8 @@ impl Settlement for ExactEvmFacilitator {
                     ctx,
                 )
                 .await?;
-            let reference =
-                TxRef::new(tx.hash().to_string()).map_err(|_| Fault::bare(FaultKind::Task))?;
+            let reference = TxRef::new(tx.hash().to_string())
+                .map_err(|_| Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference))?;
             let (valid_until, expiry_error) = valid_before(&decoded.payload);
             Ok(Ok(Prepared::new(
                 Broadcast {
@@ -247,9 +231,7 @@ impl Settlement for ExactEvmFacilitator {
             if ctx.now.as_secs() >= payload.valid_until {
                 return Ok(Err(Rejection::new(&payload.expiry_error)));
             }
-            let Some(submitter) = self.submitter.clone() else {
-                return Err(Fault::bare(FaultKind::Task));
-            };
+            let submitter = Arc::clone(&self.submitter);
             match submitter.send(&payload.tx, ctx).await? {
                 Ok(()) => Ok(Ok(())),
                 Err(rejection) => Ok(Err(unexpected(match rejection {
@@ -290,10 +272,8 @@ impl Settlement for ExactEvmFacilitator {
             let hash: B256 = tx
                 .as_str()
                 .parse()
-                .map_err(|_| Fault::bare(FaultKind::Task))?;
-            let Some((_, chain)) = self.networks.iter().next() else {
-                return Err(Fault::bare(FaultKind::Network));
-            };
+                .map_err(|_| Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference))?;
+            let chain = &self.chain;
             let provider = Arc::clone(&chain.provider);
             let Some(receipt) = provider.receipt(hash).await? else {
                 return Ok(Observation::NotYet);
@@ -302,17 +282,23 @@ impl Settlement for ExactEvmFacilitator {
             if head.saturating_sub(receipt.block_number) + 1 < chain.confirmations {
                 return Ok(Observation::NotYet);
             }
+            let input = provider.transaction_input(hash).await?;
+            let decoded = input
+                .as_ref()
+                .and_then(|(target, input)| decode_transfer_expectation(*target, input));
             if !receipt.status {
-                return Ok(Observation::Failed(Rejection::new(
-                    &ErrorCode::InvalidTransactionState,
-                )));
+                let rejection = Rejection::new(&ErrorCode::InvalidTransactionState);
+                return Ok(Observation::Failed(match decoded {
+                    Some((_, from, _, _)) => rejection.with_payer(from.to_string()),
+                    None => rejection,
+                }));
             }
-            let Some((target, input)) = provider.transaction_input(hash).await? else {
+            let Some((_, _input)) = input else {
                 return Ok(Observation::Failed(Rejection::new(
                     &ExactEvmError::TransferEventMismatch,
                 )));
             };
-            let Some((asset, from, to, value)) = decode_transfer_expectation(target, &input) else {
+            let Some((asset, from, to, value)) = decoded else {
                 return Ok(Observation::Failed(Rejection::new(
                     &ExactEvmError::TransferEventMismatch,
                 )));
@@ -320,7 +306,7 @@ impl Settlement for ExactEvmFacilitator {
             if let Some(rejection) =
                 crate::settle::transfer_event_mismatch(&receipt, asset, from, to, value)
             {
-                return Ok(Observation::Failed(rejection));
+                return Ok(Observation::Failed(rejection.with_payer(from.to_string())));
             }
             Ok(Observation::Confirmed { amount: None })
         })
@@ -394,4 +380,511 @@ fn decode_transfer_expectation(
     let ((((token, amount), _, _), owner, (to, _), _),): (Permit2SettleParams,) =
         SolValue::abi_decode_params(input.get(4..)?).ok()?;
     Some((token, owner, to, amount))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+
+    use alloy_primitives::{address, b256};
+    use futures_executor::block_on;
+    use r402_core::time::UnixTime;
+    use r402_core::wire::Message as _;
+    use serde_json::json;
+
+    use super::*;
+    use crate::provider::{CallOutcome, FeeData, Log, Provider, Receipt, SendOutcome};
+    use crate::signature::{ClassifiedSignature, classify};
+    use crate::submitter::{AccountSubmitter, FacilitatorAccount, FeePolicy};
+    use crate::verify::ChainConfig;
+    use crate::wire::{Eip3009Authorization, Eip3009Payload};
+
+    const PAYER: Address = address!("f39Fd6e51aad88F6F4ce6aB8827279cffFb92266");
+    const ASSET: Address = address!("036CbD53842c5426634e7929541eC2318f3dCF7e");
+    const PAY_TO: Address = address!("209693Bc6afc0C5328bA36FaF03C514EF312287C");
+    const SIG: &str = "0x608386f624d709dbef9605b946269f99c5e6d8b8feaa76a22159373ca33d85d956ecd7585354362f393e91d3f69ed83ffebe7c553a58e1f39ccd47d5781b145b1c";
+
+    struct State {
+        estimate: Option<Result<u64, Bytes>>,
+        send_outcome: SendOutcome,
+        sent: usize,
+        receipt: Option<Receipt>,
+        input: Option<(Address, Bytes)>,
+        head: u64,
+        code_calls: usize,
+    }
+
+    impl Default for State {
+        fn default() -> Self {
+            Self {
+                estimate: None,
+                send_outcome: SendOutcome::Accepted,
+                sent: 0,
+                receipt: None,
+                input: None,
+                head: 0,
+                code_calls: 0,
+            }
+        }
+    }
+
+    impl Clone for State {
+        fn clone(&self) -> Self {
+            Self {
+                estimate: self.estimate.clone(),
+                send_outcome: self.send_outcome,
+                sent: self.sent,
+                receipt: self.receipt.clone(),
+                input: self.input.clone(),
+                head: self.head,
+                code_calls: self.code_calls,
+            }
+        }
+    }
+
+    struct TestProvider {
+        state: Mutex<State>,
+    }
+
+    impl Default for TestProvider {
+        fn default() -> Self {
+            Self {
+                state: Mutex::new(State {
+                    estimate: Some(Ok(50_000)),
+                    head: 20,
+                    ..State::default()
+                }),
+            }
+        }
+    }
+
+    impl Provider for TestProvider {
+        fn code(&self, address: Address) -> BoxFuture<'_, Result<Bytes, Fault>> {
+            self.state.lock().unwrap().code_calls += 1;
+            Box::pin(async move {
+                Ok(if address == ASSET {
+                    Bytes::from_static(&[1])
+                } else {
+                    Bytes::new()
+                })
+            })
+        }
+        fn call<'a>(
+            &'a self,
+            request: &'a CallRequest,
+        ) -> BoxFuture<'a, Result<CallOutcome, Fault>> {
+            Box::pin(async move {
+                let balance_selector = crate::settle::selector("balanceOf(address)");
+                if request.data.get(..4) == Some(&balance_selector) {
+                    return Ok(CallOutcome::Success(Bytes::from(
+                        U256::from(1_000_000_u64).to_be_bytes::<32>().to_vec(),
+                    )));
+                }
+                let transfer_selector = crate::settle::selector(
+                    "transferWithAuthorization(address,address,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32)",
+                );
+                if request.data.get(..4) == Some(&transfer_selector) {
+                    return Ok(CallOutcome::Success(Bytes::new()));
+                }
+                Ok(CallOutcome::Success(Bytes::from(
+                    U256::ZERO.to_be_bytes::<32>().to_vec(),
+                )))
+            })
+        }
+        fn estimate_gas<'a>(
+            &'a self,
+            _: &'a CallRequest,
+        ) -> BoxFuture<'a, Result<Result<u64, Bytes>, Fault>> {
+            Box::pin(async move {
+                Ok(self
+                    .state
+                    .lock()
+                    .unwrap()
+                    .estimate
+                    .clone()
+                    .unwrap_or(Ok(50_000)))
+            })
+        }
+        fn fees(&self) -> BoxFuture<'_, Result<FeeData, Fault>> {
+            Box::pin(async {
+                Ok(FeeData {
+                    base_fee: Some(1),
+                    priority_fee: 1,
+                    gas_price: 2,
+                })
+            })
+        }
+        fn nonce(&self, _: Address, _: bool) -> BoxFuture<'_, Result<u64, Fault>> {
+            Box::pin(async { Ok(0) })
+        }
+        fn send_raw<'a>(&'a self, _: &'a Bytes) -> BoxFuture<'a, Result<SendOutcome, Fault>> {
+            Box::pin(async {
+                let mut state = self.state.lock().unwrap();
+                state.sent += 1;
+                Ok(state.send_outcome)
+            })
+        }
+        fn transaction_input(
+            &self,
+            _: B256,
+        ) -> BoxFuture<'_, Result<Option<(Address, Bytes)>, Fault>> {
+            Box::pin(async { Ok(self.state.lock().unwrap().input.clone()) })
+        }
+        fn receipt(&self, _: B256) -> BoxFuture<'_, Result<Option<Receipt>, Fault>> {
+            Box::pin(async { Ok(self.state.lock().unwrap().receipt.clone()) })
+        }
+        fn block_number(&self) -> BoxFuture<'_, Result<u64, Fault>> {
+            Box::pin(async { Ok(self.state.lock().unwrap().head) })
+        }
+    }
+
+    fn authorization() -> Eip3009Authorization {
+        Eip3009Authorization {
+            from: PAYER,
+            to: PAY_TO,
+            value: U256::from(10_000),
+            valid_after: U256::from(90),
+            valid_before: U256::from(200),
+            nonce: b256!("f3746613c2d920b5fdabc0856f2aeb2d4f88ee6037b8cc5d04a71a4462f13480"),
+        }
+    }
+
+    fn request() -> PaymentRequest {
+        let payload = ExactEvmPayload::Eip3009(Eip3009Payload {
+            signature: crate::wire::signature_bytes(SIG).unwrap(),
+            authorization: authorization(),
+        })
+        .to_object();
+        let requirements = json!({
+            "scheme":"exact","network":"eip155:84532","amount":"10000",
+            "asset":ASSET.to_string(),"payTo":PAY_TO.to_string(),"maxTimeoutSeconds":60,
+            "extra":{"assetTransferMethod":"eip3009","name":"USDC","version":"2"}
+        });
+        let payment_payload = json!({"x402Version":2,"accepted":requirements,"payload":payload});
+        PaymentRequest::from_json(
+            json!({"x402Version":2,"paymentPayload":payment_payload,"paymentRequirements":requirements})
+                .to_string()
+                .as_bytes(),
+        )
+        .unwrap()
+    }
+
+    fn make_facilitator(provider: Arc<TestProvider>) -> ExactEvmFacilitator {
+        let mut key = [0_u8; 32];
+        key[31] = 1;
+        let submitter = AccountSubmitter::new(
+            vec![FacilitatorAccount::from_bytes(key).unwrap()],
+            provider.clone(),
+            FeePolicy {
+                max_fee_per_gas: 1_000,
+                max_priority_fee_per_gas: 100,
+                legacy: false,
+            },
+            &"eip155:84532".parse().unwrap(),
+        )
+        .unwrap();
+        ExactEvmFacilitator::new(
+            "eip155:84532".parse().unwrap(),
+            ChainConfig {
+                provider,
+                confirmations: 2,
+                legacy: false,
+                max_fee_per_gas: 1_000,
+                max_priority_fee_per_gas: 100,
+                gas_cap: 100_000,
+            },
+            Arc::new(submitter),
+        )
+        .unwrap()
+    }
+
+    fn ctx(now: u64) -> SettleContext {
+        SettleContext {
+            now: UnixTime::from_secs(now),
+            deadline: UnixTime::from_secs(now + 20),
+        }
+    }
+
+    #[test]
+    fn prepare_rejections_carry_payer_and_gas_cap_message() {
+        let provider = Arc::new(TestProvider::default());
+        provider.state.lock().unwrap().estimate = Some(Err(Bytes::new()));
+        let facilitator = make_facilitator(provider);
+        let rejection = block_on(facilitator.prepare(&request(), &ctx(100)))
+            .unwrap()
+            .unwrap_err();
+        assert!(rejection.is(&ExactEvmError::TransactionSimulationFailed));
+        assert_eq!(rejection.payer(), Some(PAYER.to_string().as_str()));
+
+        let provider = Arc::new(TestProvider::default());
+        provider.state.lock().unwrap().estimate = Some(Ok(100_000));
+        let facilitator = make_facilitator(provider);
+        let rejection = block_on(facilitator.prepare(&request(), &ctx(100)))
+            .unwrap()
+            .unwrap_err();
+        assert!(rejection.is(&ExactEvmError::TransactionSimulationFailed));
+        assert_eq!(rejection.payer(), Some(PAYER.to_string().as_str()));
+        assert_eq!(
+            rejection.message(),
+            Some("gas estimate exceeds the configured cap")
+        );
+    }
+
+    #[test]
+    fn submit_rejects_wrong_payload_and_expired_payment_without_sending() {
+        let provider = Arc::new(TestProvider::default());
+        let facilitator = make_facilitator(Arc::clone(&provider));
+        let prepared = block_on(facilitator.prepare(&request(), &ctx(100)))
+            .unwrap()
+            .unwrap();
+        let rejection = block_on(facilitator.submit(&prepared, &ctx(200)))
+            .unwrap()
+            .unwrap_err();
+        assert!(rejection.is(&ExactEvmError::AuthorizationValidBefore));
+        assert_eq!(provider.state.lock().unwrap().sent, 0);
+
+        let wrong = Prepared::new(
+            prepared.broadcast().clone(),
+            String::from("not an EVM transaction"),
+        );
+        let rejection = block_on(facilitator.submit(&wrong, &ctx(100)))
+            .unwrap()
+            .unwrap_err();
+        assert!(rejection.is(&ErrorCode::UnexpectedSettleError));
+    }
+
+    fn transfer_input() -> Bytes {
+        let signature = match classify(&crate::wire::signature_bytes(SIG).unwrap()).unwrap() {
+            ClassifiedSignature::Ecdsa(signature) => signature,
+            _ => panic!("test signature must be ECDSA"),
+        };
+        crate::settle::transfer_with_authorization_ecdsa(&authorization(), &signature)
+    }
+
+    fn observe_with(
+        receipt: Option<Receipt>,
+        input: Option<Bytes>,
+        head: u64,
+    ) -> (Observation, Arc<TestProvider>) {
+        let provider = Arc::new(TestProvider::default());
+        {
+            let mut state = provider.state.lock().unwrap();
+            state.receipt = receipt;
+            state.input = input.map(|input| (ASSET, input));
+            state.head = head;
+        }
+        let facilitator = make_facilitator(Arc::clone(&provider));
+        let tx = TxRef::new(B256::ZERO.to_string()).unwrap();
+        (
+            block_on(facilitator.observe(&tx, &ctx(100))).unwrap(),
+            provider,
+        )
+    }
+
+    #[test]
+    fn observe_unknown_pending_revert_missing_log_and_success() {
+        assert_eq!(observe_with(None, None, 20).0, Observation::NotYet);
+        let receipt = Receipt {
+            status: true,
+            block_number: 20,
+            logs: vec![],
+        };
+        assert_eq!(
+            observe_with(Some(receipt.clone()), Some(transfer_input()), 20).0,
+            Observation::NotYet
+        );
+        let mut failed = receipt.clone();
+        failed.status = false;
+        let observation = observe_with(Some(failed), Some(transfer_input()), 21).0;
+        let Observation::Failed(rejection) = observation else {
+            panic!("status zero must fail")
+        };
+        assert!(rejection.is(&ErrorCode::InvalidTransactionState));
+        assert_eq!(rejection.payer(), Some(PAYER.to_string().as_str()));
+
+        let observation = observe_with(Some(receipt.clone()), Some(transfer_input()), 21).0;
+        let Observation::Failed(rejection) = observation else {
+            panic!("missing transfer log must fail")
+        };
+        assert!(rejection.is(&ExactEvmError::TransferEventMismatch));
+        assert_eq!(rejection.payer(), Some(PAYER.to_string().as_str()));
+
+        let topic = |address: Address| {
+            let mut word = [0_u8; 32];
+            word[12..].copy_from_slice(address.as_slice());
+            B256::from(word)
+        };
+        let mut success = receipt;
+        success.logs = vec![Log {
+            address: ASSET,
+            topics: vec![
+                alloy_primitives::keccak256("Transfer(address,address,uint256)".as_bytes()),
+                topic(PAYER),
+                topic(PAY_TO),
+            ],
+            data: Bytes::from(U256::from(10_000_u64).to_be_bytes::<32>().to_vec()),
+        }];
+        assert_eq!(
+            observe_with(Some(success), Some(transfer_input()), 21).0,
+            Observation::Confirmed { amount: None }
+        );
+    }
+
+    #[test]
+    fn observe_unknown_calldata_shape_and_reorg_are_safe() {
+        let receipt = Receipt {
+            status: true,
+            block_number: 10,
+            logs: vec![],
+        };
+        let observation = observe_with(
+            Some(receipt.clone()),
+            Some(Bytes::from_static(&[1, 2, 3])),
+            20,
+        )
+        .0;
+        assert!(matches!(observation, Observation::Failed(_)));
+
+        let provider = Arc::new(TestProvider::default());
+        provider.state.lock().unwrap().receipt = Some(receipt);
+        let facilitator = make_facilitator(Arc::clone(&provider));
+        let tx = TxRef::new(B256::ZERO.to_string()).unwrap();
+        assert!(matches!(
+            block_on(facilitator.observe(&tx, &ctx(100))).unwrap(),
+            Observation::Failed(_)
+        ));
+        provider.state.lock().unwrap().receipt = None;
+        assert_eq!(
+            block_on(facilitator.observe(&tx, &ctx(100))).unwrap(),
+            Observation::NotYet
+        );
+    }
+
+    #[test]
+    fn counterfactual_multicall_shape_decodes_to_transfer_expectation() {
+        let inner = crate::settle::transfer_with_authorization_bytes(
+            &authorization(),
+            Bytes::from_static(&[7; 65]),
+        );
+        let data = crate::settle::counterfactual_transfer(
+            ASSET,
+            Address::ZERO,
+            Bytes::from_static(&[1]),
+            &authorization(),
+            Bytes::from_static(&[7; 65]),
+        );
+        assert!(inner.len() > 4);
+        assert_eq!(
+            decode_transfer_expectation(crate::networks::MULTICALL3, &data),
+            Some((ASSET, PAYER, PAY_TO, U256::from(10_000)))
+        );
+    }
+
+    #[test]
+    fn construction_rejects_submitter_chain_mismatch_and_wrong_verify_network() {
+        let mut key = [0_u8; 32];
+        key[31] = 1;
+        let provider = Arc::new(TestProvider::default());
+        let wrong_submitter = AccountSubmitter::new(
+            vec![FacilitatorAccount::from_bytes(key).unwrap()],
+            provider.clone(),
+            FeePolicy {
+                max_fee_per_gas: 1_000,
+                max_priority_fee_per_gas: 100,
+                legacy: false,
+            },
+            &"eip155:1".parse().unwrap(),
+        )
+        .unwrap();
+        assert!(
+            ExactEvmFacilitator::new(
+                "eip155:84532".parse().unwrap(),
+                ChainConfig {
+                    provider: provider.clone(),
+                    confirmations: 2,
+                    legacy: false,
+                    max_fee_per_gas: 1_000,
+                    max_priority_fee_per_gas: 100,
+                    gas_cap: 100_000,
+                },
+                Arc::new(wrong_submitter),
+            )
+            .is_err()
+        );
+
+        let facilitator = make_facilitator(provider);
+        let mut request = request();
+        request.payment_requirements.network = "eip155:1".parse().unwrap();
+        request.payment_payload.accepted.network = "eip155:1".parse().unwrap();
+        let verified = block_on(facilitator.verify(
+            &request,
+            &VerifyContext {
+                now: UnixTime::from_secs(100),
+            },
+        ))
+        .unwrap();
+        let Err(rejection) = verified else {
+            panic!("foreign network must be rejected")
+        };
+        assert!(rejection.is(&ErrorCode::InvalidNetwork));
+    }
+
+    #[test]
+    fn prepare_reuses_verification_artifacts_without_second_payer_code_read() {
+        let provider = Arc::new(TestProvider::default());
+        let facilitator = make_facilitator(Arc::clone(&provider));
+        assert!(
+            block_on(facilitator.prepare(&request(), &ctx(100)))
+                .unwrap()
+                .is_ok()
+        );
+        assert_eq!(provider.state.lock().unwrap().code_calls, 2);
+    }
+
+    #[test]
+    fn settlement_key_uses_permit2_as_permit2_replay_domain() {
+        use crate::wire::{Permit2Authorization, Permit2Payload, Permit2Witness, TokenPermissions};
+        let payload = ExactEvmPayload::Permit2(Permit2Payload {
+            signature: Bytes::from_static(&[0x11; 65]),
+            permit2_authorization: Permit2Authorization {
+                permitted: TokenPermissions {
+                    token: ASSET,
+                    amount: U256::from(10_000),
+                },
+                from: PAYER,
+                spender: crate::networks::EXACT_PERMIT2_PROXY,
+                nonce: U256::from(7),
+                deadline: U256::from(200),
+                witness: Permit2Witness {
+                    to: PAY_TO,
+                    valid_after: U256::from(90),
+                },
+            },
+        })
+        .to_object();
+        let requirements = json!({
+            "scheme":"exact","network":"eip155:84532","amount":"10000",
+            "asset":ASSET.to_string(),"payTo":PAY_TO.to_string(),"maxTimeoutSeconds":60,
+            "extra":{"assetTransferMethod":"permit2","name":"USDC","version":"2"}
+        });
+        let payment_payload = json!({"x402Version":2,"accepted":requirements,"payload":payload});
+        let request = PaymentRequest::from_json(
+            json!({"x402Version":2,"paymentPayload":payment_payload,"paymentRequirements":requirements})
+                .to_string()
+                .as_bytes(),
+        )
+        .unwrap();
+        let provider = Arc::new(TestProvider::default());
+        let facilitator = make_facilitator(provider);
+        let key = facilitator.key(&request).unwrap();
+        assert!(
+            key.as_str()
+                .contains(&PERMIT2.to_string().to_ascii_lowercase())
+        );
+        assert!(key.as_str().ends_with(":permit2"));
+        assert_eq!(
+            facilitator.valid_until(&request).unwrap(),
+            UnixTime::from_secs(200)
+        );
+    }
 }
