@@ -1,0 +1,846 @@
+//! The transport-free resource-server engine.
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
+
+use r402_core::BoxFuture;
+use r402_core::error::{AsErrorCode, ErrorCode, Fault, FaultKind};
+use r402_core::flow::{AcceptedMismatch, FlowError, PaymentFlow, check_accepted, resolve_flow};
+use r402_core::limits::MAX_ACCEPTS;
+use r402_core::mechanism::ServerMechanism;
+use r402_core::network::Network;
+use r402_core::price::{Price, PriceError};
+use r402_core::scheme::Scheme;
+use r402_core::time::{Clock, Sleeper};
+use r402_core::version::X402Version;
+use r402_core::wire::{
+    DecodeError, Extensions, Object, PaymentPayload, PaymentRequest, PaymentRequired,
+    PaymentRequirements, ResourceInfo, ResourceInfoError, SettleResponse, SupportedResponse,
+    VerifyResponse,
+};
+
+use crate::cache::{Snapshot, SupportedCache};
+
+/// The facilitator access a resource server needs.
+pub trait FacilitatorPort: Send + Sync {
+    /// Verifies one payment.
+    fn verify<'a>(
+        &'a self,
+        request: &'a PaymentRequest,
+    ) -> BoxFuture<'a, Result<VerifyResponse, Fault>>;
+
+    /// Settles one payment.
+    fn settle<'a>(
+        &'a self,
+        request: &'a PaymentRequest,
+    ) -> BoxFuture<'a, Result<SettleResponse, Fault>>;
+
+    /// Fetches the facilitator's supported kinds.
+    fn supported(&self) -> BoxFuture<'_, Result<SupportedResponse, Fault>>;
+}
+
+/// One acceptable payment offered by a route.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Offer {
+    /// Payment scheme.
+    pub scheme: Scheme,
+    /// CAIP-2 network.
+    pub network: Network,
+    /// Seller price.
+    pub price: Price,
+    /// Recipient.
+    pub pay_to: String,
+    /// Payment validity budget in seconds.
+    pub max_timeout_seconds: u64,
+    /// Scheme-specific requirement data.
+    pub extra: Option<Object>,
+}
+
+/// A priced resource route.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Route {
+    /// Resource metadata.
+    pub resource: ResourceInfo,
+    /// Acceptable payment offers.
+    pub offers: Vec<Offer>,
+    /// Extension declarations.
+    pub extensions: Option<Extensions>,
+    /// Whether the resource response streams.
+    pub streaming: bool,
+}
+
+/// `/supported` cache timing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CacheConfig {
+    /// How long a value is fresh.
+    pub ttl: Duration,
+    /// How long a stale value remains usable.
+    pub max_stale: Duration,
+    /// How long a caller without a usable value waits for a refresh.
+    pub wait: Duration,
+}
+
+impl Default for CacheConfig {
+    fn default() -> Self {
+        Self {
+            ttl: Duration::from_secs(300),
+            max_stale: Duration::from_secs(3600),
+            wait: Duration::from_secs(10),
+        }
+    }
+}
+
+/// Resource-server configuration.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ServerConfig {
+    /// `/supported` cache timing.
+    pub cache: CacheConfig,
+    /// Delay before the single settlement reconciliation retry.
+    pub reconcile_delay: Duration,
+}
+
+impl Default for ServerConfig {
+    fn default() -> Self {
+        Self::standard()
+    }
+}
+
+impl ServerConfig {
+    /// The default configuration.
+    #[must_use]
+    pub const fn standard() -> Self {
+        Self {
+            cache: CacheConfig {
+                ttl: Duration::from_secs(300),
+                max_stale: Duration::from_secs(3600),
+                wait: Duration::from_secs(10),
+            },
+            reconcile_delay: Duration::from_secs(2),
+        }
+    }
+}
+
+/// Why a resource server cannot be built.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum BuildError {
+    /// A route resource breaks the display rules.
+    #[error("route {route}: invalid resource: {source}")]
+    InvalidResource {
+        /// The route id.
+        route: String,
+        /// The validation failure.
+        source: ResourceInfoError,
+    },
+    /// A route has no offers.
+    #[error("route {route}: offers must not be empty")]
+    EmptyOffers {
+        /// The route id.
+        route: String,
+    },
+    /// A route has too many offers.
+    #[error("route {route}: more than {max} offers")]
+    TooManyOffers {
+        /// The route id.
+        route: String,
+        /// The protocol maximum.
+        max: usize,
+    },
+    /// An offer uses a scheme with no registered mechanism.
+    #[error("route {route}: scheme {scheme} is not registered")]
+    UnregisteredScheme {
+        /// The route id.
+        route: String,
+        /// The unregistered scheme.
+        scheme: Scheme,
+    },
+    /// A price cannot be represented by the mechanism.
+    #[error("route {route}: invalid price for {scheme}: {source}")]
+    InvalidPrice {
+        /// The route id.
+        route: String,
+        /// The offer scheme.
+        scheme: Scheme,
+        /// The conversion failure.
+        source: PriceError,
+    },
+    /// Requirements do not resolve to a declared flow.
+    #[error("route {route}: invalid flow for {scheme}: {source}")]
+    InvalidFlow {
+        /// The route id.
+        route: String,
+        /// The offer scheme.
+        scheme: Scheme,
+        /// The resolution failure.
+        source: FlowError,
+    },
+    /// Escrow is not part of this stage.
+    #[error("route {route}: escrow is stage 3")]
+    EscrowUnsupported {
+        /// The route id.
+        route: String,
+        /// The offer scheme.
+        scheme: Scheme,
+    },
+    /// A streaming route has a non-upfront offer.
+    #[error("route {route}: streaming requires every offer to be upfront")]
+    StreamingRequiresUpfront {
+        /// The route id.
+        route: String,
+    },
+    /// An extension declaration is malformed.
+    #[error("route {route}: every extension declaration needs object info and schema")]
+    InvalidExtensions {
+        /// The route id.
+        route: String,
+    },
+    /// The route id was registered twice.
+    #[error("duplicate route {route}")]
+    DuplicateRoute {
+        /// The route id.
+        route: String,
+    },
+    /// Two server mechanisms use the same scheme.
+    #[error("duplicate mechanism for scheme {scheme}")]
+    DuplicateMechanism {
+        /// The duplicated scheme.
+        scheme: Scheme,
+    },
+}
+
+/// The payment presented with one resource request.
+#[allow(
+    clippy::large_enum_variant,
+    reason = "the wire-shaped payload is the common case and the design fixes the shape"
+)]
+#[derive(Debug)]
+pub enum Presented {
+    /// No payment was presented.
+    Missing,
+    /// A decoded payment payload.
+    Payload(PaymentPayload),
+    /// Payment bytes that failed to decode.
+    Malformed(DecodeError),
+}
+
+/// The start of a resource request.
+#[allow(
+    clippy::large_enum_variant,
+    reason = "authorization carries the at-most-once settlement state by value"
+)]
+#[derive(Debug)]
+pub enum Begin {
+    /// Payment is required.
+    Required(PaymentRequired),
+    /// The presented payment was malformed.
+    Malformed(PaymentRequired),
+    /// The payment was refused.
+    Refused {
+        /// The current payment requirements, carrying the failure code.
+        required: PaymentRequired,
+        /// The wire refusal code.
+        code: String,
+        /// The buyer-facing settlement, when settlement ran.
+        settlement: Option<SettleResponse>,
+    },
+    /// An authorization payment verified; the resource may run.
+    Authorized(Authorized),
+    /// An upfront payment settled; the resource may run.
+    Settled(Settled),
+    /// Infrastructure failed.
+    Fault(Fault),
+    /// The route is unknown.
+    UnknownRoute,
+}
+
+/// An authorized payment whose settlement can run at most once.
+#[derive(Clone, Debug)]
+pub struct Authorized {
+    server: ResourceServer,
+    request: PaymentRequest,
+    requirements: PaymentRequirements,
+}
+
+impl Authorized {
+    /// Settles the authorized payment once.
+    pub async fn settle(self) -> Settlement {
+        self.server.settle_rule(&self.request).await
+    }
+
+    /// Abandons the authorization without settling.
+    #[allow(
+        clippy::unused_self,
+        reason = "consuming self is the no-settlement guarantee"
+    )]
+    pub fn abandon(self) {}
+
+    /// The requirements the server matched.
+    #[must_use]
+    pub const fn requirements(&self) -> &PaymentRequirements {
+        &self.requirements
+    }
+}
+
+/// A settled payment receipt.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Settled {
+    receipt: SettleResponse,
+}
+
+impl Settled {
+    /// The buyer-facing receipt.
+    #[must_use]
+    pub const fn receipt(&self) -> &SettleResponse {
+        &self.receipt
+    }
+}
+
+/// The outcome of settling an authorized payment.
+#[derive(Debug)]
+pub enum Settlement {
+    /// Settlement succeeded.
+    Settled(SettleResponse),
+    /// Settlement was refused.
+    Refused(SettleResponse),
+    /// Confirmation remains pending.
+    Pending(SettleResponse),
+    /// Infrastructure failed.
+    Fault(Fault),
+}
+
+struct PreparedOffer {
+    mechanism: Arc<dyn ServerMechanism>,
+    draft: PaymentRequirements,
+    flow: PaymentFlow,
+}
+
+struct PreparedRoute {
+    route: Route,
+    offers: Vec<PreparedOffer>,
+    memo: Mutex<Option<(u64, BuiltRequired)>>,
+}
+
+#[derive(Clone)]
+struct BuiltRequired {
+    required: PaymentRequired,
+    flows: Vec<PaymentFlow>,
+}
+
+impl std::fmt::Debug for PreparedRoute {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PreparedRoute").finish_non_exhaustive()
+    }
+}
+
+struct Inner {
+    port: Arc<dyn FacilitatorPort>,
+    sleeper: Arc<dyn Sleeper>,
+    config: ServerConfig,
+    cache: SupportedCache,
+    routes: BTreeMap<String, PreparedRoute>,
+}
+
+/// An x402 resource server with an immutable route and mechanism table.
+#[derive(Clone)]
+pub struct ResourceServer {
+    inner: Arc<Inner>,
+}
+
+impl std::fmt::Debug for ResourceServer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ResourceServer")
+            .field("routes", &self.inner.routes.len())
+            .finish_non_exhaustive()
+    }
+}
+
+impl ResourceServer {
+    /// Starts building a resource server.
+    #[must_use]
+    pub fn builder(
+        port: Arc<dyn FacilitatorPort>,
+        clock: Arc<dyn Clock>,
+        sleeper: Arc<dyn Sleeper>,
+    ) -> ResourceServerBuilder {
+        ResourceServerBuilder::new(port, clock, sleeper)
+    }
+
+    /// Returns the current payment requirements of `route`.
+    ///
+    /// # Errors
+    ///
+    /// A [`Fault`] when the supported cache cannot produce a usable value,
+    /// the route is unknown, or none of the route's offers is supported.
+    pub async fn payment_required(&self, route: &str) -> Result<PaymentRequired, Fault> {
+        let Some(prepared) = self.inner.routes.get(route) else {
+            return Err(Fault::new(FaultKind::Network, "unknown route"));
+        };
+        let snapshot = self.inner.cache.get().await?;
+        Ok(Self::required_for(prepared, &snapshot)?.required)
+    }
+
+    /// Starts one resource request.
+    pub async fn begin(&self, route: &str, presented: Presented) -> Begin {
+        let Some(prepared) = self.inner.routes.get(route) else {
+            return Begin::UnknownRoute;
+        };
+        let snapshot = match self.inner.cache.get().await {
+            Ok(snapshot) => snapshot,
+            Err(fault) => return Begin::Fault(fault),
+        };
+        let built = match Self::required_for(prepared, &snapshot) {
+            Ok(required) => required,
+            Err(fault) => return Begin::Fault(fault),
+        };
+        let base = built.required.clone();
+        match presented {
+            Presented::Missing => {
+                Begin::Required(with_error(base, "PAYMENT-SIGNATURE header is required"))
+            }
+            Presented::Malformed(error) => {
+                Begin::Malformed(with_error(base, error.code().as_str()))
+            }
+            Presented::Payload(payload) => self.begin_payload(built, base, payload).await,
+        }
+    }
+
+    /// Marks the cached `/supported` value stale.
+    pub fn invalidate(&self) {
+        self.inner.cache.invalidate();
+    }
+
+    async fn begin_payload(
+        &self,
+        built: BuiltRequired,
+        base: PaymentRequired,
+        payload: PaymentPayload,
+    ) -> Begin {
+        let Some(index) = match_requirements(&base.accepts, &payload) else {
+            let (_, code) = best_mismatch(&base.accepts, &payload);
+            return Begin::Refused {
+                required: with_error(base, &code),
+                code,
+                settlement: None,
+            };
+        };
+        let requirements = base.accepts.get(index).cloned();
+        let Some(requirements) = requirements else {
+            return Begin::Fault(Fault::bare(FaultKind::Network));
+        };
+        let flow = built.flows.get(index).copied();
+        let request = PaymentRequest {
+            x402_version: X402Version,
+            payment_payload: payload,
+            payment_requirements: requirements.clone(),
+        };
+        match flow {
+            Some(PaymentFlow::Authorization) => {
+                self.begin_authorized(base, request, requirements).await
+            }
+            Some(PaymentFlow::Upfront) => self.begin_upfront(base, request).await,
+            Some(PaymentFlow::Escrow) | None => Begin::Fault(Fault::bare(FaultKind::Network)),
+        }
+    }
+
+    async fn begin_authorized(
+        &self,
+        base: PaymentRequired,
+        request: PaymentRequest,
+        requirements: PaymentRequirements,
+    ) -> Begin {
+        match self.inner.port.verify(&request).await {
+            Ok(response) => {
+                self.invalidate_if_required(response.invalid_reason.as_deref());
+                if response.is_valid {
+                    Begin::Authorized(Authorized {
+                        server: self.clone(),
+                        request,
+                        requirements,
+                    })
+                } else {
+                    let code = response
+                        .invalid_reason
+                        .unwrap_or_else(|| ErrorCode::UnexpectedVerifyError.as_str().to_owned());
+                    Begin::Refused {
+                        required: with_error(base, &code),
+                        code,
+                        settlement: None,
+                    }
+                }
+            }
+            Err(fault) => Begin::Fault(fault),
+        }
+    }
+
+    async fn begin_upfront(&self, base: PaymentRequired, request: PaymentRequest) -> Begin {
+        match self.settle_rule(&request).await {
+            Settlement::Settled(receipt) => Begin::Settled(Settled { receipt }),
+            Settlement::Refused(settlement) | Settlement::Pending(settlement) => {
+                let code = settlement
+                    .error_reason
+                    .clone()
+                    .unwrap_or_else(|| ErrorCode::UnexpectedSettleError.as_str().to_owned());
+                Begin::Refused {
+                    required: with_error(base, &code),
+                    code,
+                    settlement: Some(settlement),
+                }
+            }
+            Settlement::Fault(fault) => Begin::Fault(fault),
+        }
+    }
+
+    async fn settle_rule(&self, request: &PaymentRequest) -> Settlement {
+        let first = self.inner.port.settle(request).await;
+        let reconcile = first.as_ref().map_or(true, |response| {
+            response.error_reason.as_deref() == Some(ErrorCode::SettlementPending.as_str())
+        });
+        let result = if reconcile {
+            self.inner
+                .sleeper
+                .sleep(self.inner.config.reconcile_delay)
+                .await;
+            self.inner.port.settle(request).await
+        } else {
+            first
+        };
+        self.map_settlement(result)
+    }
+
+    fn map_settlement(&self, result: Result<SettleResponse, Fault>) -> Settlement {
+        match result {
+            Err(fault) => Settlement::Fault(fault),
+            Ok(response) => {
+                self.invalidate_if_required(response.error_reason.as_deref());
+                let response = buyer_response(response);
+                if response.success {
+                    Settlement::Settled(response)
+                } else if response.error_reason.as_deref()
+                    == Some(ErrorCode::SettlementPending.as_str())
+                {
+                    Settlement::Pending(response)
+                } else {
+                    Settlement::Refused(response)
+                }
+            }
+        }
+    }
+
+    fn invalidate_if_required(&self, code: Option<&str>) {
+        if code == Some(ErrorCode::InvalidPaymentRequirements.as_str()) {
+            self.invalidate();
+        }
+    }
+
+    fn required_for(route: &PreparedRoute, snapshot: &Snapshot) -> Result<BuiltRequired, Fault> {
+        if let Some(required) = memo_required(route, snapshot.generation) {
+            return Ok(required);
+        }
+        let mut accepts = Vec::new();
+        let mut flows = Vec::new();
+        for offer in &route.offers {
+            let Some(kind) = snapshot.value.kinds.iter().find(|kind| {
+                kind.scheme == offer.draft.scheme && kind.network == offer.draft.network
+            }) else {
+                continue;
+            };
+            if let Ok(requirements) = offer
+                .mechanism
+                .finish_requirements(offer.draft.clone(), kind)
+            {
+                accepts.push(requirements);
+                flows.push(offer.flow);
+            }
+        }
+        if accepts.is_empty() {
+            return Err(Fault::new(
+                FaultKind::Network,
+                "facilitator supports none of the route's offers",
+            ));
+        }
+        let built = BuiltRequired {
+            required: PaymentRequired {
+                x402_version: X402Version,
+                error: None,
+                resource: route.route.resource.clone(),
+                accepts,
+                extensions: route.route.extensions.clone(),
+            },
+            flows,
+        };
+        store_required(route, snapshot.generation, &built);
+        Ok(built)
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+fn memo_required(route: &PreparedRoute, generation: u64) -> Option<BuiltRequired> {
+    lock(&route.memo)
+        .as_ref()
+        .filter(|(memo_generation, _)| *memo_generation == generation)
+        .map(|(_, required)| required.clone())
+}
+
+fn store_required(route: &PreparedRoute, generation: u64, required: &BuiltRequired) {
+    *lock(&route.memo) = Some((generation, required.clone()));
+}
+
+fn with_error(mut required: PaymentRequired, error: &str) -> PaymentRequired {
+    required.error = Some(error.to_owned());
+    required
+}
+
+fn buyer_response(mut response: SettleResponse) -> SettleResponse {
+    response.error_message = None;
+    response
+}
+
+const fn mismatch_rank(mismatch: AcceptedMismatch) -> usize {
+    match mismatch {
+        AcceptedMismatch::Scheme => 0,
+        AcceptedMismatch::Network => 1,
+        AcceptedMismatch::Asset => 2,
+        AcceptedMismatch::PayTo => 3,
+        AcceptedMismatch::Amount => 4,
+        AcceptedMismatch::AssetTransferMethod => 5,
+        AcceptedMismatch::PaymentFlow => 6,
+    }
+}
+
+fn match_requirements(accepts: &[PaymentRequirements], payload: &PaymentPayload) -> Option<usize> {
+    accepts
+        .iter()
+        .enumerate()
+        .find_map(|(index, requirements)| {
+            check_accepted(&payload.accepted, requirements)
+                .is_ok()
+                .then_some(index)
+        })
+}
+
+fn best_mismatch(
+    accepts: &[PaymentRequirements],
+    payload: &PaymentPayload,
+) -> (AcceptedMismatch, String) {
+    let mut best: Option<(usize, AcceptedMismatch)> = None;
+    for requirements in accepts {
+        if let Err(mismatch) = check_accepted(&payload.accepted, requirements) {
+            let rank = mismatch_rank(mismatch);
+            if best.as_ref().is_none_or(|(best_rank, _)| rank > *best_rank) {
+                best = Some((rank, mismatch));
+            }
+        }
+    }
+    let mismatch = best.map_or(AcceptedMismatch::Scheme, |(_, mismatch)| mismatch);
+    (mismatch, mismatch.error_code().to_owned())
+}
+
+/// Builds an immutable resource-server route table.
+pub struct ResourceServerBuilder {
+    port: Arc<dyn FacilitatorPort>,
+    clock: Arc<dyn Clock>,
+    sleeper: Arc<dyn Sleeper>,
+    config: ServerConfig,
+    mechanisms: BTreeMap<Scheme, Arc<dyn ServerMechanism>>,
+    duplicate_mechanism: Option<Scheme>,
+    routes: BTreeMap<String, Route>,
+    duplicate_route: Option<String>,
+}
+
+impl std::fmt::Debug for ResourceServerBuilder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ResourceServerBuilder")
+            .field("routes", &self.routes.len())
+            .finish_non_exhaustive()
+    }
+}
+
+impl ResourceServerBuilder {
+    fn new(
+        port: Arc<dyn FacilitatorPort>,
+        clock: Arc<dyn Clock>,
+        sleeper: Arc<dyn Sleeper>,
+    ) -> Self {
+        Self {
+            port,
+            clock,
+            sleeper,
+            config: ServerConfig::standard(),
+            mechanisms: BTreeMap::new(),
+            duplicate_mechanism: None,
+            routes: BTreeMap::new(),
+            duplicate_route: None,
+        }
+    }
+
+    /// Replaces the configuration.
+    #[must_use]
+    pub const fn config(mut self, config: ServerConfig) -> Self {
+        self.config = config;
+        self
+    }
+
+    /// Registers a server mechanism.
+    #[must_use]
+    pub fn mechanism(mut self, mechanism: Arc<dyn ServerMechanism>) -> Self {
+        let scheme = mechanism.scheme().clone();
+        if self.mechanisms.insert(scheme.clone(), mechanism).is_some() {
+            self.duplicate_mechanism = Some(scheme);
+        }
+        self
+    }
+
+    /// Registers one route under `id`.
+    #[must_use]
+    pub fn route(mut self, id: impl Into<String>, route: Route) -> Self {
+        let id = id.into();
+        if self.routes.insert(id.clone(), route).is_some() {
+            self.duplicate_route = Some(id);
+        }
+        self
+    }
+
+    /// Builds the server.
+    ///
+    /// # Errors
+    ///
+    /// A typed [`BuildError`] describing the first invalid route,
+    /// mechanism or offer.
+    pub fn build(self) -> Result<ResourceServer, BuildError> {
+        if let Some(scheme) = self.duplicate_mechanism {
+            return Err(BuildError::DuplicateMechanism { scheme });
+        }
+        if let Some(route) = self.duplicate_route {
+            return Err(BuildError::DuplicateRoute { route });
+        }
+        let mut routes = BTreeMap::new();
+        for (id, route) in self.routes.clone() {
+            let prepared = self.prepare_route(&id, route)?;
+            routes.insert(id, prepared);
+        }
+        let cache = SupportedCache::new(
+            Arc::clone(&self.port),
+            Arc::clone(&self.clock),
+            Arc::clone(&self.sleeper),
+            self.config.cache,
+        );
+        Ok(ResourceServer {
+            inner: Arc::new(Inner {
+                port: self.port,
+                sleeper: self.sleeper,
+                config: self.config,
+                cache,
+                routes,
+            }),
+        })
+    }
+
+    fn prepare_route(&self, id: &str, route: Route) -> Result<PreparedRoute, BuildError> {
+        validate_route(id, &route)?;
+        let mut offers = Vec::new();
+        let mut all_upfront = true;
+        for offer in &route.offers {
+            let mechanism = self.mechanisms.get(&offer.scheme).ok_or_else(|| {
+                BuildError::UnregisteredScheme {
+                    route: id.to_owned(),
+                    scheme: offer.scheme.clone(),
+                }
+            })?;
+            let asset = mechanism
+                .parse_price(&offer.price, &offer.network)
+                .map_err(|source| BuildError::InvalidPrice {
+                    route: id.to_owned(),
+                    scheme: offer.scheme.clone(),
+                    source,
+                })?;
+            let mut draft = PaymentRequirements {
+                scheme: offer.scheme.clone(),
+                network: offer.network.clone(),
+                amount: asset.amount,
+                asset: asset.asset,
+                pay_to: offer.pay_to.clone(),
+                max_timeout_seconds: offer.max_timeout_seconds,
+                extra: offer.extra.clone(),
+            };
+            let resolved = resolve_flow(&draft, mechanism.flows()).map_err(|source| {
+                BuildError::InvalidFlow {
+                    route: id.to_owned(),
+                    scheme: offer.scheme.clone(),
+                    source,
+                }
+            })?;
+            if resolved.flow == PaymentFlow::Escrow {
+                return Err(BuildError::EscrowUnsupported {
+                    route: id.to_owned(),
+                    scheme: offer.scheme.clone(),
+                });
+            }
+            resolved.apply(&mut draft);
+            all_upfront &= resolved.flow == PaymentFlow::Upfront;
+            offers.push(PreparedOffer {
+                mechanism: Arc::clone(mechanism),
+                draft,
+                flow: resolved.flow,
+            });
+        }
+        if route.streaming && !all_upfront {
+            return Err(BuildError::StreamingRequiresUpfront {
+                route: id.to_owned(),
+            });
+        }
+        Ok(PreparedRoute {
+            route,
+            offers,
+            memo: Mutex::new(None),
+        })
+    }
+}
+
+#[allow(
+    clippy::redundant_closure_for_method_calls,
+    reason = "serde_json is deliberately not a direct dependency of this crate"
+)]
+fn validate_route(id: &str, route: &Route) -> Result<(), BuildError> {
+    route
+        .resource
+        .validate()
+        .map_err(|source| BuildError::InvalidResource {
+            route: id.to_owned(),
+            source,
+        })?;
+    if route.offers.is_empty() {
+        return Err(BuildError::EmptyOffers {
+            route: id.to_owned(),
+        });
+    }
+    if route.offers.len() > MAX_ACCEPTS {
+        return Err(BuildError::TooManyOffers {
+            route: id.to_owned(),
+            max: MAX_ACCEPTS,
+        });
+    }
+    let valid_extensions = route
+        .extensions
+        .iter()
+        .flat_map(|extensions| extensions.0.values())
+        .all(|declaration| {
+            let info = declaration
+                .get("info")
+                .is_some_and(|value| value.is_object());
+            let schema = declaration
+                .get("schema")
+                .is_some_and(|value| value.is_object());
+            info && schema
+        });
+    if !valid_extensions {
+        return Err(BuildError::InvalidExtensions {
+            route: id.to_owned(),
+        });
+    }
+    Ok(())
+}

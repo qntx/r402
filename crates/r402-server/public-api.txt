@@ -1,0 +1,29 @@
+struct Authorized — An authorized payment whose settlement can run at most once.
+method Authorized::abandon — Abandons the authorization without settling.
+method Authorized::requirements — The requirements the server matched.
+method Authorized::settle — Settles the authorized payment once.
+enum Begin — The start of a resource request.
+enum BuildError — Why a resource server cannot be built.
+struct CacheConfig — `/supported` cache timing.
+trait FacilitatorPort — The facilitator access a resource server needs.
+trait method FacilitatorPort::settle — Settles one payment.
+trait method FacilitatorPort::supported — Fetches the facilitator's supported kinds.
+trait method FacilitatorPort::verify — Verifies one payment.
+struct Offer — One acceptable payment offered by a route.
+enum Presented — The payment presented with one resource request.
+struct ResourceServer — An x402 resource server with an immutable route and mechanism table.
+method ResourceServer::begin — Starts one resource request.
+method ResourceServer::builder — Starts building a resource server.
+method ResourceServer::invalidate — Marks the cached `/supported` value stale.
+method ResourceServer::payment_required — Returns the current payment requirements of `route`.
+struct ResourceServerBuilder — Builds an immutable resource-server route table.
+method ResourceServerBuilder::build — Builds the server.
+method ResourceServerBuilder::config — Replaces the configuration.
+method ResourceServerBuilder::mechanism — Registers a server mechanism.
+method ResourceServerBuilder::route — Registers one route under `id`.
+struct Route — A priced resource route.
+struct ServerConfig — Resource-server configuration.
+method ServerConfig::standard — The default configuration.
+struct Settled — A settled payment receipt.
+method Settled::receipt — The buyer-facing receipt.
+enum Settlement — The outcome of settling an authorized payment.
