@@ -1,0 +1,25 @@
+[package]
+name                   = "r402-client"
+description            = "Runtime-agnostic x402 buyer engine with policy, budgets and payment assembly"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+readme                 = "README.md"
+repository.workspace   = true
+authors.workspace      = true
+keywords.workspace     = true
+categories.workspace   = true
+
+[features]
+default = []
+
+[dependencies]
+r402-core.workspace = true
+
+[dev-dependencies]
+r402-testkit.workspace = true
+serde_json.workspace   = true
+
+[lints]
+workspace = true

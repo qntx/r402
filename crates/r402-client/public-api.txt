@@ -1,0 +1,16 @@
+struct AssetKey — An asset on one network.
+struct Budget — Fixed-window spending limits.
+enum BuildError — Why a client cannot be built.
+struct Client — An x402 buyer client with an immutable mechanism table and policy.
+method Client::builder — Starts building a client.
+method Client::pay — Pays the best acceptable entry of `required` for `host`.
+struct ClientBuilder — Builds an immutable buyer client.
+method ClientBuilder::build — Builds the client.
+method ClientBuilder::mechanism — Registers a client mechanism.
+method ClientBuilder::policy — Replaces the payment policy.
+enum PayError — Why no payment could be built.
+struct Payment — A built payment and its budget reservation.
+method Payment::into_payload — Consumes the payment and keeps the budget committed.
+method Payment::release — Releases the reserved budget.
+struct Policy — Buyer payment policy.
+enum Refusal — Why one `accepts` entry cannot be paid.
