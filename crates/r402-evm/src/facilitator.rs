@@ -400,12 +400,16 @@ mod tests {
     use crate::signature::{ClassifiedSignature, classify};
     use crate::submitter::{AccountSubmitter, FacilitatorAccount, FeePolicy};
     use crate::verify::ChainConfig;
-    use crate::wire::{Eip3009Authorization, Eip3009Payload};
+    use crate::wire::{
+        Eip3009Authorization, Eip3009Payload, Permit2Authorization, Permit2Payload, Permit2Witness,
+        TokenPermissions,
+    };
 
     const PAYER: Address = address!("f39Fd6e51aad88F6F4ce6aB8827279cffFb92266");
     const ASSET: Address = address!("036CbD53842c5426634e7929541eC2318f3dCF7e");
     const PAY_TO: Address = address!("209693Bc6afc0C5328bA36FaF03C514EF312287C");
     const SIG: &str = "0x608386f624d709dbef9605b946269f99c5e6d8b8feaa76a22159373ca33d85d956ecd7585354362f393e91d3f69ed83ffebe7c553a58e1f39ccd47d5781b145b1c";
+    const WRONG_SIG: &str = "0x608386f624d709dbef9605b946269f99c5e6d8b8feaa76a22159373ca33d85da56ecd7585354362f393e91d3f69ed83ffebe7c553a58e1f39ccd47d5781b145b1c";
 
     struct State {
         estimate: Option<Result<u64, Bytes>>,
@@ -415,6 +419,7 @@ mod tests {
         input: Option<(Address, Bytes)>,
         head: u64,
         code_calls: usize,
+        estimate_calls: usize,
     }
 
     impl Default for State {
@@ -427,6 +432,7 @@ mod tests {
                 input: None,
                 head: 0,
                 code_calls: 0,
+                estimate_calls: 0,
             }
         }
     }
@@ -441,6 +447,7 @@ mod tests {
                 input: self.input.clone(),
                 head: self.head,
                 code_calls: self.code_calls,
+                estimate_calls: self.estimate_calls,
             }
         }
     }
@@ -465,11 +472,16 @@ mod tests {
         fn code(&self, address: Address) -> BoxFuture<'_, Result<Bytes, Fault>> {
             self.state.lock().unwrap().code_calls += 1;
             Box::pin(async move {
-                Ok(if address == ASSET {
-                    Bytes::from_static(&[1])
-                } else {
-                    Bytes::new()
-                })
+                Ok(
+                    if matches!(
+                        address,
+                        ASSET | crate::networks::EXACT_PERMIT2_PROXY | PERMIT2
+                    ) {
+                        Bytes::from_static(&[1])
+                    } else {
+                        Bytes::new()
+                    },
+                )
             })
         }
         fn call<'a>(
@@ -478,7 +490,10 @@ mod tests {
         ) -> BoxFuture<'a, Result<CallOutcome, Fault>> {
             Box::pin(async move {
                 let balance_selector = crate::settle::selector("balanceOf(address)");
-                if request.data.get(..4) == Some(&balance_selector) {
+                let allowance_selector = crate::settle::selector("allowance(address,address)");
+                if request.data.get(..4) == Some(&balance_selector)
+                    || request.data.get(..4) == Some(&allowance_selector)
+                {
                     return Ok(CallOutcome::Success(Bytes::from(
                         U256::from(1_000_000_u64).to_be_bytes::<32>().to_vec(),
                     )));
@@ -499,13 +514,9 @@ mod tests {
             _: &'a CallRequest,
         ) -> BoxFuture<'a, Result<Result<u64, Bytes>, Fault>> {
             Box::pin(async move {
-                Ok(self
-                    .state
-                    .lock()
-                    .unwrap()
-                    .estimate
-                    .clone()
-                    .unwrap_or(Ok(50_000)))
+                let mut state = self.state.lock().unwrap();
+                state.estimate_calls += 1;
+                Ok(state.estimate.clone().unwrap_or(Ok(50_000)))
             })
         }
         fn fees(&self) -> BoxFuture<'_, Result<FeeData, Fault>> {
@@ -552,16 +563,12 @@ mod tests {
         }
     }
 
-    fn request() -> PaymentRequest {
-        let payload = ExactEvmPayload::Eip3009(Eip3009Payload {
-            signature: crate::wire::signature_bytes(SIG).unwrap(),
-            authorization: authorization(),
-        })
-        .to_object();
+    fn request_for(payload: ExactEvmPayload, method: &str) -> PaymentRequest {
+        let payload = payload.to_object();
         let requirements = json!({
             "scheme":"exact","network":"eip155:84532","amount":"10000",
             "asset":ASSET.to_string(),"payTo":PAY_TO.to_string(),"maxTimeoutSeconds":60,
-            "extra":{"assetTransferMethod":"eip3009","name":"USDC","version":"2"}
+            "extra":{"assetTransferMethod":method,"name":"USDC","version":"2"}
         });
         let payment_payload = json!({"x402Version":2,"accepted":requirements,"payload":payload});
         PaymentRequest::from_json(
@@ -570,6 +577,43 @@ mod tests {
                 .as_bytes(),
         )
         .unwrap()
+    }
+
+    fn eip3009_request(signature: &str) -> PaymentRequest {
+        request_for(
+            ExactEvmPayload::Eip3009(Eip3009Payload {
+                signature: crate::wire::signature_bytes(signature).unwrap(),
+                authorization: authorization(),
+            }),
+            "eip3009",
+        )
+    }
+
+    fn permit2_request(signature: &str) -> PaymentRequest {
+        request_for(
+            ExactEvmPayload::Permit2(Permit2Payload {
+                signature: crate::wire::signature_bytes(signature).unwrap(),
+                permit2_authorization: Permit2Authorization {
+                    permitted: TokenPermissions {
+                        token: ASSET,
+                        amount: U256::from(10_000),
+                    },
+                    from: PAYER,
+                    spender: crate::networks::EXACT_PERMIT2_PROXY,
+                    nonce: U256::from(7),
+                    deadline: U256::from(200),
+                    witness: Permit2Witness {
+                        to: PAY_TO,
+                        valid_after: U256::from(90),
+                    },
+                },
+            }),
+            "permit2",
+        )
+    }
+
+    fn request() -> PaymentRequest {
+        eip3009_request(SIG)
     }
 
     fn make_facilitator(provider: Arc<TestProvider>) -> ExactEvmFacilitator {
@@ -601,10 +645,87 @@ mod tests {
         .unwrap()
     }
 
+    #[derive(Default)]
+    struct CountingSubmitter {
+        signs: Mutex<usize>,
+    }
+
+    impl crate::submitter::Submitter for CountingSubmitter {
+        fn accounts(&self) -> Vec<Address> {
+            vec![address!("70997970C51812dc3A010C7d01b50e0d17dc79C8")]
+        }
+
+        fn chain_id(&self) -> u64 {
+            84532
+        }
+
+        fn sign<'a>(
+            &'a self,
+            _: &'a TxRequest,
+            _: &'a SettleContext,
+        ) -> BoxFuture<'a, Result<SignedTx, Fault>> {
+            *self.signs.lock().unwrap() += 1;
+            Box::pin(async { Err(Fault::bare(FaultKind::Task)) })
+        }
+
+        fn send<'a>(
+            &'a self,
+            _: &'a SignedTx,
+            _: &'a SettleContext,
+        ) -> BoxFuture<'a, Result<Result<(), crate::provider::SendRejection>, Fault>> {
+            Box::pin(async { Err(Fault::bare(FaultKind::Task)) })
+        }
+    }
+
+    fn make_counting_facilitator(
+        provider: Arc<TestProvider>,
+        submitter: Arc<CountingSubmitter>,
+    ) -> ExactEvmFacilitator {
+        ExactEvmFacilitator::new(
+            "eip155:84532".parse().unwrap(),
+            ChainConfig {
+                provider,
+                confirmations: 2,
+                legacy: false,
+                max_fee_per_gas: 1_000,
+                max_priority_fee_per_gas: 100,
+                gas_cap: 100_000,
+            },
+            submitter,
+        )
+        .unwrap()
+    }
+
     fn ctx(now: u64) -> SettleContext {
         SettleContext {
             now: UnixTime::from_secs(now),
             deadline: UnixTime::from_secs(now + 20),
+        }
+    }
+
+    #[test]
+    fn prepare_reverifies_signatures_for_both_methods() {
+        for (request, expected) in [
+            (eip3009_request(WRONG_SIG), ExactEvmError::PayloadSignature),
+            (
+                permit2_request(WRONG_SIG),
+                ExactEvmError::InvalidPermit2Signature,
+            ),
+        ] {
+            let provider = Arc::new(TestProvider::default());
+            let submitter = Arc::new(CountingSubmitter::default());
+            let facilitator =
+                make_counting_facilitator(Arc::clone(&provider), Arc::clone(&submitter));
+            let rejection = block_on(facilitator.prepare(&request, &ctx(100)))
+                .unwrap()
+                .unwrap_err();
+            assert!(rejection.is(&expected));
+            assert_eq!(rejection.payer(), Some(PAYER.to_string().as_str()));
+            let state = provider.state.lock().unwrap();
+            assert_eq!(state.estimate_calls, 0);
+            assert_eq!(state.sent, 0);
+            drop(state);
+            assert_eq!(*submitter.signs.lock().unwrap(), 0);
         }
     }
 
