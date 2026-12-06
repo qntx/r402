@@ -1,0 +1,33 @@
+[package]
+name                   = "r402-evm"
+description            = "The x402 exact scheme on EVM networks: strict wire types, EIP-712 signatures and read-only verification"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+readme                 = "README.md"
+repository.workspace   = true
+authors.workspace      = true
+keywords.workspace     = true
+categories.workspace   = true
+
+[features]
+client       = []
+server       = []
+facilitator  = []
+local-signer = []
+
+[dependencies]
+alloy-primitives.workspace = true
+alloy-sol-types.workspace  = true
+r402-core.workspace        = true
+serde.workspace            = true
+serde_json.workspace       = true
+thiserror.workspace        = true
+
+[dev-dependencies]
+futures-executor.workspace = true
+proptest.workspace         = true
+
+[lints]
+workspace = true

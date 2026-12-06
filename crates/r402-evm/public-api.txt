@@ -1,0 +1,85 @@
+module eip712 — EIP-712 typed data for EIP-3009 and Permit2.
+enum eip712::TypedData — One exact-EVM typed-data value.
+method eip712::TypedData::eip3009 — Builds EIP-3009 typed data.
+method eip712::TypedData::permit2 — Builds Permit2 typed data. The Permit2 domain has no version field.
+method eip712::TypedData::signing_hash — The EIP-712 signing hash.
+method eip712::TypedData::to_json — The `eth_signTypedData_v4` JSON representation.
+function eip712::eip3009_typed_data — Builds EIP-3009 typed data from wire values and a network chain id.
+function eip712::permit2_typed_data — Builds Permit2 typed data from wire values and a network chain id.
+module error — Exact-EVM wire error codes.
+enum error::ExactEvmError — A wire error code emitted by the exact EVM mechanism.
+constant error::ExactEvmError::ALL — Every code in the table, in table order.
+method error::ExactEvmError::as_str — The code as written on the wire.
+method error::ExactEvmError::parse — Parses a wire code.
+struct error::UnknownExactEvmError — The string is not an exact-EVM error code of this crate.
+module networks — The reference implementation's default-asset table and chain-id parsing.
+struct networks::DefaultAsset — A default USD-pegged asset of one network.
+constant networks::ERC1271_MAGIC — ERC-1271 success magic value.
+constant networks::ERC6492_MAGIC — ERC-6492 magic suffix.
+constant networks::EXACT_PERMIT2_PROXY — Canonical x402 exact Permit2 proxy address.
+struct networks::EvmNetwork — One network row of the reference default-asset table.
+constant networks::MULTICALL3 — Canonical Multicall3 address used for atomic ERC-6492 deployment and transfer.
+constant networks::NETWORKS — Every upstream index-0 default asset, in upstream table order.
+constant networks::PERMIT2 — Canonical Permit2 contract address.
+function networks::chain_id — Parses the chain id of any canonical `eip155:<decimal>` network.
+function networks::network_row — The table row of `network`, when it is one of the reference networks.
+module provider — Narrow chain access used by verification and settlement.
+enum provider::CallOutcome — The outcome of a read-only call.
+struct provider::CallRequest — A contract call.
+struct provider::FeeData — Current fee market data.
+struct provider::Log — One receipt log.
+trait provider::Provider — Read access plus raw-transaction send. Every implementation method is one
+trait method provider::Provider::block_number — Current chain head block number.
+trait method provider::Provider::call — Executes a read-only call.
+trait method provider::Provider::code — Bytecode at `address`; empty means no contract code.
+trait method provider::Provider::estimate_gas — Estimates gas, returning revert data when execution fails.
+trait method provider::Provider::fees — Current fee data.
+trait method provider::Provider::nonce — Account nonce, either latest or pending.
+trait method provider::Provider::receipt — Receipt by hash, when known.
+trait method provider::Provider::send_raw — Broadcasts a signed raw transaction.
+trait method provider::Provider::transaction_input — Transaction destination and input by hash, when known.
+struct provider::Receipt — A transaction receipt.
+enum provider::SendOutcome — A classified raw-transaction send outcome.
+enum provider::SendRejection — Why a node certainly rejected a raw transaction.
+module signature — Signature parsing and classification.
+enum signature::ClassifiedSignature — Signature classification after removing any ERC-6492 wrapper.
+struct signature::EcdsaSignature — A parsed 65-byte ECDSA signature with parity normalised to 27/28 for
+method signature::EcdsaSignature::is_low_s — Whether `s` is canonical under EIP-2 (`s <= n/2`).
+method signature::EcdsaSignature::normalised_bytes — Canonical 65-byte encoding with `v` 27/28.
+method signature::EcdsaSignature::normalised_v — `v` normalised to 27 or 28.
+method signature::EcdsaSignature::parse — Parses a 65-byte `r || s || v` signature accepting `v` 0/1/27/28.
+method signature::EcdsaSignature::r32 — `r` as bytes32.
+method signature::EcdsaSignature::recover_address — Recovers the signer address of `digest`.
+method signature::EcdsaSignature::s32 — `s` as bytes32.
+struct signature::Erc6492Signature — ERC-6492 deployment wrapper.
+enum signature::SignatureShapeError — Why signature structure parsing failed.
+function signature::classify — Classifies signature bytes.
+function signature::has_erc6492_suffix — Whether the bytes end with the ERC-6492 magic suffix.
+module wire — Strict exact-EVM wire types.
+enum wire::AssetTransferMethod — The asset transfer method of an exact EVM payment.
+method wire::AssetTransferMethod::as_str — The wire string.
+method wire::AssetTransferMethod::parse — Parses a wire string.
+struct wire::Eip3009Authorization — EIP-3009 authorization parameters.
+struct wire::Eip3009Payload — An EIP-3009 payload.
+struct wire::ExactEvmExtra — The exact-EVM keys of `PaymentRequirements.extra`.
+method wire::ExactEvmExtra::decode — Decodes the exact-EVM keys of a requirements `extra` object.
+method wire::ExactEvmExtra::has_eip712_domain — Whether the EIP-712 domain required by EIP-3009 is complete.
+method wire::ExactEvmExtra::method — The transfer method, defaulting to EIP-3009 when absent.
+method wire::ExactEvmExtra::to_object — Canonical extra keys for serialisation.
+enum wire::ExactEvmPayload — A decoded exact-EVM payload.
+method wire::ExactEvmPayload::decode — Decodes `PaymentPayload.payload` for `method`.
+method wire::ExactEvmPayload::payer — The payer address.
+method wire::ExactEvmPayload::to_object — Canonical payload object.
+constant wire::MAX_DOMAIN_BYTES — Longest EIP-712 domain `name` or `version`.
+constant wire::MAX_SIGNATURE_BYTES — Largest signature accepted in a payload, in bytes.
+struct wire::Permit2Authorization — Permit2 authorization parameters.
+struct wire::Permit2Payload — A Permit2 payload.
+struct wire::Permit2Witness — Permit2 witness data binding the recipient.
+struct wire::TokenPermissions — Permit2 token permission.
+function wire::address — Parses a viem-style address: `0x` plus 40 hex characters, all-lower and
+function wire::bytes32 — Parses a `0x`-prefixed 32-byte value.
+function wire::missing_domain — The missing-domain rejection for EIP-3009 requirements.
+function wire::requirements_address — Parses a requirements asset or recipient string as an address.
+function wire::requirements_uint256 — Parses a requirements amount as a uint256.
+function wire::signature_bytes — Parses a payload signature.
+function wire::uint256 — Parses a decimal uint256 string of at most 78 digits.
