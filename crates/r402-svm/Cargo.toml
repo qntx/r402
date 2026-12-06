@@ -44,5 +44,5 @@ zeroize        = { workspace = true, optional = true }
 [dev-dependencies]
 r402-testkit.workspace   = true
 proptest.workspace       = true
-tokio.workspace          = true
+tokio                    = { workspace = true, features = ["rt-multi-thread"] }
 solana-keypair.workspace = true
