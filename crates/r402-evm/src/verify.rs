@@ -55,12 +55,23 @@ impl std::fmt::Debug for ChainConfig {
     }
 }
 
-/// A configured network is not a canonical `eip155:<decimal>` network.
+/// Why facilitator chain configuration is invalid.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
-#[error("configured network {0} is not a canonical eip155 chain")]
-pub struct InvalidChainConfig(Network);
+pub enum InvalidChainConfig {
+    /// The configured network is not canonical `eip155:<decimal>`.
+    #[error("configured network {0} is not a canonical eip155 chain")]
+    InvalidNetwork(Network),
+    /// The submitter signs for another chain id.
+    #[error("submitter chain id {submitter_chain_id} does not match network chain id {chain_id}")]
+    SubmitterChainMismatch {
+        /// Chain id derived from the configured network.
+        chain_id: u64,
+        /// Chain id used by the submitter.
+        submitter_chain_id: u64,
+    },
+}
 
-/// Verify-only exact-EVM facilitator state.
+/// Exact-EVM facilitator state for one network.
 ///
 /// Later settlement wraps this same verification logic with a `Submitter`.
 /// `submitter_accounts` is already part of verification because the exact
@@ -102,17 +113,20 @@ impl ExactEvmFacilitator {
         submitter: Arc<dyn crate::submitter::Submitter>,
     ) -> Result<Self, InvalidChainConfig> {
         let Some(chain_id) = crate::networks::chain_id(&network) else {
-            return Err(InvalidChainConfig(network));
+            return Err(InvalidChainConfig::InvalidNetwork(network));
         };
         if submitter.chain_id() != chain_id {
-            return Err(InvalidChainConfig(network));
+            return Err(InvalidChainConfig::SubmitterChainMismatch {
+                chain_id,
+                submitter_chain_id: submitter.chain_id(),
+            });
         }
         let scheme = "exact"
             .parse()
-            .map_err(|_| InvalidChainConfig(network.clone()))?;
+            .map_err(|_| InvalidChainConfig::InvalidNetwork(network.clone()))?;
         let family = "eip155:*"
             .parse()
-            .map_err(|_| InvalidChainConfig(network.clone()))?;
+            .map_err(|_| InvalidChainConfig::InvalidNetwork(network.clone()))?;
         Ok(Self {
             network,
             chain,
