@@ -1,0 +1,34 @@
+[package]
+name                   = "r402-facilitator"
+description            = "Runtime-agnostic x402 facilitator engine: verification, detached settlement, shutdown and an axum router"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+readme                 = "README.md"
+repository.workspace   = true
+authors.workspace      = true
+keywords.workspace     = true
+categories.workspace   = true
+
+[features]
+default = []
+axum    = ["dep:axum", "dep:bytes", "dep:http"]
+
+[dependencies]
+r402-core.workspace  = true
+serde_json.workspace = true
+thiserror.workspace  = true
+
+axum  = { workspace = true, optional = true }
+bytes = { workspace = true, optional = true }
+http  = { workspace = true, optional = true }
+
+[dev-dependencies]
+r402-testkit.workspace = true
+serde.workspace        = true
+proptest.workspace     = true
+tokio                  = { workspace = true, features = ["full"] }
+
+[lints]
+workspace = true

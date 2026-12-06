@@ -1,0 +1,31 @@
+enum BuildError — Why a facilitator cannot be built.
+struct Config — Engine limits and timeouts.
+struct Facilitator — An x402 facilitator with an immutable mechanism registry.
+method Facilitator::handle_settle — Handles one serialized `/settle` body.
+method Facilitator::handle_supported — Handles `GET /supported`.
+method Facilitator::handle_verify — Handles one serialized `/verify` body.
+method Facilitator::is_accepting — Whether new verify and settle calls are accepted.
+method Facilitator::runtime — The runtime services, used by transports for request timeouts.
+method Facilitator::settle — Settles one decoded payment request. The returned future may be
+method Facilitator::shutdown — Stops accepting work and waits for settlements to finish or
+method Facilitator::verify — Verifies one decoded payment request.
+struct FacilitatorBuilder — Builds an immutable facilitator registry.
+method FacilitatorBuilder::build — Builds the facilitator.
+method FacilitatorBuilder::config — Replaces the configuration.
+method FacilitatorBuilder::extension — Lists an extension in `/supported.extensions`; keys are sorted and
+method FacilitatorBuilder::new — A builder using `runtime` and `ledger`.
+method FacilitatorBuilder::observer — Installs the operation observer.
+method FacilitatorBuilder::register — Registers `mechanism` for each network pattern.
+trait Observer — A behaviorless observation seam.
+trait method Observer::finished — An operation finished with `outcome` after `duration`.
+trait method Observer::started — An operation started.
+enum Operation — The operation an observer sees.
+enum Outcome — The operator-facing outcome class of one call.
+struct Reply — One response with its transport status and outcome class.
+struct RouterConfig — Configuration of the HTTP adapter.
+struct Runtime — The runtime services the engine uses.
+struct ShutdownReport — The settlements still running when shutdown finished waiting.
+enum Status — HTTP-style status of a reply.
+method Status::code — The numeric status code.
+struct TooLarge — The transport saw more than [`MAX_JSON_BYTES`].
+function router — Builds the HTTP contract router.
