@@ -1,11 +1,6 @@
-#![allow(
-    clippy::excessive_nesting,
-    reason = "settlement steps mirror the protocol state order"
-)]
-
 //! The chain-specific settlement steps for Solana `exact`.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::str::FromStr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -19,7 +14,7 @@ use solana_signature::Signature;
 use crate::error::SvmErrorCode;
 use crate::provider::{Commitment, Provider, Sent, Submitter};
 use crate::transaction::decode;
-use crate::verify::{Verifier, chain_error_name};
+use crate::verify::{Verifier, chain_error_name, simulation_rejection};
 use crate::wire::ExactSvmPayload;
 
 /// Conservative duration in which a currently valid blockhash can land.
@@ -40,27 +35,29 @@ pub struct SignedTx {
 
 #[derive(Debug)]
 struct ExpiryBook {
-    entries: VecDeque<(Signature, u64)>,
+    bounds: BTreeMap<Signature, u64>,
+    fifo: VecDeque<Signature>,
 }
 
 impl ExpiryBook {
     fn insert(&mut self, signature: Signature, bound: u64) {
-        if self.entries.len() == EXPIRY_CAPACITY {
-            self.entries.pop_front();
+        if self.bounds.insert(signature, bound).is_none() {
+            self.fifo.push_back(signature);
         }
-        self.entries.retain(|(known, _)| *known != signature);
-        self.entries.push_back((signature, bound));
+        while self.fifo.len() > EXPIRY_CAPACITY {
+            if let Some(evicted) = self.fifo.pop_front() {
+                self.bounds.remove(&evicted);
+            }
+        }
     }
 
     fn bound(&self, signature: &Signature) -> Option<u64> {
-        self.entries
-            .iter()
-            .find(|(known, _)| known == signature)
-            .map(|(_, bound)| *bound)
+        self.bounds.get(signature).copied()
     }
 
     fn remove(&mut self, signature: &Signature) {
-        self.entries.retain(|(known, _)| known != signature);
+        self.bounds.remove(signature);
+        self.fifo.retain(|known| known != signature);
     }
 }
 
@@ -91,7 +88,8 @@ impl ExactSvmSettlement {
             clock,
             commitment,
             expiries: Mutex::new(ExpiryBook {
-                entries: VecDeque::new(),
+                bounds: BTreeMap::new(),
+                fifo: VecDeque::new(),
             }),
         }
     }
@@ -111,6 +109,28 @@ impl ExactSvmSettlement {
         SvmErrorCode::TransactionFailed
             .rejection()
             .with_message(message)
+    }
+
+    fn remove_expiry(&self, signature: &Signature) {
+        if let Ok(mut expiries) = self.expiries.lock() {
+            expiries.remove(signature);
+        }
+    }
+
+    fn status_observation(
+        &self,
+        signature: &Signature,
+        status: crate::provider::SignatureStatus,
+    ) -> Observation {
+        if status.commitment < self.commitment {
+            return Observation::NotYet;
+        }
+        self.remove_expiry(signature);
+        status
+            .error
+            .map_or(Observation::Confirmed { amount: None }, |error| {
+                Observation::Failed(Self::failed(chain_error_name(error)))
+            })
     }
 }
 
@@ -160,17 +180,7 @@ impl Settlement for ExactSvmSettlement {
             let wire = wincode::serialize(&signed).map_err(|_| Fault::bare(FaultKind::Network))?;
             let simulation = self.provider.simulate(&wire, true).await?;
             if let Some(error) = simulation.error {
-                let rejection = if error
-                    == (crate::provider::ChainError::InstructionError {
-                        index: checked.inspection.transfer_index,
-                        custom: Some(1),
-                    }) {
-                    Rejection::new(&ErrorCode::InsufficientFunds)
-                } else {
-                    SvmErrorCode::TransactionSimulationFailed
-                        .rejection()
-                        .with_message(chain_error_name(error))
-                };
+                let rejection = simulation_rejection(error, checked.inspection.transfer_index);
                 return Ok(Err(rejection.with_payer(checked.payer.to_string())));
             }
             let latest = self.provider.latest_blockhash().await?;
@@ -229,28 +239,12 @@ impl Settlement for ExactSvmSettlement {
             };
             let status = self.provider.signature_status(&signature).await?;
             if let Some(status) = status {
-                if status.commitment >= self.commitment {
-                    if let Ok(mut expiries) = self.expiries.lock() {
-                        expiries.remove(&signature);
-                    }
-                    return Ok(status.error.map_or(
-                        Observation::Confirmed { amount: None },
-                        |error| {
-                            Observation::Failed(
-                                Self::failed(chain_error_name(error))
-                                    .with_message(chain_error_name(error)),
-                            )
-                        },
-                    ));
-                }
-                return Ok(Observation::NotYet);
+                return Ok(self.status_observation(&signature, status));
             }
             if let (Some(bound), Some(height)) = (bound, height)
                 && height > bound
             {
-                if let Ok(mut expiries) = self.expiries.lock() {
-                    expiries.remove(&signature);
-                }
+                self.remove_expiry(&signature);
                 return Ok(Observation::Failed(Self::failed(
                     "blockhash expired before the transaction landed",
                 )));
