@@ -14,12 +14,13 @@
 //!
 //! A payment is delivery authority exactly once. When a buyer repeats the
 //! same payment signature after it confirmed, the seller answers `402`
-//! without delivering the body again. Upfront responses carry
-//! `PAYMENT-REQUIRED` with `error` equal to `duplicate_settlement` and
-//! `PAYMENT-RESPONSE` with `success:false`, the same reason, and the
-//! transaction. In the authorization flow the handler runs while settlement
-//! is decided, but its body is withheld; the response carries that
-//! `PAYMENT-RESPONSE` without `PAYMENT-REQUIRED`. If a real mechanism
+//! without delivering the body again. Upfront settlement happens before the
+//! handler, so the handler never runs; responses carry `PAYMENT-REQUIRED`
+//! with `error` equal to `duplicate_settlement` and `PAYMENT-RESPONSE` with
+//! `success:false`, the same reason, the transaction, network, and payer. In
+//! the authorization flow the handler runs while settlement is decided, but
+//! its body is withheld; the response carries that `PAYMENT-RESPONSE`
+//! without `PAYMENT-REQUIRED`. If a real mechanism
 //! already rejects the consumed authorization during verify, the buyer
 //! instead receives that verify refusal. This is how the transport
 //! deduplicates settlement as the specification requires. The protocol does
