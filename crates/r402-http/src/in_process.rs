@@ -2,6 +2,7 @@
 
 use r402_core::BoxFuture;
 use r402_core::error::{Fault, FaultKind};
+use r402_core::settlement::ClaimantKey;
 use r402_core::wire::{PaymentRequest, SettleResponse, SupportedResponse, VerifyResponse};
 use r402_facilitator::{Facilitator, Outcome, Status};
 use r402_server::FacilitatorPort;
@@ -34,8 +35,11 @@ impl FacilitatorPort for InProcess {
     fn settle<'a>(
         &'a self,
         request: &'a PaymentRequest,
+        claimant: &'a ClaimantKey,
     ) -> BoxFuture<'a, Result<SettleResponse, Fault>> {
-        Box::pin(async move { Self::map(self.0.settle(request.clone()).await) })
+        Box::pin(
+            async move { Self::map(self.0.settle(request.clone(), Some(claimant.clone())).await) },
+        )
     }
 
     fn supported(&self) -> BoxFuture<'_, Result<SupportedResponse, Fault>> {

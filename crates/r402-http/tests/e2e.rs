@@ -46,7 +46,7 @@ use r402_core::price::{AssetAmount, Price};
 use r402_core::time::Clock;
 use r402_core::wire::{Object, PaymentRequired, ResourceInfo, SettleResponse};
 use r402_facilitator::{Facilitator, FacilitatorBuilder, RouterConfig, Runtime};
-use r402_http::runtime::{SystemClock, TokioRuntime};
+use r402_http::runtime::{SystemClock, SystemRandom, TokioRuntime};
 use r402_http::{
     InProcess, LayerConfig, PayLayer, PayService, PaymentLayer, RemoteConfig, RemoteFacilitator,
     Routes, receipt,
@@ -155,7 +155,7 @@ fn buyer() -> Arc<Client> {
 }
 
 async fn serve(app: Router) -> (JoinHandle<()>, u16) {
-    for port in 18400..=18449 {
+    for port in 18550..=18599 {
         if let Ok(listener) = TcpListener::bind(("127.0.0.1", port)).await {
             let port = listener.local_addr().unwrap().port();
             let task = tokio::spawn(async move {
@@ -206,6 +206,7 @@ async fn seller_with_port(
         facilitator_port,
         Arc::new(SystemClock),
         Arc::new(TokioRuntime),
+        Arc::new(SystemRandom),
     )
     .config(ServerConfig {
         reconcile_delay: Duration::from_millis(30),
@@ -685,7 +686,7 @@ fn error_text(error: &dyn std::error::Error) -> String {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn audit_err_1_remote_facilitator_errors_never_carry_the_url() {
     let mut closed = None;
-    for candidate in 18400..=18449 {
+    for candidate in 18550..=18599 {
         if let Ok(listener) = std::net::TcpListener::bind(("127.0.0.1", candidate)) {
             closed = Some(candidate);
             drop(listener);
@@ -776,6 +777,7 @@ impl FacilitatorPort for PermitsOrBlocks {
     fn settle<'a>(
         &'a self,
         request: &'a r402_core::wire::PaymentRequest,
+        claimant: &'a r402_core::settlement::ClaimantKey,
     ) -> r402_core::BoxFuture<'a, Result<SettleResponse, r402_core::error::Fault>> {
         Box::pin(async move {
             if let Some(gate) = &self.gate {
@@ -791,7 +793,7 @@ impl FacilitatorPort for PermitsOrBlocks {
                     None,
                 ));
             }
-            self.inner.settle(request).await
+            self.inner.settle(request, claimant).await
         })
     }
 
@@ -1117,13 +1119,19 @@ async fn concurrent_duplicate_requests_settle_exactly_once() {
                 .status()
         }));
     }
+    let mut delivered = 0;
     for task in tasks {
         let status = task.await.unwrap();
         assert!(
             status == reqwest::StatusCode::OK || status == reqwest::StatusCode::PAYMENT_REQUIRED,
             "unexpected status {status}"
         );
+        delivered += usize::from(status == reqwest::StatusCode::OK);
     }
+    assert_eq!(
+        delivered, 1,
+        "exactly one request may receive the paid body"
+    );
     assert_eq!(harness.mechanism.prepared("raw-0"), 1);
     assert_eq!(harness.mechanism.landed("raw-0"), 1);
 }
@@ -1185,7 +1193,7 @@ async fn audit_fac_6_shutdown_reports_settlements_left_pending() {
     let engine = facilitator(mechanism, ledger, r402_facilitator::Config::default());
     let settle_engine = engine.clone();
     let settle =
-        tokio::spawn(async move { settle_engine.settle(payment_request("hanging")).await });
+        tokio::spawn(async move { settle_engine.settle(payment_request("hanging"), None).await });
     tokio::time::sleep(Duration::from_millis(30)).await;
     let report = engine.shutdown(Duration::from_millis(10)).await;
     assert_eq!(report.pending.len(), 1);
@@ -1209,8 +1217,11 @@ async fn graceful_shutdown_waits_and_health_turns_503() {
     let app = r402_facilitator::router(engine.clone(), RouterConfig::default());
     let (_task, port) = serve(app).await;
     let settle_engine = engine.clone();
-    let settle =
-        tokio::spawn(async move { settle_engine.settle(payment_request("graceful")).await });
+    let settle = tokio::spawn(async move {
+        settle_engine
+            .settle(payment_request("graceful"), None)
+            .await
+    });
     tokio::time::sleep(Duration::from_millis(1)).await;
     let report = engine.shutdown(Duration::from_millis(300)).await;
     assert!(report.pending.is_empty());
@@ -1495,8 +1506,16 @@ async fn client_disconnect_does_not_cancel_and_replay_returns_outcome() {
         .send()
         .await
         .unwrap();
-    assert_eq!(replay.status(), reqwest::StatusCode::OK);
-    assert_eq!(replay.text().await.unwrap(), BODY);
+    assert_eq!(replay.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    assert!(!replay.headers().contains_key("payment-required"));
+    let receipt = decode_receipt(&replay);
+    assert!(!receipt.success);
+    assert_eq!(
+        receipt.error_reason.as_deref(),
+        Some("duplicate_settlement")
+    );
+    assert_eq!(receipt.transaction, "tx-raw-0-1");
+    assert_eq!(replay.text().await.unwrap(), "{}");
     assert_eq!(mechanism.prepared("raw-0"), 1);
     assert_eq!(mechanism.landed("raw-0"), 1);
 }
@@ -1507,7 +1526,10 @@ async fn facilitator_restart_reconciles_the_recorded_broadcast_once() {
     let mut scripts = BTreeMap::new();
     scripts.insert(
         nonce.to_owned(),
-        r402_testkit::fake::ChainScript::confirmed(),
+        r402_testkit::fake::ChainScript::send(&[
+            r402_testkit::fake::ObserveStep::NotYet,
+            r402_testkit::fake::ObserveStep::Confirmed,
+        ]),
     );
     let mechanism = Arc::new(FakeMechanism::new(scripts).unwrap());
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
@@ -1530,7 +1552,7 @@ async fn facilitator_restart_reconciles_the_recorded_broadcast_once() {
             let engine = facilitator(thread_mechanism.clone(), thread_ledger, config);
             let settle_engine = engine.clone();
             tokio::spawn(async move {
-                let _ = settle_engine.settle(thread_request).await;
+                let _ = settle_engine.settle(thread_request, None).await;
             });
             for _ in 0..100 {
                 if thread_mechanism.landed(nonce) == 1 {
@@ -1657,6 +1679,7 @@ async fn buyer_paid_retry_adds_exactly_payment_signature() {
         arc_port(InProcess(engine)),
         Arc::new(SystemClock),
         Arc::new(TokioRuntime),
+        Arc::new(SystemRandom),
     )
     .mechanism(arc_server_mechanism(
         r402_testkit::fake::FakeServer::new().unwrap(),
@@ -1738,6 +1761,7 @@ async fn offers_unsupported_by_the_facilitator_are_left_out_over_http() {
         arc_port(port),
         Arc::new(SystemClock),
         Arc::new(TokioRuntime),
+        Arc::new(SystemRandom),
     )
     .mechanism(arc_server_mechanism(
         r402_testkit::fake::FakeServer::new().unwrap(),
@@ -1912,6 +1936,57 @@ async fn remote_facilitator_base_path_is_preserved_with_or_without_slash() {
         let supported = remote.supported().await;
         assert!(supported.is_ok(), "{base}: {supported:?}");
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn remote_facilitator_repeats_the_claimant_key_on_every_settle_attempt() {
+    type Keys = Arc<std::sync::Mutex<Vec<Option<String>>>>;
+
+    async fn record(
+        axum::extract::State(keys): axum::extract::State<Keys>,
+        request: axum::extract::Request,
+        next: axum::middleware::Next,
+    ) -> axum::response::Response {
+        let key = request
+            .headers()
+            .get("idempotency-key")
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        keys.lock().unwrap().push(key);
+        next.run(request).await
+    }
+
+    async fn unavailable() -> axum::http::StatusCode {
+        axum::http::StatusCode::SERVICE_UNAVAILABLE
+    }
+
+    let keys: Keys = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let app = Router::new()
+        .route("/settle", axum::routing::post(unavailable))
+        .layer(axum::middleware::from_fn_with_state(
+            Arc::clone(&keys),
+            record,
+        ));
+    let (task, port) = serve(app).await;
+    drop(task);
+    let remote = RemoteFacilitator::with_client(
+        format!("http://127.0.0.1:{port}/").parse().unwrap(),
+        reqwest::Client::new(),
+        RemoteConfig {
+            retries: 1,
+            retry_delay: Duration::ZERO,
+            ..RemoteConfig::default()
+        },
+    );
+    let claimant = r402_core::settlement::ClaimantKey::new("claimant").unwrap();
+    let result = remote
+        .settle(&payment_request("keyed-remote"), &claimant)
+        .await;
+    assert!(result.is_err());
+    assert_eq!(
+        keys.lock().unwrap().as_slice(),
+        &[Some("claimant".to_owned()), Some("claimant".to_owned())]
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

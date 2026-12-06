@@ -7,6 +7,7 @@ use std::time::Duration;
 use r402_core::BoxFuture;
 use r402_core::error::{Fault, FaultKind};
 use r402_core::limits::MAX_JSON_BYTES;
+use r402_core::settlement::ClaimantKey;
 use r402_core::wire::{PaymentRequest, SettleResponse, SupportedResponse, VerifyResponse};
 use r402_server::FacilitatorPort;
 
@@ -127,6 +128,7 @@ impl RemoteFacilitator {
         endpoint: Endpoint,
         timeout: Duration,
         request: &PaymentRequest,
+        claimant: Option<&ClaimantKey>,
     ) -> Result<T, Fault>
     where
         T: r402_core::wire::Message,
@@ -137,7 +139,7 @@ impl RemoteFacilitator {
         let mut attempt = 0;
         loop {
             let outcome = self
-                .attempt::<T>(endpoint, url.clone(), timeout, Some(request))
+                .attempt::<T>(endpoint, url.clone(), timeout, Some(request), claimant)
                 .await;
             let retryable = outcome.retryable;
             let result = outcome.result;
@@ -160,7 +162,7 @@ impl RemoteFacilitator {
         let mut attempt = 0;
         loop {
             let outcome = self
-                .attempt::<T>(endpoint, url.clone(), timeout, None)
+                .attempt::<T>(endpoint, url.clone(), timeout, None, None)
                 .await;
             let retryable = outcome.retryable;
             let result = outcome.result;
@@ -179,6 +181,7 @@ impl RemoteFacilitator {
         url: reqwest::Url,
         timeout: Duration,
         body: Option<&PaymentRequest>,
+        claimant: Option<&ClaimantKey>,
     ) -> Attempt<T>
     where
         T: r402_core::wire::Message,
@@ -191,6 +194,9 @@ impl RemoteFacilitator {
         let mut builder = self.client.request(method, url).timeout(timeout);
         if let Some(body) = body {
             builder = builder.json(body);
+        }
+        if let Some(claimant) = claimant {
+            builder = builder.header(ClaimantKey::HEADER, claimant.as_str());
         }
         let response = match builder.send().await {
             Ok(response) => response,
@@ -290,14 +296,20 @@ impl FacilitatorPort for RemoteFacilitator {
         &'a self,
         request: &'a PaymentRequest,
     ) -> BoxFuture<'a, Result<VerifyResponse, Fault>> {
-        Box::pin(self.post(Endpoint::Verify, self.config.verify_timeout, request))
+        Box::pin(self.post(Endpoint::Verify, self.config.verify_timeout, request, None))
     }
 
     fn settle<'a>(
         &'a self,
         request: &'a PaymentRequest,
+        claimant: &'a ClaimantKey,
     ) -> BoxFuture<'a, Result<SettleResponse, Fault>> {
-        Box::pin(self.post(Endpoint::Settle, self.config.settle_timeout, request))
+        Box::pin(self.post(
+            Endpoint::Settle,
+            self.config.settle_timeout,
+            request,
+            Some(claimant),
+        ))
     }
 
     fn supported(&self) -> BoxFuture<'_, Result<SupportedResponse, Fault>> {

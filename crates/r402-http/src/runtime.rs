@@ -3,8 +3,12 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use r402_core::BoxFuture;
+#[cfg(feature = "server")]
+use r402_core::error::{Fault, FaultKind};
 use r402_core::settle::Spawn;
 use r402_core::time::{Clock, Sleeper, UnixTime};
+#[cfg(feature = "server")]
+use r402_server::Randomness;
 
 /// A task runtime backed by `tokio::spawn`.
 #[derive(Clone, Copy, Debug, Default)]
@@ -33,5 +37,19 @@ impl Clock for SystemClock {
             .unwrap_or(Duration::ZERO)
             .as_secs();
         UnixTime::from_secs(seconds)
+    }
+}
+
+/// Cryptographically secure system randomness for settlement claimant keys.
+#[cfg(feature = "server")]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SystemRandom;
+
+#[cfg(feature = "server")]
+impl Randomness for SystemRandom {
+    fn random_128(&self) -> Result<[u8; 16], Fault> {
+        let mut bytes = [0; 16];
+        getrandom::fill(&mut bytes).map_err(|error| Fault::new(FaultKind::Randomness, error))?;
+        Ok(bytes)
     }
 }
