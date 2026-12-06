@@ -28,8 +28,8 @@ use r402_core::network::{Network, NetworkPattern};
 use r402_core::price::{AssetAmount, Price, PriceError};
 use r402_core::scheme::Scheme;
 use r402_core::settlement::{
-    Broadcast, Lease, LedgerError, Observation, Prepared, Reservation, SettleContext,
-    SettledOutcome, Settlement, SettlementKey, SettlementLedger, TxRef,
+    Broadcast, ClaimantKey, Completion, Lease, LedgerError, Observation, Prepared, Reservation,
+    SettleContext, SettledOutcome, Settlement, SettlementKey, SettlementLedger, TxRef,
 };
 use r402_core::time::UnixTime;
 use r402_core::wire::{
@@ -801,6 +801,7 @@ impl SettlementLedger for InstrumentedLedger {
     fn reserve<'a>(
         &'a self,
         key: &'a SettlementKey,
+        claimant: Option<&'a ClaimantKey>,
         ttl: Duration,
     ) -> BoxFuture<'a, Result<Reservation, LedgerError>> {
         Box::pin(async move {
@@ -809,10 +810,11 @@ impl SettlementLedger for InstrumentedLedger {
             let result = if injected_now {
                 injected()
             } else {
-                self.inner.reserve(key, ttl).await
+                self.inner.reserve(key, claimant, ttl).await
             };
             self.trace.record(Event::Reserve {
                 key: key.clone(),
+                claimant: claimant.cloned(),
                 ttl,
                 injected: injected_now,
                 result: result.clone(),
@@ -848,7 +850,7 @@ impl SettlementLedger for InstrumentedLedger {
         &'a self,
         lease: &'a Lease,
         outcome: &'a SettledOutcome,
-    ) -> BoxFuture<'a, Result<(), LedgerError>> {
+    ) -> BoxFuture<'a, Result<Completion, LedgerError>> {
         Box::pin(async move {
             yield_now().await;
             let injected_now = self.inject();

@@ -7,7 +7,8 @@ use std::time::Duration;
 
 use r402_core::error::{FaultKind, Rejection};
 use r402_core::settlement::{
-    Broadcast, Lease, LedgerError, Observation, Reservation, SettledOutcome, SettlementKey, TxRef,
+    Broadcast, ClaimantKey, Completion, Lease, LedgerError, Observation, Reservation,
+    SettledOutcome, SettlementKey, TxRef,
 };
 use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::SettleResponse;
@@ -19,6 +20,8 @@ pub enum Event {
     Reserve {
         /// The key.
         key: SettlementKey,
+        /// The caller's claimant.
+        claimant: Option<ClaimantKey>,
         /// The requested TTL.
         ttl: Duration,
         /// Whether the error was injected without calling the ledger.
@@ -46,7 +49,7 @@ pub enum Event {
         /// Whether the error was injected without calling the ledger.
         injected: bool,
         /// The result.
-        result: Result<(), LedgerError>,
+        result: Result<Completion, LedgerError>,
     },
     /// `SettlementLedger::release` returned.
     Release {
