@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Census of panicking constructs, lossy casts, unsafe code and async-trait
-in the non-test code of r402-core, r402-facilitator, r402-testkit and r402-conformance.
+in the non-test code of all workspace crates.
 
 Runs the pinned nightly clippy over --lib --bins only (so #[cfg(test)]
 modules and tests/ are excluded) with the panicking-construct lints
@@ -21,8 +21,10 @@ CRATES = [
     "r402-core",
     "r402-client",
     "r402-facilitator",
+    "r402-http",
     "r402-server",
     "r402-testkit",
+    "r402",
     "r402-conformance",
 ]
 

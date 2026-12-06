@@ -106,10 +106,12 @@ def collect(data):
             return
         if kind == "use" and isinstance(body, dict):
             target = index.get(str(body.get("id"))) or index.get(body.get("id"))
+            use_name = name or body.get("name") or ""
+            reexport_path = join_path(prefix, use_name) if use_name else prefix
             if target is not None:
-                use_name = name or body.get("name") or ""
-                reexport_path = join_path(prefix, use_name) if use_name else prefix
                 reexport(target, reexport_path, seen)
+            elif use_name and "::" not in (body.get("source") or ""):
+                emit("module", reexport_path, item)
             return
         if not name:
             return
@@ -220,7 +222,7 @@ def main():
     markdown = "--markdown" in args
     write = "--write" in args
     check = "--check" in args
-    crates = [a for a in args if not a.startswith("--")] or ["r402-core", "r402-client", "r402-facilitator", "r402-server"]
+    crates = [a for a in args if not a.startswith("--")] or ["r402", "r402-core", "r402-client", "r402-facilitator", "r402-http", "r402-server"]
 
     stale = []
     for crate in crates:

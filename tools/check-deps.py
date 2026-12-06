@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Check the workspace dependency-direction rules of ARCHITECTURE.md section 3.
 
-Uses `cargo metadata --format-version 1 --all-features` (with the resolve
-graph) and enforces:
+Uses `cargo metadata --format-version 1 --all-features` for the workspace
+direction graph. r402-core's pinned closure is read from a separate metadata
+resolve without `--all-features`, so features enabled only by downstream
+transport crates cannot be unified into core's dependency closure. It
+enforces:
 
 - each workspace crate may only depend on the workspace crates its table
   row allows (normal and build dependencies);
@@ -136,11 +139,26 @@ def main():
                     f"{name}: depends on {dep_name}, which its table row does not allow"
                 )
 
-    # Transitive closure of r402-core over normal dependencies only.
-    nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
+    # Transitive closure of r402-core over normal dependencies only. This
+    # deliberately uses a separate resolve without `--all-features`: cargo
+    # unifies features across the whole workspace in that mode, so a
+    # downstream transport crate can otherwise appear inside core's closure.
+    core_meta = json.loads(
+        subprocess.run(
+            ["cargo", "metadata", "--format-version", "1"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    )
+    core_packages = {p["id"]: p for p in core_meta["packages"]}
+    core_workspace_names = {
+        core_packages[pid]["name"]: pid for pid in core_meta["workspace_members"]
+    }
+    nodes = {n["id"]: n for n in core_meta["resolve"]["nodes"]}
     closure = set()
-    if "r402-core" in workspace_names:
-        stack = [workspace_names["r402-core"]]
+    if "r402-core" in core_workspace_names:
+        stack = [core_workspace_names["r402-core"]]
         while stack:
             current = stack.pop()
             if current in closure:
@@ -155,7 +173,7 @@ def main():
                 ]
                 if normal:
                     stack.append(dep["pkg"])
-    closure_names = sorted(packages[pid]["name"] for pid in closure if pid in packages)
+    closure_names = sorted(core_packages[pid]["name"] for pid in closure if pid in core_packages)
     actual = set(closure_names)
     added = sorted(actual - CORE_CLOSURE)
     missing = sorted(CORE_CLOSURE - actual)
