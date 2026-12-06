@@ -602,6 +602,7 @@ mod tests {
     const WRONG_SIG: &str = "0x608386f624d709dbef9605b946269f99c5e6d8b8feaa76a22159373ca33d85da56ecd7585354362f393e91d3f69ed83ffebe7c553a58e1f39ccd47d5781b145b1c";
     const INVALID_V_SIG: &str = "0x608386f624d709dbef9605b946269f99c5e6d8b8feaa76a22159373ca33d85d956ecd7585354362f393e91d3f69ed83ffebe7c553a58e1f39ccd47d5781b145b02";
     const HIGH_S_SIG: &str = "0x608386f624d709dbef9605b946269f99c5e6d8b8feaa76a22159373ca33d85d9a91328a7acabc9d0c6c16e2c096127bebbf0609174efbe48230516b7581b2ce61c";
+    const PERMIT2_SIG: &str = "0xa72154a7d2b540da1e8608db67e094c75bddc8022a2f4a0963aaf9e6bf3e41fe7f2bb658d1838718be758906061f2787d06fdabd8e4d7a77877081ac4c039fe31c";
 
     #[derive(Default)]
     struct FakeProvider {
@@ -794,17 +795,25 @@ mod tests {
         ExactEvmFacilitator::new(networks, vec![FACILITATOR])
     }
 
-    fn verify_outcome(
+    fn verify_outcome_at(
         facilitator: &ExactEvmFacilitator,
         request: &PaymentRequest,
+        now: u64,
     ) -> Result<Verified, Rejection> {
         block_on(facilitator.verify(
             request,
             &VerifyContext {
-                now: UnixTime::from_secs(100),
+                now: UnixTime::from_secs(now),
             },
         ))
         .unwrap()
+    }
+
+    fn verify_outcome(
+        facilitator: &ExactEvmFacilitator,
+        request: &PaymentRequest,
+    ) -> Result<Verified, Rejection> {
+        verify_outcome_at(facilitator, request, 100)
     }
 
     fn code(err: &Rejection) -> String {
@@ -1057,6 +1066,35 @@ mod tests {
         let err =
             verify_outcome(&facilitator, &make_request(payload, Some("permit2"))).unwrap_err();
         assert_eq!(code(&err), ExactEvmError::InvalidPermit2Signature.as_str());
+    }
+
+    fn permit2_eoa_payload() -> ExactEvmPayload {
+        let mut payload = permit2_payload();
+        let ExactEvmPayload::Permit2(inner) = &mut payload else {
+            panic!("wrong payload")
+        };
+        inner.signature = crate::wire::signature_bytes(PERMIT2_SIG).unwrap();
+        inner.permit2_authorization.deadline = U256::from(1_740_672_154_u64);
+        inner.permit2_authorization.witness.valid_after = U256::from(1_740_672_089_u64);
+        payload
+    }
+
+    /// req: SCHEME-EXACT-EVM-031, SCHEME-EXACT-EVM-038
+    #[test]
+    fn valid_permit2_eoa_payment_recovers_the_signer() {
+        let provider = Arc::new(FakeProvider::default());
+        provider.set_code(ASSET, Bytes::from(vec![1_u8]));
+        provider.set_code(EXACT_PERMIT2_PROXY, Bytes::from(vec![1_u8]));
+        provider.set_word("balanceOf(address)", U256::from(10000));
+        provider.set_word("allowance(address,address)", U256::from(10000));
+        let facilitator = make_facilitator(provider);
+        let verified = verify_outcome_at(
+            &facilitator,
+            &make_request(permit2_eoa_payload(), Some("permit2")),
+            1_740_672_100,
+        )
+        .unwrap();
+        assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
     }
 
     fn permit2_contract_provider() -> Arc<FakeProvider> {
