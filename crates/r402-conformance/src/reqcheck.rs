@@ -166,7 +166,7 @@ pub fn links_in(path: &Path, text: &str) -> Vec<(String, Link)> {
             .skip(index + 1)
             .map(|l| l.trim())
             .take_while(|l| l.starts_with("///") || l.starts_with("#["))
-            .any(|l| l == "#[test]");
+            .any(|l| l == "#[test]" || l.starts_with("#[tokio::test"));
         for linked in id
             .split(',')
             .map(str::trim)

@@ -8,6 +8,7 @@
  "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication)",
  "scope": "CORE-*; HTTP-*; FAC-*",
  "scope": "CORE-*; SCHEME-EXACT-EVM-*; HTTP header codec entries HTTP-002, HTTP-003, HTTP-005, HTTP-007, HTTP-008, HTTP-009, HTTP-010; FAC body-shape entries FAC-010, FAC-016, FAC-017, FAC-018, FAC-019, FAC-020, FAC-021, FAC-023, FAC-024, FAC-025, FAC-026, FAC-027, FAC-028, FAC-029",
+ "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-EVM-*",
  "requirements": [
   {
    "id": "CORE-001",
@@ -4308,8 +4309,6 @@
   {
    "id": "HTTP-029",
    "area": "HTTP",
-   "id": "SCHEME-EXACT-EVM-001",
-   "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "should",
    "roles": [
@@ -4324,6 +4323,290 @@
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-030",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients have added request headers of their own - a release of the TypeScript clients put `Access-Control-Expose-Headers`, a response-only directive, on the paid retry - and a browser lists every non-safelisted name it finds in `Access-Control-Request-Headers`, so an allow list naming exactly the protocol headers refuses that retry while every check in this section passes.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     217,
+     223
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-031",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "That is a client defect, to be fixed in the client; it is recorded here because the failure appears on the server, as a refused preflight.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     223,
+     224
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-032",
+   "area": "HTTP",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "A resource server MAY instead refuse browser origins on a paid route.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     226,
+     226
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-033",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "This is a choice about who may call the resource, not a payment control: CORS governs whether a page may read a response, while the decision to spend belongs to whatever holds the payer's signing key.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     226,
+     229
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-034",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Refusing browser origins prevents *that server* from receiving an unintended payment; it does not prevent the payment from being made elsewhere.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     229,
+     231
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-035",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Response bodies are a server implementation concern.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     235,
+     235
+    ]
+   },
+   "section": "Transport: HTTP > Response Body",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-036",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "All x402 protocol information is communicated through headers (`PAYMENT-REQUIRED`, `PAYMENT-SIGNATURE`, `PAYMENT-RESPONSE`).",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     235,
+     235
+    ]
+   },
+   "section": "Transport: HTTP > Response Body",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-037",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "HTTP transport maps x402 errors to standard HTTP status codes:",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     239,
+     239
+    ]
+   },
+   "section": "Transport: HTTP > Error Handling",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-038",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| Payment Required | 402 | Payment needed to access resource |",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     243,
+     243
+    ]
+   },
+   "section": "Transport: HTTP > Error Handling",
+   "kind": "table",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-039",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| Invalid Payment | 400 | Malformed payment payload or requirements |",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     244,
+     244
+    ]
+   },
+   "section": "Transport: HTTP > Error Handling",
+   "kind": "table",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-040",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| Payment Failed | 402 | Payment verification or settlement failed |",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     245,
+     245
+    ]
+   },
+   "section": "Transport: HTTP > Error Handling",
+   "kind": "table",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "HTTP-041",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "| Server Error | 500 | Internal server error during payment processing |",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     246,
+     246
+    ]
+   },
+   "section": "Transport: HTTP > Error Handling",
+   "kind": "table",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-042",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| Success | 200 | Payment verified and settled successfully |",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     247,
+     247
+    ]
+   },
+   "section": "Transport: HTTP > Error Handling",
+   "kind": "table",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-001",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "should",
+   "roles": [
+    "client"
+   ],
    "quote": "If no `assetTransferMethod` is specified in `PaymentRequired.extra`, clients should default to `\"eip3009\"`.",
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
@@ -4337,8 +4620,6 @@
    "test": "unit-vector"
   },
   {
-   "id": "HTTP-030",
-   "area": "HTTP",
    "id": "SCHEME-EXACT-EVM-002",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
@@ -4408,21 +4689,6 @@
    "roles": [
     "client"
    ],
-   "quote": "Clients have added request headers of their own - a release of the TypeScript clients put `Access-Control-Expose-Headers`, a response-only directive, on the paid retry - and a browser lists every non-safelisted name it finds in `Access-Control-Request-Headers`, so an allow list naming exactly the protocol headers refuses that retry while every check in this section passes.",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     217,
-     223
-    ]
-   },
-   "section": "Transport: HTTP > Header Summary > Browser clients",
-   "kind": "para",
-   "test": "unit-vector"
-  },
-  {
-   "id": "HTTP-031",
-   "area": "HTTP",
    "quote": "`signature`: The 65-byte signature of the `transferWithAuthorization` operation.",
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
@@ -4744,31 +5010,6 @@
    "keyword_as_written": null,
    "roles": [
     "client",
-    "resource_server"
-   ],
-   "quote": "That is a client defect, to be fixed in the client; it is recorded here because the failure appears on the server, as a refused preflight.",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     223,
-     224
-    ]
-   },
-   "section": "Transport: HTTP > Header Summary > Browser clients",
-   "kind": "para",
-   "test": "e2e"
-  },
-  {
-   "id": "HTTP-032",
-   "area": "HTTP",
-   "level": "MAY",
-   "keyword_as_written": "MAY",
-   "roles": [
-    "resource_server"
-   ],
-   "quote": "A resource server MAY instead refuse browser origins on a paid route.",
-   "source": {
-    "file": "specs/transports-v2/http.md",
     "resource_server",
     "facilitator"
    ],
@@ -5342,13 +5583,6 @@
      226
     ]
    },
-   "section": "Transport: HTTP > Header Summary > Browser clients",
-   "kind": "para",
-   "test": "e2e"
-  },
-  {
-   "id": "HTTP-033",
-   "area": "HTTP",
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Prerequisites",
    "kind": "para",
    "test": "unit-vector"
@@ -5445,83 +5679,6 @@
    "roles": [
     "client"
    ],
-   "quote": "This is a choice about who may call the resource, not a payment control: CORS governs whether a page may read a response, while the decision to spend belongs to whatever holds the payer's signing key.",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     226,
-     229
-    ]
-   },
-   "section": "Transport: HTTP > Header Summary > Browser clients",
-   "kind": "para",
-   "test": "e2e"
-  },
-  {
-   "id": "HTTP-034",
-   "area": "HTTP",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "resource_server"
-   ],
-   "quote": "Refusing browser origins prevents *that server* from receiving an unintended payment; it does not prevent the payment from being made elsewhere.",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     229,
-     231
-    ]
-   },
-   "section": "Transport: HTTP > Header Summary > Browser clients",
-   "kind": "para",
-   "test": "e2e"
-  },
-  {
-   "id": "HTTP-035",
-   "area": "HTTP",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "resource_server"
-   ],
-   "quote": "Response bodies are a server implementation concern.",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     235,
-     235
-    ]
-   },
-   "section": "Transport: HTTP > Response Body",
-   "kind": "para",
-   "test": "e2e"
-  },
-  {
-   "id": "HTTP-036",
-   "area": "HTTP",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "client",
-    "resource_server",
-    "facilitator"
-   ],
-   "quote": "All x402 protocol information is communicated through headers (`PAYMENT-REQUIRED`, `PAYMENT-SIGNATURE`, `PAYMENT-RESPONSE`).",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     235,
-     235
-    ]
-   },
-   "section": "Transport: HTTP > Response Body",
-   "kind": "para",
-   "test": "unit-vector"
-  },
-  {
-   "id": "HTTP-037",
-   "area": "HTTP",
    "quote": "Direct wallet interactions",
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
@@ -5544,9 +5701,6 @@
     "resource_server",
     "facilitator"
    ],
-   "quote": "HTTP transport maps x402 errors to standard HTTP status codes:",
-   "source": {
-    "file": "specs/transports-v2/http.md",
    "quote": "Pre-configured session keys",
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
@@ -5577,67 +5731,6 @@
      239
     ]
    },
-   "section": "Transport: HTTP > Error Handling",
-   "kind": "para",
-   "test": "unit-vector"
-  },
-  {
-   "id": "HTTP-038",
-   "area": "HTTP",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "client",
-    "resource_server",
-    "facilitator"
-   ],
-   "quote": "| Payment Required | 402 | Payment needed to access resource |",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     243,
-     243
-    ]
-   },
-   "section": "Transport: HTTP > Error Handling",
-   "kind": "table",
-   "test": "unit-vector"
-  },
-  {
-   "id": "HTTP-039",
-   "area": "HTTP",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "client",
-    "resource_server",
-    "facilitator"
-   ],
-   "quote": "| Invalid Payment | 400 | Malformed payment payload or requirements |",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     244,
-     244
-    ]
-   },
-   "section": "Transport: HTTP > Error Handling",
-   "kind": "table",
-   "test": "e2e"
-  },
-  {
-   "id": "HTTP-040",
-   "area": "HTTP",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "client",
-    "resource_server",
-    "facilitator"
-   ],
-   "quote": "| Payment Failed | 402 | Payment verification or settlement failed |",
-   "source": {
-    "file": "specs/transports-v2/http.md",
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 1: Obtaining a Delegation",
    "kind": "list",
    "test": "unit-vector"
@@ -5658,43 +5751,6 @@
      245
     ]
    },
-   "section": "Transport: HTTP > Error Handling",
-   "kind": "table",
-   "test": "onchain-simulated"
-  },
-  {
-   "id": "HTTP-041",
-   "area": "HTTP",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "resource_server"
-   ],
-   "quote": "| Server Error | 500 | Internal server error during payment processing |",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     246,
-     246
-    ]
-   },
-   "section": "Transport: HTTP > Error Handling",
-   "kind": "table",
-   "test": "e2e"
-  },
-  {
-   "id": "HTTP-042",
-   "area": "HTTP",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "client",
-    "resource_server",
-    "facilitator"
-   ],
-   "quote": "| Success | 200 | Payment verified and settled successfully |",
-   "source": {
-    "file": "specs/transports-v2/http.md",
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
    "kind": "para",
    "test": "unit-vector"

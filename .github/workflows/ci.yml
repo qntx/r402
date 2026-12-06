@@ -128,7 +128,7 @@ jobs:
       - name: Install the pinned nightly for the census clippy run
         run: rustup toolchain install "$NIGHTLY" --profile minimal --component clippy
       - run: python3 tools/census.py
-      - run: python3 tools/public-api.py --check r402-core r402-evm
+      - run: python3 tools/public-api.py --check
 
   evm-chain:
     name: EVM anvil chain tests

@@ -1,44 +1,39 @@
-# Requirements of the stage-0 scope that no test covers yet, each a real
-# ambiguity of the specification or an item of a later stage.
+# In-scope requirements that no test covers, each a real ambiguity of
+# the specification, an informative sentence, or an item of a later stage.
 
 [[waiver]]
-id      = "CORE-001"
-reason  = "Describes the end-to-end request/402/pay/settle cycle; exercised by the client, resource-server and facilitator engines and the upstream e2e harness (stage 1a, stage 2)."
+id      = "HTTP-021"
+reason  = "v1 header spellings (X-PAYMENT, X-PAYMENT-RESPONSE) only apply to servers that still serve v1; protocol v1 is a non-goal (ARCHITECTURE §1)"
 decided = "2026-12-06"
 
 [[waiver]]
-id      = "CORE-002"
-reason  = "Client request step of the cycle; the buyer engine and HTTP transport own it (stage 1a)."
+id      = "HTTP-022"
+reason  = "v1 header spellings (X-PAYMENT, X-PAYMENT-RESPONSE) only apply to servers that still serve v1; protocol v1 is a non-goal (ARCHITECTURE §1)"
 decided = "2026-12-06"
 
 [[waiver]]
-id      = "CORE-003"
-reason  = "The resource server answering an unpaid request with PaymentRequired; resource-server engine and HTTP layer (stage 1a)."
+id      = "HTTP-028"
+reason  = "informative rationale (diagnosability of CORS failures / why refusing browser origins is not a payment control); states no behaviour of any role to test"
 decided = "2026-12-06"
 
 [[waiver]]
-id      = "CORE-004"
-reason  = "The client attaching a signed authorization to the retry; buyer engine and mechanism signers (stage 1)."
+id      = "HTTP-033"
+reason  = "informative rationale (diagnosability of CORS failures / why refusing browser origins is not a payment control); states no behaviour of any role to test"
 decided = "2026-12-06"
 
 [[waiver]]
-id      = "CORE-005"
-reason  = "The resource server verifying and initiating settlement; resource-server engine over the facilitator port (stage 1a)."
+id      = "HTTP-034"
+reason  = "informative rationale (diagnosability of CORS failures / why refusing browser origins is not a payment control); states no behaviour of any role to test"
 decided = "2026-12-06"
 
 [[waiver]]
-id      = "CORE-013"
-reason  = "Mapping response types to transport status codes is the HTTP/MCP transport's job (r402-http stage 1a, r402-mcp stage 3)."
+id      = "FAC-014"
+reason  = "obligation on scheme specification documents that define more than one settle; no stage-1 mechanism defines multiple settles (escrow flows arrive with upto SVM in stage 3)"
 decided = "2026-12-06"
 
 [[waiver]]
 id      = "CORE-081"
 reason  = "Points to the per-scheme documents under specs/schemes/; each mechanism crate links its own document's entries (stage 1 and later)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "CORE-095"
-reason  = "Clients preferring authorization over pre-handler flows is a selection rule of the buyer engine (r402-client, stage 1a)."
 decided = "2026-12-06"
 
 [[waiver]]
