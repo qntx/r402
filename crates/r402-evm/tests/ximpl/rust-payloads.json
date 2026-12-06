@@ -1,0 +1,103 @@
+{
+  "metadata": {
+    "fixedClockSeconds": 10000,
+    "fixedEntropyByte": "0x07",
+    "fixedKey": "0x0000000000000000000000000000000000000000000000000000000000000002"
+  },
+  "payloads": [
+    {
+      "id": "rust-eip3009",
+      "method": "eip3009",
+      "paymentPayload": {
+        "accepted": {
+          "amount": "10000",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "extra": {
+            "assetTransferMethod": "eip3009",
+            "name": "USDC",
+            "version": "2"
+          },
+          "maxTimeoutSeconds": 60,
+          "network": "eip155:84532",
+          "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+          "scheme": "exact"
+        },
+        "payload": {
+          "authorization": {
+            "from": "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF",
+            "nonce": "0x0707070707070707070707070707070707070707070707070707070707070707",
+            "to": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+            "validAfter": "9400",
+            "validBefore": "10060",
+            "value": "10000"
+          },
+          "signature": "0xf8c1f1c425cd63b7c1754c0d1bb4e664003fbd0b51e1c0b13ff358b6ff017b9a76ac5ad46f486fe576e65213b3c1ca4ee062708568cc058a090558b879328a7d1b"
+        },
+        "x402Version": 2
+      },
+      "requirements": {
+        "amount": "10000",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "extra": {
+          "assetTransferMethod": "eip3009",
+          "name": "USDC",
+          "version": "2"
+        },
+        "maxTimeoutSeconds": 60,
+        "network": "eip155:84532",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "scheme": "exact"
+      }
+    },
+    {
+      "id": "rust-permit2",
+      "method": "permit2",
+      "paymentPayload": {
+        "accepted": {
+          "amount": "10000",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "extra": {
+            "assetTransferMethod": "permit2",
+            "name": "USDC",
+            "version": "2"
+          },
+          "maxTimeoutSeconds": 60,
+          "network": "eip155:84532",
+          "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+          "scheme": "exact"
+        },
+        "payload": {
+          "permit2Authorization": {
+            "deadline": "10060",
+            "from": "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF",
+            "nonce": "3178606371220444580254889784552217078325058402586211561867463090413301597959",
+            "permitted": {
+              "amount": "10000",
+              "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+            },
+            "spender": "0x402085c248EeA27D92E8b30b2C58ed07f9E20001",
+            "witness": {
+              "to": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+              "validAfter": "9400"
+            }
+          },
+          "signature": "0x76dc0e24066b14aca3fbe7782f6e2e312fbf13628f24ed0f997c4a28f2b694d14a28cc2485336274e4bd1b109508700cf42618620c6078b7614e61373973e6ab1b"
+        },
+        "x402Version": 2
+      },
+      "requirements": {
+        "amount": "10000",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "extra": {
+          "assetTransferMethod": "permit2",
+          "name": "USDC",
+          "version": "2"
+        },
+        "maxTimeoutSeconds": 60,
+        "network": "eip155:84532",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "scheme": "exact"
+      }
+    }
+  ]
+}
