@@ -337,3 +337,38 @@ async fn token_2022_mint_uses_the_token_2022_program() {
     let tx = transaction(&payload);
     assert_eq!(program(&tx, 2), TOKEN_2022_PROGRAM);
 }
+
+#[tokio::test]
+async fn oversized_transaction_is_unsupported() {
+    let mut fixture = make_fixture();
+    let splits = (0..8)
+        .map(|index| {
+            serde_json::json!({
+                "payTo": unique(50 + index).to_string(),
+                "amount": "100",
+                "ataCreationRequired": true,
+            })
+        })
+        .collect::<Vec<_>>();
+    fixture
+        .requirements
+        .extra
+        .as_mut()
+        .unwrap()
+        .insert("splits".to_owned(), serde_json::Value::Array(splits));
+    fixture
+        .requirements
+        .extra
+        .as_mut()
+        .unwrap()
+        .insert("memo".to_owned(), serde_json::json!("x".repeat(256)));
+    let error = fixture
+        .client
+        .create_payload(&fixture.requirements, &payload_context())
+        .await
+        .unwrap_err();
+    let CreatePayloadError::Unsupported { reason } = error else {
+        panic!("expected unsupported");
+    };
+    assert!(reason.contains("transaction_size_exceeded"), "{reason}");
+}
