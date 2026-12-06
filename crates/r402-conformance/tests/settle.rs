@@ -1025,6 +1025,8 @@ fn claimant_rule_2_the_first_reservation_keeps_its_claimant() {
     assert_eq!(world.landed("a"), 1);
 }
 
+/// req: SCHEME-EXACT-023
+/// req: SCHEME-EXACT-024
 /// req: SCHEME-EXACT-025
 #[test]
 fn claimant_rule_3_only_the_claimant_receives_success() {

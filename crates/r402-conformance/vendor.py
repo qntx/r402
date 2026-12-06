@@ -25,8 +25,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
-# Stage-1a scope: every CORE, HTTP transport and facilitator API entry
-# (see vendor_requirements).
+# Stage-1a scope: every CORE, HTTP transport and facilitator API entry,
+# plus the exact-scheme settlement de-duplication requirements.
+DEDUP_IDS = ("SCHEME-EXACT-023", "SCHEME-EXACT-024", "SCHEME-EXACT-025")
 
 # Codes outside core section 9 that core must know by name, with the entry
 # that defines each.
@@ -75,7 +76,11 @@ def vendor_requirements(dossier):
     data = json.loads((dossier / "requirements.json").read_text())
     reqs = data["requirements"]
     by_id = {r["id"]: r for r in reqs}
-    scope = [r for r in reqs if r["id"].startswith(("CORE-", "HTTP-", "FAC-"))]
+    scope = [
+        r
+        for r in reqs
+        if r["id"].startswith(("CORE-", "HTTP-", "FAC-")) or r["id"] in DEDUP_IDS
+    ]
     codes = [{"code": c, "requirement": r["id"], "quote": r["quote"]} for c, r in section9_codes(reqs)]
     for code, rid in EXTRA_CODES.items():
         r = by_id[rid]
@@ -84,7 +89,7 @@ def vendor_requirements(dossier):
         "upstream": data["upstream"],
         "source": "x402-research/dossier/requirements.json",
         "generated_by": "crates/r402-conformance/vendor.py",
-        "scope": "CORE-*; HTTP-*; FAC-*",
+        "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication)",
         "requirements": scope,
         "error_codes": codes,
     }
