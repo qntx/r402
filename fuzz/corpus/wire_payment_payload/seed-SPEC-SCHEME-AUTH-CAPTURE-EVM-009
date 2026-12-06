@@ -1,0 +1,1 @@
+{"x402Version":2,"accepted":{"scheme":"auth-capture","...":"..."},"payload":{"type":"refund","paymentInfo":{"...":"..."},"saltNonce":"0x0000000000000000000000000000000000000000000000000000000000000abc","amount":"250000","expectedCapturableAmount":"250000","expectedRefundableAmount":"750000","authorizerSignature":"0x9b1c...44ef"}}

@@ -1,0 +1,1 @@
+{"x402Version":2,"accepted":{"scheme":"auth-capture","...":"..."},"payload":{"type":"void","paymentInfo":{"...":"..."},"saltNonce":"0x0000000000000000000000000000000000000000000000000000000000000abc","authorizerSignature":"0x9b1c...44ef"}}

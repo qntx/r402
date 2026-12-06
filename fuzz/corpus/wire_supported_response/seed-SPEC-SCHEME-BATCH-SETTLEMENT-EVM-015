@@ -1,0 +1,1 @@
+{"kinds":[{"x402Version":2,"scheme":"batch-settlement","network":"eip155:8453","extra":{"receiverAuthorizer":"0xReceiverAuthorizerAddress","delegatedRefund":true}}],"extensions":[],"signers":{"eip155:*":["0xSignerAddress1","0xSignerAddress2"]}}

@@ -1,0 +1,1 @@
+{"success":true,"transaction":"<base58-transaction-signature>","network":"solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp","payer":"<client-wallet>","amount":"100000","extra":{"commitmentId":"<channel-pda>:1000","chargedAmount":"1000","channelState":{"channelId":"<channel-pda>","balance":"100000","totalClaimed":"0","withdrawRequestedAt":0,"chargedCumulativeAmount":"1000"}}}

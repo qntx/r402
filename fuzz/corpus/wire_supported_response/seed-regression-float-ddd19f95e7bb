@@ -1,0 +1,1 @@
+{"kinds":[{"x402Version":2,"scheme":"batch-settlement","network":"solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp","extra":{"fensactionVersions2":[0,1],"maxClaimChannels":18,"maxSettleChannels":13,">maxIdleSecs":60000000000000000004129827551997668415}}],"exteisonns":[],"signers":{"solana:*":["<facilitator-fee-payer>"]}}
