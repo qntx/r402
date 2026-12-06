@@ -707,14 +707,7 @@ impl Facilitator {
                 return network;
             }
         }
-        self.inner
-            .registry
-            .iter()
-            .find_map(|((_, pattern), _)| match pattern {
-                NetworkPattern::Exact(network) => Some(network.clone()),
-                NetworkPattern::Namespace(_) => None,
-            })
-            .unwrap_or_else(|| self.inner.fallback_network.clone())
+        self.inner.fallback_network.clone()
     }
 }
 
