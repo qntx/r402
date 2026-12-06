@@ -18,25 +18,25 @@ r402-core    = { path = "crates/r402-core", version = "1.0.0-alpha.0" }
 r402-evm     = { path = "crates/r402-evm", version = "1.0.0-alpha.0" }
 r402-testkit = { path = "crates/r402-testkit" }
 
-alloy-primitives   = { version = "1.7.3", default-features = false, features = ["std", "k256"] }
-alloy-sol-types    = { version = "1.7.3", default-features = false, features = ["std"] }
-alloy-consensus    = { version = "=2.6.1", default-features = false, features = ["std", "k256"] }
-alloy-signer       = { version = "=2.6.1", default-features = false }
-alloy-signer-local = { version = "=2.6.1", default-features = false }
-alloy-rpc-client = { version = "=2.6.1", default-features = false }
-alloy-transport = { version = "=2.6.1", default-features = false }
+alloy-primitives     = { version = "1.7.3", default-features = false, features = ["std", "k256"] }
+alloy-sol-types      = { version = "1.7.3", default-features = false, features = ["std"] }
+alloy-consensus      = { version = "=2.6.1", default-features = false, features = ["std", "k256"] }
+alloy-signer         = { version = "=2.6.1", default-features = false }
+alloy-signer-local   = { version = "=2.6.1", default-features = false }
+alloy-rpc-client     = { version = "=2.6.1", default-features = false }
+alloy-transport      = { version = "=2.6.1", default-features = false }
 alloy-transport-http = { version = "=2.6.1", default-features = false, features = ["reqwest", "reqwest-rustls-tls"] }
-alloy-json-rpc = { version = "=2.6.1", default-features = false }
-getrandom          = { version = "0.3.4", default-features = false, features = ["std"] }
-zeroize            = { version = "1.9.2", default-features = false, features = ["zeroize_derive"] }
+alloy-json-rpc       = { version = "=2.6.1", default-features = false }
+getrandom            = { version = "0.3.4", default-features = false, features = ["std"] }
+zeroize              = { version = "1.9.2", default-features = false, features = ["zeroize_derive"] }
 
 base64     = { version = "0.23.1", default-features = false, features = ["alloc"] }
 serde      = { version = "1.0.229", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1.0.154", default-features = false, features = ["float_roundtrip", "std"] }
 thiserror  = { version = "2.0.21", default-features = false, features = ["std"] }
 
-proptest = "1.12.0"
-toml     = { version = "1.2.3", default-features = false, features = ["parse", "serde"] }
+proptest         = "1.12.0"
+toml             = { version = "1.2.3", default-features = false, features = ["parse", "serde"] }
 futures-executor = "=0.3.30"
 tokio            = { version = "=1.54.1", default-features = false, features = ["rt", "net", "time"] }
 

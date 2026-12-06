@@ -18,9 +18,9 @@ path = "../crates/r402-core"
 path = "../crates/r402-evm"
 
 [dependencies.alloy-primitives]
-version = "1.7.3"
+version          = "1.7.3"
 default-features = false
-features = ["std", "k256"]
+features         = ["std", "k256"]
 
 # Isolated from the parent workspace so the main gates never see libFuzzer.
 [workspace]
