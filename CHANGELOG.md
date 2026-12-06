@@ -18,5 +18,9 @@ The format is based on [Keep a Changelog]; this project follows
   reachable at tag `v0.22.0`. Stage 0 of the rewrite adds `r402-core`
   (the sans-IO protocol core), `r402-testkit` (reference model, fakes,
   manual clock, ledger suite) and `r402-conformance` (vendored
-  requirements, waivers, `reqcheck`, wire-vector replay); later stages
-  add the engines, mechanisms and transports per `ARCHITECTURE.md`.
+  requirements, waivers, `reqcheck`, wire-vector replay). Stage 1a adds the
+  runtime-agnostic facilitator, resource-server and buyer engines, the
+  tower/reqwest HTTP transport adapters, the thin `r402` facade, upstream-e2e
+  process registration with a local fake-mechanism smoke test, differential
+  settlement testing and fuzzing of the HTTP/facilitator boundaries. Real EVM
+  and SVM mechanisms remain later-stage lanes per `ARCHITECTURE.md`.
