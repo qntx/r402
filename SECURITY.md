@@ -31,7 +31,9 @@ fixed release is out.
   `Debug` or `Display` over the key.
 - Errors never carry RPC URLs, keys or upstream response bodies: a
   `Fault` displays only its kind, so logs and error responses cannot
-  leak endpoints or credentials.
+  leak endpoints or credentials. `LedgerError::Unavailable` text is
+  logged when a settlement write fails, so a durable ledger must never
+  put connection strings or credentials in it.
 - The in-memory settlement ledger shipped in core is single-process
   only. A facilitator running more than one process must use a shared
   durable ledger; with the in-memory ledger, two processes can settle

@@ -15,8 +15,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::pin::pin;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
@@ -38,6 +38,9 @@ use r402_testkit::fake::{
 use r402_testkit::runtime::ManualRuntime;
 use r402_testkit::time::ManualClock;
 use r402_testkit::trace::{Event, Trace};
+use tracing::field::{Field, Visit};
+use tracing::subscriber::Interest;
+use tracing::{Level, Metadata, span};
 
 const T0: UnixTime = UnixTime::from_secs(1_000);
 const BACKOFF: Backoff = Backoff {
@@ -168,6 +171,73 @@ impl World {
             .await
         }
     }
+}
+
+#[derive(Clone, Debug)]
+struct CapturedEvent {
+    level: Level,
+    fields: BTreeMap<String, String>,
+}
+
+#[derive(Clone, Default)]
+struct EventCapture {
+    events: Arc<Mutex<Vec<CapturedEvent>>>,
+}
+
+impl EventCapture {
+    fn events(&self) -> Vec<CapturedEvent> {
+        self.events.lock().unwrap().clone()
+    }
+}
+
+struct FieldVisitor<'a> {
+    fields: &'a mut BTreeMap<String, String>,
+}
+
+impl Visit for FieldVisitor<'_> {
+    fn record_str(&mut self, field: &Field, value: &str) {
+        self.fields
+            .insert(field.name().to_owned(), value.to_owned());
+    }
+
+    fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
+        self.fields
+            .insert(field.name().to_owned(), format!("{value:?}"));
+    }
+}
+
+impl tracing::Subscriber for EventCapture {
+    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
+        Interest::always()
+    }
+
+    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
+        true
+    }
+
+    fn new_span(&self, _span: &span::Attributes<'_>) -> span::Id {
+        span::Id::from_u64(1)
+    }
+
+    fn record(&self, _span: &span::Id, _values: &span::Record<'_>) {}
+
+    fn record_follows_from(&self, _span: &span::Id, _follows: &span::Id) {}
+
+    fn event(&self, event: &tracing::Event<'_>) {
+        let mut fields = BTreeMap::new();
+        let mut visitor = FieldVisitor {
+            fields: &mut fields,
+        };
+        event.record(&mut visitor);
+        self.events.lock().unwrap().push(CapturedEvent {
+            level: *event.metadata().level(),
+            fields,
+        });
+    }
+
+    fn enter(&self, _span: &span::Id) {}
+
+    fn exit(&self, _span: &span::Id) {}
 }
 
 const fn valid(secs: u64) -> UnixTime {
@@ -662,6 +732,59 @@ fn rule_5_a_submit_rejection_releases_the_record_for_a_retry() {
     assert!(settled.success, "{settled:?}");
     assert_eq!(settled.transaction, "tx-a-2", "the retry prepared anew");
     assert_eq!(world.landed("a"), 1, "only the retry landed");
+}
+
+#[test]
+fn ledger_write_failures_are_logged_without_changing_the_answer() {
+    let capture = EventCapture::default();
+    tracing::subscriber::set_global_default(capture.clone())
+        .unwrap_or_else(|_| panic!("a global tracing subscriber is already installed"));
+
+    let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[2]);
+    let response = world.settle(&request("a", valid(60)).unwrap(), 10).unwrap();
+    assert!(response.success, "{response:?}");
+    assert_eq!(response.transaction, "tx-a-1");
+
+    let release_world = World::new(
+        &[("a", script(PrepareStep::Sign, &[SubmitStep::Reject], &[]))],
+        &[2],
+    );
+    let rejected = release_world
+        .settle(&request("a", valid(60)).unwrap(), 10)
+        .unwrap();
+    assert_eq!(
+        rejected.error_reason.as_deref(),
+        Some("unexpected_settle_error")
+    );
+
+    let events = capture.events();
+    assert_eq!(events.len(), 2, "{events:?}");
+    for event in &events {
+        assert_eq!(event.level, Level::ERROR);
+        assert_eq!(event.fields.get("key").map(String::as_str), Some("fake:a"));
+        assert_eq!(
+            event.fields.get("transaction").map(String::as_str),
+            Some("tx-a-1")
+        );
+        assert_eq!(
+            event.fields.get("error").map(String::as_str),
+            Some("ledger unavailable: injected")
+        );
+    }
+    assert_eq!(
+        events
+            .first()
+            .and_then(|event| event.fields.get("message"))
+            .map(String::as_str),
+        Some("ledger failed to store a settlement outcome")
+    );
+    assert_eq!(
+        events
+            .get(1)
+            .and_then(|event| event.fields.get("message"))
+            .map(String::as_str),
+        Some("ledger failed to release a reservation")
+    );
 }
 
 #[test]

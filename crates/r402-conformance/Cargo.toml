@@ -19,6 +19,7 @@ toml.workspace       = true
 r402-core.workspace    = true
 r402-testkit.workspace = true
 proptest.workspace     = true
+tracing.workspace      = true
 
 [lints]
 workspace = true

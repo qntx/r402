@@ -304,7 +304,9 @@ pub enum Reservation {
 /// Why a ledger call failed.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum LedgerError {
-    /// The ledger cannot be reached or refused the operation.
+    /// The ledger cannot be reached or refused the operation. The text is
+    /// logged when a settlement write fails; it must never contain
+    /// connection strings or credentials.
     #[error("ledger unavailable: {0}")]
     Unavailable(String),
     /// The ledger is at capacity; it refuses new keys instead of evicting
