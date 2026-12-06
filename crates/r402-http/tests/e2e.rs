@@ -1909,3 +1909,34 @@ async fn remote_facilitator_base_path_is_preserved_with_or_without_slash() {
         assert!(supported.is_ok(), "{base}: {supported:?}");
     }
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn undecodable_facilitator_body_never_leaks_upstream_text() {
+    use axum::response::IntoResponse;
+
+    async fn invalid_verify() -> axum::response::Response {
+        (
+            axum::http::StatusCode::OK,
+            [(axum::http::header::CONTENT_TYPE, "application/json")],
+            r#"{"isValid":"SECRET-BODY"}"#,
+        )
+            .into_response()
+    }
+
+    let app = Router::new().route("/verify", axum::routing::post(invalid_verify));
+    let (task, port) = serve(app).await;
+    drop(task);
+    let remote = RemoteFacilitator::with_client(
+        format!("http://127.0.0.1:{port}/").parse().unwrap(),
+        reqwest::Client::new(),
+        RemoteConfig::default(),
+    );
+    let request = payment_request("decode-leak");
+    let error = remote.verify(&request).await.unwrap_err();
+    let text = format!("{error}\n{error:?}");
+    assert!(!text.contains("SECRET-BODY"), "{text}");
+    assert!(
+        text.contains("facilitator response did not decode"),
+        "{text}"
+    );
+}

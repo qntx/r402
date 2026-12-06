@@ -234,9 +234,12 @@ impl RemoteFacilitator {
                     retryable: false,
                     result: Ok(decoded),
                 },
-                Err(error) => Attempt {
+                Err(_) => Attempt {
                     retryable: false,
-                    result: Err(Fault::new(FaultKind::Network, error)),
+                    result: Err(Fault::new(
+                        FaultKind::Network,
+                        "facilitator response did not decode",
+                    )),
                 },
             },
             Err(fault) => Attempt {
