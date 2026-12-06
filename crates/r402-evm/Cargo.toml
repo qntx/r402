@@ -18,9 +18,14 @@ facilitator  = []
 local-signer = []
 
 [dependencies]
-alloy-primitives.workspace = true
-alloy-sol-types.workspace  = true
-r402-core.workspace        = true
+alloy-consensus.workspace    = true
+alloy-primitives.workspace   = true
+alloy-signer.workspace       = true
+alloy-signer-local.workspace = true
+alloy-sol-types.workspace    = true
+getrandom.workspace          = true
+r402-core.workspace          = true
+zeroize.workspace            = true
 serde.workspace            = true
 serde_json.workspace       = true
 thiserror.workspace        = true
@@ -28,6 +33,7 @@ thiserror.workspace        = true
 [dev-dependencies]
 futures-executor.workspace = true
 proptest.workspace         = true
+r402-testkit.workspace     = true
 
 [lints]
 workspace = true

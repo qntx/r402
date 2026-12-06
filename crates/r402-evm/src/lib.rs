@@ -51,6 +51,8 @@ pub mod wire;
 #[cfg(feature = "client")]
 pub mod client;
 #[cfg(feature = "facilitator")]
+mod facilitator;
+#[cfg(feature = "facilitator")]
 pub mod rpc;
 #[cfg(feature = "server")]
 pub mod server;

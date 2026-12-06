@@ -66,8 +66,9 @@ pub struct InvalidChainConfig(Network);
 /// `submitter_accounts` is already part of verification because the exact
 /// settlement simulation is performed from the first facilitator account.
 pub struct ExactEvmFacilitator {
-    networks: BTreeMap<Network, ChainConfig>,
+    pub(crate) networks: BTreeMap<Network, ChainConfig>,
     submitter_accounts: Vec<Address>,
+    pub(crate) submitter: Option<Arc<dyn crate::submitter::Submitter>>,
     eip6492_allowed_factories: BTreeSet<Address>,
 }
 
@@ -101,6 +102,7 @@ impl ExactEvmFacilitator {
         Ok(Self {
             networks,
             submitter_accounts,
+            submitter: None,
             eip6492_allowed_factories: BTreeSet::new(),
         })
     }
@@ -110,6 +112,16 @@ impl ExactEvmFacilitator {
     #[must_use]
     pub fn with_eip6492_factory(mut self, factory: Address) -> Self {
         self.eip6492_allowed_factories.insert(factory);
+        self
+    }
+
+    /// Uses one submitter for every configured network. A submitter itself is
+    /// bound to one chain id; multi-network facilitators should construct one
+    /// facilitator per network or supply a composite implementation.
+    #[must_use]
+    pub fn with_submitter(mut self, submitter: Arc<dyn crate::submitter::Submitter>) -> Self {
+        self.submitter_accounts = submitter.accounts();
+        self.submitter = Some(submitter);
         self
     }
 
@@ -163,16 +175,15 @@ impl ExactEvmFacilitator {
     }
 }
 
-struct Decoded {
-    typed_data: TypedData,
-    extra: ExactEvmExtra,
-    asset: Address,
-    pay_to: Address,
-    amount: U256,
-    payload: ExactEvmPayload,
+pub(crate) struct Decoded {
+    pub(crate) typed_data: TypedData,
+    pub(crate) asset: Address,
+    pub(crate) pay_to: Address,
+    pub(crate) amount: U256,
+    pub(crate) payload: ExactEvmPayload,
 }
 
-fn decode_pure(request: &PaymentRequest, chain_id: u64) -> Result<Decoded, Rejection> {
+pub(crate) fn decode_pure(request: &PaymentRequest, chain_id: u64) -> Result<Decoded, Rejection> {
     let requirements = &request.payment_requirements;
     let extra = ExactEvmExtra::decode(requirements.extra.as_ref())?;
     let method = extra.method();
@@ -196,7 +207,6 @@ fn decode_pure(request: &PaymentRequest, chain_id: u64) -> Result<Decoded, Rejec
     };
     Ok(Decoded {
         typed_data,
-        extra,
         asset,
         pay_to,
         amount,
@@ -545,7 +555,7 @@ async fn call_u256(
     Ok(U256::from_be_bytes(word))
 }
 
-fn settlement_call(
+pub(crate) fn settlement_call(
     asset: Address,
     payload: &ExactEvmPayload,
     classification: &ClassifiedSignature,
@@ -572,7 +582,7 @@ fn settlement_call(
     }
 }
 
-fn settlement_signature(
+pub(crate) fn settlement_signature(
     classification: &ClassifiedSignature,
     payer_deployed: bool,
     original: &Bytes,
