@@ -139,11 +139,14 @@ fn chain_error(value: &Value) -> ChainError {
             custom: pair.1,
         };
     }
-    if value.get("BlockhashNotFound").is_some() {
+    if value.get("BlockhashNotFound").is_some() || value.as_str() == Some("BlockhashNotFound") {
         ChainError::BlockhashNotFound
-    } else if value.get("AlreadyProcessed").is_some() {
+    } else if value.get("AlreadyProcessed").is_some() || value.as_str() == Some("AlreadyProcessed")
+    {
         ChainError::AlreadyProcessed
-    } else if value.get("InsufficientFundsForFee").is_some() {
+    } else if value.get("InsufficientFundsForFee").is_some()
+        || value.as_str() == Some("InsufficientFundsForFee")
+    {
         ChainError::InsufficientFundsForFee
     } else {
         ChainError::Other
