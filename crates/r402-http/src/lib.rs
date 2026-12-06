@@ -22,11 +22,10 @@
 //! its body is withheld; the response carries that `PAYMENT-RESPONSE`
 //! without `PAYMENT-REQUIRED`. If a real mechanism
 //! already rejects the consumed authorization during verify, the buyer
-//! instead receives that verify refusal. This is how the transport
-//! deduplicates settlement as the specification requires. The protocol does
-//! not provide at-least-once delivery of the resource body; a seller that
-//! needs a buyer-visible receipt or recovery path must expose that as its
-//! own application functionality.
+//! instead receives that verify refusal. The `PAYMENT-RESPONSE` of that 402
+//! carries the transaction reference — the receipt a seller can match to
+//! honour a purchase whose delivery was lost; the protocol does not give
+//! at-least-once delivery.
 #![forbid(unsafe_code)]
 #![cfg_attr(
     test,

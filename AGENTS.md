@@ -13,6 +13,7 @@
 - Ledger TTLs come from the payment's validity window (`Settlement::valid_until`), never from a constant.
 - `Settlement::prepare` sends nothing; `submit` returns a `Rejection` only when the transaction certainly was not accepted by any node and cannot land; an unknown outcome is a `Fault`.
 - The ledger records the transaction reference before anything is sent (write-ahead); `observe` answers `NotYet` for a transaction the chain does not know.
+- Success for a confirmed payment goes to its claimant only (or, for a keyless reservation, to the one call whose ledger `complete` stored it); every other caller gets `duplicate_settlement` with the transaction.
 - Code that holds a settlement reservation runs through `spawn_settle` (or is otherwise driven to completion); never race or drop it.
 - `Rejection` messages and `Fault` sources never carry RPC URLs, keys or upstream bodies onto the wire.
 - Serialisation never emits `null`; new wire fields are `Option` with `skip_serializing_if` and a decode limit in `limits.rs`.

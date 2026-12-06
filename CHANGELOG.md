@@ -24,3 +24,6 @@ The format is based on [Keep a Changelog]; this project follows
   process registration with a local fake-mechanism smoke test, differential
   settlement testing and fuzzing of the HTTP/facilitator boundaries. Real EVM
   and SVM mechanisms remain later-stage lanes per `ARCHITECTURE.md`.
+- Add settlement claimant keys so a confirmed payment delivers only to the
+  claimant (or, keyless, to the call that stores its outcome); other callers
+  receive `duplicate_settlement` with the transaction reference.
