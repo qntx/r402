@@ -1,74 +1,34 @@
-# In-scope requirements that no test covers, each a real ambiguity of
-# the specification, an informative sentence, or an item of a later stage.
+# Requirements of the stage-0 scope that no test covers yet, each a real
+# ambiguity of the specification or an item of a later stage.
 
 [[waiver]]
-id      = "HTTP-021"
-reason  = "v1 header spellings (X-PAYMENT, X-PAYMENT-RESPONSE) only apply to servers that still serve v1; protocol v1 is a non-goal (ARCHITECTURE §1)"
+id      = "CORE-001"
+reason  = "Describes the end-to-end request/402/pay/settle cycle; exercised by the client, resource-server and facilitator engines and the upstream e2e harness (stage 1a, stage 2)."
 decided = "2026-12-06"
 
 [[waiver]]
-id      = "HTTP-022"
-reason  = "v1 header spellings (X-PAYMENT, X-PAYMENT-RESPONSE) only apply to servers that still serve v1; protocol v1 is a non-goal (ARCHITECTURE §1)"
+id      = "CORE-002"
+reason  = "Client request step of the cycle; the buyer engine and HTTP transport own it (stage 1a)."
 decided = "2026-12-06"
 
 [[waiver]]
-id      = "HTTP-028"
-reason  = "informative rationale (diagnosability of CORS failures / why refusing browser origins is not a payment control); states no behaviour of any role to test"
+id      = "CORE-003"
+reason  = "The resource server answering an unpaid request with PaymentRequired; resource-server engine and HTTP layer (stage 1a)."
 decided = "2026-12-06"
 
 [[waiver]]
-id      = "HTTP-033"
-reason  = "informative rationale (diagnosability of CORS failures / why refusing browser origins is not a payment control); states no behaviour of any role to test"
+id      = "CORE-004"
+reason  = "The client attaching a signed authorization to the retry; buyer engine and mechanism signers (stage 1)."
 decided = "2026-12-06"
 
 [[waiver]]
-id      = "HTTP-034"
-reason  = "informative rationale (diagnosability of CORS failures / why refusing browser origins is not a payment control); states no behaviour of any role to test"
+id      = "CORE-005"
+reason  = "The resource server verifying and initiating settlement; resource-server engine over the facilitator port (stage 1a)."
 decided = "2026-12-06"
 
 [[waiver]]
-id      = "FAC-014"
-reason  = "obligation on scheme specification documents that define more than one settle; no stage-1 mechanism defines multiple settles (escrow flows arrive with upto SVM in stage 3)"
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "CORE-052"
-reason  = "Exact EVM payload field table (signature); core carries payload verbatim, r402-evm parses and requires it (stage 1b)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "CORE-053"
-reason  = "Exact EVM payload field table (authorization); r402-evm (stage 1b)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "CORE-054"
-reason  = "EIP-3009 authorization field table (from); r402-evm (stage 1b)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "CORE-055"
-reason  = "EIP-3009 authorization field table (to); r402-evm (stage 1b)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "CORE-056"
-reason  = "EIP-3009 authorization field table (value); r402-evm (stage 1b)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "CORE-057"
-reason  = "EIP-3009 authorization field table (validAfter); r402-evm (stage 1b)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "CORE-058"
-reason  = "EIP-3009 authorization field table (validBefore); r402-evm (stage 1b)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "CORE-059"
-reason  = "EIP-3009 authorization field table (nonce); r402-evm (stage 1b)."
+id      = "CORE-013"
+reason  = "Mapping response types to transport status codes is the HTTP/MCP transport's job (r402-http stage 1a, r402-mcp stage 3)."
 decided = "2026-12-06"
 
 [[waiver]]
@@ -77,28 +37,13 @@ reason  = "Points to the per-scheme documents under specs/schemes/; each mechani
 decided = "2026-12-06"
 
 [[waiver]]
-id      = "CORE-125"
-reason  = "EIP-3009 32-byte nonce; r402-evm (stage 1b)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "CORE-126"
-reason  = "On-chain EIP-3009 nonce reuse protection; r402-evm against anvil (stage 1b)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "CORE-128"
-reason  = "Cryptographic signature verification of authorizations; each mechanism crate (stage 1)."
+id      = "CORE-095"
+reason  = "Clients preferring authorization over pre-handler flows is a selection rule of the buyer engine (r402-client, stage 1a)."
 decided = "2026-12-06"
 
 [[waiver]]
 id      = "CORE-129"
 reason  = "Authentication integration (SIWE / sign-in-with-x) is an extension (r402-extensions, stage 3)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "CORE-140"
-reason  = "Supported EVM assets (EIP-3009 tokens); r402-evm (stage 1b)."
 decided = "2026-12-06"
 
 [[waiver]]
@@ -114,4 +59,209 @@ decided = "2026-12-06"
 [[waiver]]
 id      = "CORE-143"
 reason  = "Token availability depends on facilitator deployments; a review item for the facilitator product (stage 2), not mechanically testable."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-019"
+reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-020"
+reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-021"
+reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-022"
+reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-034"
+reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-035"
+reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-043"
+reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-044"
+reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-046"
+reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-047"
+reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-049"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-050"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-051"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-052"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-053"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-054"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-055"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-056"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-057"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-058"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-059"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-060"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-061"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-062"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-063"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-064"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-065"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-066"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-067"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-068"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-069"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-070"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-071"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-072"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-073"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-074"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-075"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-076"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-077"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-078"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-EVM-079"
+reason  = "ERC-7710 delegation is not shipped in the reference facilitator per dossier open question Q20; there is no reference implementation to test against (later stage)."
 decided = "2026-12-06"
