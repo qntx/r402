@@ -13,13 +13,19 @@
 //! serve the conformance tests uninstrumented.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use r402_core::BoxFuture;
 use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
-use r402_core::mechanism::{FacilitatorMechanism, Verified, VerifyContext};
+use r402_core::flow::{FlowDeclaration, FlowError, MethodFlows, PaymentFlow};
+use r402_core::mechanism::{
+    ClientMechanism, CreatePayloadError, FacilitatorMechanism, PayloadContext, RequirementsError,
+    SchemePayload, ServerMechanism, Verified, VerifyContext,
+};
 use r402_core::network::{Network, NetworkPattern};
+use r402_core::price::{AssetAmount, Price, PriceError};
 use r402_core::scheme::Scheme;
 use r402_core::settlement::{
     Broadcast, Lease, LedgerError, Observation, Prepared, Reservation, SettleContext,
@@ -28,6 +34,7 @@ use r402_core::settlement::{
 use r402_core::time::UnixTime;
 use r402_core::wire::{
     DecodeError, Message as _, Object, PaymentPayload, PaymentRequest, PaymentRequirements,
+    SupportedKind,
 };
 use serde_json::{Value, json};
 
@@ -434,6 +441,163 @@ impl ScriptedChain for FakeMechanism {
 
     fn landed(&self, tx: &TxRef) -> bool {
         self.lock().landed.contains_key(tx.as_str())
+    }
+}
+
+/// A fake buyer mechanism building unique fake payloads.
+pub struct FakeClient {
+    scheme: Scheme,
+    next: AtomicUsize,
+    fail: bool,
+}
+
+impl std::fmt::Debug for FakeClient {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FakeClient").finish_non_exhaustive()
+    }
+}
+
+impl FakeClient {
+    /// A client that signs every fake payment.
+    ///
+    /// # Errors
+    ///
+    /// Never in practice; see [`requirements`].
+    pub fn new() -> Result<Self, DecodeError> {
+        Self::with_failure(false)
+    }
+
+    /// A client whose payload creation always fails.
+    ///
+    /// # Errors
+    ///
+    /// Never in practice; see [`requirements`].
+    pub fn failing() -> Result<Self, DecodeError> {
+        Self::with_failure(true)
+    }
+
+    fn with_failure(fail: bool) -> Result<Self, DecodeError> {
+        requirements().map(|requirements| Self {
+            scheme: requirements.scheme,
+            next: AtomicUsize::new(0),
+            fail,
+        })
+    }
+}
+
+impl ClientMechanism for FakeClient {
+    fn scheme(&self) -> &Scheme {
+        &self.scheme
+    }
+
+    fn create_payload<'a>(
+        &'a self,
+        requirements: &'a PaymentRequirements,
+        ctx: &'a PayloadContext<'a>,
+    ) -> BoxFuture<'a, Result<SchemePayload, CreatePayloadError>> {
+        Box::pin(std::future::ready(if self.fail {
+            Err(CreatePayloadError::Unsupported {
+                reason: "injected client failure".to_owned(),
+            })
+        } else {
+            let nonce = self.next.fetch_add(1, Ordering::SeqCst);
+            let valid_until = ctx
+                .now
+                .saturating_add(Duration::from_secs(requirements.max_timeout_seconds));
+            let mut payload = Object::new();
+            payload.insert("nonce".to_owned(), Value::from(format!("client-{nonce}")));
+            payload.insert(
+                "validBefore".to_owned(),
+                Value::from(valid_until.as_secs().to_string()),
+            );
+            Ok(SchemePayload { payload })
+        }))
+    }
+}
+
+/// Why the fake server mechanism could not be built.
+#[derive(Debug, thiserror::Error)]
+pub enum FakeServerError {
+    /// The fixed fake requirements did not decode.
+    #[error("fake requirements: {0}")]
+    Requirements(#[from] DecodeError),
+    /// The fixed flow declaration is inconsistent.
+    #[error("flow declaration: {0}")]
+    Flow(#[from] FlowError),
+}
+
+/// A fake resource-server mechanism.
+pub struct FakeServer {
+    scheme: Scheme,
+    flows: FlowDeclaration,
+}
+
+impl std::fmt::Debug for FakeServer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FakeServer").finish_non_exhaustive()
+    }
+}
+
+impl FakeServer {
+    /// A server mechanism for the fake scheme.
+    ///
+    /// # Errors
+    ///
+    /// Never in practice: both fixed declarations are valid.
+    pub fn new() -> Result<Self, FakeServerError> {
+        let flows = FlowDeclaration::new(
+            "fake",
+            vec![MethodFlows {
+                method: "fake",
+                supported: &[PaymentFlow::Authorization, PaymentFlow::Upfront],
+                default: PaymentFlow::Authorization,
+            }],
+        )?;
+        Ok(Self {
+            scheme: requirements()?.scheme,
+            flows,
+        })
+    }
+}
+
+impl ServerMechanism for FakeServer {
+    fn scheme(&self) -> &Scheme {
+        &self.scheme
+    }
+
+    fn flows(&self) -> &FlowDeclaration {
+        &self.flows
+    }
+
+    fn parse_price(&self, price: &Price, _network: &Network) -> Result<AssetAmount, PriceError> {
+        match price {
+            Price::Money(money) => Ok(AssetAmount {
+                asset: "FAKE".to_owned(),
+                amount: money.to_atomic(3)?,
+            }),
+            Price::Asset(asset) => Ok(asset.clone()),
+        }
+    }
+
+    fn finish_requirements(
+        &self,
+        mut draft: PaymentRequirements,
+        kind: &SupportedKind,
+    ) -> Result<PaymentRequirements, RequirementsError> {
+        if draft.extra.is_some() || kind.extra.is_some() {
+            let mut extra = draft.extra.unwrap_or_default();
+            merge_kind_extra(&mut extra, kind);
+            draft.extra = Some(extra);
+        }
+        Ok(draft)
+    }
+}
+
+fn merge_kind_extra(extra: &mut Object, kind: &SupportedKind) {
+    if let Some(kind_extra) = &kind.extra {
+        for (key, value) in kind_extra {
+            extra.entry(key.clone()).or_insert_with(|| value.clone());
+        }
     }
 }
 

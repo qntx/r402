@@ -26,6 +26,7 @@ use std::task::Poll;
 use std::time::Duration;
 
 use proptest::prelude::*;
+use r402_core::BoxFuture;
 use r402_core::error::Fault;
 use r402_core::mechanism::FacilitatorMechanism;
 use r402_core::network::Network;
@@ -271,12 +272,27 @@ struct Running {
     task: Task<Result<SettleResponse, Fault>>,
 }
 
-/// Runs `scenario` under `schedule`, then checks the run against the
-/// reference model.
-///
-/// The ledger built by `make_ledger` is wrapped by an
-/// [`InstrumentedLedger`]; the chain built by `make_chain` is driven
-/// through an [`InstrumentedSettlement`].
+/// The inputs a settlement driver of [`run_with`] receives.
+pub struct Inputs {
+    /// The instrumented mechanism shared by the run.
+    pub mechanism: Arc<dyn FacilitatorMechanism>,
+    /// The instrumented ledger shared by the run.
+    pub ledger: Arc<dyn SettlementLedger>,
+    /// The run's manual clock.
+    pub clock: Arc<ManualClock>,
+    /// The observation backoff the driver must use.
+    pub backoff: Backoff,
+    /// Seconds from a settlement's start to its deadline.
+    pub deadline_secs: u64,
+}
+
+impl std::fmt::Debug for Inputs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Inputs").finish_non_exhaustive()
+    }
+}
+
+/// Runs `scenario` under `schedule` with the core settlement driver.
 ///
 /// # Errors
 ///
@@ -286,6 +302,64 @@ pub fn run<L, C>(
     schedule: &[u8],
     make_ledger: impl Fn(Arc<dyn Clock>) -> L,
     make_chain: impl Fn(&[ChainScript]) -> Result<C, DecodeError>,
+) -> Result<Summary, RunError>
+where
+    L: SettlementLedger + 'static,
+    C: ScriptedChain,
+{
+    run_with(scenario, schedule, make_ledger, make_chain, core_driver)
+}
+
+fn core_driver(
+    inputs: Inputs,
+) -> Box<dyn Fn(PaymentRequest) -> BoxFuture<'static, Result<SettleResponse, Fault>>> {
+    Box::new(move |request| {
+        let (mechanism, ledger, clock) = (
+            Arc::clone(&inputs.mechanism),
+            Arc::clone(&inputs.ledger),
+            Arc::clone(&inputs.clock),
+        );
+        let deadline = inputs
+            .clock
+            .now()
+            .saturating_add(Duration::from_secs(inputs.deadline_secs));
+        let backoff = inputs.backoff;
+        Box::pin(async move {
+            settle(
+                &request,
+                mechanism.settlement(),
+                ledger.as_ref(),
+                clock.as_ref(),
+                clock.as_ref(),
+                deadline,
+                backoff,
+            )
+            .await
+        })
+    })
+}
+
+/// Runs `scenario` under `schedule`, then checks the run against the
+/// reference model.
+///
+/// The ledger built by `make_ledger` is wrapped by an
+/// [`InstrumentedLedger`]; the chain built by `make_chain` is driven
+/// through an [`InstrumentedSettlement`]. Every settlement's future comes
+/// from the driver `make_driver` builds from the run's shared inputs.
+///
+/// # Errors
+///
+/// A [`RunError`] describing the first broken rule.
+pub fn run_with<L, C>(
+    scenario: &Scenario,
+    schedule: &[u8],
+    make_ledger: impl Fn(Arc<dyn Clock>) -> L,
+    make_chain: impl Fn(&[ChainScript]) -> Result<C, DecodeError>,
+    make_driver: impl FnOnce(
+        Inputs,
+    ) -> Box<
+        dyn Fn(PaymentRequest) -> BoxFuture<'static, Result<SettleResponse, Fault>>,
+    >,
 ) -> Result<Summary, RunError>
 where
     L: SettlementLedger + 'static,
@@ -307,6 +381,17 @@ where
         Arc::clone(&trace),
         scenario.ledger_faults.clone(),
     ));
+    let mechanism: Arc<dyn FacilitatorMechanism> = settlement;
+    let driver = make_driver(Inputs {
+        mechanism,
+        ledger: Arc::clone(&ledger),
+        clock: Arc::clone(&clock),
+        backoff: Backoff {
+            initial: Duration::from_secs(1),
+            max: Duration::from_secs(4),
+        },
+        deadline_secs: scenario.deadline,
+    });
     let requests = scenario
         .payments
         .iter()
@@ -320,28 +405,8 @@ where
         let deadline = clock
             .now()
             .saturating_add(Duration::from_secs(scenario.deadline));
-        let (settlement, ledger, clock) = (
-            Arc::clone(&settlement),
-            Arc::clone(&ledger),
-            Arc::clone(&clock),
-        );
-        let backoff = Backoff {
-            initial: Duration::from_secs(1),
-            max: Duration::from_secs(4),
-        };
         let network = request.payment_requirements.network.clone();
-        let task = Task::new(async move {
-            settle(
-                &request,
-                settlement.as_ref(),
-                ledger.as_ref(),
-                clock.as_ref(),
-                clock.as_ref(),
-                deadline,
-                backoff,
-            )
-            .await
-        });
+        let task = Task::new(driver(request));
         Some(Running {
             id,
             deadline,
