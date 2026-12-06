@@ -1804,3 +1804,83 @@ async fn upfront_oversized_buffered_body_is_500_with_payment_receipt() {
     assert!(receipt.success);
     assert_eq!(mechanism.prepared("raw-0"), 1);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn buyer_polls_inner_service_ready_before_the_paid_retry() {
+    use std::collections::VecDeque;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::task::{Context, Poll};
+
+    #[derive(Clone)]
+    struct MockInner {
+        ready_calls: Arc<AtomicUsize>,
+        calls: Arc<AtomicUsize>,
+        responses: Arc<std::sync::Mutex<VecDeque<reqwest::Response>>>,
+    }
+
+    impl Service<reqwest::Request> for MockInner {
+        type Response = reqwest::Response;
+        type Error = reqwest::Error;
+        type Future = std::future::Ready<Result<Self::Response, Self::Error>>;
+
+        fn poll_ready(&mut self, _cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+            self.ready_calls.fetch_add(1, Ordering::SeqCst);
+            Poll::Ready(Ok(()))
+        }
+
+        fn call(&mut self, _request: reqwest::Request) -> Self::Future {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            let response = self.responses.lock().unwrap().pop_front().unwrap();
+            std::future::ready(Ok(response))
+        }
+    }
+
+    let harness = harness(Variant::InProcess, false).await;
+    let raw = reqwest::Client::new();
+    let first = raw
+        .get(format!("{}/paid", harness.url))
+        .send()
+        .await
+        .unwrap();
+    let required = first.headers()["payment-required"]
+        .to_str()
+        .unwrap()
+        .to_owned();
+    drop(harness);
+
+    let first = http::Response::builder()
+        .status(402)
+        .header("payment-required", required)
+        .body(reqwest::Body::from("{}"))
+        .unwrap();
+    let second = http::Response::builder()
+        .status(200)
+        .body(reqwest::Body::from(BODY))
+        .unwrap();
+    let inner = MockInner {
+        ready_calls: Arc::new(AtomicUsize::new(0)),
+        calls: Arc::new(AtomicUsize::new(0)),
+        responses: Arc::new(std::sync::Mutex::new(VecDeque::from([
+            reqwest::Response::from(first),
+            reqwest::Response::from(second),
+        ]))),
+    };
+    let ready_calls = Arc::clone(&inner.ready_calls);
+    let calls = Arc::clone(&inner.calls);
+    let mut service = PayLayer::new(buyer()).layer(inner);
+    let response = service
+        .ready()
+        .await
+        .unwrap()
+        .call(
+            reqwest::Client::new()
+                .get("http://buyer.example/paid")
+                .build()
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    assert_eq!(ready_calls.load(Ordering::SeqCst), 2);
+}

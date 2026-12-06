@@ -160,6 +160,7 @@ where
         .await
         .map_err(PayError::Payment)?;
     let Ok(encoded) = header::encode(&payment.payload) else {
+        payment.release();
         return Ok(first);
     };
     drop(first);
@@ -167,6 +168,9 @@ where
     if let Ok(value) = reqwest::header::HeaderValue::from_str(&encoded) {
         retry_request.headers_mut().insert(PAYMENT_SIGNATURE, value);
     }
+    std::future::poll_fn(|cx| inner.poll_ready(cx))
+        .await
+        .map_err(PayError::Http)?;
     let mut retry = inner.call(retry_request).await.map_err(PayError::Http)?;
     let settlement = decode_receipt(&retry);
     if let Some(settlement) = settlement.clone() {
