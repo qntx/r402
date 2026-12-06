@@ -6,7 +6,10 @@
 //! trait. EIP-3009 and Permit2 are supported. ERC-7710, gas-sponsoring
 //! extensions, the `upto` scheme and transaction fee bumping are explicit
 //! non-goals. Verification of a counterfactual ERC-6492 wallet is fail-closed:
-//! the factory allowlist is empty unless the facilitator configures it.
+//! the factory allowlist is empty unless the facilitator configures it. A
+//! counterfactual Permit2 payment is rejected as `permit2_allowance_required`:
+//! without the later gas-sponsoring extensions, an undeployed wallet cannot
+//! have approved Permit2.
 //!
 //! The crate is feature-split by role: `client` for payload creation,
 //! `server` for pricing and requirement finishing, `facilitator` for
@@ -33,7 +36,8 @@
         clippy::default_trait_access,
         clippy::needless_pass_by_value,
         clippy::missing_assert_message,
-        reason = "unit tests use concise panic-driven fixtures and explicitly shadowed independent cases"
+        clippy::too_many_lines,
+        reason = "unit tests use concise panic-driven fixtures, exhaustive tables and explicitly shadowed independent cases"
     )
 )]
 

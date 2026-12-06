@@ -317,6 +317,12 @@ async fn verify_decoded(
                     payer,
                 )));
             }
+            if counterfactual {
+                return Ok(Err(payer_rejection(
+                    &ErrorCode::Permit2AllowanceRequired,
+                    payer,
+                )));
+            }
             let allowance = call_u256(
                 provider,
                 decoded.asset,
@@ -1127,6 +1133,32 @@ mod tests {
         ExactEvmPayload::Eip3009(payload)
     }
 
+    fn counterfactual_permit2_payload(factory: Address) -> ExactEvmPayload {
+        let inner = Bytes::from(vec![9_u8; 64]);
+        let mut encoded = (factory, Bytes::from(vec![1_u8, 2]), inner).abi_encode_params();
+        encoded.extend_from_slice(crate::networks::ERC6492_MAGIC.as_slice());
+        let ExactEvmPayload::Permit2(mut payload) = permit2_payload() else {
+            panic!("wrong payload")
+        };
+        payload.signature = Bytes::from(encoded);
+        ExactEvmPayload::Permit2(payload)
+    }
+
+    #[test]
+    fn counterfactual_permit2_requires_allowance_even_when_reads_are_high() {
+        let factory = address!("00000000000000000000000000000000000000aa");
+        let provider = permit2_contract_provider();
+        provider.codes.lock().unwrap().remove(&PAYER);
+        provider.set_code(MULTICALL3, Bytes::from(vec![1_u8]));
+        let facilitator = make_facilitator(provider).with_eip6492_factory(factory);
+        let err = verify_outcome(
+            &facilitator,
+            &make_request(counterfactual_permit2_payload(factory), Some("permit2")),
+        )
+        .unwrap_err();
+        assert_eq!(code(&err), ErrorCode::Permit2AllowanceRequired.as_str());
+    }
+
     #[test]
     fn erc6492_factory_allowlist_and_multicall3_are_fail_closed() {
         let factory = address!("00000000000000000000000000000000000000aa");
@@ -1160,12 +1192,184 @@ mod tests {
         assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
     }
 
+    fn verify_error(
+        provider: Arc<FakeProvider>,
+        payload: ExactEvmPayload,
+        method: Option<&str>,
+    ) -> Rejection {
+        let facilitator = make_facilitator(provider);
+        verify_outcome(&facilitator, &make_request(payload, method)).unwrap_err()
+    }
+
+    fn eip3009_with(mutate: impl FnOnce(&mut Eip3009Authorization)) -> ExactEvmPayload {
+        let mut payload = eip3009_payload(SIG);
+        let ExactEvmPayload::Eip3009(inner) = &mut payload else {
+            panic!("wrong payload")
+        };
+        mutate(&mut inner.authorization);
+        payload
+    }
+
+    fn permit2_with(mutate: impl FnOnce(&mut Permit2Authorization)) -> ExactEvmPayload {
+        let mut payload = permit2_payload();
+        let ExactEvmPayload::Permit2(inner) = &mut payload else {
+            panic!("wrong payload")
+        };
+        mutate(&mut inner.permit2_authorization);
+        payload
+    }
+
+    fn produced_rejection(variant: ExactEvmError) -> Rejection {
+        match variant {
+            ExactEvmError::AuthorizationValidAfter => verify_error(
+                Arc::new(FakeProvider::default()),
+                eip3009_with(|auth| auth.valid_after = U256::from(101)),
+                None,
+            ),
+            ExactEvmError::AuthorizationValidBefore => verify_error(
+                Arc::new(FakeProvider::default()),
+                eip3009_with(|auth| auth.valid_before = U256::from(105)),
+                None,
+            ),
+            ExactEvmError::AuthorizationValueMismatch => verify_error(
+                Arc::new(FakeProvider::default()),
+                eip3009_with(|auth| auth.value = U256::from(9999)),
+                None,
+            ),
+            ExactEvmError::PayloadSignature => {
+                verify_error(deployed_provider(), eip3009_payload(WRONG_SIG), None)
+            }
+            ExactEvmError::PayloadRecipientMismatch => verify_error(
+                Arc::new(FakeProvider::default()),
+                eip3009_with(|auth| auth.to = Address::ZERO),
+                None,
+            ),
+            ExactEvmError::MissingEip712Domain => {
+                let provider = Arc::new(FakeProvider::default());
+                let facilitator = make_facilitator(provider);
+                let mut request = make_request(eip3009_payload(SIG), None);
+                for object in [
+                    &mut request.payment_requirements.extra,
+                    &mut request.payment_payload.accepted.extra,
+                ] {
+                    object.as_mut().unwrap().remove("name");
+                }
+                verify_outcome(&facilitator, &request).unwrap_err()
+            }
+            ExactEvmError::NonCanonicalSignature => {
+                verify_error(deployed_provider(), eip3009_payload(HIGH_S_SIG), None)
+            }
+            ExactEvmError::NonceAlreadyUsed => {
+                let provider = deployed_provider();
+                provider.set_word("authorizationState(address,bytes32)", U256::from(1));
+                verify_error(provider, eip3009_payload(SIG), None)
+            }
+            ExactEvmError::TransactionSimulationFailed => {
+                let provider = deployed_provider();
+                provider.revert_selector("transferWithAuthorization(address,address,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32)");
+                verify_error(provider, eip3009_payload(SIG), None)
+            }
+            ExactEvmError::TransferEventMismatch => crate::settle::transfer_event_mismatch(
+                &Receipt {
+                    status: true,
+                    block_number: 1,
+                    logs: Vec::new(),
+                },
+                ASSET,
+                PAYER,
+                PAY_TO,
+                U256::from(10000),
+            )
+            .unwrap(),
+            ExactEvmError::PayloadUndeployedSmartWallet => {
+                let factory = address!("00000000000000000000000000000000000000aa");
+                let provider = deployed_provider();
+                let facilitator = make_facilitator(provider).with_eip6492_factory(factory);
+                verify_outcome(
+                    &facilitator,
+                    &make_request(counterfactual_payload(factory), None),
+                )
+                .unwrap_err()
+            }
+            ExactEvmError::Eip6492FactoryNotAllowed => verify_error(
+                deployed_provider(),
+                counterfactual_payload(address!("00000000000000000000000000000000000000aa")),
+                None,
+            ),
+            ExactEvmError::AssetNotDeployedContract => verify_error(
+                Arc::new(FakeProvider::default()),
+                eip3009_payload(SIG),
+                None,
+            ),
+            ExactEvmError::InvalidPermit2Spender => verify_error(
+                Arc::new(FakeProvider::default()),
+                permit2_with(|auth| auth.spender = Address::ZERO),
+                Some("permit2"),
+            ),
+            ExactEvmError::InvalidPermit2RecipientMismatch => verify_error(
+                Arc::new(FakeProvider::default()),
+                permit2_with(|auth| auth.witness.to = Address::ZERO),
+                Some("permit2"),
+            ),
+            ExactEvmError::Permit2DeadlineExpired => verify_error(
+                Arc::new(FakeProvider::default()),
+                permit2_with(|auth| auth.deadline = U256::from(105)),
+                Some("permit2"),
+            ),
+            ExactEvmError::Permit2NotYetValid => verify_error(
+                Arc::new(FakeProvider::default()),
+                permit2_with(|auth| auth.witness.valid_after = U256::from(101)),
+                Some("permit2"),
+            ),
+            ExactEvmError::Permit2AmountMismatch => verify_error(
+                Arc::new(FakeProvider::default()),
+                permit2_with(|auth| auth.permitted.amount = U256::from(9999)),
+                Some("permit2"),
+            ),
+            ExactEvmError::Permit2TokenMismatch => verify_error(
+                Arc::new(FakeProvider::default()),
+                permit2_with(|auth| auth.permitted.token = Address::ZERO),
+                Some("permit2"),
+            ),
+            ExactEvmError::InvalidPermit2Signature => {
+                let payload = permit2_with(|_| {});
+                let ExactEvmPayload::Permit2(mut inner) = payload else {
+                    panic!("wrong payload")
+                };
+                inner.signature = crate::wire::signature_bytes(INVALID_V_SIG).unwrap();
+                verify_error(
+                    Arc::new(FakeProvider::default()),
+                    ExactEvmPayload::Permit2(inner),
+                    Some("permit2"),
+                )
+            }
+            ExactEvmError::Permit2SimulationFailed => {
+                let provider = permit2_contract_provider();
+                provider.revert_selector(
+                    "settle(((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
+                );
+                verify_error(provider, permit2_payload(), Some("permit2"))
+            }
+            ExactEvmError::Permit2ProxyNotDeployed => {
+                let provider = permit2_contract_provider();
+                provider.codes.lock().unwrap().remove(&EXACT_PERMIT2_PROXY);
+                verify_error(provider, permit2_payload(), Some("permit2"))
+            }
+            ExactEvmError::Permit2InvalidNonce => {
+                let provider = permit2_contract_provider();
+                provider.set_word("nonceBitmap(address,uint256)", U256::from(128));
+                verify_error(provider, permit2_payload(), Some("permit2"))
+            }
+        }
+    }
+
+    /// req: CORE-059
     #[test]
-    fn every_error_variant_has_a_constructible_wire_code() {
+    fn every_error_code_is_produced_by_a_test_path() {
         let mut unique = BTreeSet::new();
         for variant in ExactEvmError::ALL {
-            let rejection = Rejection::new(variant);
-            assert_eq!(rejection.code(), variant.as_str());
+            let rejection = produced_rejection(*variant);
+            assert_eq!(rejection.code(), variant.as_str(), "{variant}");
             assert!(unique.insert(variant.as_str()));
         }
         assert_eq!(unique.len(), ExactEvmError::ALL.len());
