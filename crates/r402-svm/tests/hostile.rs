@@ -288,6 +288,91 @@ fn invalid_lighthouse_and_guard_fee_payer_are_rejected() {
     );
 }
 
+fn lighthouse_rejection(data: &[u8]) {
+    let ctx = Ctx::new();
+    let mut ixs = good_instructions(&ctx);
+    ixs.insert(
+        0,
+        Instruction {
+            program_id: LIGHTHOUSE_PROGRAM,
+            accounts: vec![],
+            data: data.to_vec(),
+        },
+    );
+    assert_rejection(
+        run(&ctx, &ixs, &ctx.terms()),
+        SvmErrorCode::InvalidLighthouseInstruction,
+    );
+}
+
+#[test]
+fn lighthouse_memory_write_is_rejected() {
+    lighthouse_rejection(&[0]);
+}
+
+#[test]
+fn lighthouse_memory_close_is_rejected() {
+    lighthouse_rejection(&[1]);
+}
+
+#[test]
+fn lighthouse_empty_data_is_rejected() {
+    lighthouse_rejection(&[]);
+}
+
+#[test]
+fn lighthouse_unknown_variant_18_is_rejected() {
+    lighthouse_rejection(&[18]);
+}
+
+#[test]
+fn lighthouse_assertion_variants_are_accepted_before_protocol() {
+    for variant in 2..=17 {
+        let ctx = Ctx::new();
+        let mut ixs = good_instructions(&ctx);
+        ixs.insert(
+            0,
+            Instruction {
+                program_id: LIGHTHOUSE_PROGRAM,
+                accounts: vec![],
+                data: vec![variant],
+            },
+        );
+        run(&ctx, &ixs, &ctx.terms()).unwrap();
+    }
+}
+
+#[test]
+fn lighthouse_assertion_variants_are_accepted_interspersed() {
+    for variant in 2..=17 {
+        let ctx = Ctx::new();
+        let mut ixs = good_instructions(&ctx);
+        ixs.insert(
+            3,
+            Instruction {
+                program_id: LIGHTHOUSE_PROGRAM,
+                accounts: vec![],
+                data: vec![variant],
+            },
+        );
+        run(&ctx, &ixs, &ctx.terms()).unwrap();
+    }
+}
+
+#[test]
+fn lighthouse_assertion_variants_are_accepted_after_protocol() {
+    for variant in 2..=17 {
+        let ctx = Ctx::new();
+        let mut ixs = good_instructions(&ctx);
+        ixs.push(Instruction {
+            program_id: LIGHTHOUSE_PROGRAM,
+            accounts: vec![],
+            data: vec![variant],
+        });
+        run(&ctx, &ixs, &ctx.terms()).unwrap();
+    }
+}
+
 /// req: SCHEME-EXACT-SVM-049
 /// req: SCHEME-EXACT-SVM-051
 #[test]
@@ -347,6 +432,80 @@ fn svm_1_unsanitised_program_index_is_rejected_not_a_panic() {
         base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&tx).unwrap());
     let err = decode(&encoded).unwrap_err();
     assert!(err.is(&SvmErrorCode::TransactionCouldNotBeDecoded));
+}
+
+fn unsanitised_v0(message: solana_message::v0::Message) -> r402_core::error::Rejection {
+    let tx = solana_transaction::versioned::VersionedTransaction::new_unsigned(
+        solana_message::VersionedMessage::V0(message),
+    );
+    let encoded =
+        base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&tx).unwrap());
+    decode(&encoded).unwrap_err()
+}
+
+fn v0_shape(
+    header: solana_message::MessageHeader,
+    instruction: solana_message::compiled_instruction::CompiledInstruction,
+) -> solana_message::v0::Message {
+    solana_message::v0::Message {
+        header,
+        account_keys: vec![unique(99), unique(98), unique(97)],
+        recent_blockhash: solana_hash::Hash::new_from_array([1; 32]),
+        instructions: vec![instruction],
+        address_table_lookups: vec![],
+    }
+}
+
+#[test]
+fn unsanitised_account_index_is_rejected_not_a_panic() {
+    use solana_message::{MessageHeader, compiled_instruction::CompiledInstruction};
+    let err = unsanitised_v0(v0_shape(
+        MessageHeader {
+            num_required_signatures: 1,
+            num_readonly_signed_accounts: 0,
+            num_readonly_unsigned_accounts: 0,
+        },
+        CompiledInstruction {
+            program_id_index: 2,
+            accounts: vec![200],
+            data: vec![1],
+        },
+    ));
+    assert!(err.is(&SvmErrorCode::TransactionCouldNotBeDecoded));
+}
+
+#[test]
+fn unsanitised_signature_header_is_rejected_not_a_panic() {
+    use solana_message::{MessageHeader, compiled_instruction::CompiledInstruction};
+    let err = unsanitised_v0(v0_shape(
+        MessageHeader {
+            num_required_signatures: 4,
+            num_readonly_signed_accounts: 0,
+            num_readonly_unsigned_accounts: 0,
+        },
+        CompiledInstruction {
+            program_id_index: 2,
+            accounts: vec![0],
+            data: vec![1],
+        },
+    ));
+    assert!(err.is(&SvmErrorCode::TransactionCouldNotBeDecoded));
+}
+
+#[test]
+fn noncanonical_compact_u16_is_rejected() {
+    let ctx = Ctx::new();
+    let tx = assemble(&ctx, &good_instructions(&ctx), true);
+    let mut wire = wincode::serialize(&tx).unwrap();
+    assert_eq!(wire[0], 2);
+    wire[0] = 0x82;
+    wire.insert(1, 0);
+    let encoded = base64::engine::general_purpose::STANDARD.encode(wire);
+    assert!(
+        decode(&encoded)
+            .unwrap_err()
+            .is(&SvmErrorCode::TransactionCouldNotBeDecoded)
+    );
 }
 
 /// req: SCHEME-EXACT-SVM-062
@@ -902,6 +1061,86 @@ fn fee_payer_as_foreign_destination_owner_is_recipient_mismatch() {
     assert_rejection(
         run(&ctx, &ixs, &ctx.terms()),
         SvmErrorCode::RecipientMismatch,
+    );
+}
+
+fn sponsored_ata_terms(ctx: &Ctx) -> r402_svm::inspect::Terms {
+    let mut terms = ctx.terms();
+    terms.ata_creation_sponsored = true;
+    terms.legs[0].ata_creation_required = true;
+    terms
+}
+
+fn ata_instructions(ctx: &Ctx, create: Instruction) -> Vec<Instruction> {
+    vec![
+        limit(100),
+        price(1),
+        create,
+        ctx.transfer(ctx.amount, ctx.decimals),
+        ctx.memo(),
+    ]
+}
+
+fn assert_create_rejected(ctx: &Ctx, create: Instruction, terms: &r402_svm::inspect::Terms) {
+    assert_rejection(
+        run(ctx, &ata_instructions(ctx, create), terms),
+        SvmErrorCode::SplitAtaCreationNotAuthorized,
+    );
+}
+
+#[test]
+fn unsponsored_ata_creation_is_rejected() {
+    let ctx = Ctx::new();
+    assert_create_rejected(&ctx, create_ix(&ctx, ctx.merchant), &ctx.terms());
+}
+
+#[test]
+fn unmarked_ata_creation_is_rejected() {
+    let ctx = Ctx::new();
+    let mut terms = ctx.terms();
+    terms.ata_creation_sponsored = true;
+    assert_create_rejected(&ctx, create_ix(&ctx, ctx.merchant), &terms);
+}
+
+#[test]
+fn wrong_derived_ata_creation_is_rejected() {
+    let ctx = Ctx::new();
+    let mut create = create_ix(&ctx, ctx.merchant);
+    create.accounts[1] = AccountMeta::new(unique(81), false);
+    assert_create_rejected(&ctx, create, &sponsored_ata_terms(&ctx));
+}
+
+#[test]
+fn non_idempotent_create_is_rejected() {
+    let ctx = Ctx::new();
+    let mut create = create_ix(&ctx, ctx.merchant);
+    create.data = vec![0];
+    assert_create_rejected(&ctx, create, &sponsored_ata_terms(&ctx));
+}
+
+#[test]
+fn wrong_ata_funding_payer_is_rejected() {
+    let ctx = Ctx::new();
+    let mut create = create_ix(&ctx, ctx.merchant);
+    create.accounts[0] = AccountMeta::new(ctx.payer_address(), true);
+    assert_create_rejected(&ctx, create, &sponsored_ata_terms(&ctx));
+}
+
+#[test]
+fn duplicate_ata_creation_is_rejected() {
+    let ctx = Ctx::new();
+    let create = create_ix(&ctx, ctx.merchant);
+    let ixs = vec![
+        limit(100),
+        price(1),
+        create.clone(),
+        create,
+        ctx.transfer(ctx.amount, ctx.decimals),
+        ctx.memo(),
+    ];
+    assert_rejection(
+        run(&ctx, &ixs, &sponsored_ata_terms(&ctx)),
+        SvmErrorCode::SplitAtaCreationNotAuthorized,
     );
 }
 
