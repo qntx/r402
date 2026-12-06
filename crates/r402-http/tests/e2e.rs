@@ -522,8 +522,6 @@ async fn audit_srv_1_handler_failure_never_settles_even_concurrently() {
     assert_eq!(prepared, 0);
 }
 
-/// req: HTTP-037
-/// req: HTTP-040
 struct LoseFirstSettle {
     inner: Arc<dyn FacilitatorPort>,
     lost: std::sync::atomic::AtomicBool,
@@ -1051,6 +1049,8 @@ async fn replayed_payment_signature_gets_no_second_delivery() {
     }
 }
 
+/// req: HTTP-037
+/// req: HTTP-040
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn settlement_rejection_withholds_body_and_diagnostics() {
     let mut scripts = BTreeMap::new();
