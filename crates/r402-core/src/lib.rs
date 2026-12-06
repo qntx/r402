@@ -34,12 +34,14 @@
 
 pub mod amount;
 pub mod error;
+pub mod header;
 pub mod limits;
 pub mod network;
 pub mod price;
 pub mod scheme;
 pub mod time;
 pub mod version;
+pub mod wire;
 
 use std::future::Future;
 use std::pin::Pin;
