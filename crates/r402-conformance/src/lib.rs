@@ -26,11 +26,26 @@
 //! | `GO-0014` | invalid | evm_outcome | reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch |
 //! | `GO-0015` | invalid | evm_outcome | reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch |
 //! | `GO-0017` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
+//! | `GO-0024` | invalid | code `invalid_exact_svm_payload_amount_mismatch` | invalid_exact_solana_payload_amount_mismatch -> invalid_exact_svm_payload_amount_mismatch: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
+//! | `GO-0025` | invalid | code `invalid_exact_svm_fee_payer_mismatch` | invalid_exact_solana_fee_payer_mismatch -> invalid_exact_svm_fee_payer_mismatch: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
+//! | `GO-0026` | invalid | accept | invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high -> invalid_exact_svm_payload_transaction_instructions_compute_limit_instruction_too_high: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
+//! | `GO-0027` | invalid | accept | invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high -> invalid_exact_svm_payload_transaction_instructions_compute_limit_instruction_too_high: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
+//! | `GO-0034` | invalid | accept | invalid_exact_solana_payload_memo_mismatch -> invalid_exact_svm_payload_memo_mismatch: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
+//! | `GO-0035` | invalid | accept | invalid_exact_solana_payload_transaction_size_exceeded -> invalid_exact_svm_payload_transaction_size_exceeded: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
+//! | `GO-0037` | invalid | accept | invalid_exact_solana_fee_payer_mismatch -> invalid_exact_svm_fee_payer_mismatch: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
+//! | `GO-0038` | invalid | accept | invalid_exact_solana_payload_excessive_signers -> invalid_exact_svm_payload_excessive_signers: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
+//! | `GO-0039` | invalid | accept | invalid_exact_solana_payload_transaction_instructions_order -> invalid_exact_svm_payload_transaction_instructions_order: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
+//! | `GO-0040` | invalid | accept | invalid_exact_solana_payload_unknown_instruction -> invalid_exact_svm_payload_unknown_instruction: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
+//! | `GO-0041` | invalid | accept | invalid_exact_solana_payload_amount_mismatch -> invalid_exact_svm_payload_amount_mismatch: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
 //! | `PY-0006` | invalid | evm_outcome | reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch |
 //! | `PY-0016` | invalid | evm_outcome | reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code |
 //! | `PY-0017` | invalid | evm_outcome | reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code |
 //! | `PY-0022` | invalid | evm_outcome | reference-only simulation diagnostic; r402-evm uses the core insufficient_funds rejection |
 //! | `PY-0025` | invalid | evm_outcome | reference-only malformed-payload spelling; r402-evm uses the core invalid_payload rejection |
+//! | `PY-0034` | invalid | code `invalid_exact_svm_transaction_failed` | transaction_failed -> invalid_exact_svm_transaction_failed: Python spelling |
+//! | `PY-0041` | invalid | accept | invalid_exact_svm_payload_unknown_optional_instruction -> invalid_exact_svm_payload_unknown_instruction: deprecated positional TypeScript code (errors.ts: no longer returned); identity classification answers unknown_instruction |
+//! | `PY-0047` | invalid | accept | invalid_exact_svm_smart_wallet_fee_payer_not_isolated -> invalid_exact_svm_payload_transaction_fee_payer_transferring_funds: Python's static split path emits the Path 2 code; r402 Path 1 uses the Path 1 isolation code |
+//! | `PY-0048` | invalid | accept | transaction_simulation_failed -> invalid_exact_svm_transaction_simulation_failed: Python spelling |
 //! | `TS-0001` | valid | reject (`invalid_payment_requirements`) | protocol v1 shape; v1 is a non-goal |
 //! | `TS-0005` | valid | reject (`invalid_x402_version`) | protocol v1 shape; v1 is a non-goal |
 //! | `TS-0008` | valid | reject (`invalid_payload`) | protocol v1 shape; v1 is a non-goal |
@@ -41,10 +56,13 @@
 //! | `TS-0040` | valid | reject (`invalid_payment_requirements`) | protocol v1 shape; v1 is a non-goal |
 //! | `TS-0043` | valid | reject (`invalid_x402_version`) | protocol v1 shape; v1 is a non-goal |
 //! | `TS-0046` | valid | reject (`invalid_x402_version`) | protocol v1 shape; v1 is a non-goal |
+//! | `TS-0054` | invalid | reject (`unsupported_scheme`) | core check_accepted catches the accepted/requirements scheme mismatch and answers unsupported_scheme (open question Q3); TypeScript names it invalid_exact_svm_unsupported_scheme |
+//! | `TS-0057` | invalid | reject (`invalid_exact_svm_payload_transaction_could_not_be_decoded`) | the fixture's feePayer and payTo placeholders are not Solana addresses; the replay substitutes the facilitator's own fee payer and a valid payTo so the transaction-decoding failure the upstream test asserts is reached (upstream asserts a prefix: invalid_exact_svm_payload_transaction*) |
 //! | `TS-0067` | invalid | evm_outcome | reference-only code; r402-evm uses the core invalid_network rejection |
 //! | `TS-0074` | invalid | evm_outcome | reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast |
 //! | `TS-0077` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
 //! | `TS-0081` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
+//! | `TS-0091` | invalid | accept | invalid_exact_svm_network_mismatch -> invalid_payment_requirements: core check_accepted answers invalid_payment_requirements for an accepted/requirements network mismatch (Q5) |
 //! | `SPEC-X402-SPECIFICATION-V2-004` | inconsistent | reject (`invalid_payment_requirements`) | dossier: block is tagged json but only parses after stripping comments/trailing commas (Expecting property name enclosed in double quotes); paymentRequirements: missing core-required field `scheme` (core v2 5.1.2); paymentRequirements: missing core-required field `network` (core v2 5.1.2); paymentRequirements: missing core-required field `amount` (core v2 5.1.2); paymentRequirements: missing core-required field `asset` (core v2 5.1.2); paymentRequirements: missing core-required field `payTo` (core v2 5.1.2); paymentRequirements: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
 //! | `SPEC-EIP2612-GAS-SPONSORING-001` | inconsistent | reject (`invalid_x402_version`) | dossier: block is tagged json but only parses after stripping comments/trailing commas (Expecting ',' delimiter); x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2) |
 //! | `SPEC-EIP2612-GAS-SPONSORING-002` | inconsistent | reject (`invalid_x402_version`) | dossier: x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2) |

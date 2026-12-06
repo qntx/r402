@@ -58,6 +58,112 @@ ACCEPT_OVERRIDES = {
 CORE_CODES = None
 
 
+# r402-svm: the SVM subsection of the generic exact scheme (Critical
+# Validation Requirements > SVM) and the exact-SVM vectors.
+SVM_SCHEME_EXACT = {f"SCHEME-EXACT-{n:03d}" for n in range(48, 54)}
+
+SVM_CODE = re.compile(r"`((?:invalid_exact_svm_[a-z0-9_]+)|(?:split_[a-z_]+)|(?:smart_wallet_[a-z_]+)|unsupported_transaction_version)`")
+# Codes the SVM scheme names in text the dossier folds into a parent entry.
+SVM_EXTRA_CODES = {
+    "split_count_exceeded": ("SCHEME-EXACT-SVM-199",
+                             "scheme_exact_svm.md:583, a bullet of the list introduced by SCHEME-EXACT-SVM-199"),
+}
+
+
+def svm_codes(reqs):
+    out = {}
+    for r in reqs:
+        if r["id"].startswith("SCHEME-EXACT-SVM-"):
+            for m in SVM_CODE.finditer(r["quote"]):
+                out.setdefault(m.group(1), {"code": m.group(1), "requirement": r["id"], "quote": r["quote"]})
+    by_id = {r["id"]: r for r in reqs}
+    for code, (rid, where) in SVM_EXTRA_CODES.items():
+        out.setdefault(code, {"code": code, "requirement": rid, "quote": by_id[rid]["quote"], "source": where})
+    return sorted(out.values(), key=lambda c: c["code"])
+
+SVM_SPEC_FILE = "specs/schemes/exact/scheme_exact_svm.md"
+
+
+def exact_svm(v):
+    f = v["provenance"]["file"]
+    return f == SVM_SPEC_FILE or ("mechanisms/svm" in f and v.get("scheme") == "exact")
+
+# Upstream negative payload fixtures, replayed through r402-svm verify with
+# requirements = accepted (scheme forced to exact for TS-0054).
+SVM_REJECT = {
+    "TS-0054": {"code": "unsupported_scheme",
+                "differs": "core check_accepted catches the accepted/requirements scheme mismatch and answers unsupported_scheme (open question Q3); TypeScript names it invalid_exact_svm_unsupported_scheme"},
+    "TS-0055": {"code": "invalid_exact_svm_payload_missing_fee_payer"},
+    "TS-0056": {"code": "invalid_exact_svm_fee_payer_not_managed_by_facilitator"},
+    "TS-0057": {"code": "invalid_exact_svm_payload_transaction_could_not_be_decoded",
+                "fixture": "the fixture's feePayer and payTo placeholders are not Solana addresses; the replay substitutes the facilitator's own fee payer and a valid payTo so the transaction-decoding failure the upstream test asserts is reached (upstream asserts a prefix: invalid_exact_svm_payload_transaction*)"},
+}
+
+# SDK code spellings -> the code r402 emits for the same condition.
+SVM_PREFIX_ALIAS = ("invalid_exact_solana_", "invalid_exact_svm_",
+                    "Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1)")
+SVM_CODE_ALIAS = {
+    "invalid_exact_svm_unsupported_scheme": ("unsupported_scheme", "core check_accepted answers unsupported_scheme (Q3)"),
+    "invalid_exact_svm_network_mismatch": ("invalid_payment_requirements", "core check_accepted answers invalid_payment_requirements for an accepted/requirements network mismatch (Q5)"),
+    "invalid_exact_svm_payload_unknown_optional_instruction": ("invalid_exact_svm_payload_unknown_instruction", "deprecated positional TypeScript code (errors.ts: no longer returned); identity classification answers unknown_instruction"),
+    "invalid_exact_svm_smart_wallet_fee_payer_not_isolated": ("invalid_exact_svm_payload_transaction_fee_payer_transferring_funds", "Python's static split path emits the Path 2 code; r402 Path 1 uses the Path 1 isolation code"),
+    "transaction_simulation_failed": ("invalid_exact_svm_transaction_simulation_failed", "Python spelling"),
+    "transaction_failed": ("invalid_exact_svm_transaction_failed", "Python spelling"),
+}
+SVM_STAGE3 = {"post_settlement_transfer_not_confirmed": "Path 2 post-settlement verification (scheme_exact_svm.md §3.4), stage 3"}
+
+
+def svm_code(code):
+    """(r402 code, reason or None) for an SDK code; None when stage 3."""
+    if code in SVM_STAGE3:
+        return None
+    if code in SVM_CODE_ALIAS:
+        return SVM_CODE_ALIAS[code]
+    old, new, why = SVM_PREFIX_ALIAS
+    if code.startswith(old):
+        mapped = new + code[len(old):]
+        return SVM_CODE_ALIAS.get(mapped, (mapped, why))
+    return (code, None)
+
+
+def classify_svm(v, origin, core):
+    """Refine the core verdict `core` of an exact-SVM vector."""
+    vid, base = v["id"], v["type"].partition(":")[0]
+    entry = {"id": vid, "file": origin}
+    if vid in SVM_REJECT:
+        spec = SVM_REJECT[vid]
+        out = {**entry, "kind": "svm_reject", "expect": "reject", "code": spec["code"],
+               "upstream": v["valid"], "upstream_code": v.get("expected_error")}
+        if "differs" in spec:
+            out["differs"] = spec["differs"]
+        if "fixture" in spec:
+            out["fixture"] = spec["fixture"]
+        return out
+    if base == "SchemePayload":
+        return {**entry, "kind": "svm_payload", "expect": "accept", "upstream": v["valid"]}
+    if base == "Other":
+        return {**entry, "kind": "svm_kind_extra", "expect": "accept", "upstream": v["valid"]}
+    code = v.get("expected_error")
+    if code and core["kind"] in ("code", "decode", "excluded") and base in ("VerifyResponse", "SettleResponse"):
+        mapped = svm_code(code)
+        if mapped is None:
+            return {**entry, "kind": "excluded", "reason": SVM_STAGE3[code]}
+        r402, why = mapped
+        if core["kind"] == "excluded":
+            # an assertion fragment: replay its code against the r402 table
+            out = {**entry, "kind": "svm_code", "upstream": v["valid"], "upstream_code": code, "svm_code": r402}
+        else:
+            out = {**core, "svm_code": r402, "upstream_code": code}
+        if why:
+            out["differs"] = f"{code} -> {r402}: {why}"
+        return out
+    if core["kind"] == "decode" and base in ("PaymentRequirements", "PaymentPayload") and core.get("expect") == "accept":
+        return {**core, "svm": "extra"}
+    if core["kind"] == "excluded":
+        return {**core, "reason": core["reason"] + "; reviewed for r402-svm: the fragment carries no SVM data to replay"}
+    return core
+
+
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -79,7 +185,7 @@ def vendor_requirements(dossier):
     scope = [
         r
         for r in reqs
-        if r["id"].startswith(("CORE-", "HTTP-", "FAC-")) or r["id"] in DEDUP_IDS or r["id"].startswith("SCHEME-EXACT-EVM-")
+        if r["id"].startswith(("CORE-", "HTTP-", "FAC-")) or r["id"] in DEDUP_IDS or r["id"].startswith("SCHEME-EXACT-EVM-") or r["id"].startswith("SCHEME-EXACT-SVM-") or r["id"] in SVM_SCHEME_EXACT
     ]
     codes = [{"code": c, "requirement": r["id"], "quote": r["quote"]} for c, r in section9_codes(reqs)]
     for code, rid in EXTRA_CODES.items():
@@ -89,9 +195,10 @@ def vendor_requirements(dossier):
         "upstream": data["upstream"],
         "source": "x402-research/dossier/requirements.json",
         "generated_by": "crates/r402-conformance/vendor.py",
-        "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-*",
+        "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-*; SCHEME-EXACT-SVM-* (exact on Solana, r402-svm); SCHEME-EXACT-048..053 (SVM subsection of the exact scheme)",
         "requirements": scope,
         "error_codes": codes,
+        "svm_error_codes": svm_codes(reqs),
     }
     write_json(HERE / "requirements" / "in-scope.json", out)
     global CORE_CODES
@@ -236,6 +343,11 @@ def looks_like_requirements(r):
 
 
 def classify(v, origin):
+    core = classify_core(v, origin)
+    return classify_svm(v, origin, core) if exact_svm(v) else core
+
+
+def classify_core(v, origin):
     vid, vtype = v["id"], v["type"]
     base, _, header = vtype.partition(":")
     entry = {"id": vid, "file": origin}
@@ -430,10 +542,15 @@ def vendor_vectors(dossier):
 def disputed_table(verdicts):
     rows = ["| Vector | Upstream flag | Verdict chosen | Why |", "|---|---|---|---|"]
     for v in verdicts:
-        why = v.get("disputed") or v.get("differs")
+        why = v.get("disputed") or v.get("differs") or v.get("fixture")
         if not why:
             continue
-        verdict = v.get("expect", v["kind"]) + (f" (`{v['code']}`)" if v.get("code") else "")
+        if "expect" in v:
+            verdict = v["expect"] + (f" (`{v['code']}`)" if v.get("code") else "")
+        elif "svm_code" in v:
+            verdict = f"code `{v['svm_code']}`"
+        else:
+            verdict = v["kind"] + (f" (`{v['code']}`)" if v.get("code") else "")
         flag = {True: "valid", False: "invalid", None: "inconsistent"}[v.get("upstream")]
         why = why.replace("|", "\\|").replace("\n", " ").replace("[", "\\[").replace("]", "\\]")
         rows.append(f"| `{v['id']}` | {flag} | {verdict} | {why} |")

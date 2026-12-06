@@ -20,16 +20,29 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::str::FromStr;
 
 use r402_core::error::ErrorCode;
+use r402_core::error::{Fault, FaultKind};
 use r402_core::header::{self, HeaderValue};
+use r402_core::mechanism::{FacilitatorMechanism, VerifyContext};
+use r402_core::time::UnixTime;
 use r402_core::wire::{
-    DecodeError, ExtensionResponses, Extensions, Message, PaymentPayload, PaymentRequest,
+    DecodeError, ExtensionResponses, Extensions, Message, Object, PaymentPayload, PaymentRequest,
     PaymentRequired, SettleResponse, SupportedResponse, VerifyResponse,
 };
 use r402_evm::error::ExactEvmError;
 use r402_evm::wire::{AssetTransferMethod, ExactEvmPayload};
+use r402_svm::error::SvmErrorCode;
+use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
+use r402_svm::networks::SOLANA_DEVNET;
+use r402_svm::provider::{
+    Account, Commitment, LatestBlockhash, Provider, Sent, SignatureStatus, Simulation, Submitter,
+};
+use r402_svm::wire::{ExactSvmExtra, ExactSvmPayload, KindExtra};
+use r402_testkit::runtime::ManualRuntime;
+use r402_testkit::time::ManualClock;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use solana_address::Address;
 
 const FILES: [&str; 4] = [
     "sdk-tests-go.json",
@@ -54,6 +67,9 @@ struct Verdict {
     reason: Option<String>,
     disputed: Option<String>,
     differs: Option<String>,
+    svm: Option<String>,
+    svm_code: Option<String>,
+    upstream_code: Option<String>,
 }
 
 fn load(name: &str) -> String {
@@ -220,6 +236,26 @@ fn parse<T: DeserializeOwned>(value: &Value) -> Result<T, serde_json::Error> {
     T::deserialize(value)
 }
 
+/// req: SCHEME-EXACT-SVM-020
+/// req: SCHEME-EXACT-SVM-021
+/// req: SCHEME-EXACT-SVM-022
+/// req: SCHEME-EXACT-SVM-024
+/// req: SCHEME-EXACT-SVM-026
+/// req: SCHEME-EXACT-SVM-028
+/// req: SCHEME-EXACT-SVM-032
+/// req: SCHEME-EXACT-SVM-034
+/// req: SCHEME-EXACT-SVM-035
+/// req: SCHEME-EXACT-SVM-038
+/// req: SCHEME-EXACT-SVM-041
+/// req: SCHEME-EXACT-SVM-042
+/// req: SCHEME-EXACT-SVM-043
+/// req: SCHEME-EXACT-SVM-044
+/// req: SCHEME-EXACT-SVM-055
+/// req: SCHEME-EXACT-SVM-056
+/// req: SCHEME-EXACT-SVM-161
+/// req: SCHEME-EXACT-SVM-162
+/// req: SCHEME-EXACT-SVM-163
+/// req: SCHEME-EXACT-SVM-164
 #[test]
 fn every_vector_is_replayed_or_listed() {
     let vectors = vectors();
@@ -377,6 +413,173 @@ fn replay_exact_evm_outcome(verdict: &Verdict, vector: &Value) {
     );
 }
 
+fn assert_svm_wire_code(verdict: &Verdict) {
+    let Some(code) = &verdict.svm_code else {
+        return;
+    };
+    assert!(
+        SvmErrorCode::from_str(code).is_ok() || ErrorCode::from_str(code).is_ok(),
+        "{}: {code} is not a code r402 emits",
+        verdict.id
+    );
+}
+
+fn object_at<'a>(value: &'a Value, path: &[&str], id: &str) -> &'a Object {
+    let mut at = value;
+    for key in path {
+        at = &at[*key];
+    }
+    at.as_object()
+        .unwrap_or_else(|| panic!("{id}: missing object"))
+}
+
+fn check_svm_extra(verdict: &Verdict, vector: &Value) {
+    if verdict.svm.as_deref() != Some("extra") {
+        return;
+    }
+    match verdict.message.as_deref().unwrap() {
+        "PaymentRequirements" => {
+            let extra = object_at(&vector["json"], &["extra"], &verdict.id);
+            ExactSvmExtra::parse(Some(extra))
+                .unwrap_or_else(|e| panic!("{}: requirements extra: {}", verdict.id, e.code()));
+        }
+        "PaymentPayload" => {
+            let extra = object_at(&vector["json"], &["accepted", "extra"], &verdict.id);
+            ExactSvmExtra::parse(Some(extra))
+                .unwrap_or_else(|e| panic!("{}: accepted extra: {}", verdict.id, e.code()));
+            let payload = object_at(&vector["json"], &["payload"], &verdict.id);
+            ExactSvmPayload::from_object(payload)
+                .unwrap_or_else(|e| panic!("{}: payload: {}", verdict.id, e.code()));
+        }
+        other => panic!("{}: svm extra on {other}", verdict.id),
+    }
+}
+
+struct FaultProvider;
+
+const fn chain_fault() -> Fault {
+    Fault::bare(FaultKind::Network)
+}
+
+impl Provider for FaultProvider {
+    fn account<'a>(
+        &'a self,
+        _address: &'a Address,
+    ) -> r402_core::BoxFuture<'a, Result<Option<Account>, Fault>> {
+        Box::pin(async { Err(chain_fault()) })
+    }
+
+    fn latest_blockhash(&self) -> r402_core::BoxFuture<'_, Result<LatestBlockhash, Fault>> {
+        Box::pin(async { Err(chain_fault()) })
+    }
+
+    fn block_height(
+        &self,
+        _commitment: Commitment,
+    ) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+        Box::pin(async { Err(chain_fault()) })
+    }
+
+    fn simulate<'a>(
+        &'a self,
+        _transaction: &'a [u8],
+        _sig_verify: bool,
+    ) -> r402_core::BoxFuture<'a, Result<Simulation, Fault>> {
+        Box::pin(async { Err(chain_fault()) })
+    }
+
+    fn signature_status<'a>(
+        &'a self,
+        _signature: &'a solana_signature::Signature,
+    ) -> r402_core::BoxFuture<'a, Result<Option<SignatureStatus>, Fault>> {
+        Box::pin(async { Err(chain_fault()) })
+    }
+}
+
+struct FaultSubmitter {
+    fee_payers: Vec<Address>,
+}
+
+impl Submitter for FaultSubmitter {
+    fn fee_payers(&self) -> &[Address] {
+        &self.fee_payers
+    }
+
+    fn sign<'a>(
+        &'a self,
+        _fee_payer: &'a Address,
+        _message: &'a [u8],
+    ) -> r402_core::BoxFuture<'a, Result<solana_signature::Signature, Fault>> {
+        Box::pin(async { Err(chain_fault()) })
+    }
+
+    fn send<'a>(&'a self, _transaction: &'a [u8]) -> r402_core::BoxFuture<'a, Result<Sent, Fault>> {
+        Box::pin(async { Err(chain_fault()) })
+    }
+}
+
+fn svm_facilitator() -> (ExactSvmFacilitator, Address) {
+    let fee_payer = Address::from_str_const("EwWqGE4ZFKLofuestmU4LDdK7XM1N4ALgdZccwYugwGd");
+    let clock = std::sync::Arc::new(ManualClock::new(UnixTime::from_secs(1_000_000)));
+    let facilitator = ExactSvmFacilitator::new(
+        SOLANA_DEVNET.parse().unwrap(),
+        std::sync::Arc::new(FaultProvider),
+        std::sync::Arc::new(FaultSubmitter {
+            fee_payers: vec![fee_payer],
+        }),
+        clock,
+        FacilitatorConfig::default(),
+    )
+    .unwrap();
+    (facilitator, fee_payer)
+}
+
+fn svm_reject_request(verdict: &Verdict, vector: &Value, fee_payer: &Address) -> PaymentRequest {
+    let mut payload = vector["json"].clone();
+    let mut requirements = payload["accepted"].clone();
+    if verdict.id == "TS-0054" {
+        requirements["scheme"] = Value::String("exact".to_owned());
+    }
+    if verdict.id == "TS-0057" {
+        payload["accepted"]["extra"]["feePayer"] = Value::String(fee_payer.to_string());
+        requirements["extra"]["feePayer"] = Value::String(fee_payer.to_string());
+        // The upstream placeholder payTo is not a Solana address either;
+        // use a valid one so the replay reaches the asserted transaction decode.
+        let pay_to = "2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4";
+        payload["accepted"]["payTo"] = Value::String(pay_to.to_owned());
+        requirements["payTo"] = Value::String(pay_to.to_owned());
+    }
+    let body = serde_json::json!({
+        "x402Version": 2,
+        "paymentPayload": payload,
+        "paymentRequirements": requirements,
+    });
+    PaymentRequest::from_json(&serde_json::to_vec(&body).unwrap())
+        .unwrap_or_else(|e| panic!("{}: synthetic request does not decode: {e}", verdict.id))
+}
+
+fn check_svm_reject(verdict: &Verdict, vector: &Value) {
+    let (facilitator, fee_payer) = svm_facilitator();
+    let request = svm_reject_request(verdict, vector, &fee_payer);
+    let clock = ManualClock::new(UnixTime::from_secs(1_000_000));
+    let runtime = ManualRuntime::new(std::sync::Arc::new(clock));
+    let ctx = VerifyContext {
+        now: UnixTime::from_secs(1_000_000),
+    };
+    let answer = runtime.block_on(async move { facilitator.verify(&request, &ctx).await });
+    let inner = answer
+        .unwrap_or_else(|e| panic!("{}: verify faulted before a chain call: {e}", verdict.id));
+    let Err(rejection) = inner else {
+        panic!("{}: verify accepted", verdict.id);
+    };
+    assert_eq!(
+        rejection.code(),
+        verdict.code.as_deref().unwrap(),
+        "{}: wrong rejection",
+        verdict.id
+    );
+}
+
 fn replay(verdict: &Verdict, vector: &Value) {
     match verdict.kind.as_str() {
         "excluded" => assert!(
@@ -389,7 +592,9 @@ fn replay(verdict: &Verdict, vector: &Value) {
             let message = verdict.message.as_deref().unwrap();
             if let Some(decoded) = check_verdict(verdict, decode(message, &bytes)) {
                 check_outcome(verdict, &decoded);
+                check_svm_extra(verdict, vector);
             }
+            assert_svm_wire_code(verdict);
         }
         "header" => {
             let value = vector["header"]["value"].as_str().unwrap();
@@ -410,9 +615,40 @@ fn replay(verdict: &Verdict, vector: &Value) {
                 );
             }
         }
-        "code" => check_outcome(verdict, &vector["json"]),
+        "code" => {
+            check_outcome(verdict, &vector["json"]);
+            assert_svm_wire_code(verdict);
+        }
         "evm_payload" => replay_exact_evm_payload(verdict, vector),
         "evm_outcome" => replay_exact_evm_outcome(verdict, vector),
+        "svm_payload" => {
+            // The specification's transaction placeholder is not a decodable
+            // Solana transaction; the vector replays the payload object shape.
+            let object = object_at(&vector["json"], &[], &verdict.id);
+            ExactSvmPayload::from_object(object)
+                .unwrap_or_else(|e| panic!("{}: payload shape: {}", verdict.id, e.code()));
+        }
+        "svm_kind_extra" => {
+            let object = object_at(&vector["json"], &["extra"], &verdict.id);
+            let kind = KindExtra::parse(Some(object))
+                .unwrap_or_else(|e| panic!("{}: kind extra: {}", verdict.id, e.code()));
+            assert_eq!(usize::from(kind.max_splits), 8, "{}: maxSplits", verdict.id);
+            assert!(
+                kind.ata_creation_sponsored,
+                "{}: ataCreationSponsored",
+                verdict.id
+            );
+        }
+        "svm_code" => {
+            assert_svm_wire_code(verdict);
+            assert_eq!(
+                vector["json"]["errorReason"].as_str(),
+                Some(verdict.upstream_code.as_deref().unwrap()),
+                "{}: fragment reason",
+                verdict.id
+            );
+        }
+        "svm_reject" => check_svm_reject(verdict, vector),
         "extensions" => {
             let parsed = parse::<Extensions>(&vector["json"]);
             assert!(parsed.is_ok(), "{}: {parsed:?}", verdict.id);

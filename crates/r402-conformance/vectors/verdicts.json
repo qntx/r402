@@ -197,7 +197,9 @@
   "outcome": false,
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "code": "settlement_pending"
+  "code": "settlement_pending",
+  "svm_code": "settlement_pending",
+  "upstream_code": "settlement_pending"
  },
  {
   "id": "GO-0022",
@@ -207,7 +209,9 @@
   "outcome": false,
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "code": "settlement_pending"
+  "code": "settlement_pending",
+  "svm_code": "settlement_pending",
+  "upstream_code": "settlement_pending"
  },
  {
   "id": "GO-0023",
@@ -217,19 +221,27 @@
   "outcome": false,
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "code": "settlement_pending"
+  "code": "settlement_pending",
+  "svm_code": "settlement_pending",
+  "upstream_code": "settlement_pending"
  },
  {
   "id": "GO-0024",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "scheme-defined code `invalid_exact_solana_payload_amount_mismatch` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+  "kind": "svm_code",
+  "upstream": false,
+  "upstream_code": "invalid_exact_solana_payload_amount_mismatch",
+  "svm_code": "invalid_exact_svm_payload_amount_mismatch",
+  "differs": "invalid_exact_solana_payload_amount_mismatch -> invalid_exact_svm_payload_amount_mismatch: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1)"
  },
  {
   "id": "GO-0025",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "scheme-defined code `invalid_exact_solana_fee_payer_mismatch` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+  "kind": "svm_code",
+  "upstream": false,
+  "upstream_code": "invalid_exact_solana_fee_payer_mismatch",
+  "svm_code": "invalid_exact_svm_fee_payer_mismatch",
+  "differs": "invalid_exact_solana_fee_payer_mismatch -> invalid_exact_svm_fee_payer_mismatch: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1)"
  },
  {
   "id": "GO-0026",
@@ -240,7 +252,10 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high"
+  "scheme_code": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high",
+  "svm_code": "invalid_exact_svm_payload_transaction_instructions_compute_limit_instruction_too_high",
+  "upstream_code": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high",
+  "differs": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high -> invalid_exact_svm_payload_transaction_instructions_compute_limit_instruction_too_high: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1)"
  },
  {
   "id": "GO-0027",
@@ -251,31 +266,34 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high"
+  "scheme_code": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high",
+  "svm_code": "invalid_exact_svm_payload_transaction_instructions_compute_limit_instruction_too_high",
+  "upstream_code": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high",
+  "differs": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high -> invalid_exact_svm_payload_transaction_instructions_compute_limit_instruction_too_high: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1)"
  },
  {
   "id": "GO-0028",
   "file": "sdk-tests-go.json",
   "kind": "excluded",
-  "reason": "scheme-defined code `post_settlement_transfer_not_confirmed` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+  "reason": "Path 2 post-settlement verification (scheme_exact_svm.md §3.4), stage 3"
  },
  {
   "id": "GO-0029",
   "file": "sdk-tests-go.json",
   "kind": "excluded",
-  "reason": "scheme-defined code `post_settlement_transfer_not_confirmed` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+  "reason": "Path 2 post-settlement verification (scheme_exact_svm.md §3.4), stage 3"
  },
  {
   "id": "GO-0030",
   "file": "sdk-tests-go.json",
   "kind": "excluded",
-  "reason": "scheme-defined code `post_settlement_transfer_not_confirmed` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+  "reason": "Path 2 post-settlement verification (scheme_exact_svm.md §3.4), stage 3"
  },
  {
   "id": "GO-0031",
   "file": "sdk-tests-go.json",
   "kind": "excluded",
-  "reason": "scheme-defined code `post_settlement_transfer_not_confirmed` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+  "reason": "Path 2 post-settlement verification (scheme_exact_svm.md §3.4), stage 3"
  },
  {
   "id": "GO-0032",
@@ -286,13 +304,17 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "unsupported_transaction_version"
+  "scheme_code": "unsupported_transaction_version",
+  "svm_code": "unsupported_transaction_version",
+  "upstream_code": "unsupported_transaction_version"
  },
  {
   "id": "GO-0033",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "scheme-defined code `unsupported_transaction_version` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+  "kind": "svm_code",
+  "upstream": false,
+  "upstream_code": "unsupported_transaction_version",
+  "svm_code": "unsupported_transaction_version"
  },
  {
   "id": "GO-0034",
@@ -303,7 +325,10 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_solana_payload_memo_mismatch"
+  "scheme_code": "invalid_exact_solana_payload_memo_mismatch",
+  "svm_code": "invalid_exact_svm_payload_memo_mismatch",
+  "upstream_code": "invalid_exact_solana_payload_memo_mismatch",
+  "differs": "invalid_exact_solana_payload_memo_mismatch -> invalid_exact_svm_payload_memo_mismatch: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1)"
  },
  {
   "id": "GO-0035",
@@ -314,7 +339,10 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_solana_payload_transaction_size_exceeded"
+  "scheme_code": "invalid_exact_solana_payload_transaction_size_exceeded",
+  "svm_code": "invalid_exact_svm_payload_transaction_size_exceeded",
+  "upstream_code": "invalid_exact_solana_payload_transaction_size_exceeded",
+  "differs": "invalid_exact_solana_payload_transaction_size_exceeded -> invalid_exact_svm_payload_transaction_size_exceeded: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1)"
  },
  {
   "id": "GO-0036",
@@ -324,7 +352,9 @@
   "outcome": false,
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "code": "duplicate_settlement"
+  "code": "duplicate_settlement",
+  "svm_code": "duplicate_settlement",
+  "upstream_code": "duplicate_settlement"
  },
  {
   "id": "GO-0037",
@@ -335,7 +365,10 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_solana_fee_payer_mismatch"
+  "scheme_code": "invalid_exact_solana_fee_payer_mismatch",
+  "svm_code": "invalid_exact_svm_fee_payer_mismatch",
+  "upstream_code": "invalid_exact_solana_fee_payer_mismatch",
+  "differs": "invalid_exact_solana_fee_payer_mismatch -> invalid_exact_svm_fee_payer_mismatch: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1)"
  },
  {
   "id": "GO-0038",
@@ -346,7 +379,10 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_solana_payload_excessive_signers"
+  "scheme_code": "invalid_exact_solana_payload_excessive_signers",
+  "svm_code": "invalid_exact_svm_payload_excessive_signers",
+  "upstream_code": "invalid_exact_solana_payload_excessive_signers",
+  "differs": "invalid_exact_solana_payload_excessive_signers -> invalid_exact_svm_payload_excessive_signers: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1)"
  },
  {
   "id": "GO-0039",
@@ -357,7 +393,10 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_solana_payload_transaction_instructions_order"
+  "scheme_code": "invalid_exact_solana_payload_transaction_instructions_order",
+  "svm_code": "invalid_exact_svm_payload_transaction_instructions_order",
+  "upstream_code": "invalid_exact_solana_payload_transaction_instructions_order",
+  "differs": "invalid_exact_solana_payload_transaction_instructions_order -> invalid_exact_svm_payload_transaction_instructions_order: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1)"
  },
  {
   "id": "GO-0040",
@@ -368,7 +407,10 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_solana_payload_unknown_instruction"
+  "scheme_code": "invalid_exact_solana_payload_unknown_instruction",
+  "svm_code": "invalid_exact_svm_payload_unknown_instruction",
+  "upstream_code": "invalid_exact_solana_payload_unknown_instruction",
+  "differs": "invalid_exact_solana_payload_unknown_instruction -> invalid_exact_svm_payload_unknown_instruction: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1)"
  },
  {
   "id": "GO-0041",
@@ -379,7 +421,10 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_solana_payload_amount_mismatch"
+  "scheme_code": "invalid_exact_solana_payload_amount_mismatch",
+  "svm_code": "invalid_exact_svm_payload_amount_mismatch",
+  "upstream_code": "invalid_exact_solana_payload_amount_mismatch",
+  "differs": "invalid_exact_solana_payload_amount_mismatch -> invalid_exact_svm_payload_amount_mismatch: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1)"
  },
  {
   "id": "GO-0042",
@@ -390,7 +435,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "unsupported_transaction_version"
+  "scheme_code": "unsupported_transaction_version",
+  "svm_code": "unsupported_transaction_version",
+  "upstream_code": "unsupported_transaction_version"
  },
  {
   "id": "GO-0043",
@@ -829,8 +876,11 @@
  {
   "id": "PY-0034",
   "file": "sdk-tests-py.json",
-  "kind": "excluded",
-  "reason": "scheme-defined code `transaction_failed` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+  "kind": "svm_code",
+  "upstream": false,
+  "upstream_code": "transaction_failed",
+  "svm_code": "invalid_exact_svm_transaction_failed",
+  "differs": "transaction_failed -> invalid_exact_svm_transaction_failed: Python spelling"
  },
  {
   "id": "PY-0035",
@@ -841,7 +891,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "split_count_exceeded"
+  "scheme_code": "split_count_exceeded",
+  "svm_code": "split_count_exceeded",
+  "upstream_code": "split_count_exceeded"
  },
  {
   "id": "PY-0036",
@@ -852,7 +904,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "split_ata_creation_not_authorized"
+  "scheme_code": "split_ata_creation_not_authorized",
+  "svm_code": "split_ata_creation_not_authorized",
+  "upstream_code": "split_ata_creation_not_authorized"
  },
  {
   "id": "PY-0037",
@@ -863,7 +917,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "split_remainder_not_positive"
+  "scheme_code": "split_remainder_not_positive",
+  "svm_code": "split_remainder_not_positive",
+  "upstream_code": "split_remainder_not_positive"
  },
  {
   "id": "PY-0038",
@@ -874,7 +930,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "split_ata_creation_not_authorized"
+  "scheme_code": "split_ata_creation_not_authorized",
+  "svm_code": "split_ata_creation_not_authorized",
+  "upstream_code": "split_ata_creation_not_authorized"
  },
  {
   "id": "PY-0039",
@@ -885,7 +943,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "split_ata_creation_not_authorized"
+  "scheme_code": "split_ata_creation_not_authorized",
+  "svm_code": "split_ata_creation_not_authorized",
+  "upstream_code": "split_ata_creation_not_authorized"
  },
  {
   "id": "PY-0040",
@@ -896,7 +956,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "split_ata_creation_not_authorized"
+  "scheme_code": "split_ata_creation_not_authorized",
+  "svm_code": "split_ata_creation_not_authorized",
+  "upstream_code": "split_ata_creation_not_authorized"
  },
  {
   "id": "PY-0041",
@@ -907,7 +969,10 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_unknown_optional_instruction"
+  "scheme_code": "invalid_exact_svm_payload_unknown_optional_instruction",
+  "svm_code": "invalid_exact_svm_payload_unknown_instruction",
+  "upstream_code": "invalid_exact_svm_payload_unknown_optional_instruction",
+  "differs": "invalid_exact_svm_payload_unknown_optional_instruction -> invalid_exact_svm_payload_unknown_instruction: deprecated positional TypeScript code (errors.ts: no longer returned); identity classification answers unknown_instruction"
  },
  {
   "id": "PY-0042",
@@ -918,7 +983,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "split_ata_creation_not_authorized"
+  "scheme_code": "split_ata_creation_not_authorized",
+  "svm_code": "split_ata_creation_not_authorized",
+  "upstream_code": "split_ata_creation_not_authorized"
  },
  {
   "id": "PY-0043",
@@ -929,7 +996,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "split_leg_unmatched"
+  "scheme_code": "split_leg_unmatched",
+  "svm_code": "split_leg_unmatched",
+  "upstream_code": "split_leg_unmatched"
  },
  {
   "id": "PY-0044",
@@ -940,7 +1009,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_no_transfer_instruction"
+  "scheme_code": "invalid_exact_svm_payload_no_transfer_instruction",
+  "svm_code": "invalid_exact_svm_payload_no_transfer_instruction",
+  "upstream_code": "invalid_exact_svm_payload_no_transfer_instruction"
  },
  {
   "id": "PY-0045",
@@ -951,7 +1022,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_split_authority_mismatch"
+  "scheme_code": "invalid_exact_svm_payload_split_authority_mismatch",
+  "svm_code": "invalid_exact_svm_payload_split_authority_mismatch",
+  "upstream_code": "invalid_exact_svm_payload_split_authority_mismatch"
  },
  {
   "id": "PY-0046",
@@ -962,7 +1035,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds"
+  "scheme_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds",
+  "svm_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds",
+  "upstream_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds"
  },
  {
   "id": "PY-0047",
@@ -973,7 +1048,10 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_smart_wallet_fee_payer_not_isolated"
+  "scheme_code": "invalid_exact_svm_smart_wallet_fee_payer_not_isolated",
+  "svm_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds",
+  "upstream_code": "invalid_exact_svm_smart_wallet_fee_payer_not_isolated",
+  "differs": "invalid_exact_svm_smart_wallet_fee_payer_not_isolated -> invalid_exact_svm_payload_transaction_fee_payer_transferring_funds: Python's static split path emits the Path 2 code; r402 Path 1 uses the Path 1 isolation code"
  },
  {
   "id": "PY-0048",
@@ -984,7 +1062,10 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "transaction_simulation_failed"
+  "scheme_code": "transaction_simulation_failed",
+  "svm_code": "invalid_exact_svm_transaction_simulation_failed",
+  "upstream_code": "transaction_simulation_failed",
+  "differs": "transaction_simulation_failed -> invalid_exact_svm_transaction_simulation_failed: Python spelling"
  },
  {
   "id": "PY-0049",
@@ -1009,7 +1090,7 @@
   "id": "PY-0051",
   "file": "sdk-tests-py.json",
   "kind": "excluded",
-  "reason": "assertion fragment without the required transaction and network; the full response is the mechanism's (stage 1)"
+  "reason": "assertion fragment without the required transaction and network; the full response is the mechanism's (stage 1); reviewed for r402-svm: the fragment carries no SVM data to replay"
  },
  {
   "id": "PY-0052",
@@ -1567,38 +1648,40 @@
  {
   "id": "TS-0054",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
-  "type": "PaymentPayload",
-  "expect": "accept",
+  "kind": "svm_reject",
+  "expect": "reject",
+  "code": "unsupported_scheme",
   "upstream": false,
-  "note": "mechanism-level rejection of a well-formed message; the rejection is replayed by the mechanism crate (stage 1 and later)"
+  "upstream_code": "invalid_exact_svm_unsupported_scheme",
+  "differs": "core check_accepted catches the accepted/requirements scheme mismatch and answers unsupported_scheme (open question Q3); TypeScript names it invalid_exact_svm_unsupported_scheme"
  },
  {
   "id": "TS-0055",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
-  "type": "PaymentPayload",
-  "expect": "accept",
+  "kind": "svm_reject",
+  "expect": "reject",
+  "code": "invalid_exact_svm_payload_missing_fee_payer",
   "upstream": false,
-  "note": "mechanism-level rejection of a well-formed message; the rejection is replayed by the mechanism crate (stage 1 and later)"
+  "upstream_code": "invalid_exact_svm_payload_missing_fee_payer"
  },
  {
   "id": "TS-0056",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
-  "type": "PaymentPayload",
-  "expect": "accept",
+  "kind": "svm_reject",
+  "expect": "reject",
+  "code": "invalid_exact_svm_fee_payer_not_managed_by_facilitator",
   "upstream": false,
-  "note": "mechanism-level rejection of a well-formed message; the rejection is replayed by the mechanism crate (stage 1 and later)"
+  "upstream_code": "invalid_exact_svm_fee_payer_not_managed_by_facilitator"
  },
  {
   "id": "TS-0057",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
-  "type": "PaymentPayload",
-  "expect": "accept",
+  "kind": "svm_reject",
+  "expect": "reject",
+  "code": "invalid_exact_svm_payload_transaction_could_not_be_decoded",
   "upstream": false,
-  "note": "mechanism-level rejection of a well-formed message; the rejection is replayed by the mechanism crate (stage 1 and later)"
+  "upstream_code": null,
+  "fixture": "the fixture's feePayer and payTo placeholders are not Solana addresses; the replay substitutes the facilitator's own fee payer and a valid payTo so the transaction-decoding failure the upstream test asserts is reached (upstream asserts a prefix: invalid_exact_svm_payload_transaction*)"
  },
  {
   "id": "TS-0058",
@@ -1930,7 +2013,10 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_network_mismatch"
+  "scheme_code": "invalid_exact_svm_network_mismatch",
+  "svm_code": "invalid_payment_requirements",
+  "upstream_code": "invalid_exact_svm_network_mismatch",
+  "differs": "invalid_exact_svm_network_mismatch -> invalid_payment_requirements: core check_accepted answers invalid_payment_requirements for an accepted/requirements network mismatch (Q5)"
  },
  {
   "id": "TS-0092",
@@ -1941,7 +2027,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_mint_mismatch"
+  "scheme_code": "invalid_exact_svm_payload_mint_mismatch",
+  "svm_code": "invalid_exact_svm_payload_mint_mismatch",
+  "upstream_code": "invalid_exact_svm_payload_mint_mismatch"
  },
  {
   "id": "TS-0093",
@@ -1952,7 +2040,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_amount_mismatch"
+  "scheme_code": "invalid_exact_svm_payload_amount_mismatch",
+  "svm_code": "invalid_exact_svm_payload_amount_mismatch",
+  "upstream_code": "invalid_exact_svm_payload_amount_mismatch"
  },
  {
   "id": "TS-0094",
@@ -1963,7 +2053,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds"
+  "scheme_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds",
+  "svm_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds",
+  "upstream_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds"
  },
  {
   "id": "TS-0095",
@@ -1974,7 +2066,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds"
+  "scheme_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds",
+  "svm_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds",
+  "upstream_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds"
  },
  {
   "id": "TS-0096",
@@ -1985,7 +2079,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_transaction_instructions_order"
+  "scheme_code": "invalid_exact_svm_payload_transaction_instructions_order",
+  "svm_code": "invalid_exact_svm_payload_transaction_instructions_order",
+  "upstream_code": "invalid_exact_svm_payload_transaction_instructions_order"
  },
  {
   "id": "TS-0097",
@@ -1996,7 +2092,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_no_transfer_instruction"
+  "scheme_code": "invalid_exact_svm_payload_no_transfer_instruction",
+  "svm_code": "invalid_exact_svm_payload_no_transfer_instruction",
+  "upstream_code": "invalid_exact_svm_payload_no_transfer_instruction"
  },
  {
   "id": "TS-0098",
@@ -2007,7 +2105,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_recipient_mismatch"
+  "scheme_code": "invalid_exact_svm_payload_recipient_mismatch",
+  "svm_code": "invalid_exact_svm_payload_recipient_mismatch",
+  "upstream_code": "invalid_exact_svm_payload_recipient_mismatch"
  },
  {
   "id": "TS-0099",
@@ -2018,7 +2118,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_recipient_mismatch"
+  "scheme_code": "invalid_exact_svm_payload_recipient_mismatch",
+  "svm_code": "invalid_exact_svm_payload_recipient_mismatch",
+  "upstream_code": "invalid_exact_svm_payload_recipient_mismatch"
  },
  {
   "id": "TS-0100",
@@ -2029,7 +2131,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_memo_mismatch"
+  "scheme_code": "invalid_exact_svm_payload_memo_mismatch",
+  "svm_code": "invalid_exact_svm_payload_memo_mismatch",
+  "upstream_code": "invalid_exact_svm_payload_memo_mismatch"
  },
  {
   "id": "TS-0101",
@@ -2040,7 +2144,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_memo_count"
+  "scheme_code": "invalid_exact_svm_payload_memo_count",
+  "svm_code": "invalid_exact_svm_payload_memo_count",
+  "upstream_code": "invalid_exact_svm_payload_memo_count"
  },
  {
   "id": "TS-0102",
@@ -2051,7 +2157,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_unknown_instruction"
+  "scheme_code": "invalid_exact_svm_payload_unknown_instruction",
+  "svm_code": "invalid_exact_svm_payload_unknown_instruction",
+  "upstream_code": "invalid_exact_svm_payload_unknown_instruction"
  },
  {
   "id": "TS-0103",
@@ -2062,7 +2170,9 @@
   "upstream": false,
   "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
   "expect": "accept",
-  "scheme_code": "invalid_exact_svm_payload_invalid_lighthouse_instruction"
+  "scheme_code": "invalid_exact_svm_payload_invalid_lighthouse_instruction",
+  "svm_code": "invalid_exact_svm_payload_invalid_lighthouse_instruction",
+  "upstream_code": "invalid_exact_svm_payload_invalid_lighthouse_instruction"
  },
  {
   "id": "TS-0104",
@@ -2106,7 +2216,7 @@
   "id": "TS-0108",
   "file": "sdk-tests-ts.json",
   "kind": "excluded",
-  "reason": "assertion fragment without the required transaction and network; the full response is the mechanism's (stage 1)"
+  "reason": "assertion fragment without the required transaction and network; the full response is the mechanism's (stage 1); reviewed for r402-svm: the fragment carries no SVM data to replay"
  },
  {
   "id": "SPEC-X402-SPECIFICATION-V2-001",
@@ -3415,13 +3525,15 @@
   "kind": "decode",
   "type": "PaymentRequirements",
   "expect": "accept",
-  "upstream": true
+  "upstream": true,
+  "svm": "extra"
  },
  {
   "id": "SPEC-SCHEME-EXACT-SVM-002",
   "file": "spec-examples.json",
-  "kind": "excluded",
-  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+  "kind": "svm_payload",
+  "expect": "accept",
+  "upstream": true
  },
  {
   "id": "SPEC-SCHEME-EXACT-SVM-003",
@@ -3429,7 +3541,8 @@
   "kind": "decode",
   "type": "PaymentPayload",
   "expect": "accept",
-  "upstream": true
+  "upstream": true,
+  "svm": "extra"
  },
  {
   "id": "SPEC-SCHEME-EXACT-SVM-004",
@@ -3445,13 +3558,15 @@
   "kind": "decode",
   "type": "PaymentRequirements",
   "expect": "accept",
-  "upstream": true
+  "upstream": true,
+  "svm": "extra"
  },
  {
   "id": "SPEC-SCHEME-EXACT-SVM-006",
   "file": "spec-examples.json",
-  "kind": "excluded",
-  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+  "kind": "svm_kind_extra",
+  "expect": "accept",
+  "upstream": true
  },
  {
   "id": "SPEC-SCHEME-EXACT-TON-001",
