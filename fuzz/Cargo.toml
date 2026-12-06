@@ -8,8 +8,29 @@ edition = "2024"
 cargo-fuzz = true
 
 [dependencies]
-libfuzzer-sys = "0.4.13"
-serde_json    = "1.0.154"
+libfuzzer-sys  = "0.4.13"
+serde_json     = "1.0.154"
+bytes          = "1.11.1"
+http           = "1.4.0"
+http-body-util = "0.1.3"
+reqwest        = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
+tower          = { version = "0.5.3", features = ["util"] }
+
+[dependencies.r402-client]
+path = "../crates/r402-client"
+
+[dependencies.r402-facilitator]
+path = "../crates/r402-facilitator"
+
+[dependencies.r402-http]
+path     = "../crates/r402-http"
+features = ["server", "client"]
+
+[dependencies.r402-server]
+path = "../crates/r402-server"
+
+[dependencies.r402-testkit]
+path = "../crates/r402-testkit"
 
 [dependencies.r402-core]
 path = "../crates/r402-core"
@@ -99,6 +120,27 @@ bench = false
 [[bin]]
 name  = "price"
 path  = "fuzz_targets/price.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "http_seller_headers"
+path  = "fuzz_targets/http_seller_headers.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "http_buyer_headers"
+path  = "fuzz_targets/http_buyer_headers.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "facilitator_bodies"
+path  = "fuzz_targets/facilitator_bodies.rs"
 test  = false
 doc   = false
 bench = false
