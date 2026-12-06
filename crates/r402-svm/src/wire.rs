@@ -282,7 +282,7 @@ fn valid_amount(text: &str) -> Option<u64> {
     {
         return None;
     }
-    text.parse().ok()
+    text.parse().ok().filter(|value| *value > 0)
 }
 
 fn parse_split(value: &Value) -> Result<Split, Rejection> {
