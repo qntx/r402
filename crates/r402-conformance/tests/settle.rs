@@ -773,34 +773,41 @@ fn ledger_write_failures_are_logged_without_changing_the_answer() {
     tracing::subscriber::set_global_default(capture.clone())
         .unwrap_or_else(|_| panic!("a global tracing subscriber is already installed"));
 
-    let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[2]);
+    let world = World::new(&[("log", send(&[ObserveStep::Confirmed]))], &[2]);
     let claimant = key("A");
     let response = world
-        .settle(&request("a", valid(60)).unwrap(), Some(&claimant), 10)
+        .settle(&request("log", valid(60)).unwrap(), Some(&claimant), 10)
         .unwrap();
     assert!(response.success, "{response:?}");
-    assert_eq!(response.transaction, "tx-a-1");
+    assert_eq!(response.transaction, "tx-log-1");
 
     let release_world = World::new(
-        &[("a", script(PrepareStep::Sign, &[SubmitStep::Reject], &[]))],
+        &[("log", script(PrepareStep::Sign, &[SubmitStep::Reject], &[]))],
         &[2],
     );
     let rejected = release_world
-        .settle(&request("a", valid(60)).unwrap(), None, 10)
+        .settle(&request("log", valid(60)).unwrap(), None, 10)
         .unwrap();
     assert_eq!(
         rejected.error_reason.as_deref(),
         Some("unexpected_settle_error")
     );
 
-    let events = capture.events();
+    let events = capture
+        .events()
+        .into_iter()
+        .filter(|event| event.fields.get("key").map(String::as_str) == Some("fake:log"))
+        .collect::<Vec<_>>();
     assert_eq!(events.len(), 2, "{events:?}");
     for event in &events {
         assert_eq!(event.level, Level::ERROR);
-        assert_eq!(event.fields.get("key").map(String::as_str), Some("fake:a"));
+        assert_eq!(
+            event.fields.get("key").map(String::as_str),
+            Some("fake:log")
+        );
         assert_eq!(
             event.fields.get("transaction").map(String::as_str),
-            Some("tx-a-1")
+            Some("tx-log-1")
         );
         assert_eq!(
             event.fields.get("error").map(String::as_str),
