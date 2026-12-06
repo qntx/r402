@@ -357,7 +357,7 @@ fn decode_transfer_expectation(
     target: Address,
     input: &Bytes,
 ) -> Option<(Address, Address, Address, U256)> {
-    if target != PERMIT2 && target != crate::networks::MULTICALL3 {
+    if target != crate::networks::EXACT_PERMIT2_PROXY && target != crate::networks::MULTICALL3 {
         return decode_eip3009_transfer(target, input);
     }
     if target == crate::networks::MULTICALL3 {
@@ -380,7 +380,7 @@ fn decode_transfer_expectation(
     if input.get(..4) != Some(&selector) {
         return None;
     }
-    let ((((token, amount), _, _), owner, (to, _), _),): (Permit2SettleParams,) =
+    let (((token, amount), _, _), owner, (to, _), _): Permit2SettleParams =
         SolValue::abi_decode_params(input.get(4..)?).ok()?;
     Some((token, owner, to, amount))
 }
