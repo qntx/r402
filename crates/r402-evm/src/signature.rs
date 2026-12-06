@@ -169,6 +169,7 @@ pub fn classify(bytes: &Bytes) -> Result<ClassifiedSignature, SignatureShapeErro
     Ok(ClassifiedSignature::Contract(bytes.clone()))
 }
 
+#[cfg(feature = "facilitator")]
 pub(crate) fn has_high_s_ecdsa_shape(bytes: &[u8]) -> bool {
     if bytes.len() != 65 {
         return false;
