@@ -145,7 +145,7 @@ pub struct FeePolicy {
     pub legacy: bool,
 }
 
-pub use crate::error::AccountKeyError;
+use crate::error::AccountKeyError;
 
 /// A local facilitator secp256k1 account. The stored seed bytes zeroize on
 /// drop; the type has no `Debug` or `Display` implementation.

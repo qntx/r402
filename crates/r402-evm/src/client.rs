@@ -28,7 +28,7 @@ pub trait Signer: Send + Sync {
     ) -> BoxFuture<'a, Result<[u8; 65], Box<dyn std::error::Error + Send + Sync>>>;
 }
 
-pub use crate::entropy::Entropy;
+use crate::entropy::Entropy;
 
 /// The exact-EVM client mechanism.
 #[derive(Debug)]

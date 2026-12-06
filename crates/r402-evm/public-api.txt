@@ -1,6 +1,4 @@
 module client — Buyer-side exact-EVM payload construction.
-trait client::Entropy — Randomness used for replay nonces and retry jitter, injected for deterministic tests.
-trait method client::Entropy::fill — Fills `out` with random bytes.
 struct client::ExactEvmClient — The exact-EVM client mechanism.
 method client::ExactEvmClient::new — A client using `signer` and `entropy`.
 struct client::LocalSigner — A local buyer signer backed by a secp256k1 key. The input key copy owned by
@@ -83,7 +81,6 @@ enum signature::SignatureShapeError — Why signature structure parsing failed.
 function signature::classify — Classifies signature bytes.
 function signature::has_erc6492_suffix — Whether the bytes end with the ERC-6492 magic suffix.
 module submitter — Transaction construction, signing, nonce ownership and send classification.
-struct submitter::AccountKeyError — Why key bytes are not a secp256k1 private key.
 struct submitter::AccountSubmitter — A local-account submitter serving exactly one chain id. Create one per
 method submitter::AccountSubmitter::chain_id — Chain id this submitter signs for.
 method submitter::AccountSubmitter::new — A submitter for one chain.
