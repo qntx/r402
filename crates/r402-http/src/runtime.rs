@@ -1,0 +1,37 @@
+//! Tokio and system-time adapters for the runtime-free engines.
+
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use r402_core::BoxFuture;
+use r402_core::settle::Spawn;
+use r402_core::time::{Clock, Sleeper, UnixTime};
+
+/// A task runtime backed by `tokio::spawn`.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct TokioRuntime;
+
+impl Spawn for TokioRuntime {
+    fn spawn(&self, task: BoxFuture<'static, ()>) {
+        tokio::spawn(task);
+    }
+}
+
+impl Sleeper for TokioRuntime {
+    fn sleep(&self, duration: Duration) -> BoxFuture<'_, ()> {
+        Box::pin(tokio::time::sleep(duration))
+    }
+}
+
+/// A clock backed by `SystemTime`; a pre-epoch clock reads as zero.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SystemClock;
+
+impl Clock for SystemClock {
+    fn now(&self) -> UnixTime {
+        let seconds = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or(Duration::ZERO)
+            .as_secs();
+        UnixTime::from_secs(seconds)
+    }
+}
