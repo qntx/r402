@@ -15,9 +15,8 @@ use r402_core::scheme::Scheme;
 use r402_core::time::{Clock, Sleeper};
 use r402_core::version::X402Version;
 use r402_core::wire::{
-    DecodeError, Extensions, Object, PaymentPayload, PaymentRequest, PaymentRequired,
-    PaymentRequirements, ResourceInfo, ResourceInfoError, SettleResponse, SupportedResponse,
-    VerifyResponse,
+    Extensions, Object, PaymentPayload, PaymentRequest, PaymentRequired, PaymentRequirements,
+    ResourceInfo, ResourceInfoError, SettleResponse, SupportedResponse, VerifyResponse,
 };
 
 use crate::cache::{Snapshot, SupportedCache};
@@ -215,8 +214,8 @@ pub enum Presented {
     Missing,
     /// A decoded payment payload.
     Payload(PaymentPayload),
-    /// Payment bytes that failed to decode.
-    Malformed(DecodeError),
+    /// Payment bytes that failed to decode, identified by their wire error code.
+    Malformed(ErrorCode),
 }
 
 /// The start of a resource request.
@@ -410,9 +409,7 @@ impl ResourceServer {
             Presented::Missing => {
                 Begin::Required(with_error(base, "PAYMENT-SIGNATURE header is required"))
             }
-            Presented::Malformed(error) => {
-                Begin::Malformed(with_error(base, error.code().as_str()))
-            }
+            Presented::Malformed(code) => Begin::Malformed(with_error(base, code.as_str())),
             Presented::Payload(payload) => self.begin_payload(built, base, payload).await,
         }
     }

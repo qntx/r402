@@ -339,25 +339,18 @@ fn presented(headers: &HeaderMap) -> Presented {
         return Presented::Missing;
     };
     if values.next().is_some() {
-        return malformed_header();
+        return Presented::Malformed(ErrorCode::InvalidPayload);
     }
     let bytes = value.as_bytes();
     if bytes.len() > MAX_HEADER_BYTES || !bytes.iter().all(|byte| (0x21..=0x7e).contains(byte)) {
-        return malformed_header();
+        return Presented::Malformed(ErrorCode::InvalidPayload);
     }
     let Ok(text) = std::str::from_utf8(bytes) else {
-        return malformed_header();
+        return Presented::Malformed(ErrorCode::InvalidPayload);
     };
     match header::decode::<PaymentPayload>(text) {
         Ok(payload) => Presented::Payload(payload),
-        Err(error) => Presented::Malformed(error),
-    }
-}
-
-fn malformed_header() -> Presented {
-    match header::decode::<PaymentPayload>("!") {
-        Err(error) => Presented::Malformed(error),
-        Ok(_) => Presented::Missing,
+        Err(error) => Presented::Malformed(error.code()),
     }
 }
 

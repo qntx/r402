@@ -486,9 +486,10 @@ fn missing_malformed_and_mismatch_ranking_have_the_right_errors() {
     let (error, _) = required_error(begin(&fixture, Presented::Missing));
     assert_eq!(error, MISSING_TEXT);
 
-    let bytes = br#"{"x402Version":1,"accepted":{},"payload":{}}"#.as_slice();
-    let decode = PaymentPayload::from_json(bytes).unwrap_err();
-    let (error, _) = required_error(begin(&fixture, Presented::Malformed(decode)));
+    let (error, _) = required_error(begin(
+        &fixture,
+        Presented::Malformed(ErrorCode::InvalidX402Version),
+    ));
     assert_eq!(error, "invalid_x402_version");
 
     let mut wrong_scheme = payload("mismatch");
