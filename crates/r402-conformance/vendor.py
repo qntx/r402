@@ -99,6 +99,99 @@ def vendor_requirements(dossier):
     return out
 
 
+def upstream_tree(dossier):
+    """The pinned upstream checkout beside the dossier, verified by commit."""
+    data = json.loads((dossier / "requirements.json").read_text())
+    expected = data["upstream"]["commit"]
+    tree = dossier.parent / "x402"
+    import subprocess
+    actual = subprocess.run(
+        ["git", "-C", str(tree), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    if actual != expected:
+        raise SystemExit(f"upstream checkout is {actual}, dossier requires {expected}")
+    return tree, actual, data
+
+
+def vendor_evm_codes(dossier):
+    tree, commit, data = upstream_tree(dossier)
+    spec = []
+    for r in data["requirements"]:
+        for code in re.findall(r"`(invalid_exact_evm_[a-z0-9_]+)`", r["quote"]):
+            spec.append({
+                "code": code,
+                "requirement": r["id"],
+                "quote": r["quote"],
+                "source": r["source"],
+            })
+    rel = "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts"
+    text = (tree / rel).read_text()
+    reference = [
+        {"constant": name, "code": code}
+        for name, code in re.findall(r"export const (\w+) = \"([^\"]+)\";", text)
+    ]
+    out = {
+        "upstream": {"repo": data["upstream"]["repo"], "commit": commit},
+        "generated_by": "crates/r402-conformance/vendor.py",
+        "spec_source": "specs/x402-specification-v2.md and specs/schemes/exact/scheme_exact_evm.md",
+        "reference_source": {"path": rel, "commit": commit},
+        "spec_codes": spec,
+        "reference_codes": reference,
+    }
+    write_json(HERE / "requirements" / "evm-codes.json", out)
+
+
+def vendor_evm_default_assets(dossier):
+    tree, commit, data = upstream_tree(dossier)
+    rel = "typescript/packages/mechanisms/evm/src/defaultAssets.ts"
+    text = (tree / rel).read_text()
+    entries = []
+    network_re = re.compile(r'"(eip155:(\d+))":\s*\[\s*\{(.*?)\}', re.DOTALL)
+    field_re = {
+        "asset": re.compile(r'asset:\s*"([^"]+)"'),
+        "name": re.compile(r'name:\s*"([^"]+)"'),
+        "version": re.compile(r'version:\s*"([^"]+)"'),
+        "decimals": re.compile(r'decimals:\s*(\d+)'),
+        "symbol": re.compile(r'symbol:\s*"([^"]+)"'),
+        "assetTransferMethod": re.compile(r'assetTransferMethod:\s*"([^"]+)"'),
+        "supportsEip2612": re.compile(r'supportsEip2612:\s*(true|false)'),
+    }
+    for match in network_re.finditer(text):
+        network, chain, body = match.groups()
+        fields = {}
+        for key, pattern in field_re.items():
+            found = pattern.search(body)
+            if found:
+                raw = found.group(1)
+                if key in {"asset", "name", "version", "symbol", "assetTransferMethod"}:
+                    raw = json.loads("\"" + raw + "\"")
+                fields[key] = raw
+        required = ["asset", "name", "version", "decimals", "symbol"]
+        if any(key not in fields for key in required):
+            raise SystemExit(f"could not parse index-0 default asset for {network}")
+        entries.append({
+            "network": network,
+            "chainId": int(chain),
+            "asset": fields["asset"],
+            "name": fields["name"],
+            "version": fields["version"],
+            "decimals": int(fields["decimals"]),
+            "symbol": fields["symbol"],
+            "assetTransferMethod": fields.get("assetTransferMethod", "eip3009"),
+            "supportsEip2612": fields.get("supportsEip2612") == "true",
+        })
+    if not entries:
+        raise SystemExit("parsed no default-asset networks")
+    out = {
+        "upstream": {"repo": data["upstream"]["repo"], "commit": commit},
+        "generated_by": "crates/r402-conformance/vendor.py",
+        "source": {"path": rel, "commit": commit, "selection": "index-0 entry per network"},
+        "networks": entries,
+    }
+    write_json(HERE.parent / "r402-evm" / "tests" / "data" / "default-assets.json", out)
+
+
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, indent=1, ensure_ascii=False) + "\n")
@@ -327,6 +420,8 @@ def main():
     vendor_requirements(dossier)
     verdicts = vendor_vectors(dossier)
     write_table(verdicts)
+    vendor_evm_codes(dossier)
+    vendor_evm_default_assets(dossier)
     kinds = {}
     for v in verdicts:
         kinds[v["kind"]] = kinds.get(v["kind"], 0) + 1
