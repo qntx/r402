@@ -148,7 +148,10 @@ struct TestRandom {
 
 impl Randomness for TestRandom {
     fn random_128(&self) -> Result<[u8; 16], Fault> {
-        let mut next = self.next.lock().unwrap();
+        let mut next = self
+            .next
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         *next = next.wrapping_add(1);
         Ok([*next; 16])
     }
