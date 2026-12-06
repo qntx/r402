@@ -140,6 +140,7 @@ def vendor_evm_codes(dossier):
         "reference_codes": reference,
     }
     write_json(HERE / "requirements" / "evm-codes.json", out)
+    write_json(HERE.parent / "r402-evm" / "tests" / "data" / "evm-codes.json", out)
 
 
 def vendor_evm_default_assets(dossier):
