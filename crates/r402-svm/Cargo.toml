@@ -1,14 +1,15 @@
 [package]
-name         = "r402-svm"
-description  = "Solana exact-payment mechanism for the x402 protocol"
-version      = "1.0.0-alpha.0"
-edition      = "2024"
-rust-version = "1.100"
-license      = "MIT OR Apache-2.0"
-repository   = "https://github.com/qntx/r402"
-authors      = ["QNTX <https://qntx.org>"]
-keywords     = ["x402", "payments", "solana", "svm", "protocol"]
-categories   = ["network-programming", "cryptography::cryptocurrencies"]
+name                   = "r402-svm"
+description            = "Solana exact-payment mechanism for the x402 protocol"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+readme                 = "README.md"
+repository.workspace   = true
+authors.workspace      = true
+keywords               = ["x402", "payments", "solana", "svm", "protocol"]
+categories             = ["network-programming", "cryptography::cryptocurrencies"]
 
 [lints]
 workspace = true
