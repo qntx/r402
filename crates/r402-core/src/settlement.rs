@@ -33,10 +33,12 @@ impl SettlementKey {
 }
 
 /// The claimant of a settlement: an opaque idempotency key a resource
-/// server chooses per incoming paid request and sends with every settle
-/// call of that request (architecture §11). 1..=MAX_CLAIMANT_KEY_BYTES
-/// bytes, each a visible ASCII character (0x21..=0x7E). Not part of any
-/// wire message; never on a buyer-facing type.
+/// server chooses per incoming paid request.
+///
+/// The server sends it with every settle call of that request
+/// (architecture §11). `1..=MAX_CLAIMANT_KEY_BYTES` bytes, each a visible
+/// ASCII character (`0x21..=0x7E`). Not part of any wire message; never on
+/// a buyer-facing type.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ClaimantKey(String);
 

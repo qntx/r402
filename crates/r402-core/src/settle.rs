@@ -97,7 +97,7 @@ fn claim_of(stored: Option<&ClaimantKey>, caller: Option<&ClaimantKey>) -> Claim
     }
 }
 
-fn acquired_claim(caller: Option<&ClaimantKey>) -> Claim {
+const fn acquired_claim(caller: Option<&ClaimantKey>) -> Claim {
     if caller.is_some() {
         Claim::Own
     } else {
