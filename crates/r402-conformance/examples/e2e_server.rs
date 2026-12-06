@@ -3,12 +3,12 @@
 #![allow(
     clippy::print_stdout,
     clippy::print_stderr,
-    clippy::exit,
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "process harness example"
 )]
 
+use std::process::ExitCode;
 use std::sync::Arc;
 
 use axum::response::{IntoResponse, Response};
@@ -47,10 +47,10 @@ fn endpoint() -> String {
 }
 
 #[tokio::main]
-async fn main() {
+async fn main() -> ExitCode {
     if !mechanism_available() {
         eprintln!("mechanism family not available in this build (stage 1b/1c)");
-        std::process::exit(1);
+        return ExitCode::FAILURE;
     }
     let port: u16 = std::env::var("PORT")
         .expect("PORT is required")
@@ -107,9 +107,9 @@ async fn main() {
         .route(
             "/close",
             post(move || {
-                let close = Arc::clone(&close_state);
+                let close_signal = Arc::clone(&close_state);
                 async move {
-                    close.notify_one();
+                    close_signal.notify_one();
                     json("{\"status\":\"closing\"}")
                 }
             }),
@@ -125,4 +125,5 @@ async fn main() {
         })
         .await
         .expect("serve resource server");
+    ExitCode::SUCCESS
 }

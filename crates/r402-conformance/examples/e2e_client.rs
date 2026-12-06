@@ -3,12 +3,12 @@
 #![allow(
     clippy::print_stdout,
     clippy::print_stderr,
-    clippy::exit,
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "process harness example"
 )]
 
+use std::process::ExitCode;
 use std::sync::Arc;
 
 use r402_client::Client;
@@ -25,10 +25,10 @@ fn mechanism_available() -> bool {
 }
 
 #[tokio::main]
-async fn main() {
+async fn main() -> ExitCode {
     if !mechanism_available() {
         eprintln!("mechanism family not available in this build (stage 1b/1c)");
-        std::process::exit(1);
+        return ExitCode::FAILURE;
     }
     let base = std::env::var("RESOURCE_SERVER_URL").expect("RESOURCE_SERVER_URL is required");
     let path = std::env::var("ENDPOINT_PATH").expect("ENDPOINT_PATH is required");
@@ -59,8 +59,10 @@ async fn main() {
                 "payment_response": payment_response,
             });
             println!("{line}");
-            if !success {
-                std::process::exit(1);
+            if success {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
             }
         }
         Err(error) => {
@@ -74,7 +76,7 @@ async fn main() {
                     "payment_response": null,
                 })
             );
-            std::process::exit(1);
+            ExitCode::FAILURE
         }
     }
 }
