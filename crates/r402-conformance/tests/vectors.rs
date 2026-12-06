@@ -632,6 +632,12 @@ fn replay(verdict: &Verdict, vector: &Value) {
             let object = object_at(&vector["json"], &["extra"], &verdict.id);
             let kind = KindExtra::parse(Some(object))
                 .unwrap_or_else(|e| panic!("{}: kind extra: {}", verdict.id, e.code()));
+            assert_eq!(
+                kind.fee_payer.to_string(),
+                "EwWqGE4ZFKLofuestmU4LDdK7XM1N4ALgdZccwYugwGd",
+                "{}: feePayer",
+                verdict.id
+            );
             assert_eq!(usize::from(kind.max_splits), 8, "{}: maxSplits", verdict.id);
             assert!(
                 kind.ata_creation_sponsored,
