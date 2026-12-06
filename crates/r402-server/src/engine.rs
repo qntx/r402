@@ -111,12 +111,12 @@ impl ServerConfig {
     #[must_use]
     pub const fn standard() -> Self {
         Self {
-            cache: CacheConfig {
-                ttl: Duration::from_secs(300),
-                max_stale: Duration::from_secs(3600),
-                wait: Duration::from_secs(10),
-            },
-            reconcile_delay: Duration::from_secs(2),
+        cache: CacheConfig {
+            ttl: Duration::from_secs(300),
+            max_stale: Duration::from_secs(3600),
+            wait: Duration::from_secs(10),
+        },
+        reconcile_delay: Duration::from_secs(2),
         }
     }
 }
@@ -254,11 +254,19 @@ pub enum Begin {
 }
 
 /// An authorized payment whose settlement can run at most once.
-#[derive(Clone, Debug)]
 pub struct Authorized {
     server: ResourceServer,
     request: PaymentRequest,
     requirements: PaymentRequirements,
+}
+
+impl std::fmt::Debug for Authorized {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Authorized")
+            .field("scheme", &self.requirements.scheme)
+            .field("network", &self.requirements.network)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Authorized {
@@ -282,9 +290,18 @@ impl Authorized {
 }
 
 /// A settled payment receipt.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Settled {
     receipt: SettleResponse,
+}
+
+impl std::fmt::Debug for Settled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Settled")
+            .field("network", &self.receipt.network)
+            .field("success", &self.receipt.success)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Settled {
