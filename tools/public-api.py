@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Print the public API of r402-core (or the crates given as arguments)
+from rustdoc JSON.
+
+Runs the pinned nightly rustdoc with `--output-format json` and walks
+public modules and re-exports from the crate root, printing one line per
+public item: `kind path — first line of docs`. Variants and struct fields
+are skipped; inherent methods print as `Type::method`, trait methods as
+`Trait::method`. `--markdown` prints a table instead.
+"""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+ITEM_KINDS = {
+    "struct": "struct",
+    "enum": "enum",
+    "trait": "trait",
+    "function": "function",
+    "type_alias": "type alias",
+    "constant": "constant",
+    "static": "static",
+    "assoc_const": "constant",
+    "macro": "macro",
+    "proc_attribute": "attribute macro",
+    "proc_derive": "derive macro",
+}
+
+
+def inner_of(item):
+    inner = item.get("inner")
+    if not isinstance(inner, dict):
+        return None, None
+    if len(inner) == 1:
+        kind = next(iter(inner))
+        return kind, inner[kind]
+    # Older format: inner is the kind payload with a discriminant key.
+    for key in inner:
+        return key, inner[key]
+    return None, None
+
+
+def join_path(prefix, name):
+    return f"{prefix}::{name}" if prefix else name
+
+
+def first_doc_line(item):
+    docs = item.get("docs") or ""
+    for line in docs.splitlines():
+        if line.strip():
+            return line.strip()
+    return ""
+
+
+def is_public(item):
+    vis = item.get("visibility")
+    return vis == "public" or (isinstance(vis, dict) and vis.get("public"))
+
+
+def collect(data):
+    index = data["index"]
+    out = {}
+
+    def emit(kind, path, item):
+        if path not in out or out[path][1].get("docs") in (None, ""):
+            out.setdefault(path, (kind, item))
+
+    def walk_module(mod_id, prefix, seen):
+        if mod_id in seen:
+            return
+        seen = seen | {mod_id}
+        item = index.get(str(mod_id)) or index.get(mod_id)
+        if item is None:
+            return
+        kind, body = inner_of(item)
+        if kind != "module" or not isinstance(body, dict):
+            return
+        for child_id in body.get("items", []):
+            child = index.get(str(child_id)) or index.get(child_id)
+            if child is None:
+                continue
+            walk_item(child, prefix, seen)
+
+    def walk_item(item, prefix, seen):
+        kind, body = inner_of(item)
+        name = item.get("name") or ""
+        vis = item.get("visibility")
+        if kind == "module":
+            if not is_public(item) and prefix:
+                # Private modules are still entered: they may hold
+                # re-exported items, but their own path is not public.
+                pass
+            path = join_path(prefix, name) if name else prefix
+            if is_public(item) and name:
+                emit("module", path, item)
+            walk_module(item.get("id"), path, seen)
+            return
+        if kind == "use" and isinstance(body, dict):
+            target = index.get(str(body.get("id"))) or index.get(body.get("id"))
+            if target is not None:
+                reexport_path = join_path(prefix, name) if name else prefix
+                reexport(target, reexport_path, seen)
+            return
+        if not name:
+            return
+        path = join_path(prefix, name)
+        if kind in ITEM_KINDS:
+            emit(ITEM_KINDS[kind], path, item)
+        if kind == "struct" and isinstance(body, dict):
+            walk_impls(name_path=path, type_id=item.get("id"))
+        if kind == "enum" and isinstance(body, dict):
+            walk_impls(name_path=path, type_id=item.get("id"))
+        if kind == "trait" and isinstance(body, dict):
+            for child_id in body.get("items", []):
+                child = index.get(str(child_id)) or index.get(child_id)
+                if child is None:
+                    continue
+                ckind, _ = inner_of(child)
+                cname = child.get("name") or ""
+                if not cname:
+                    continue
+                if ckind == "function":
+                    emit("trait method", f"{path}::{cname}", child)
+                elif ckind in ("assoc_const", "type_alias"):
+                    emit(ITEM_KINDS.get(ckind, ckind), f"{path}::{cname}", child)
+
+    def reexport(target, path, seen):
+        kind, _ = inner_of(target)
+        if kind in ITEM_KINDS:
+            emit(ITEM_KINDS[kind], path, target)
+        elif kind == "module":
+            emit("module", path, target)
+            walk_module(target.get("id"), path, seen)
+
+    def walk_impls(name_path, type_id):
+        for impl in body_impls.get(type_id, []):
+            for child_id in impl:
+                child = index.get(str(child_id)) or index.get(child_id)
+                if child is None:
+                    continue
+                ckind, _ = inner_of(child)
+                cname = child.get("name") or ""
+                if ckind == "function" and cname and is_public(child):
+                    emit("method", f"{name_path}::{cname}", child)
+                elif ckind == "assoc_const" and cname and is_public(child):
+                    emit("constant", f"{name_path}::{cname}", child)
+
+    # Map type id -> list of inherent impl item-id lists.
+    body_impls = {}
+    for item in index.values():
+        kind, body = inner_of(item)
+        if kind != "impl" or not isinstance(body, dict):
+            continue
+        if body.get("trait"):
+            continue
+        for_type = body.get("for")
+        type_id = None
+        if isinstance(for_type, dict):
+            type_id = (for_type.get("resolved_path") or {}).get("id") or for_type.get("id")
+        if type_id is not None:
+            body_impls.setdefault(type_id, []).append(body.get("items", []))
+
+    root = index.get(str(data["root"])) or index.get(data["root"])
+    if root is not None:
+        walk_module(root.get("id"), "", frozenset())
+    return out
+
+
+def rustdoc_json(crate):
+    nightly = (ROOT / ".github" / "nightly-toolchain").read_text().strip()
+    subprocess.run(
+        [
+            "cargo", f"+{nightly}", "rustdoc", "-p", crate, "--lib",
+            "--", "-Z", "unstable-options", "--output-format", "json",
+        ],
+        check=True,
+    )
+    path = ROOT / "target" / "doc" / (crate.replace("-", "_") + ".json")
+    return json.loads(path.read_text())
+
+
+def main():
+    args = [a for a in sys.argv[1:]]
+    markdown = "--markdown" in args
+    crates = [a for a in args if not a.startswith("--")] or ["r402-core"]
+
+    for crate in crates:
+        data = rustdoc_json(crate)
+        items = collect(data)
+        rows = sorted(
+            (path, kind, first_doc_line(item))
+            for path, (kind, item) in items.items()
+        )
+        if markdown:
+            print(f"## {crate}\n")
+            print("| kind | item | docs |")
+            print("|---|---|---|")
+            for path, kind, docs in rows:
+                print(f"| {kind} | `{path}` | {docs} |")
+        else:
+            for path, kind, docs in rows:
+                line = f"{kind} {path}"
+                if docs:
+                    line += f" — {docs}"
+                print(line)
+
+
+if __name__ == "__main__":
+    main()
