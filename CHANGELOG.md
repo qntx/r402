@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to `r402` are documented in this file.
+
+The format is based on [Keep a Changelog]; this project follows
+[Semantic Versioning].
+
+[Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
+[Semantic Versioning]: https://semver.org/spec/v2.0.0.html
+
+## [Unreleased]
+
+### Changed
+
+- Rewrite from scratch for x402 protocol version 2, starting the 1.0
+  line on the `next` branch. The 0.22 tree is removed entirely; there is
+  no backward compatibility with any 0.x API. The old code stays
+  reachable at tag `v0.22.0`. Stage 0 of the rewrite adds `r402-core`
+  (the sans-IO protocol core), `r402-testkit` (reference model, fakes,
+  manual clock, ledger suite) and `r402-conformance` (vendored
+  requirements, waivers, `reqcheck`, wire-vector replay); later stages
+  add the engines, mechanisms and transports per `ARCHITECTURE.md`.

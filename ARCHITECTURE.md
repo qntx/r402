@@ -1,0 +1,275 @@
+# r402 — architecture of the rewrite
+
+Status: decided by the owner on 2026-12-06. Baseline: upstream x402 at `ab40a49` (2026-12-04), protocol version 2.
+Inputs: `x402-research/dossier/` (normative requirements, wire vectors, reference architecture, open questions)
+and `x402-research/audit/` (findings on r402 0.22 and facilitator 0.8). This document wins over both where they
+differ; a lane that finds it wrong against the spec stops and reports instead of improvising.
+
+## 1. Goals and non-goals
+
+- A Rust implementation of x402 v2 that is conformant by test: every in-scope MUST/SHOULD in
+  `dossier/requirements.json` is linked to a test or to a written waiver; every upstream wire vector is replayed.
+- Interoperable by test: the Rust client, resource server and facilitator join the upstream e2e harness and pass
+  against the TypeScript, Go and Python components.
+- Safe under hostile input: no panic, no unbounded allocation and no unbounded wait reachable from the network.
+- Small public surface, one way to do each thing, no stringly-typed control flow, no paired `X`/`DynX` traits.
+- Non-goals: x402 v1 (no v1 types, branches or `legacy` adapters); mechanisms with no upstream spec document
+  (TRON); the non-spec settlement modes of 0.22 (`Concurrent`, `Background`); hook systems beyond one observer seam
+  per role; backward compatibility with any 0.x API.
+
+## 2. Repositories and branches
+
+- `qntx/r402`: the SDK workspace. `qntx/facilitator`: the server product, depends on r402 by version.
+- Both are rebuilt on a long-lived branch `next` whose first commit removes the 0.22/0.8 tree. Pull requests target
+  `next`; `main` receives security fixes only until cutover. The old code stays reachable at tags `v0.22.0`/`v0.8.0`
+  and is a reference to read, never a base to copy files from wholesale: logic is re-derived from the spec and the
+  dossier, and each ported detail cites the audit's "hard-won details" entry it preserves.
+- Version line: `1.0.0-alpha.N` on `next`; `1.0.0` at cutover.
+
+## 3. Workspace layout (r402)
+
+```text
+crates/
+  r402-core/          sans-IO protocol core: wire types, CAIP-2, amounts, error codes, header codec,
+                      payment flows, extension model, mechanism traits, settlement ledger trait.
+                      No async runtime, no HTTP, no clock, no RNG; builds for wasm32-unknown-unknown.
+  r402-client/        buyer engine: requirement selection, policies, spend limits, payload assembly.
+  r402-server/        resource-server engine: requirement building, flow phases, facilitator port, /supported cache.
+  r402-facilitator/   facilitator engine: mechanism registry, request validation, the settle state machine,
+                      the one HTTP contract (pure request -> response functions; axum router behind feature `axum`).
+  r402-http/          HTTP transport: tower layer for sellers, reqwest middleware for buyers, remote facilitator client.
+  r402-mcp/           MCP transport (stage 3).        r402-a2a/   A2A transport (stage 3).
+  r402-extensions/    spec extensions, one cargo feature each (stage 3).
+  r402-evm/ r402-svm/ mechanisms (stage 1); further families one crate each (stage 4), features `client`,
+                      `server`, `facilitator` so a buyer never compiles a node client it does not use.
+  r402/               facade: feature-gated re-exports only.
+  r402-testkit/       publish = false: settlement model, fake providers, manual clock, vector loaders.
+  r402-conformance/   publish = false: requirement-linked tests, vector replay, e2e harness binaries.
+fuzz/  bench/         own workspaces, excluded from the main one.
+e2e/                  files the upstream harness needs for the Rust client, server and facilitator.
+```
+
+Members are listed explicitly. Dependency direction is strict and checked in CI with `cargo metadata`:
+`core` <- {`client`, `server`, `facilitator`} <- `http`/`mcp`/`a2a`; mechanism crates depend on `core` only
+(plus their chain SDK); `extensions` depends on `core`; nothing depends on `testkit`/`conformance` outside dev-deps.
+
+## 4. Core model (`r402-core`)
+
+### 4.1 Wire types
+
+- One closed set of v2 types: `PaymentRequired`, `PaymentRequirements`, `PaymentPayload`, `ResourceInfo`,
+  `VerifyRequest`, `SettleRequest`, `VerifyResponse`, `SettleResponse`, `SupportedResponse`, `SupportedKind`,
+  `Extensions`. `x402Version` is a unit-like type that serialises as the JSON number `2` and rejects anything else.
+- Scheme-specific data (`requirements.extra`, `payload.payload`, `SettleResponse.extra`, `VerifyResponse.extra`) is
+  carried as `serde_json::Value` at this layer and parsed into typed structs by the mechanism that owns it. No
+  generic parameters on the wire types.
+- Serialisation is strict (never emits `null`, field names exactly as the spec); deserialisation accepts `null` as
+  absent for optional fields and rejects wrong-typed fields. Unknown fields are preserved where the spec says
+  clients echo them (extensions) and ignored elsewhere.
+- Every type has explicit size limits enforced at decode time (constants in one module, each with its reason).
+- `Network` is a validated CAIP-2 id (`namespace:reference`, CAIP-2 grammar); `NetworkPattern` is `Network` or
+  `namespace:*`. `Amount` is a non-empty ASCII decimal string of atomic units with no sign, no leading `+`, no
+  whitespace; mechanisms convert it to their integer type with checked parsing. `Price`/money parsing for sellers
+  (decimal dollars to atomic units) is checked arithmetic with no float and no lossy stripping.
+- Base64: emit RFC 4648 §4 standard alphabet with padding; accept unpadded; reject URL-safe with `invalid_payload`.
+
+### 4.2 Outcomes and errors
+
+- Business results are values, infrastructure faults are errors:
+  `verify(..) -> Result<Verified, Rejection>` inside mechanisms and engines, where `Rejection { code: ErrorCode,
+  message: Option<String>, payer: Option<String> }`; the HTTP contract maps `Rejection` to `isValid:false` /
+  `success:false` bodies. `Fault` (RPC down, store unavailable, timeout) is a separate error type and maps to the
+  `unexpected_*_error` codes without leaking RPC URLs, keys or upstream response bodies.
+- `ErrorCode` is an enum generated from a table checked against `dossier/requirements.json` (every code string the
+  spec defines exists exactly once; mechanism crates extend it through their own enums that implement
+  `AsErrorCode`, never through string literals at use sites). `permit2_allowance_required` is spelled lowercase.
+- One `thiserror` enum per operation, named `<Op>Error`, defined next to the operation. No workspace-wide error enum.
+
+### 4.3 Time and randomness
+
+Core takes `now: UnixTime` as an argument. Engines hold a `Clock` trait object (system clock in production, manual
+clock in tests). Nonce generation takes an RNG argument.
+
+### 4.4 Payment flows
+
+`PaymentFlow::{Authorization, Upfront, Escrow}` with the fixed phase table of spec §6.1. A server mechanism declares,
+per asset transfer method, the flows it supports and the default; `resolve_flow(requirements, declaration)` is a pure
+function. The server's own matched requirements are authoritative; a payload whose `accepted` disagrees on scheme,
+network, asset, payTo, amount, `extra.assetTransferMethod` or `extra.paymentFlow` is rejected before any facilitator
+call.
+
+### 4.5 Mechanism traits (object-safe, one per role, no generic twins)
+
+```rust
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+pub trait ClientMechanism: Send + Sync {
+    fn scheme(&self) -> &Scheme;
+    /// Builds the scheme payload for the requirements the engine selected.
+    fn create_payload<'a>(&'a self, requirements: &'a PaymentRequirements, ctx: &'a PayloadContext<'a>)
+        -> BoxFuture<'a, Result<SchemePayload, CreatePayloadError>>;
+}
+
+pub trait ServerMechanism: Send + Sync {
+    fn scheme(&self) -> &Scheme;
+    fn flows(&self) -> &FlowDeclaration;
+    fn parse_price(&self, price: &Price, network: &Network) -> Result<AssetAmount, PriceError>;
+    /// Adds facilitator-provided data (fee payer, domain, ...) from the matching /supported kind.
+    fn finish_requirements(&self, draft: PaymentRequirements, kind: &SupportedKind)
+        -> Result<PaymentRequirements, RequirementsError>;
+}
+
+pub trait FacilitatorMechanism: Send + Sync {
+    fn scheme(&self) -> &Scheme;
+    fn family(&self) -> &str;                       // CAIP-2 namespace grouping for /supported.signers
+    fn kind_extra(&self, network: &Network) -> Option<serde_json::Value>;
+    fn signers(&self, network: &Network) -> Vec<String>;
+    /// Read-only. Must not sign with a fee payer, broadcast or write any state.
+    fn verify<'a>(&'a self, request: &'a PaymentRequest, ctx: &'a VerifyContext<'a>)
+        -> BoxFuture<'a, Result<Result<Verified, Rejection>, Fault>>;
+    /// Chain-specific half of settlement, driven by the engine's state machine (4.6).
+    fn settlement(&self) -> &dyn Settlement;
+}
+```
+
+Optional capabilities of the reference SDKs (asset decimals, dynamic extra fields, settle-on-cancel, 402 enrichment)
+are added only when a stage needs them, as provided trait methods with defaults, each with a test.
+
+### 4.6 Settlement state machine (the part 0.22 got wrong)
+
+Settlement is one engine-owned state machine; mechanisms implement only chain steps:
+
+```rust
+pub trait Settlement: Send + Sync {
+    /// Idempotency key for this payment (e.g. EIP-3009: chain + asset + from + nonce).
+    fn key(&self, request: &PaymentRequest) -> Result<SettlementKey, Rejection>;
+    /// Re-check and build + sign + broadcast. Returns the transaction reference as soon as it is broadcast.
+    fn broadcast<'a>(&'a self, request: &'a PaymentRequest, ctx: &'a SettleContext<'a>)
+        -> BoxFuture<'a, Result<Result<Broadcast, Rejection>, Fault>>;
+    /// One bounded observation of a broadcast transaction.
+    fn observe<'a>(&'a self, tx: &'a TxRef, ctx: &'a SettleContext<'a>)
+        -> BoxFuture<'a, Result<Observation, Fault>>;   // Confirmed{..} | Failed{code} | NotYet
+}
+
+pub trait SettlementLedger: Send + Sync {
+    fn reserve<'a>(&'a self, key: &'a SettlementKey, ttl: Duration) -> BoxFuture<'a, Result<Reservation, LedgerError>>;
+    fn record_broadcast<'a>(&'a self, key: &'a SettlementKey, tx: &'a TxRef) -> BoxFuture<'a, Result<(), LedgerError>>;
+    fn complete<'a>(&'a self, key: &'a SettlementKey, outcome: &'a SettledOutcome) -> BoxFuture<'a, Result<(), LedgerError>>;
+    fn release<'a>(&'a self, key: &'a SettlementKey) -> BoxFuture<'a, Result<(), LedgerError>>;
+}
+```
+
+Rules, each a test in the testkit model that every ledger backend and every mechanism passes:
+
+1. `reserve` is atomic across processes sharing the ledger; a second settle of the same key gets the stored outcome
+   (idempotent replay), the stored pending transaction (reconcile path), or `duplicate_settlement` while the first is
+   in flight. The ledger fails closed: if it is unavailable, settle returns a `Fault`, never proceeds.
+2. The reservation TTL is derived from the payment's validity window, not a fixed constant.
+3. The settle deadline is enforced inside the state machine. The task is spawned detached from the HTTP request:
+   client disconnects and HTTP timeouts never cancel a settle between `broadcast` and `record_broadcast`.
+4. After broadcast, the machine observes with bounded backoff until the deadline; on deadline it returns
+   `settlement_pending` with the transaction reference, and the ledger keeps the pending record so a later call with
+   the same key reconciles instead of re-broadcasting.
+5. `release` happens only when nothing was broadcast.
+6. The resource server treats `settlement_pending` as indeterminate: it withholds the paid response, surfaces the
+   transaction reference, and performs at most one reconcile call after a delay; it never re-broadcasts.
+
+In-memory ledger ships in core (explicitly single-process). Durable backends live in the facilitator repository.
+
+### 4.7 Extensions
+
+`Extension` is one trait with a key, a declared merge rule (server wins at every leaf, client may add keys, arrays
+merge only if the extension declares the field additive), and optional per-role callbacks. Core knows no extension
+by name. Facilitator-side outcomes travel in the `EXTENSION-RESPONSES` sidechannel and are never forwarded to buyers.
+
+## 5. Engines
+
+- **Facilitator** (`r402-facilitator`): registry keyed by (scheme, network or pattern); `handle_verify`,
+  `handle_settle`, `handle_supported` are pure async functions from decoded bodies to response values. The HTTP
+  contract is fixed here, not left to integrators: malformed JSON or missing fields -> 400 with `invalid_payload` /
+  `invalid_payment_requirements`; unknown scheme -> 200 `isValid:false` `unsupported_scheme`; unknown network ->
+  `invalid_network`; version other than 2 -> `invalid_x402_version`; `permit2_allowance_required` -> 412. Body size,
+  JSON depth and string lengths are bounded before parsing. `/supported` always emits `kinds`, `extensions`,
+  `signers`.
+- **Resource server** (`r402-server`): builds `accepts` from seller config + `/supported` (TTL cache, single-flight
+  refresh, last good value kept on refresh failure); matches a payload to its own requirements; runs the flow phases
+  against a `FacilitatorPort` trait (remote HTTP client or in-process engine).
+- **HTTP seller layer** (`r402-http`): buffers the handler response, settles, then releases it with
+  `PAYMENT-RESPONSE`; if settlement is rejected the buyer gets 402 and never sees the body; streaming responses are
+  an explicit opt-in that requires the `upfront` flow. A malformed `PAYMENT-SIGNATURE` is 400 with a
+  `PAYMENT-REQUIRED` header whose `error` is `invalid_payload` (spec text; the reference SDKs' silent 402 is not
+  copied). Handler failure after an `authorization` verify never settles.
+- **Client** (`r402-client`): filters `accepts` by registered mechanisms and policies (max amount per payment, per
+  host budget, allowed networks/assets), selects deterministically, assembles the `PaymentPayload` echoing
+  `accepted` and extensions verbatim. Refuses flows it does not know.
+- One observer seam per engine (`Observer` trait: started/finished events with outcome and duration) for metrics and
+  tracing. No before/after hook chains that can alter protocol behaviour.
+
+## 6. Mechanisms: shared structure
+
+Each mechanism crate separates: `wire` (typed `extra` and payload structs with strict decode), `verify` (pure checks
+over decoded data + a read-only `Provider` trait), `settle` (implements `Settlement` over a `Submitter` that owns
+signing and nonce/sequence allocation), `client` (payload creation over a `Signer` trait), `server` (pricing and
+requirement finishing). "Signer" never means wallet + RPC + receipts in one object. Providers have timeouts on every
+call, bounded retries with jitter, and redact URLs in errors. All decode paths are fuzzed.
+
+Stage-1 scope: EVM `exact` (EIP-3009 with EOA, ERC-1271 and ERC-6492 signatures behind a fail-closed factory
+allowlist; Permit2 via the x402 proxy) and SVM `exact` path 1 (spec §3.1 layout by instruction identity, v0 and legacy
+transactions, sanitize before use, memo taken from the server's requirements, fee-payer isolation, simulate before
+sign, bounded confirmation). Order of later mechanisms: EVM `upto`, SVM path 2 (smart wallets), gas-sponsoring
+extensions (atomic only), then other families in order of upstream reference availability, then `batch-settlement`
+and `auth-capture` written from their specs.
+
+## 7. Verification strategy
+
+- `r402-conformance/requirements/`: the in-scope slice of `dossier/requirements.json` vendored with its upstream
+  commit. Tests carry `/// req: <ID>`; `cargo run -p r402-conformance --bin reqcheck` fails when an in-scope
+  MUST/SHOULD has neither a test nor a waiver entry (`waivers.toml`: id, reason, owner decision date).
+- Vector replay: every vector in `dossier/wire-vectors/` is decoded/validated with the expected verdict; vectors the
+  dossier marks inconsistent are listed with the chosen verdict and reason.
+- Testkit model: a reference model of the settlement state machine with a differential driver (random interleavings
+  of concurrent settles, crashes between steps, ledger failures); run against every ledger backend and, with fake
+  providers, against every mechanism.
+- Chain tests: EVM against anvil with deployed USDC-like, Permit2 and proxy contracts; SVM against
+  `solana-test-validator`. No test needs a funded public-network key. Public testnet settlements are a release
+  checklist item recorded with transaction hashes.
+- Fuzz targets for every decoder reachable from the network; proptest for money and CAIP-2; regressions committed.
+- Upstream e2e harness: Rust client, server and facilitator registered under `e2e/`; the local matrix (mock
+  facilitator and local chains) runs in CI; the funded matrix is run manually and recorded.
+
+## 8. Quality bar (binding for every lane)
+
+- House style of qntx/nosfry (`audit/house-style.md`): explicit members, workspace lints copied verbatim,
+  `clippy.toml`, `rustfmt.toml`, pinned `rust-toolchain.toml` (1.100) and nightly rustfmt pin, `.taplo.toml`,
+  `deny.toml` at nosfry strictness with graph-specific exceptions each carrying a reachability analysis and review
+  date, Justfile, CI/release workflows on the nosfry pattern with reusable workflows pinned by full version.
+- `#![forbid(unsafe_code)]` in every crate. No `unwrap`/`expect`/`panic!`/indexing/slicing that can fail outside
+  tests (clippy restriction lints on, `allow` only with `reason`). No `as` casts that can truncate.
+- No `async-trait` on our own traits; no locks held across `.await`; every map/cache reachable from the network is
+  bounded; every network call has a timeout; every spawned task is owned and shut down.
+- Secrets: key material in `zeroize`-on-drop types, never `Debug`/`Display`, never logged; payload signatures and
+  authorisation data are not logged above trace level and never at all in release default config.
+- Docs: crate-level `//!` stating scope and non-goals; every public item documented; examples compile
+  (`doc` tests on). `README` per crate generated from the crate doc.
+- Gate for every PR: `cargo fmt --check` (nightly pin), `taplo fmt --check`, `cargo clippy --workspace --all-targets
+  --all-features -- -D warnings`, `cargo test --workspace --all-features`, feature-matrix check (each crate with no
+  default features and with each single feature), `RUSTDOCFLAGS="-D warnings" cargo doc`, `cargo deny check`,
+  wasm32 build of `r402-core`, `reqcheck`, dependency-direction check, and fuzz smoke (60 s per target) for touched
+  decoders.
+
+## 9. Decisions on the dossier's open questions
+
+All 24 recommendations in `dossier/open-questions.md` are adopted as written. Where a recommendation deviates from
+all three reference SDKs (Q2 malformed header -> 400; Q6 facilitator-side reconcile; Q13 TTL cache), the deviation is
+kept, covered by a test that states it, and reported upstream as an issue once the implementation exists.
+
+## 10. Stages
+
+0. Foundation: workspace, `r402-core` complete, testkit model + in-memory ledger, conformance crate with vector
+   replay and `reqcheck`, fuzz targets for core decoders, CI.
+1. In parallel on the frozen core API: (a) `r402-facilitator` engine + HTTP contract + `r402-server` + `r402-http` +
+   `r402-client`; (b) `r402-evm` exact; (c) `r402-svm` exact path 1.
+2. `qntx/facilitator` product on `next` (config, secrets, signers, durable ledger, limits, observability, deploy,
+   release) + upstream e2e harness (local matrix) + first recorded testnet settlements.
+3. EVM `upto`, SVM path 2, extensions, MCP, A2A.
+4. Further families; `batch-settlement`; `auth-capture`. Cutover to `main`, `1.0.0`.
