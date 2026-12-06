@@ -184,8 +184,6 @@ fn splits_beyond_kind_maximum_are_invalid() {
 /// req: SCHEME-EXACT-SVM-040
 /// req: SCHEME-EXACT-SVM-164
 /// req: SCHEME-EXACT-SVM-184
-/// req: SCHEME-EXACT-SVM-193
-/// req: SCHEME-EXACT-SVM-194
 /// req: SCHEME-EXACT-SVM-196
 /// req: SCHEME-EXACT-SVM-197
 #[test]

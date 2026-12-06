@@ -467,7 +467,6 @@ mod tests {
         assert!(err.is(&SvmErrorCode::SplitsInvalid));
     }
 
-    /// req: SCHEME-EXACT-SVM-206
     #[test]
     fn split_memo_stays_attached_to_the_leg_in_parsed_terms() {
         let mut object = Map::new();
