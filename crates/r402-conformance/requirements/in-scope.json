@@ -5,10 +5,7 @@
  },
  "source": "x402-research/dossier/requirements.json",
  "generated_by": "crates/r402-conformance/vendor.py",
- "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication)",
- "scope": "CORE-*; HTTP-*; FAC-*",
- "scope": "CORE-*; SCHEME-EXACT-EVM-*; HTTP header codec entries HTTP-002, HTTP-003, HTTP-005, HTTP-007, HTTP-008, HTTP-009, HTTP-010; FAC body-shape entries FAC-010, FAC-016, FAC-017, FAC-018, FAC-019, FAC-020, FAC-021, FAC-023, FAC-024, FAC-025, FAC-026, FAC-027, FAC-028, FAC-029",
- "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-EVM-*",
+ "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-*",
  "requirements": [
   {
    "id": "CORE-001",
@@ -4600,6 +4597,66 @@
    "test": "onchain-simulated"
   },
   {
+   "id": "SCHEME-EXACT-023",
+   "area": "SCHEME-EXACT",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Duplicate delivery**: the network primitive prevents double-spend, not double-delivery.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     42,
+     42
+    ]
+   },
+   "section": "Scheme: `exact` > Asset Transfer Method Families > Facilitator-submitted",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-024",
+   "area": "SCHEME-EXACT",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Where a resubmission is indistinguishable from the original, submission returns success to every caller and one payment yields several resources.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     42,
+     42
+    ]
+   },
+   "section": "Scheme: `exact` > Asset Transfer Method Families > Facilitator-submitted",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-025",
+   "area": "SCHEME-EXACT",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Such methods MUST deduplicate settlements atomically across every process serving `/settle`, retaining each key until its payment can no longer land.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     42,
+     42
+    ]
+   },
+   "section": "Scheme: `exact` > Asset Transfer Method Families > Facilitator-submitted",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
    "id": "SCHEME-EXACT-EVM-001",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
@@ -5771,69 +5828,6 @@
      247
     ]
    },
-   "section": "Transport: HTTP > Error Handling",
-   "kind": "table",
-   "test": "onchain-simulated"
-  },
-  {
-   "id": "SCHEME-EXACT-023",
-   "area": "SCHEME-EXACT",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "facilitator"
-   ],
-   "quote": "**Duplicate delivery**: the network primitive prevents double-spend, not double-delivery.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact.md",
-    "lines": [
-     42,
-     42
-    ]
-   },
-   "section": "Scheme: `exact` > Asset Transfer Method Families > Facilitator-submitted",
-   "kind": "list",
-   "test": "onchain-simulated"
-  },
-  {
-   "id": "SCHEME-EXACT-024",
-   "area": "SCHEME-EXACT",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "facilitator"
-   ],
-   "quote": "Where a resubmission is indistinguishable from the original, submission returns success to every caller and one payment yields several resources.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact.md",
-    "lines": [
-     42,
-     42
-    ]
-   },
-   "section": "Scheme: `exact` > Asset Transfer Method Families > Facilitator-submitted",
-   "kind": "list",
-   "test": "onchain-simulated"
-  },
-  {
-   "id": "SCHEME-EXACT-025",
-   "area": "SCHEME-EXACT",
-   "level": "MUST",
-   "keyword_as_written": "MUST",
-   "roles": [
-    "facilitator"
-   ],
-   "quote": "Such methods MUST deduplicate settlements atomically across every process serving `/settle`, retaining each key until its payment can no longer land.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact.md",
-    "lines": [
-     42,
-     42
-    ]
-   },
-   "section": "Scheme: `exact` > Asset Transfer Method Families > Facilitator-submitted",
-   "kind": "list",
-   "test": "onchain-simulated"
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
    "kind": "list",
    "test": "unit-vector"

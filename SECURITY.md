@@ -62,3 +62,27 @@ fixed release is out.
   answer `settlement_pending` until the payment validity window ends. This
   is deliberate: it prevents permanent account nonce gaps without allowing
   two different transactions for one payment to land.
+
+## Settlement de-duplication
+
+A confirmed payment delivers once. Success goes to its claimant only — the
+resource server's idempotency key for that paid request — or, for a keyless
+reservation, to the single call whose ledger completion stored the outcome.
+Every other caller receives `duplicate_settlement` with the transaction
+reference once that reference is known.
+
+A buyer repeating a request after losing the seller's response receives a
+402 `duplicate_settlement` answer whose `PAYMENT-RESPONSE` carries the
+transaction reference. The protocol does not give at-least-once delivery of
+the resource body; the transaction reference is the receipt, and matching
+that receipt to honour a purchase whose delivery was lost is the seller's
+remedy.
+
+A party that obtains a `PAYMENT-SIGNATURE` before the seller settles it can
+claim it first under its own key. The seller then sees
+`duplicate_settlement`: there is no double delivery, but this delivery is
+lost and the buyer still has the transaction reference. A call that finds
+the key reserved with nothing recorded receives `duplicate_settlement`
+even when it carries the reservation's own key; that narrow window is
+accepted. A keyless call whose outcome write fails answers
+`settlement_pending`.

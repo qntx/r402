@@ -38,7 +38,7 @@ use r402_core::mechanism::{ClientMechanism as _, PayloadContext};
 use r402_core::network::Network;
 use r402_core::settle::{Backoff, settle};
 use r402_core::settlement::{
-    Observation, Prepared, SettleContext, Settlement, SettlementKey, TxRef,
+    ClaimantKey, Observation, Prepared, SettleContext, Settlement, SettlementKey, TxRef,
 };
 use r402_core::time::{Clock, Sleeper, UnixTime};
 use r402_core::version::X402Version;
@@ -590,8 +590,19 @@ impl ChainHarness {
     }
 
     async fn settle_once(&self, request: &PaymentRequest, deadline_secs: u64) -> SettleResponse {
+        self.settle_with_claimant(request, None, deadline_secs)
+            .await
+    }
+
+    async fn settle_with_claimant(
+        &self,
+        request: &PaymentRequest,
+        claimant: Option<&ClaimantKey>,
+        deadline_secs: u64,
+    ) -> SettleResponse {
         settle(
             request,
+            claimant,
             self.facilitator.as_ref(),
             self.ledger.as_ref(),
             self.clock.as_ref(),
@@ -886,9 +897,20 @@ async fn assert_settled_transfer(
     payer: Address,
     amount: U256,
 ) -> SettleResponse {
+    assert_settled_transfer_claimant(harness, request, None, token, payer, amount).await
+}
+
+async fn assert_settled_transfer_claimant(
+    harness: &ChainHarness,
+    request: &PaymentRequest,
+    claimant: Option<&ClaimantKey>,
+    token: Address,
+    payer: Address,
+    amount: U256,
+) -> SettleResponse {
     let before_payer = balance(&harness.anvil.url, token, payer).await;
     let before_pay_to = balance(&harness.anvil.url, token, PAY_TO).await;
-    let response = harness.settle_once(request, 20).await;
+    let response = harness.settle_with_claimant(request, claimant, 20).await;
     assert!(response.success, "settlement failed: {response:?}");
     assert_eq!(response.payer.as_deref(), Some(payer.to_string().as_str()));
     assert_eq!(
@@ -918,6 +940,7 @@ fn spawn_settlement(
     tokio::spawn(async move {
         settle(
             &request,
+            None,
             facilitator.as_ref(),
             ledger.as_ref(),
             clock.as_ref(),
@@ -1231,10 +1254,21 @@ fn eip3009_replayed_nonce_replays_stored_outcome_then_chain_rejects_new_check() 
         let requirements = requirements(&harness.network, token, 10_000);
         let payload = eip3009_payload(&signer, payer, &requirements, 14, harness.clock.now()).await;
         let request = make_request(&requirements, payload);
-        let first = assert_settled_transfer(&harness, &request, token, payer, amount).await;
+        let claimant = ClaimantKey::new("evm-replay-test").unwrap();
+        let first = assert_settled_transfer_claimant(
+            &harness,
+            &request,
+            Some(&claimant),
+            token,
+            payer,
+            amount,
+        )
+        .await;
         let nonce_count = transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, false).await;
 
-        let second = harness.settle_once(&request, 10).await;
+        let second = harness
+            .settle_with_claimant(&request, Some(&claimant), 10)
+            .await;
         assert!(
             second.success,
             "stored outcome was not replayed: {second:?}"
@@ -1805,6 +1839,7 @@ fn crash_between_record_and_submit_never_sends_twice_or_blocks_nonce() {
         let task = tokio::spawn(async move {
             settle(
                 &crash_request,
+                None,
                 crashing.as_ref(),
                 ledger.as_ref(),
                 clock.as_ref(),

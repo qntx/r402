@@ -139,6 +139,13 @@ doc   = false
 bench = false
 
 [[bin]]
+name  = "idempotency_key"
+path  = "fuzz_targets/idempotency_key.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
 name  = "facilitator_bodies"
 path  = "fuzz_targets/facilitator_bodies.rs"
 test  = false
