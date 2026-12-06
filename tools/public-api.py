@@ -2,7 +2,7 @@
 """Print the public API of publishable r402 crates (or the crates given as arguments)
 from rustdoc JSON.
 
-Runs the pinned nightly rustdoc with `--output-format json` and walks
+Runs the pinned nightly rustdoc with all features and `--output-format json` and walks
 public modules and re-exports from the crate root, printing one line per
 public item: `kind path — first line of docs`. Variants and struct fields
 are skipped; inherent methods print as `Type::method`, trait methods as
