@@ -19,9 +19,9 @@ r402-testkit = { path = "crates/r402-testkit" }
 
 alloy-primitives   = { version = "1.7.3", default-features = false, features = ["std", "k256"] }
 alloy-sol-types    = { version = "1.7.3", default-features = false, features = ["std"] }
-alloy-consensus    = { version = "2.6.1", default-features = false, features = ["std", "k256"] }
-alloy-signer       = { version = "2.6.1", default-features = false }
-alloy-signer-local = { version = "2.6.1", default-features = false }
+alloy-consensus    = { version = "=2.6.1", default-features = false, features = ["std", "k256"] }
+alloy-signer       = { version = "=2.6.1", default-features = false }
+alloy-signer-local = { version = "=2.6.1", default-features = false }
 getrandom          = { version = "0.3.4", default-features = false, features = ["std"] }
 zeroize            = { version = "1.9.2", default-features = false, features = ["zeroize_derive"] }
 
