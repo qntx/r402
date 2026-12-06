@@ -2856,6 +2856,7 @@ version = "1.0.0-alpha.0"
 dependencies = [
  "proptest",
  "r402-core",
+ "r402-evm",
  "r402-testkit",
  "serde",
  "serde_json",

@@ -15,6 +15,7 @@ categories   = ["network-programming", "cryptography::cryptocurrencies"]
 
 [workspace.dependencies]
 r402-core    = { path = "crates/r402-core", version = "1.0.0-alpha.0" }
+r402-evm     = { path = "crates/r402-evm", version = "1.0.0-alpha.0" }
 r402-testkit = { path = "crates/r402-testkit" }
 
 alloy-primitives   = { version = "1.7.3", default-features = false, features = ["std", "k256"] }

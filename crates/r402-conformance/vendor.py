@@ -239,6 +239,14 @@ def classify(v, origin):
     vid, vtype = v["id"], v["type"]
     base, _, header = vtype.partition(":")
     entry = {"id": vid, "file": origin}
+    if vid == "SPEC-SCHEME-EXACT-EVM-001":
+        return {**entry, "kind": "evm_payload", "expect": "accept", "upstream": v["valid"]}
+    if vid == "SPEC-SCHEME-EXACT-EVM-002":
+        return {**entry, "kind": "excluded",
+                "reason": "invalid JSON in the spec block: an inline `//` comment inside permit2Authorization and a missing comma after the accepted object; the hand-repaired copy is replayed in r402-evm"}
+    if vid == "SPEC-SCHEME-EXACT-EVM-003":
+        return {**entry, "kind": "excluded",
+                "reason": "ERC-7710 exact-EVM example; ERC-7710 is not shipped in the reference facilitator (dossier Q20) and the payload contains elided placeholder values"}
     notes = v.get("notes")
     notes = "; ".join(notes) if isinstance(notes, list) else (notes or "")
     if base in EXCLUDED_TYPES:
@@ -352,6 +360,34 @@ def outcome(entry, base, obj, v):
     reason_field = "invalidReason" if base == "VerifyResponse" else "errorReason"
     complete = base == "VerifyResponse" or ("transaction" in obj and "network" in obj)
     code = v.get("expected_error")
+    provenance_file = v.get("provenance", {}).get("file", "")
+    exact_evm = ("/mechanisms/evm/exact/" in provenance_file
+                 or "/mechanisms/evm/test/unit/exact/" in provenance_file
+                 or provenance_file == "python/x402/tests/unit/mechanisms/evm/test_facilitator.py")
+    if exact_evm and isinstance(code, str) and (code.startswith("eip2612_") or code.startswith("erc20_")):
+        return {**entry, "kind": "excluded",
+                "reason": f"gas-sponsoring extension code `{code}`; extensions are replayed by r402-extensions (stage 3)"}
+    if exact_evm:
+        out = {**entry, "kind": "evm_outcome", "type": base, "outcome": v["valid"],
+               "upstream": v["valid"], "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment"}
+        if code is not None:
+            if obj.get(reason_field) != code:
+                return {**entry, "kind": "excluded", "reason": "assertion fragment whose reason field differs from expected_error"}
+            out["scheme_code"] = code
+            divergences = {
+                "invalid_exact_evm_signature": "TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature",
+                "invalid_exact_evm_required_amount": "reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch",
+                "invalid_exact_evm_transaction_failed": "reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast",
+                "invalid_exact_evm_scheme": "reference-only code; r402-evm uses the core unsupported_scheme rejection",
+                "invalid_exact_evm_network_mismatch": "reference-only code; r402-evm uses the core invalid_network rejection",
+                "invalid_exact_evm_payload": "reference-only malformed-payload spelling; r402-evm uses the core invalid_payload rejection",
+                "invalid_exact_evm_token_name_mismatch": "reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code",
+                "invalid_exact_evm_token_version_mismatch": "reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code",
+                "invalid_exact_evm_insufficient_balance": "reference-only simulation diagnostic; r402-evm uses the core insufficient_funds rejection",
+            }
+            if code in divergences:
+                out["differs"] = divergences[code]
+        return out
     out = {**entry, "kind": "code" if not complete else "decode", "type": base, "outcome": v["valid"],
            "upstream": v["valid"], "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed"}
     if complete:
@@ -397,7 +433,7 @@ def disputed_table(verdicts):
         why = v.get("disputed") or v.get("differs")
         if not why:
             continue
-        verdict = v["expect"] + (f" (`{v['code']}`)" if v.get("code") else "")
+        verdict = v.get("expect", v["kind"]) + (f" (`{v['code']}`)" if v.get("code") else "")
         flag = {True: "valid", False: "invalid", None: "inconsistent"}[v.get("upstream")]
         why = why.replace("|", "\\|").replace("\n", " ").replace("[", "\\[").replace("]", "\\]")
         rows.append(f"| `{v['id']}` | {flag} | {verdict} | {why} |")

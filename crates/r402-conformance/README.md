@@ -25,6 +25,14 @@ example inconsistent) or that this implementation judges differently:
 <!-- disputed:start -->
 | Vector | Upstream flag | Verdict chosen | Why |
 |---|---|---|---|
+| `GO-0014` | invalid | evm_outcome | reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch |
+| `GO-0015` | invalid | evm_outcome | reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch |
+| `GO-0017` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
+| `PY-0006` | invalid | evm_outcome | reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch |
+| `PY-0016` | invalid | evm_outcome | reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code |
+| `PY-0017` | invalid | evm_outcome | reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code |
+| `PY-0022` | invalid | evm_outcome | reference-only simulation diagnostic; r402-evm uses the core insufficient_funds rejection |
+| `PY-0025` | invalid | evm_outcome | reference-only malformed-payload spelling; r402-evm uses the core invalid_payload rejection |
 | `TS-0001` | valid | reject (`invalid_payment_requirements`) | protocol v1 shape; v1 is a non-goal |
 | `TS-0005` | valid | reject (`invalid_x402_version`) | protocol v1 shape; v1 is a non-goal |
 | `TS-0008` | valid | reject (`invalid_payload`) | protocol v1 shape; v1 is a non-goal |
@@ -35,6 +43,10 @@ example inconsistent) or that this implementation judges differently:
 | `TS-0040` | valid | reject (`invalid_payment_requirements`) | protocol v1 shape; v1 is a non-goal |
 | `TS-0043` | valid | reject (`invalid_x402_version`) | protocol v1 shape; v1 is a non-goal |
 | `TS-0046` | valid | reject (`invalid_x402_version`) | protocol v1 shape; v1 is a non-goal |
+| `TS-0067` | invalid | evm_outcome | reference-only code; r402-evm uses the core invalid_network rejection |
+| `TS-0074` | invalid | evm_outcome | reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast |
+| `TS-0077` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
+| `TS-0081` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
 | `SPEC-X402-SPECIFICATION-V2-004` | inconsistent | reject (`invalid_payment_requirements`) | dossier: block is tagged json but only parses after stripping comments/trailing commas (Expecting property name enclosed in double quotes); paymentRequirements: missing core-required field `scheme` (core v2 5.1.2); paymentRequirements: missing core-required field `network` (core v2 5.1.2); paymentRequirements: missing core-required field `amount` (core v2 5.1.2); paymentRequirements: missing core-required field `asset` (core v2 5.1.2); paymentRequirements: missing core-required field `payTo` (core v2 5.1.2); paymentRequirements: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
 | `SPEC-EIP2612-GAS-SPONSORING-001` | inconsistent | reject (`invalid_x402_version`) | dossier: block is tagged json but only parses after stripping comments/trailing commas (Expecting ',' delimiter); x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2) |
 | `SPEC-EIP2612-GAS-SPONSORING-002` | inconsistent | reject (`invalid_x402_version`) | dossier: x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2) |
