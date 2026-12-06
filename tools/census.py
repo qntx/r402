@@ -17,7 +17,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CRATES = ["r402-core", "r402-facilitator", "r402-testkit", "r402-conformance"]
+CRATES = [
+    "r402-core",
+    "r402-client",
+    "r402-facilitator",
+    "r402-server",
+    "r402-testkit",
+    "r402-conformance",
+]
 
 LINTS = [
     "unwrap_used",

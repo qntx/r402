@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the public API of r402-core and r402-facilitator (or the crates given as arguments)
+"""Print the public API of publishable r402 crates (or the crates given as arguments)
 from rustdoc JSON.
 
 Runs the pinned nightly rustdoc with `--output-format json` and walks
@@ -220,7 +220,7 @@ def main():
     markdown = "--markdown" in args
     write = "--write" in args
     check = "--check" in args
-    crates = [a for a in args if not a.startswith("--")] or ["r402-core", "r402-facilitator"]
+    crates = [a for a in args if not a.startswith("--")] or ["r402-core", "r402-client", "r402-facilitator", "r402-server"]
 
     stale = []
     for crate in crates:
