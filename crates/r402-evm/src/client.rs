@@ -191,10 +191,10 @@ impl LocalSigner {
     /// A signer from exactly 32 secret bytes.
     ///
     /// # Errors
-    /// [`crate::submitter::AccountKeyError`] for invalid scalar bytes; input is never echoed.
-    pub fn from_bytes(bytes: [u8; 32]) -> Result<Self, crate::submitter::AccountKeyError> {
+    /// [`crate::error::AccountKeyError`] for invalid scalar bytes; input is never echoed.
+    pub fn from_bytes(bytes: [u8; 32]) -> Result<Self, crate::error::AccountKeyError> {
         let signer = alloy_signer_local::PrivateKeySigner::from_slice(&bytes)
-            .map_err(|_| crate::submitter::AccountKeyError)?;
+            .map_err(|_| crate::error::AccountKeyError)?;
         Ok(Self {
             key: Zeroizing::new(bytes),
             address: signer.address(),
@@ -204,16 +204,16 @@ impl LocalSigner {
     /// A signer from hex, with or without `0x`.
     ///
     /// # Errors
-    /// [`crate::submitter::AccountKeyError`] for malformed or invalid input; input is never echoed.
-    pub fn from_hex(hex: &str) -> Result<Self, crate::submitter::AccountKeyError> {
+    /// [`crate::error::AccountKeyError`] for malformed or invalid input; input is never echoed.
+    pub fn from_hex(hex: &str) -> Result<Self, crate::error::AccountKeyError> {
         let hex = hex.strip_prefix("0x").unwrap_or(hex);
         if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return Err(crate::submitter::AccountKeyError);
+            return Err(crate::error::AccountKeyError);
         }
         let mut bytes = [0_u8; 32];
         for (i, byte) in bytes.iter_mut().enumerate() {
             *byte = u8::from_str_radix(&hex[2 * i..2 * i + 2], 16)
-                .map_err(|_| crate::submitter::AccountKeyError)?;
+                .map_err(|_| crate::error::AccountKeyError)?;
         }
         Self::from_bytes(bytes)
     }

@@ -5,6 +5,11 @@ use std::str::FromStr;
 
 use r402_core::error::AsErrorCode;
 
+/// Why key bytes are not a secp256k1 private key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("invalid account key")]
+pub struct AccountKeyError;
+
 macro_rules! exact_evm_errors {
     ($($(#[$doc:meta])* $variant:ident = $code:literal,)+) => {
         /// A wire error code emitted by the exact EVM mechanism.

@@ -145,10 +145,7 @@ pub struct FeePolicy {
     pub legacy: bool,
 }
 
-/// Why key bytes are not a secp256k1 private key.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
-#[error("invalid facilitator account key")]
-pub struct AccountKeyError;
+pub use crate::error::AccountKeyError;
 
 /// A local facilitator secp256k1 account. The stored seed bytes zeroize on
 /// drop; the type has no `Debug` or `Display` implementation.
