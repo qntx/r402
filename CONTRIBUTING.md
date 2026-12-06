@@ -1,147 +1,123 @@
 # Contributing to r402
 
-This document covers what you need before opening a pull request.
+This document covers how to develop, test, and release r402. Please read
+it before opening a pull request.
 
-## Code of Conduct
+## Principles
 
-Be kind, technical, and concise. No harassment, no surprises, no
-backchannel exploits. Report vulnerabilities through GitHub security
-advisories, not public issues. Features and bugs go through GitHub
-issues and pull requests.
+[AGENTS.md](AGENTS.md) is binding for every change: remove obsolete
+paths instead of adding compatibility layers, choose the simplest
+implementation that fully meets the requirement, grow the system in
+layers on top of a product that already works, and keep components
+modular. [ARCHITECTURE.md](ARCHITECTURE.md) wins over any other input
+where they differ; if you find it wrong against the specification, stop
+and report instead of improvising.
 
-## Development Setup
+By contributing, you agree that your contributions are dual-licensed
+under the project's [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE)
+terms.
 
-```bash
-git clone https://github.com/qntx/r402
-cd r402
+## Prerequisites
 
-# Build the entire workspace with all features.
-cargo build --workspace --all-features
+| Tool | Notes |
+| --- | --- |
+| Rust | The pinned toolchain (`rust-toolchain.toml`, 1.100) plus `.github/nightly-toolchain` for rustfmt, clippy and fuzz |
+| `cargo-deny` | License, ban, and advisory checks |
+| `cargo-hack` | Feature-matrix check (`just features`) |
+| `cargo-fuzz` | Fuzz targets under `fuzz/` |
+| `just` | Task runner (`Justfile`) |
+| Node | `npx` runs taplo |
+| `wasm32-unknown-unknown` | Target for `r402-core` (`rustup target add wasm32-unknown-unknown`) |
 
-# Run unit + integration + doc tests across the workspace.
-cargo test --workspace --all-features
-```
+## Local gate
 
-The MSRV is **Rust 1.95** (`workspace.package.rust-version` in `Cargo.toml`).
-CI builds on stable; match that locally with `rustup`.
+`just ci` runs the full gate in CI order. Each step:
 
-`--all-features` (and `r402-hedera` `client`/`facilitator`/`full`) needs
-`protoc` on `PATH` and OpenSSL headers (`brew install protobuf openssl` /
-`apt-get install protobuf-compiler libssl-dev pkg-config`). The Hiero SDK
-compiles `hedera-proto` at build time; there is no vendored `protoc`.
+| Recipe | What it is |
+| --- | --- |
+| `fmt-check` | `cargo +nightly fmt --check` with the pinned nightly (rustfmt.toml options are nightly-only) |
+| `taplo` | TOML formatting check |
+| `lint` | `clippy --workspace --all-targets --all-features -- -D warnings` |
+| `test` | `cargo test --workspace --all-features` |
+| `features` | `cargo hack check --each-feature --no-dev-deps` |
+| `doc` | `RUSTDOCFLAGS="-D warnings" cargo doc` |
+| `deny` | `cargo deny check` |
+| `wasm` | wasm32 build and clippy of `r402-core` |
+| `reqcheck` | requirement-to-test linkage check |
+| `deps` | dependency-direction check (`tools/check-deps.py`) |
+| `census` | panicking constructs, unsafe and async-trait census |
+| `readme` | crate READMEs match their crate docs |
 
-CI clippy is **stable** `-D warnings` via `qntx/workflows`
-`ci-rust.yml@v2` (GitHub currently rustc 1.98). Do not add
-`-A unknown-lints` to CI. Justfile `fmt` / `clippy` / `doc` stay
-`cargo +nightly` and are **local-only**. Install nightly once
-(`rustup toolchain install nightly`) if you run those recipes.
+The nightly in `.github/nightly-toolchain` is bumped deliberately by a
+maintainer pull request that also fixes any new lints.
 
-### Quality Gates (run before pushing)
-
-```bash
-just all
-```
-
-CI-equivalent cargo invocations:
-
-```bash
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo test --workspace --all-features
-```
-
-Local Justfile equivalents (`+nightly`, not CI):
-
-```bash
-cargo +nightly fmt --all --check
-cargo +nightly clippy --workspace --all-targets --all-features -- -D warnings
-RUSTDOCFLAGS="-D warnings" cargo +nightly doc --workspace --all-features --no-deps
-```
-
-For dependency hygiene:
-
-```bash
-cargo install cargo-audit cargo-deny
-cargo audit
-cargo deny check all
-```
-
-## TOML style
-
-Match kobe’s grouped `=` alignment. Inside one table, a contiguous run of
-`key = value` lines (no blank line) is a group; pad keys so every `=` in
-that group shares a column. One space on each side of `=`. Keep the
-file’s existing trailing-comma style. Do not reorder keys to make
-padding easier. There is no taplo/dprint gate; rustfmt remains the only
-format check.
-
-## Versioning and publish
-
-Crate version is `[workspace.package].version`. The git tag is `v` plus
-that string.
-
-Path workspace deps use the **minor** (`version = "0.22"`, i.e. `^0.22`)
-so `cargo publish` can rewrite them to crates.io. **Patch** bumps
-(`0.22.0` → `0.22.1`) leave path `version = "0.22"`. **Minor / major**
-(`0.22` → `0.23` or `1.0`) update that field in the **same PR** as
-`workspace.package.version`.
-
-`publish.yml` Test is `cargo test --workspace` with **default features**,
-not `--all-features`. Before tagging, also run that command (CI `just test`
-uses `--all-features`). Path deps without a version still fail
-`cargo package`. SIWX is crates.io `0.6.1`; package every crate in
-`publish.yml`.
-
-## Pull Request Workflow
-
-1. **Open an issue** if your change is non-trivial. Architecture-level
-   changes benefit from a design discussion before coding.
-2. **Branch from `main`** — keep PRs focused on one logical concern.
-3. **Add tests** alongside any behaviour change. Wire types and schemes
-   should round-trip the fixtures in
-   `tests/fixtures/spec_v2/`.
-4. **Update the changelog** (`CHANGELOG.md`, Keep-a-Changelog format) if
-   you make a user-visible or breaking API change.
-5. **Run the quality gates** above. CI will reject `clippy` or `fmt`
-   violations.
-6. **Open the PR** with a clear title and description; reference any
-   related issues.
-
-## Commit Message Convention
-
-Follow [Conventional Commits][cc]. Subject lines stay under 50
-characters and use the imperative mood:
+## Layout
 
 ```text
-feat(http): add /supported retry on 429
-fix(solana): require extra.feePayer to match facilitator signers
-docs(security): publish private disclosure procedure
+crates/
+  r402-core/         sans-IO protocol core: wire types, CAIP-2, amounts, flows,
+                     mechanism traits, settlement ledger. No async runtime, no
+                     HTTP, no clock, no RNG; builds for wasm32-unknown-unknown
+  r402-testkit/      settlement reference model, fakes, manual clock, ledger
+                     suite (publish = false)
+  r402-conformance/  vendored requirements, waivers, reqcheck, vector replay
+                     (publish = false)
+fuzz/                cargo-fuzz targets; own workspace, excluded from the main one
+tools/               python checks wired into the local gate and CI
 ```
 
-[cc]: https://www.conventionalcommits.org/en/v1.0.0/
+## Testing rules
 
-Allowed types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`,
-`test`, `chore`, `ci`, `build`, `revert`. Multi-paragraph bodies are
-welcome for non-trivial changes; explain *why*, not just *what*.
+- Unit tests live inline in `#[cfg(test)]` modules next to the code.
+- Behaviour tests live in `tests/` per topic.
+- proptest regression files are committed.
+- `r402-core` non-test code contains no `unwrap`/`expect`/`panic!`,
+  indexing or slicing that can fail, no lossy `as` casts, no `unsafe`
+  (`#![forbid(unsafe_code)]` in every crate), no `async-trait`.
+  `tools/census.py` enforces this in CI.
 
-## Reviewing Changes
+## How to add a requirement-linked test
 
-If you are reviewing a PR, check for:
+Requirements are vendored in
+`crates/r402-conformance/requirements/in-scope.json`, regenerated with
+`python3 crates/r402-conformance/vendor.py <dossier-dir>`
+(which records the upstream commit it was taken from).
 
-- Cross-SDK wire compatibility (new fields are reflected in the
-  `spec_v2` fixtures, or the notes call out the divergence).
-- Security implications (signature handling, fee-payer checks, replay
-  protections).
-- Breaking changes appearing in `CHANGELOG.md`.
-- New `unsafe`, `unwrap`, or `expect` usages — they need a comment with
-  the safety / panic argument.
+Write the test in whichever crate owns the behaviour and put one doc
+line per requirement id directly above the `#[test]`:
 
-## Reporting Security Issues
+```rust
+/// req: CORE-123
+#[test]
+fn rejects_a_wrongly_typed_amount() {}
+```
 
-Do **not** open a public issue. Use GitHub security advisories for
-private disclosure.
+`just reqcheck` fails when an in-scope MUST/SHOULD/REQUIRED/implied
+entry has neither a test nor a waiver, and when a `req:` id does not
+exist in the vendored requirements. Waivers live in
+`crates/r402-conformance/waivers.toml`:
 
-## Licence
+```toml
+[[waiver]]
+id      = "CORE-123"
+reason  = "why the requirement is not testable here"
+decided = "2026-12-06"
+```
 
-By contributing you agree your work is dual-licensed under the MIT and
-Apache-2.0 licences distributed with this repository.
+A waiver must name a real spec ambiguity or an item of a later stage;
+never a convenience.
+
+## Commits and pull requests
+
+Conventional Commits in English: `<type>(<scope>): <subject>`, subject
+in the imperative, 50 characters or less, details in the body at 72
+characters per line. Never `--no-verify`. Pull requests target `next`.
+
+## Releases
+
+Releases are cut by a maintainer: bump the workspace version, write the
+dated `## [<version>] - YYYY-MM-DD` section in CHANGELOG.md, merge, tag
+`v<version>` and push the tag. `release.yml` re-runs the full CI gate on
+the tagged commit, verifies the tag against the `r402-core` version and
+the CHANGELOG, publishes the crates, and drafts the GitHub release. A
+manual `workflow_dispatch` run is a dry run and publishes nothing.

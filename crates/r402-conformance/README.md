@@ -1,0 +1,81 @@
+# r402-conformance
+
+`r402-conformance` — requirement-linked tests and wire-vector replay
+for r402 (`publish = false`).
+
+`requirements/in-scope.json` is the stage-0 slice of the research
+dossier's normative catalogue (every `CORE-*` entry, the header-codec
+entries of the HTTP transport and the body-shape entries of the
+facilitator API), vendored with its upstream commit by `vendor.py`.
+Tests anywhere in the workspace link to an entry with a `/// req: <ID>`
+line above `#`test``; `waivers.toml` records the entries that are a
+real ambiguity of the specification or belong to a later stage.
+`cargo run -p r402-conformance --bin reqcheck` fails when an enforced
+entry (MUST, SHOULD, REQUIRED or implied) has neither, when a `req:` id
+does not exist, and when a waiver is stale.
+
+`vectors/` holds verbatim copies of every dossier wire-vector file with
+their provenance, and `vectors/verdicts.json` states for each vector how
+`tests/vectors.rs` replays it. Vectors that are not core messages
+(scheme payloads, transport envelopes, protocol v1) are listed there as
+excluded with the stage that replays them; none is skipped silently.
+
+Vectors whose upstream verdict is disputed (the dossier marks the
+example inconsistent) or that this implementation judges differently:
+
+<!-- disputed:start -->
+| Vector | Upstream flag | Verdict chosen | Why |
+|---|---|---|---|
+| `TS-0001` | valid | reject (`invalid_payment_requirements`) | protocol v1 shape; v1 is a non-goal |
+| `TS-0005` | valid | reject (`invalid_x402_version`) | protocol v1 shape; v1 is a non-goal |
+| `TS-0008` | valid | reject (`invalid_payload`) | protocol v1 shape; v1 is a non-goal |
+| `TS-0010` | valid | reject (`invalid_x402_version`) | protocol v1 shape; v1 is a non-goal |
+| `TS-0012` | valid | reject (`invalid_payment_requirements`) | protocol v1 shape; v1 is a non-goal |
+| `TS-0014` | valid | reject (`invalid_x402_version`) | protocol v1 shape; v1 is a non-goal |
+| `TS-0016` | valid | reject (`invalid_x402_version`) | protocol v1 shape; v1 is a non-goal |
+| `TS-0040` | valid | reject (`invalid_payment_requirements`) | protocol v1 shape; v1 is a non-goal |
+| `TS-0043` | valid | reject (`invalid_x402_version`) | protocol v1 shape; v1 is a non-goal |
+| `TS-0046` | valid | reject (`invalid_x402_version`) | protocol v1 shape; v1 is a non-goal |
+| `SPEC-X402-SPECIFICATION-V2-004` | inconsistent | reject (`invalid_payment_requirements`) | dossier: block is tagged json but only parses after stripping comments/trailing commas (Expecting property name enclosed in double quotes); paymentRequirements: missing core-required field `scheme` (core v2 5.1.2); paymentRequirements: missing core-required field `network` (core v2 5.1.2); paymentRequirements: missing core-required field `amount` (core v2 5.1.2); paymentRequirements: missing core-required field `asset` (core v2 5.1.2); paymentRequirements: missing core-required field `payTo` (core v2 5.1.2); paymentRequirements: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
+| `SPEC-EIP2612-GAS-SPONSORING-001` | inconsistent | reject (`invalid_x402_version`) | dossier: block is tagged json but only parses after stripping comments/trailing commas (Expecting ',' delimiter); x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2) |
+| `SPEC-EIP2612-GAS-SPONSORING-002` | inconsistent | reject (`invalid_x402_version`) | dossier: x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2) |
+| `SPEC-ERC20-GAS-SPONSORING-001` | inconsistent | reject (`invalid_x402_version`) | dossier: block is tagged json but only parses after stripping comments/trailing commas (Expecting ',' delimiter); x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2) |
+| `SPEC-ERC20-GAS-SPONSORING-002` | inconsistent | reject (`invalid_x402_version`) | dossier: x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2) |
+| `SPEC-EXTENSION-AUTH-HINTS-001` | inconsistent | reject (`invalid_payload`) | dossier: placeholder or truncated header value; not decodable by design |
+| `SPEC-EXTENSION-AUTH-HINTS-003` | inconsistent | reject (`invalid_payload`) | dossier: placeholder or truncated header value; not decodable by design |
+| `SPEC-EXTENSION-OFFER-AND-RECEIPT-007` | inconsistent | reject (`invalid_x402_version`) | dossier: contains elided placeholder values ("0x..."/"..."); structural vector only; x402Version is 1, core v2 requires 2; missing required `resource` (core v2 5.1.2); accepts\`0\`: missing core-required field `amount` (core v2 5.1.2); accepts\`0\`: network `base` is not CAIP-2; accepts\`0\`: uses v1 field `maxAmountRequired` |
+| `SPEC-EXTENSION-OFFER-AND-RECEIPT-009` | inconsistent | reject (`invalid_x402_version`) | dossier: x402Version is 1, core v2 requires 2; missing required `resource` (core v2 5.1.2); accepts\`0\`: missing core-required field `amount` (core v2 5.1.2); accepts\`0\`: network `base` is not CAIP-2; accepts\`0\`: uses v1 field `maxAmountRequired` |
+| `SPEC-EXTENSION-OFFER-AND-RECEIPT-011` | valid | reject (`invalid_payload`) | protocol v1 shape; v1 is a non-goal |
+| `SPEC-EXTENSION-OFFER-AND-RECEIPT-013` | valid | reject (`invalid_payload`) | protocol v1 shape; v1 is a non-goal |
+| `SPEC-HTTP-MESSAGE-SIGNATURES-002` | inconsistent | reject (`invalid_payload`) | dossier: missing required `success` (core v2 5.3.2); missing required `transaction` (core v2 5.3.2); missing required `network` (core v2 5.3.2); decoded header differs from the JSON block at lines \`104, 127\`: only in header \`'amount', 'asset'\`, only in block \`\`, different values \`'extensions'\` |
+| `SPEC-SIGN-IN-WITH-X-001` | inconsistent | reject (`invalid_x402_version`) | dossier: x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2) |
+| `SPEC-SCHEME-AUTH-CAPTURE-EVM-001` | inconsistent | reject (`invalid_payload`) | dossier: missing required `resource` (core v2 5.1.2) |
+| `SPEC-SCHEME-AUTH-CAPTURE-EVM-002` | inconsistent | reject (`invalid_payload`) | dossier: contains elided placeholder values ("0x..."/"..."); structural vector only; accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
+| `SPEC-SCHEME-AUTH-CAPTURE-EVM-004` | inconsistent | reject (`invalid_payload`) | dossier: contains elided placeholder values ("0x..."/"..."); structural vector only; accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
+| `SPEC-SCHEME-AUTH-CAPTURE-EVM-007` | inconsistent | reject (`invalid_payload`) | dossier: contains elided placeholder values ("0x..."/"..."); structural vector only; accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
+| `SPEC-SCHEME-AUTH-CAPTURE-EVM-008` | inconsistent | reject (`invalid_payload`) | dossier: contains elided placeholder values ("0x..."/"..."); structural vector only; accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
+| `SPEC-SCHEME-AUTH-CAPTURE-EVM-009` | inconsistent | reject (`invalid_payload`) | dossier: contains elided placeholder values ("0x..."/"..."); structural vector only; accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
+| `SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-001` | inconsistent | reject (`invalid_payload`) | dossier: header value base64-decodes to an elided JSON fragment (contains `...`) |
+| `SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-002` | inconsistent | reject (`invalid_payload`) | dossier: accepts\`0\`: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2); accepts\`0\`: network `cloudflare:402` is not CAIP-2 |
+| `SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-003` | inconsistent | reject (`invalid_payload`) | dossier: accepted: network `cloudflare:402` is not CAIP-2 |
+| `SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-004` | inconsistent | reject (`invalid_payload`) | dossier: accepted: network `cloudflare:402` is not CAIP-2 |
+| `SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-005` | valid | reject (`invalid_payload`) | network `cloudflare:402` is not CAIP-2 (open question Q8: strict CAIP-2) |
+| `SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-006` | valid | reject (`invalid_payload`) | network `cloudflare:402` is not CAIP-2 (open question Q8: strict CAIP-2) |
+| `SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-007` | inconsistent | reject (`invalid_payload`) | dossier: header value base64-decodes to an elided JSON fragment (contains `...`) |
+| `SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-008` | inconsistent | reject (`invalid_payload`) | dossier: header value does not base64-decode to JSON: JSONDecodeError |
+| `SPEC-SCHEME-BATCH-SETTLEMENT-EVM-003` | inconsistent | reject (`invalid_payload`) | dossier: contains elided placeholder values ("0x..."/"..."); structural vector only; accepted: missing core-required field `scheme` (core v2 5.1.2); accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
+| `SPEC-SCHEME-BATCH-SETTLEMENT-EVM-004` | inconsistent | reject (`invalid_payload`) | dossier: contains elided placeholder values ("0x..."/"..."); structural vector only; accepted: missing core-required field `scheme` (core v2 5.1.2); accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
+| `SPEC-SCHEME-BATCH-SETTLEMENT-EVM-016` | inconsistent | reject (`invalid_payload`) | dossier: missing required `resource` (core v2 5.1.2); accepts\`0\`: missing core-required field `network` (core v2 5.1.2); accepts\`0\`: missing core-required field `amount` (core v2 5.1.2); accepts\`0\`: missing core-required field `asset` (core v2 5.1.2); accepts\`0\`: missing core-required field `payTo` (core v2 5.1.2); accepts\`0\`: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
+| `SPEC-SCHEME-BATCH-SETTLEMENT-SVM-019` | inconsistent | reject (`invalid_payload`) | dossier: missing required `resource` (core v2 5.1.2) |
+| `SPEC-SCHEME-EXACT-ALGO-005` | inconsistent | accept | errorReason: null is read as absent (Q15, Q16), so this is a plain success |
+| `SPEC-SCHEME-EXACT-CANTON-004` | inconsistent | reject (`invalid_payload`) | dossier: missing required `network` (core v2 5.3.2) |
+| `SPEC-SCHEME-EXACT-HEDERA-001` | inconsistent | accept | facilitator clients parse /supported leniently: missing extensions and signers read as empty (open question Q12) |
+| `SPEC-SCHEME-EXACT-HEDERA-005` | inconsistent | reject (`invalid_payload`) | dossier: missing required `transaction` (core v2 5.3.2) |
+| `SPEC-SCHEME-EXACT-XRPL-002` | valid | reject (`invalid_payment_requirements`) | amount `10.5` is not an atomic-unit integer string (open question Q9; XRPL IOU decimals are an open point for the XRPL stage) |
+| `SPEC-SCHEME-EXACT-XRPL-004` | inconsistent | reject (`invalid_payload`) | dossier: contains elided placeholder values ("0x..."/"..."); structural vector only; accepted: amount '10.5' is not a decimal atomic-unit string |
+| `SPEC-SCHEME-UPTO-SVM-003` | inconsistent | reject (`invalid_payment_requirements`) | dossier: paymentRequirements: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2); paymentPayload.accepted differs from paymentRequirements in \`'amount', 'asset', 'payTo'\` |
+<!-- disputed:end -->
+
+## License
+
+Licensed under either of MIT or Apache-2.0 at your option.

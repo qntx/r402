@@ -1,0 +1,1 @@
+{"success":true,"transaction":"0x...transactionHash","network":"eip155:8453","payer":"0xPayerAddress","amount":"100000","asset":"0xAssetAddress","extra":{"channelState":{"channelId":"0xabc123...","balance":"100000","totalClaimed":"3200","withdrawRequestedAt":0,"refundNonce":"1"}}}

@@ -1,65 +1,77 @@
-# justfile for Rust project using Cargo
+# Justfile for the r402 workspace
 
-default: all
+# Pinned nightly for rustfmt, clippy, rustdoc JSON and cargo-fuzz
+nightly := `cat .github/nightly-toolchain`
 
-all: fmt clippy-fix deny test doc-check
+# Format Rust with nightly rustfmt and TOML with taplo
+fmt:
+    cargo +{{nightly}} fmt --all
+    npx --yes @taplo/cli@0.7.0 fmt
 
-list:
-    @just --list
+# Check Rust formatting with the pinned nightly rustfmt
+fmt-check:
+    cargo +{{nightly}} fmt --all -- --check
 
-build:
-    cargo build --workspace --release --all-features
+# Check TOML formatting with taplo
+taplo:
+    npx --yes @taplo/cli@0.7.0 fmt --check
 
-check:
-    cargo check --workspace --all-features
+# Run clippy with the pinned nightly and the pinned stable toolchain
+# (CI runs both; their lint sets differ)
+lint:
+    cargo +{{nightly}} clippy --workspace --all-targets --all-features -- -D warnings
+    cargo clippy --workspace --all-targets --all-features -- -D warnings
 
-update:
-    cargo update
-
+# Run all tests with all features enabled
 test:
     cargo test --workspace --all-features
 
-bench:
-    cargo bench --all-features
+# Check every crate with each feature in isolation
+features:
+    cargo hack check --each-feature --no-dev-deps --workspace
 
-# Prerequisites: `rustup toolchain install nightly --component clippy`
-clippy:
-    cargo +nightly clippy --workspace \
-        --all-targets \
-        --all-features \
-        -- -D warnings
-
-# Prerequisites: `rustup toolchain install nightly --component clippy`
-clippy-fix:
-    cargo +nightly clippy --workspace \
-        --fix \
-        --all-targets \
-        --all-features \
-        --allow-dirty \
-        --allow-staged \
-        -- -D warnings
-
-# Nightly rustfmt provides import grouping.
-# Prerequisites: `rustup toolchain install nightly --component rustfmt`
-fmt:
-    cargo +nightly fmt --all -- \
-        --config unstable_features=true,group_imports=StdExternalCrate,imports_granularity=Module
-
-fmt-check:
-    cargo +nightly fmt --all -- \
-        --check \
-        --config unstable_features=true,group_imports=StdExternalCrate,imports_granularity=Module
-
-# Prerequisites: `rustup toolchain install nightly`
+# Generate documentation with warnings denied
 doc:
-    cargo +nightly doc --workspace --all-features --no-deps --open
+    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 
-doc-check:
-    RUSTDOCFLAGS="-D warnings" cargo +nightly doc --workspace --all-features --no-deps
-
-# Prerequisites: `cargo install cargo-deny`
+# Run cargo-deny license, ban and advisory checks
 deny:
     cargo deny check
 
-clean:
-    cargo clean
+# Build and lint r402-core for wasm32-unknown-unknown
+wasm:
+    cargo build -p r402-core --target wasm32-unknown-unknown
+    cargo clippy -p r402-core --target wasm32-unknown-unknown -- -D warnings
+
+# Check that every in-scope requirement has a test or a waiver
+reqcheck:
+    cargo run -q -p r402-conformance --bin reqcheck
+
+# Check the workspace dependency direction rules
+deps:
+    python3 tools/check-deps.py
+
+# Count panicking constructs, unsafe code and async-trait usage
+census:
+    python3 tools/census.py
+
+# Verify the crate READMEs match their crate-level docs
+readme:
+    python3 tools/readme.py --check
+
+# Print the public API listing of r402-core
+api:
+    python3 tools/public-api.py
+
+# Fuzz one target for `secs` seconds (nightly + cargo-fuzz required)
+fuzz target secs='60':
+    cargo +{{nightly}} fuzz run {{target}} --fuzz-dir fuzz -- -max_total_time={{secs}}
+
+# Smoke-fuzz every target for `secs` seconds each
+fuzz-smoke secs='60':
+    for t in fuzz/fuzz_targets/*.rs; do \
+        just fuzz "$(basename "$t" .rs)" {{secs}}; \
+    done
+
+# Run the full local gate in CI order
+ci: fmt-check taplo lint test features doc deny wasm reqcheck deps census readme

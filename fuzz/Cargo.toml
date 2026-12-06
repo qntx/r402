@@ -1,0 +1,96 @@
+[package]
+name    = "r402-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+serde_json    = "1.0.154"
+
+[dependencies.r402-core]
+path = "../crates/r402-core"
+
+# Isolated from the parent workspace so the main gates never see libFuzzer.
+[workspace]
+members = ["."]
+
+[[bin]]
+name  = "wire_payment_required"
+path  = "fuzz_targets/wire_payment_required.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "wire_payment_payload"
+path  = "fuzz_targets/wire_payment_payload.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "wire_payment_request"
+path  = "fuzz_targets/wire_payment_request.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "wire_verify_response"
+path  = "fuzz_targets/wire_verify_response.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "wire_settle_response"
+path  = "fuzz_targets/wire_settle_response.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "wire_supported_response"
+path  = "fuzz_targets/wire_supported_response.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "wire_extension_responses"
+path  = "fuzz_targets/wire_extension_responses.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "header_decode"
+path  = "fuzz_targets/header_decode.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "network"
+path  = "fuzz_targets/network.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "amount"
+path  = "fuzz_targets/amount.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "price"
+path  = "fuzz_targets/price.rs"
+test  = false
+doc   = false
+bench = false

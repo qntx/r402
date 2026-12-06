@@ -1,0 +1,3776 @@
+[
+ {
+  "id": "GO-0001",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "GO-0002",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "GO-0003",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payment_requirements"
+ },
+ {
+  "id": "GO-0004",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payment_requirements"
+ },
+ {
+  "id": "GO-0005",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "before_verify_hook_error"
+ },
+ {
+  "id": "GO-0006",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "code": "settlement_pending"
+ },
+ {
+  "id": "GO-0007",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_signature"
+ },
+ {
+  "id": "GO-0008",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_signature"
+ },
+ {
+  "id": "GO-0009",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "outcome": true,
+  "upstream": true,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept"
+ },
+ {
+  "id": "GO-0010",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "code": "settlement_pending"
+ },
+ {
+  "id": "GO-0011",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "GO-0012",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "GO-0013",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "GO-0014",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_required_amount"
+ },
+ {
+  "id": "GO-0015",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "scheme-defined code `invalid_exact_evm_required_amount` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "GO-0016",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "code": "invalid_exact_evm_payload_recipient_mismatch"
+ },
+ {
+  "id": "GO-0017",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "scheme-defined code `invalid_exact_evm_signature` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "GO-0018",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "eip6492_factory_not_allowed"
+ },
+ {
+  "id": "GO-0019",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "scheme-defined code `invalid_exact_evm_transfer_event_mismatch` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "GO-0020",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_non_canonical_signature"
+ },
+ {
+  "id": "GO-0021",
+  "file": "sdk-tests-go.json",
+  "kind": "code",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "code": "settlement_pending"
+ },
+ {
+  "id": "GO-0022",
+  "file": "sdk-tests-go.json",
+  "kind": "code",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "code": "settlement_pending"
+ },
+ {
+  "id": "GO-0023",
+  "file": "sdk-tests-go.json",
+  "kind": "code",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "code": "settlement_pending"
+ },
+ {
+  "id": "GO-0024",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "scheme-defined code `invalid_exact_solana_payload_amount_mismatch` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "GO-0025",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "scheme-defined code `invalid_exact_solana_fee_payer_mismatch` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "GO-0026",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high"
+ },
+ {
+  "id": "GO-0027",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high"
+ },
+ {
+  "id": "GO-0028",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "scheme-defined code `post_settlement_transfer_not_confirmed` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "GO-0029",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "scheme-defined code `post_settlement_transfer_not_confirmed` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "GO-0030",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "scheme-defined code `post_settlement_transfer_not_confirmed` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "GO-0031",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "scheme-defined code `post_settlement_transfer_not_confirmed` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "GO-0032",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "unsupported_transaction_version"
+ },
+ {
+  "id": "GO-0033",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "scheme-defined code `unsupported_transaction_version` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "GO-0034",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_solana_payload_memo_mismatch"
+ },
+ {
+  "id": "GO-0035",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_solana_payload_transaction_size_exceeded"
+ },
+ {
+  "id": "GO-0036",
+  "file": "sdk-tests-go.json",
+  "kind": "code",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "code": "duplicate_settlement"
+ },
+ {
+  "id": "GO-0037",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_solana_fee_payer_mismatch"
+ },
+ {
+  "id": "GO-0038",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_solana_payload_excessive_signers"
+ },
+ {
+  "id": "GO-0039",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_solana_payload_transaction_instructions_order"
+ },
+ {
+  "id": "GO-0040",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_solana_payload_unknown_instruction"
+ },
+ {
+  "id": "GO-0041",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_solana_payload_amount_mismatch"
+ },
+ {
+  "id": "GO-0042",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "unsupported_transaction_version"
+ },
+ {
+  "id": "GO-0043",
+  "file": "sdk-tests-go.json",
+  "kind": "excluded",
+  "reason": "assertion fragment without the required transaction and network; the full response is the mechanism's (stage 1)"
+ },
+ {
+  "id": "GO-0044",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": true,
+  "upstream": true,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept"
+ },
+ {
+  "id": "GO-0045",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": true,
+  "upstream": true,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept"
+ },
+ {
+  "id": "GO-0046",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": true,
+  "upstream": true,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept"
+ },
+ {
+  "id": "GO-0047",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_upto_evm_scheme"
+ },
+ {
+  "id": "GO-0048",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_upto_evm_network_mismatch"
+ },
+ {
+  "id": "GO-0049",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_permit2_spender"
+ },
+ {
+  "id": "GO-0050",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_permit2_recipient_mismatch"
+ },
+ {
+  "id": "GO-0051",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "upto_facilitator_mismatch"
+ },
+ {
+  "id": "GO-0052",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "permit2_deadline_expired"
+ },
+ {
+  "id": "GO-0053",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "permit2_amount_mismatch"
+ },
+ {
+  "id": "PY-0001",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "PY-0002",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "PY-0003",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payment_requirements"
+ },
+ {
+  "id": "PY-0004",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payment_requirements"
+ },
+ {
+  "id": "PY-0005",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_non_canonical_signature"
+ },
+ {
+  "id": "PY-0006",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_required_amount"
+ },
+ {
+  "id": "PY-0007",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "code": "settlement_pending"
+ },
+ {
+  "id": "PY-0008",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "transaction_failed"
+ },
+ {
+  "id": "PY-0009",
+  "file": "sdk-tests-py.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "PY-0010",
+  "file": "sdk-tests-py.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "PY-0011",
+  "file": "sdk-tests-py.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "PY-0012",
+  "file": "sdk-tests-py.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "PY-0013",
+  "file": "sdk-tests-py.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "PY-0014",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "code": "invalid_exact_evm_payload_authorization_value_mismatch"
+ },
+ {
+  "id": "PY-0015",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "code": "invalid_exact_evm_payload_authorization_value_mismatch"
+ },
+ {
+  "id": "PY-0016",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_token_name_mismatch"
+ },
+ {
+  "id": "PY-0017",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_token_version_mismatch"
+ },
+ {
+  "id": "PY-0018",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_transaction_simulation_failed"
+ },
+ {
+  "id": "PY-0019",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "eip6492_factory_not_allowed"
+ },
+ {
+  "id": "PY-0020",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_payload_undeployed_smart_wallet"
+ },
+ {
+  "id": "PY-0021",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_nonce_already_used"
+ },
+ {
+  "id": "PY-0022",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_insufficient_balance"
+ },
+ {
+  "id": "PY-0023",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "code": "invalid_exact_evm_payload_signature"
+ },
+ {
+  "id": "PY-0024",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "asset_not_deployed_contract"
+ },
+ {
+  "id": "PY-0025",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_payload"
+ },
+ {
+  "id": "PY-0026",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "code": "unsupported_scheme"
+ },
+ {
+  "id": "PY-0027",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "network_mismatch"
+ },
+ {
+  "id": "PY-0028",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_permit2_spender"
+ },
+ {
+  "id": "PY-0029",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_permit2_spender"
+ },
+ {
+  "id": "PY-0030",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_permit2_recipient_mismatch"
+ },
+ {
+  "id": "PY-0031",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "permit2_deadline_expired"
+ },
+ {
+  "id": "PY-0032",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "permit2_not_yet_valid"
+ },
+ {
+  "id": "PY-0033",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "permit2_amount_mismatch"
+ },
+ {
+  "id": "PY-0034",
+  "file": "sdk-tests-py.json",
+  "kind": "excluded",
+  "reason": "scheme-defined code `transaction_failed` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "PY-0035",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "split_count_exceeded"
+ },
+ {
+  "id": "PY-0036",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "split_ata_creation_not_authorized"
+ },
+ {
+  "id": "PY-0037",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "split_remainder_not_positive"
+ },
+ {
+  "id": "PY-0038",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "split_ata_creation_not_authorized"
+ },
+ {
+  "id": "PY-0039",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "split_ata_creation_not_authorized"
+ },
+ {
+  "id": "PY-0040",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "split_ata_creation_not_authorized"
+ },
+ {
+  "id": "PY-0041",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_unknown_optional_instruction"
+ },
+ {
+  "id": "PY-0042",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "split_ata_creation_not_authorized"
+ },
+ {
+  "id": "PY-0043",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "split_leg_unmatched"
+ },
+ {
+  "id": "PY-0044",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_no_transfer_instruction"
+ },
+ {
+  "id": "PY-0045",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_split_authority_mismatch"
+ },
+ {
+  "id": "PY-0046",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds"
+ },
+ {
+  "id": "PY-0047",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_smart_wallet_fee_payer_not_isolated"
+ },
+ {
+  "id": "PY-0048",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "transaction_simulation_failed"
+ },
+ {
+  "id": "PY-0049",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": true,
+  "upstream": true,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept"
+ },
+ {
+  "id": "PY-0050",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": true,
+  "upstream": true,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept"
+ },
+ {
+  "id": "PY-0051",
+  "file": "sdk-tests-py.json",
+  "kind": "excluded",
+  "reason": "assertion fragment without the required transaction and network; the full response is the mechanism's (stage 1)"
+ },
+ {
+  "id": "PY-0052",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_upto_evm_scheme"
+ },
+ {
+  "id": "PY-0053",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_upto_evm_network_mismatch"
+ },
+ {
+  "id": "PY-0054",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_permit2_spender"
+ },
+ {
+  "id": "PY-0055",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_permit2_recipient_mismatch"
+ },
+ {
+  "id": "PY-0056",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "upto_facilitator_mismatch"
+ },
+ {
+  "id": "PY-0057",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "permit2_deadline_expired"
+ },
+ {
+  "id": "PY-0058",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "permit2_amount_mismatch"
+ },
+ {
+  "id": "PY-0059",
+  "file": "sdk-tests-py.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "permit2_token_mismatch"
+ },
+ {
+  "id": "TS-0001",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "code": "invalid_payment_requirements",
+  "upstream": true,
+  "differs": "protocol v1 shape; v1 is a non-goal"
+ },
+ {
+  "id": "TS-0002",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payment_requirements"
+ },
+ {
+  "id": "TS-0003",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payment_requirements"
+ },
+ {
+  "id": "TS-0004",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payment_requirements"
+ },
+ {
+  "id": "TS-0005",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_x402_version",
+  "upstream": true,
+  "differs": "protocol v1 shape; v1 is a non-goal"
+ },
+ {
+  "id": "TS-0006",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payload"
+ },
+ {
+  "id": "TS-0007",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_x402_version"
+ },
+ {
+  "id": "TS-0008",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": true,
+  "differs": "protocol v1 shape; v1 is a non-goal"
+ },
+ {
+  "id": "TS-0009",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_x402_version"
+ },
+ {
+  "id": "TS-0010",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_x402_version",
+  "upstream": true,
+  "differs": "protocol v1 shape; v1 is a non-goal"
+ },
+ {
+  "id": "TS-0011",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payload"
+ },
+ {
+  "id": "TS-0012",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "code": "invalid_payment_requirements",
+  "upstream": true,
+  "differs": "protocol v1 shape; v1 is a non-goal"
+ },
+ {
+  "id": "TS-0013",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": false,
+  "note": "the upstream test asserts that this v2 value is not a v1 value; as a v2 message it is valid"
+ },
+ {
+  "id": "TS-0014",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_x402_version",
+  "upstream": true,
+  "differs": "protocol v1 shape; v1 is a non-goal"
+ },
+ {
+  "id": "TS-0015",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": false,
+  "note": "the upstream test asserts that this v2 value is not a v1 value; as a v2 message it is valid"
+ },
+ {
+  "id": "TS-0016",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_x402_version",
+  "upstream": true,
+  "differs": "protocol v1 shape; v1 is a non-goal"
+ },
+ {
+  "id": "TS-0017",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": false,
+  "note": "the upstream test asserts that this v2 value is not a v1 value; as a v2 message it is valid"
+ },
+ {
+  "id": "TS-0018",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0019",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payment_requirements"
+ },
+ {
+  "id": "TS-0020",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0021",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0022",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_x402_version"
+ },
+ {
+  "id": "TS-0023",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payload"
+ },
+ {
+  "id": "TS-0024",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payload"
+ },
+ {
+  "id": "TS-0025",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0026",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payload"
+ },
+ {
+  "id": "TS-0027",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0028",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_x402_version"
+ },
+ {
+  "id": "TS-0029",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0030",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0031",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0032",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0033",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payload"
+ },
+ {
+  "id": "TS-0034",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0035",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payment_requirements"
+ },
+ {
+  "id": "TS-0036",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0037",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_x402_version"
+ },
+ {
+  "id": "TS-0038",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0039",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_x402_version"
+ },
+ {
+  "id": "TS-0040",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "code": "invalid_payment_requirements",
+  "upstream": true,
+  "differs": "protocol v1 shape; v1 is a non-goal"
+ },
+ {
+  "id": "TS-0041",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0042",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payment_requirements"
+ },
+ {
+  "id": "TS-0043",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_x402_version",
+  "upstream": true,
+  "differs": "protocol v1 shape; v1 is a non-goal"
+ },
+ {
+  "id": "TS-0044",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0045",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_x402_version"
+ },
+ {
+  "id": "TS-0046",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_x402_version",
+  "upstream": true,
+  "differs": "protocol v1 shape; v1 is a non-goal"
+ },
+ {
+  "id": "TS-0047",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0048",
+  "file": "sdk-tests-ts.json",
+  "kind": "header",
+  "header": "PAYMENT-SIGNATURE",
+  "expect": "reject",
+  "upstream": false,
+  "code": "invalid_payload"
+ },
+ {
+  "id": "TS-0049",
+  "file": "sdk-tests-ts.json",
+  "kind": "header",
+  "header": "PAYMENT-SIGNATURE",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0050",
+  "file": "sdk-tests-ts.json",
+  "kind": "header",
+  "header": "PAYMENT-SIGNATURE",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0051",
+  "file": "sdk-tests-ts.json",
+  "kind": "excluded",
+  "reason": "X-PAYMENT is a protocol v1 header; v1 is a non-goal"
+ },
+ {
+  "id": "TS-0052",
+  "file": "sdk-tests-ts.json",
+  "kind": "header",
+  "header": "PAYMENT-REQUIRED",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0053",
+  "file": "sdk-tests-ts.json",
+  "kind": "header",
+  "header": "PAYMENT-RESPONSE",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "TS-0054",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": false,
+  "note": "mechanism-level rejection of a well-formed message; the rejection is replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "TS-0055",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": false,
+  "note": "mechanism-level rejection of a well-formed message; the rejection is replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "TS-0056",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": false,
+  "note": "mechanism-level rejection of a well-formed message; the rejection is replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "TS-0057",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": false,
+  "note": "mechanism-level rejection of a well-formed message; the rejection is replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "TS-0058",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": false,
+  "note": "rejected upstream by the mechanism; core already rejects the message: resource.url is empty; core requires a non-empty URL, as the TypeScript schema does"
+ },
+ {
+  "id": "TS-0059",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed; dynamic placeholder values are opaque strings",
+  "expect": "accept",
+  "code": "permit2_allowance_required"
+ },
+ {
+  "id": "TS-0060",
+  "file": "sdk-tests-ts.json",
+  "kind": "excluded",
+  "reason": "extension-specific payload; replayed by r402-extensions (stage 3)"
+ },
+ {
+  "id": "TS-0061",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_siwx_domain_mismatch"
+ },
+ {
+  "id": "TS-0062",
+  "file": "sdk-tests-ts.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "TS-0063",
+  "file": "sdk-tests-ts.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "TS-0064",
+  "file": "sdk-tests-ts.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "TS-0065",
+  "file": "sdk-tests-ts.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "TS-0066",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_missing_eip712_domain"
+ },
+ {
+  "id": "TS-0067",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_network_mismatch"
+ },
+ {
+  "id": "TS-0068",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "code": "invalid_exact_evm_payload_recipient_mismatch"
+ },
+ {
+  "id": "TS-0069",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "code": "invalid_exact_evm_payload_authorization_value_mismatch"
+ },
+ {
+  "id": "TS-0070",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "permit2_deadline_expired"
+ },
+ {
+  "id": "TS-0071",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_permit2_spender"
+ },
+ {
+  "id": "TS-0072",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_permit2_recipient_mismatch"
+ },
+ {
+  "id": "TS-0073",
+  "file": "sdk-tests-ts.json",
+  "kind": "code",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "code": "settlement_pending"
+ },
+ {
+  "id": "TS-0074",
+  "file": "sdk-tests-ts.json",
+  "kind": "excluded",
+  "reason": "scheme-defined code `invalid_exact_evm_transaction_failed` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "TS-0075",
+  "file": "sdk-tests-ts.json",
+  "kind": "code",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "code": "settlement_pending"
+ },
+ {
+  "id": "TS-0076",
+  "file": "sdk-tests-ts.json",
+  "kind": "excluded",
+  "reason": "scheme-defined code `invalid_permit2_signature` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+ },
+ {
+  "id": "TS-0077",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_signature"
+ },
+ {
+  "id": "TS-0078",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "code": "permit2_allowance_required"
+ },
+ {
+  "id": "TS-0079",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "eip2612_spender_not_permit2"
+ },
+ {
+  "id": "TS-0080",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "eip6492_factory_not_allowed"
+ },
+ {
+  "id": "TS-0081",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_evm_signature"
+ },
+ {
+  "id": "TS-0082",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_upto_evm_scheme"
+ },
+ {
+  "id": "TS-0083",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_upto_evm_network_mismatch"
+ },
+ {
+  "id": "TS-0084",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_permit2_spender"
+ },
+ {
+  "id": "TS-0085",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "upto_facilitator_mismatch"
+ },
+ {
+  "id": "TS-0086",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "permit2_deadline_expired"
+ },
+ {
+  "id": "TS-0087",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "permit2_not_yet_valid"
+ },
+ {
+  "id": "TS-0088",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "permit2_token_mismatch"
+ },
+ {
+  "id": "TS-0089",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_permit2_recipient_mismatch"
+ },
+ {
+  "id": "TS-0090",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "permit2_amount_mismatch"
+ },
+ {
+  "id": "TS-0091",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_network_mismatch"
+ },
+ {
+  "id": "TS-0092",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_mint_mismatch"
+ },
+ {
+  "id": "TS-0093",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_amount_mismatch"
+ },
+ {
+  "id": "TS-0094",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds"
+ },
+ {
+  "id": "TS-0095",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds"
+ },
+ {
+  "id": "TS-0096",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_transaction_instructions_order"
+ },
+ {
+  "id": "TS-0097",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_no_transfer_instruction"
+ },
+ {
+  "id": "TS-0098",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_recipient_mismatch"
+ },
+ {
+  "id": "TS-0099",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_recipient_mismatch"
+ },
+ {
+  "id": "TS-0100",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_memo_mismatch"
+ },
+ {
+  "id": "TS-0101",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_memo_count"
+ },
+ {
+  "id": "TS-0102",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_unknown_instruction"
+ },
+ {
+  "id": "TS-0103",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept",
+  "scheme_code": "invalid_exact_svm_payload_invalid_lighthouse_instruction"
+ },
+ {
+  "id": "TS-0104",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": true,
+  "upstream": true,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept"
+ },
+ {
+  "id": "TS-0105",
+  "file": "sdk-tests-ts.json",
+  "kind": "excluded",
+  "reason": "assertion fragment without the required transaction and network; the full response is the mechanism's (stage 1)"
+ },
+ {
+  "id": "TS-0106",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": true,
+  "upstream": true,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept"
+ },
+ {
+  "id": "TS-0107",
+  "file": "sdk-tests-ts.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": true,
+  "upstream": true,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept"
+ },
+ {
+  "id": "TS-0108",
+  "file": "sdk-tests-ts.json",
+  "kind": "excluded",
+  "reason": "assertion fragment without the required transaction and network; the full response is the mechanism's (stage 1)"
+ },
+ {
+  "id": "SPEC-X402-SPECIFICATION-V2-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-X402-SPECIFICATION-V2-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-X402-SPECIFICATION-V2-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-X402-SPECIFICATION-V2-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequest",
+  "expect": "reject",
+  "code": "invalid_payment_requirements",
+  "upstream": null,
+  "disputed": "dossier: block is tagged json but only parses after stripping comments/trailing commas (Expecting property name enclosed in double quotes); paymentRequirements: missing core-required field `scheme` (core v2 5.1.2); paymentRequirements: missing core-required field `network` (core v2 5.1.2); paymentRequirements: missing core-required field `amount` (core v2 5.1.2); paymentRequirements: missing core-required field `asset` (core v2 5.1.2); paymentRequirements: missing core-required field `payTo` (core v2 5.1.2); paymentRequirements: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-X402-SPECIFICATION-V2-005",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequest",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-X402-SPECIFICATION-V2-006",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-X402-SPECIFICATION-V2-007",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-X402-SPECIFICATION-V2-008",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-X402-SPECIFICATION-V2-009",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-X402-SPECIFICATION-V2-010",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SupportedResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-X402-SPECIFICATION-V2-011",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "discovery API (DISC-*), outside the stage-0 scope"
+ },
+ {
+  "id": "SPEC-BAZAAR-001",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-BAZAAR-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-BAZAAR-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-BAZAAR-004",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "extension-specific payload; replayed by r402-extensions (stage 3)"
+ },
+ {
+  "id": "SPEC-BAZAAR-005",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-BUILDER-CODE-001",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-BUILDER-CODE-002",
+  "file": "spec-examples.json",
+  "kind": "extensions",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-BUILDER-CODE-003",
+  "file": "spec-examples.json",
+  "kind": "extensions",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-BUILDER-CODE-004",
+  "file": "spec-examples.json",
+  "kind": "extensions",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-BUILDER-CODE-005",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-BUILDER-CODE-006",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-BUILDER-CODE-007",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-BUILDER-CODE-008",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-EIP2612-GAS-SPONSORING-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_x402_version",
+  "upstream": null,
+  "disputed": "dossier: block is tagged json but only parses after stripping comments/trailing commas (Expecting ',' delimiter); x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-EIP2612-GAS-SPONSORING-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_x402_version",
+  "upstream": null,
+  "disputed": "dossier: x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-ERC20-GAS-SPONSORING-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_x402_version",
+  "upstream": null,
+  "disputed": "dossier: block is tagged json but only parses after stripping comments/trailing commas (Expecting ',' delimiter); x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-ERC20-GAS-SPONSORING-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_x402_version",
+  "upstream": null,
+  "disputed": "dossier: x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-EXTENSION-AUTH-HINTS-001",
+  "file": "spec-examples.json",
+  "kind": "header",
+  "header": "PAYMENT-SIGNATURE",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: placeholder or truncated header value; not decodable by design"
+ },
+ {
+  "id": "SPEC-EXTENSION-AUTH-HINTS-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-EXTENSION-AUTH-HINTS-003",
+  "file": "spec-examples.json",
+  "kind": "header",
+  "header": "PAYMENT-SIGNATURE",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: placeholder or truncated header value; not decodable by design"
+ },
+ {
+  "id": "SPEC-EXTENSION-OFFER-AND-RECEIPT-001",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-EXTENSION-OFFER-AND-RECEIPT-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-EXTENSION-OFFER-AND-RECEIPT-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-EXTENSION-OFFER-AND-RECEIPT-004",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-EXTENSION-OFFER-AND-RECEIPT-005",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-EXTENSION-OFFER-AND-RECEIPT-006",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-EXTENSION-OFFER-AND-RECEIPT-007",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_x402_version",
+  "upstream": null,
+  "disputed": "dossier: contains elided placeholder values (\"0x...\"/\"...\"); structural vector only; x402Version is 1, core v2 requires 2; missing required `resource` (core v2 5.1.2); accepts[0]: missing core-required field `amount` (core v2 5.1.2); accepts[0]: network `base` is not CAIP-2; accepts[0]: uses v1 field `maxAmountRequired`"
+ },
+ {
+  "id": "SPEC-EXTENSION-OFFER-AND-RECEIPT-008",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-EXTENSION-OFFER-AND-RECEIPT-009",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_x402_version",
+  "upstream": null,
+  "disputed": "dossier: x402Version is 1, core v2 requires 2; missing required `resource` (core v2 5.1.2); accepts[0]: missing core-required field `amount` (core v2 5.1.2); accepts[0]: network `base` is not CAIP-2; accepts[0]: uses v1 field `maxAmountRequired`"
+ },
+ {
+  "id": "SPEC-EXTENSION-OFFER-AND-RECEIPT-010",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-EXTENSION-OFFER-AND-RECEIPT-011",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": true,
+  "differs": "protocol v1 shape; v1 is a non-goal"
+ },
+ {
+  "id": "SPEC-EXTENSION-OFFER-AND-RECEIPT-012",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-EXTENSION-OFFER-AND-RECEIPT-013",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": true,
+  "differs": "protocol v1 shape; v1 is a non-goal"
+ },
+ {
+  "id": "SPEC-HTTP-MESSAGE-SIGNATURES-001",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "extension-specific payload; replayed by r402-extensions (stage 3)"
+ },
+ {
+  "id": "SPEC-HTTP-MESSAGE-SIGNATURES-002",
+  "file": "spec-examples.json",
+  "kind": "header",
+  "header": "PAYMENT-RESPONSE",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: missing required `success` (core v2 5.3.2); missing required `transaction` (core v2 5.3.2); missing required `network` (core v2 5.3.2); decoded header differs from the JSON block at lines [104, 127]: only in header ['amount', 'asset'], only in block [], different values ['extensions']"
+ },
+ {
+  "id": "SPEC-HTTP-MESSAGE-SIGNATURES-003",
+  "file": "spec-examples.json",
+  "kind": "extensions",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-PAYMENT-IDENTIFIER-001",
+  "file": "spec-examples.json",
+  "kind": "extensions",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-PAYMENT-IDENTIFIER-002",
+  "file": "spec-examples.json",
+  "kind": "extensions",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SIGN-IN-WITH-X-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_x402_version",
+  "upstream": null,
+  "disputed": "dossier: x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-SIGN-IN-WITH-X-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-SIGN-IN-WITH-X-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-AUTH-CAPTURE-EVM-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: missing required `resource` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-AUTH-CAPTURE-EVM-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: contains elided placeholder values (\"0x...\"/\"...\"); structural vector only; accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-AUTH-CAPTURE-EVM-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-AUTH-CAPTURE-EVM-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: contains elided placeholder values (\"0x...\"/\"...\"); structural vector only; accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-AUTH-CAPTURE-EVM-005",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-AUTH-CAPTURE-EVM-006",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-SCHEME-AUTH-CAPTURE-EVM-007",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: contains elided placeholder values (\"0x...\"/\"...\"); structural vector only; accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-AUTH-CAPTURE-EVM-008",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: contains elided placeholder values (\"0x...\"/\"...\"); structural vector only; accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-AUTH-CAPTURE-EVM-009",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: contains elided placeholder values (\"0x...\"/\"...\"); structural vector only; accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-AUTH-CAPTURE-EVM-010",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SupportedResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-AUTH-CAPTURE-EVM-011",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-001",
+  "file": "spec-examples.json",
+  "kind": "header",
+  "header": "PAYMENT-REQUIRED",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: header value base64-decodes to an elided JSON fragment (contains `...`)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: accepts[0]: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2); accepts[0]: network `cloudflare:402` is not CAIP-2"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-003",
+  "file": "spec-examples.json",
+  "kind": "header",
+  "header": "PAYMENT-SIGNATURE",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: accepted: network `cloudflare:402` is not CAIP-2"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: accepted: network `cloudflare:402` is not CAIP-2"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-005",
+  "file": "spec-examples.json",
+  "kind": "header",
+  "header": "PAYMENT-RESPONSE",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": true,
+  "differs": "network `cloudflare:402` is not CAIP-2 (open question Q8: strict CAIP-2)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-006",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": true,
+  "differs": "network `cloudflare:402` is not CAIP-2 (open question Q8: strict CAIP-2)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-007",
+  "file": "spec-examples.json",
+  "kind": "header",
+  "header": "PAYMENT-SIGNATURE",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: header value base64-decodes to an elided JSON fragment (contains `...`)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-CLOUDFLARE-008",
+  "file": "spec-examples.json",
+  "kind": "header",
+  "header": "PAYMENT-SIGNATURE",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: header value does not base64-decode to JSON: JSONDecodeError"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: contains elided placeholder values (\"0x...\"/\"...\"); structural vector only; accepted: missing core-required field `scheme` (core v2 5.1.2); accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: contains elided placeholder values (\"0x...\"/\"...\"); structural vector only; accepted: missing core-required field `scheme` (core v2 5.1.2); accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-005",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-006",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-007",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-008",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-009",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-010",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-011",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-012",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-013",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-014",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-015",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SupportedResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-EVM-016",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: missing required `resource` (core v2 5.1.2); accepts[0]: missing core-required field `network` (core v2 5.1.2); accepts[0]: missing core-required field `amount` (core v2 5.1.2); accepts[0]: missing core-required field `asset` (core v2 5.1.2); accepts[0]: missing core-required field `payTo` (core v2 5.1.2); accepts[0]: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-004",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-005",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-006",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-007",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-008",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-009",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-010",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-011",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-012",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-013",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-014",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-015",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-016",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-017",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-018",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SupportedResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-019",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: missing required `resource` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-BATCH-SETTLEMENT-SVM-020",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-ALGO-001",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-ALGO-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-ALGO-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-ALGO-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-ALGO-005",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": null,
+  "disputed": "errorReason: null is read as absent (Q15, Q16), so this is a plain success"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-ALGO-006",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-APTOS-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-APTOS-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-APTOS-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-APTOS-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-CANTON-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-CANTON-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-CANTON-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-CANTON-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: missing required `network` (core v2 5.3.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-CARDANO-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SupportedResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-CASPER-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-CASPER-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-CONCORDIUM-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-CONCORDIUM-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-CONCORDIUM-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-CONCORDIUM-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-CONCORDIUM-005",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-EVM-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-EVM-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-EVM-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-HEDERA-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SupportedResponse",
+  "expect": "accept",
+  "upstream": null,
+  "disputed": "facilitator clients parse /supported leniently: missing extensions and signers read as empty (open question Q12)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-HEDERA-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-HEDERA-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-HEDERA-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-HEDERA-005",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: missing required `transaction` (core v2 5.3.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-HEDERA-006",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-HEDERA-007",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-HEDERA-008",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-KEETA-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-KEETA-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-KEETA-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-KEETA-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-LNBTC-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-LNBTC-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-LNBTC-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-LNBTC-004",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-LNBTC-005",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-LNBTC-006",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEAR-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEAR-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEAR-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEAR-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEAR-005",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-STARKNET-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-STARKNET-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-STARKNET-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-STARKNET-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-STARKNET-005",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-STARKNET-006",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-STARKNET-007",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-STELLAR-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-STELLAR-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-STELLAR-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-STELLAR-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-SUI-001",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-SUI-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-SVM-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-SVM-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-SVM-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-SVM-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-SVM-005",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-SVM-006",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-TON-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-TON-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-TON-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-TON-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-XRPL-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-XRPL-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "reject",
+  "code": "invalid_payment_requirements",
+  "upstream": true,
+  "differs": "amount `10.5` is not an atomic-unit integer string (open question Q9; XRPL IOU decimals are an open point for the XRPL stage)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-XRPL-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-XRPL-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: contains elided placeholder values (\"0x...\"/\"...\"); structural vector only; accepted: amount '10.5' is not a decimal atomic-unit string"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-XRPL-005",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-XRPL-006",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-EVM-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-EVM-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-EVM-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-EVM-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-EVM-005",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-EVM-006",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-SVM-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-SVM-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-SVM-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequest",
+  "expect": "reject",
+  "code": "invalid_payment_requirements",
+  "upstream": null,
+  "disputed": "dossier: paymentRequirements: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2); paymentPayload.accepted differs from paymentRequirements in ['amount', 'asset', 'payTo']"
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-SVM-004",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-XRPL-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-XRPL-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-XRPL-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-XRPL-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-A2A-001",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "SPEC-A2A-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "SPEC-A2A-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "SPEC-A2A-004",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "SPEC-A2A-005",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "A2A transport envelope; replayed by r402-a2a (stage 3)"
+ },
+ {
+  "id": "SPEC-A2A-006",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "extension-specific payload; replayed by r402-extensions (stage 3)"
+ },
+ {
+  "id": "SPEC-HTTP-001",
+  "file": "spec-examples.json",
+  "kind": "header",
+  "header": "PAYMENT-REQUIRED",
+  "expect": "accept",
+  "upstream": true,
+  "roundtrip": true
+ },
+ {
+  "id": "SPEC-HTTP-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-HTTP-003",
+  "file": "spec-examples.json",
+  "kind": "header",
+  "header": "PAYMENT-SIGNATURE",
+  "expect": "accept",
+  "upstream": true,
+  "roundtrip": true
+ },
+ {
+  "id": "SPEC-HTTP-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-HTTP-005",
+  "file": "spec-examples.json",
+  "kind": "header",
+  "header": "PAYMENT-RESPONSE",
+  "expect": "accept",
+  "upstream": true,
+  "roundtrip": true
+ },
+ {
+  "id": "SPEC-HTTP-006",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-HTTP-007",
+  "file": "spec-examples.json",
+  "kind": "header",
+  "header": "PAYMENT-RESPONSE",
+  "expect": "accept",
+  "upstream": true,
+  "roundtrip": true
+ },
+ {
+  "id": "SPEC-HTTP-008",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-MCP-001",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "SPEC-MCP-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "SPEC-MCP-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ },
+ {
+  "id": "SPEC-MCP-004",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+ }
+]

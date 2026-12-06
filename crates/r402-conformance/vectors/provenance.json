@@ -1,0 +1,25 @@
+{
+ "upstream": {
+  "repo": "github.com/x402-foundation/x402",
+  "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+ },
+ "source": "x402-research/dossier/wire-vectors",
+ "files": {
+  "sdk-tests-go.json": {
+   "sha256": "3f3390f17bd5155d8d3685dfccc6642090eea973f4488754cfa8bb98e6a1c523",
+   "vectors": 53
+  },
+  "sdk-tests-py.json": {
+   "sha256": "4192bc6c9dc8b088deec63436fdde0973a33dac6b1fcde3787f125c5b625d59e",
+   "vectors": 59
+  },
+  "sdk-tests-ts.json": {
+   "sha256": "e326041ec31f543081a12283479d91945f821621b3932ed2eee0ab4f1acd90db",
+   "vectors": 108
+  },
+  "spec-examples.json": {
+   "sha256": "ce2b024eeb72bc1665b5bd9be451a52bdd515f908234ec91409d016762a4663e",
+   "vectors": 216
+  }
+ }
+}

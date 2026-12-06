@@ -1,0 +1,1 @@
+{"kinds":[{"x402Version":2,"scheme":"exact","network":"cardano:preprod","extra":{"assetTransferMethods":["default","masumi","script"],"areFeesSponsored":false,"l1Confirmations":{"minimum":0,"maximum":20}}}],"extensions":[],"signers":{}}

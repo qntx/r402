@@ -1,0 +1,37 @@
+name: Fuzz
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  toolchain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      nightly: ${{ steps.pin.outputs.nightly }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: pin
+        run: echo "nightly=$(cat .github/nightly-toolchain)" >> "$GITHUB_OUTPUT"
+
+  fuzz:
+    needs: toolchain
+    uses: qntx/workflows/.github/workflows/ci-rust-fuzz.yml@c463888f2634a5578e70c8924a2dd5ee983dff77 # v2.15.0
+    permissions:
+      contents: read
+    with:
+      max-total-time: 900
+      rust-version: ${{ needs.toolchain.outputs.nightly }}

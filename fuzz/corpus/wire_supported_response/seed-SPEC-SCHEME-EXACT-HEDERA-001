@@ -1,0 +1,1 @@
+{"kinds":[{"x402Version":2,"scheme":"exact","network":"hedera:testnet","extra":{"feePayer":"0.0.9000","assetTransferMethods":["cryptoTransfer","transferExecutor"],"executors":["0.0.7000"]}}]}

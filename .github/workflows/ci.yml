@@ -1,20 +1,146 @@
 name: CI
 
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+# The full local gate from CONTRIBUTING.md. Pull requests run it on their
+# merge ref, the merge queue runs it on the exact commit that lands, a
+# push runs it again, and release.yml calls it on the tagged commit
+# before anything is published. Branch protection requires the single
+# `gate` job, which fails unless every other job succeeded.
 
-permissions:
-  contents: read
+on:
+  pull_request:
+    branches: [main, next]
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches: [main, next]
+  workflow_call:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  taplo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npx --yes @taplo/cli@0.7.0 fmt --check
+
   ci:
-    uses: qntx/workflows/.github/workflows/ci-rust.yml@v2
+    uses: qntx/workflows/.github/workflows/ci-rust.yml@c463888f2634a5578e70c8924a2dd5ee983dff77 # v2.15.0
     permissions:
       contents: read
     with:
-      submodules: false
-      apt-packages: protobuf-compiler
       deny: true
+      doc: true
+      package-check: true
+      each-feature: true
+
+  toolchain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      nightly: ${{ steps.pin.outputs.nightly }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: pin
+        run: echo "nightly=$(cat .github/nightly-toolchain)" >> "$GITHUB_OUTPUT"
+
+  nightly-lint:
+    name: nightly fmt and clippy
+    needs: toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      NIGHTLY: ${{ needs.toolchain.outputs.nightly }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install nightly rustfmt and clippy
+        run: rustup toolchain install "$NIGHTLY" --profile minimal --component rustfmt,clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: nightly-${{ needs.toolchain.outputs.nightly }}
+      # group_imports and other rustfmt.toml options are nightly-only:
+      # the pinned toolchain in the ci job silently skips them.
+      - run: cargo +"$NIGHTLY" fmt --all -- --check
+      - run: cargo +"$NIGHTLY" clippy --workspace --all-targets --all-features -- -D warnings
+
+  wasm32:
+    name: wasm32 build and clippy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: wasm32
+      - run: cargo build -p r402-core --target wasm32-unknown-unknown
+      - run: cargo clippy -p r402-core --target wasm32-unknown-unknown -- -D warnings
+
+  fuzz:
+    needs: toolchain
+    uses: qntx/workflows/.github/workflows/ci-rust-fuzz.yml@c463888f2634a5578e70c8924a2dd5ee983dff77 # v2.15.0
+    permissions:
+      contents: read
+    with:
+      max-total-time: 60
+      rust-version: ${{ needs.toolchain.outputs.nightly }}
+
+  conformance:
+    name: reqcheck, dep direction, readme, census
+    needs: toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      NIGHTLY: ${{ needs.toolchain.outputs.nightly }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: conformance
+      - run: cargo run -p r402-conformance --bin reqcheck
+      - run: python3 tools/check-deps.py
+      - run: python3 tools/readme.py --check
+      - name: Install the pinned nightly for the census clippy run
+        run: rustup toolchain install "$NIGHTLY" --profile minimal --component clippy
+      - run: python3 tools/census.py
+
+  gate:
+    if: always()
+    needs: [taplo, ci, toolchain, nightly-lint, wasm32, fuzz, conformance]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require every gate job to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = success ] || exit 1
+          done
