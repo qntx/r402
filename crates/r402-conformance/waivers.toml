@@ -77,11 +77,6 @@ reason  = "Points to the per-scheme documents under specs/schemes/; each mechani
 decided = "2026-12-06"
 
 [[waiver]]
-id      = "CORE-095"
-reason  = "Clients preferring authorization over pre-handler flows is a selection rule of the buyer engine (r402-client, stage 1a)."
-decided = "2026-12-06"
-
-[[waiver]]
 id      = "CORE-125"
 reason  = "EIP-3009 32-byte nonce; r402-evm (stage 1b)."
 decided = "2026-12-06"
