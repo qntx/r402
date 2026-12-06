@@ -32,6 +32,7 @@ use r402_svm::wire::ExactSvmPayload;
 use solana_address::Address;
 use solana_hash::Hash;
 use solana_keypair::{Keypair, Signer as _};
+use solana_message::VersionedMessage;
 use solana_signature::Signature;
 use solana_transaction::versioned::VersionedTransaction;
 
@@ -150,14 +151,28 @@ async fn verify(fixture: &Fixture, object: r402_core::wire::Object, sponsored: b
     verifier.check(&request).await.unwrap().is_ok()
 }
 
+/// req: SCHEME-EXACT-SVM-007
+/// req: SCHEME-EXACT-SVM-009
+/// req: SCHEME-EXACT-SVM-010
+/// req: SCHEME-EXACT-SVM-058
+/// req: SCHEME-EXACT-SVM-101
+/// req: SCHEME-EXACT-SVM-198
 #[tokio::test]
 async fn produced_transaction_passes_our_own_verify() {
     let fixture = make_fixture();
     let payload = create(&fixture).await;
+    assert!(matches!(
+        transaction(&payload).message,
+        VersionedMessage::V0(_)
+    ));
     assert!(verify(&fixture, payload, false).await);
     assert_eq!(fixture.signer.calls(), 1);
 }
 
+/// req: SCHEME-EXACT-SVM-024
+/// req: SCHEME-EXACT-SVM-025
+/// req: SCHEME-EXACT-SVM-027
+/// req: SCHEME-EXACT-SVM-115
 #[tokio::test]
 async fn memo_comes_from_extra_when_present() {
     let fixture = make_fixture();
@@ -165,6 +180,8 @@ async fn memo_comes_from_extra_when_present() {
     assert_eq!(memo_data(&transaction(&payload)), fixture.ctx.memo);
 }
 
+/// req: SCHEME-EXACT-SVM-114
+/// req: SCHEME-EXACT-SVM-115
 #[tokio::test]
 async fn absent_memo_is_random_lowercase_hex_and_differs_between_payloads() {
     let mut fixture = make_fixture();
@@ -182,6 +199,9 @@ async fn absent_memo_is_random_lowercase_hex_and_differs_between_payloads() {
     assert_ne!(first_memo, second_memo);
 }
 
+/// req: SCHEME-EXACT-SVM-008
+/// req: SCHEME-EXACT-SVM-028
+/// req: SCHEME-EXACT-SVM-029
 #[tokio::test]
 async fn valid_recent_blockhash_is_used_without_a_provider_fetch() {
     let mut fixture = make_fixture();
@@ -199,6 +219,8 @@ async fn valid_recent_blockhash_is_used_without_a_provider_fetch() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-008
+/// req: SCHEME-EXACT-SVM-030
 #[tokio::test]
 async fn absent_or_malformed_recent_blockhash_fetches_from_provider() {
     for value in [None, Some(serde_json::json!("not-a-hash"))] {
@@ -222,6 +244,10 @@ async fn absent_or_malformed_recent_blockhash_fetches_from_provider() {
     }
 }
 
+/// req: SCHEME-EXACT-SVM-044
+/// req: SCHEME-EXACT-SVM-057
+/// req: SCHEME-EXACT-SVM-060
+/// req: SCHEME-EXACT-SVM-061
 #[tokio::test]
 async fn version_one_only_is_unsupported_transaction_version() {
     let mut fixture = make_fixture();
@@ -263,6 +289,10 @@ fn add_splits(fixture: &mut Fixture, count: usize, mark_one: bool) {
         .insert("splits".to_owned(), serde_json::Value::Array(splits));
 }
 
+/// req: SCHEME-EXACT-SVM-171
+/// req: SCHEME-EXACT-SVM-172
+/// req: SCHEME-EXACT-SVM-202
+/// req: SCHEME-EXACT-SVM-205
 #[tokio::test]
 async fn invalid_splits_fail_before_the_signer_is_called() {
     let mut fixture = make_fixture();
@@ -280,6 +310,49 @@ async fn invalid_splits_fail_before_the_signer_is_called() {
     assert_eq!(fixture.signer.calls(), 0);
 }
 
+/// req: SCHEME-EXACT-SVM-069
+#[tokio::test]
+async fn missing_fee_payer_is_rejected_before_signing() {
+    let mut fixture = make_fixture();
+    fixture
+        .requirements
+        .extra
+        .as_mut()
+        .unwrap()
+        .remove("feePayer");
+    assert!(
+        fixture
+            .client
+            .create_payload(&fixture.requirements, &payload_context())
+            .await
+            .is_err()
+    );
+    assert_eq!(fixture.signer.calls(), 0);
+}
+
+/// req: SCHEME-EXACT-SVM-165
+#[tokio::test]
+async fn split_memos_are_not_emitted_on_chain() {
+    let mut fixture = make_fixture();
+    fixture.requirements.extra.as_mut().unwrap().insert(
+        "splits".to_owned(),
+        serde_json::json!([{
+            "payTo": unique(50).to_string(),
+            "amount": "100",
+            "memo": "platform fee"
+        }]),
+    );
+    let payload = create(&fixture).await;
+    assert_eq!(memo_data(&transaction(&payload)), fixture.ctx.memo);
+    assert_ne!(memo_data(&transaction(&payload)), b"platform fee");
+}
+
+/// req: SCHEME-EXACT-SVM-038
+/// req: SCHEME-EXACT-SVM-039
+/// req: SCHEME-EXACT-SVM-040
+/// req: SCHEME-EXACT-SVM-187
+/// req: SCHEME-EXACT-SVM-188
+/// req: SCHEME-EXACT-SVM-190
 #[tokio::test]
 async fn marked_missing_recipient_gets_fee_payer_funded_create_and_verifies() {
     let mut fixture = make_fixture();
@@ -297,6 +370,8 @@ async fn marked_missing_recipient_gets_fee_payer_funded_create_and_verifies() {
     assert!(verify(&fixture, payload, true).await);
 }
 
+/// req: SCHEME-EXACT-SVM-187
+/// req: SCHEME-EXACT-SVM-192
 #[tokio::test]
 async fn existing_recipient_ata_means_no_create_instruction() {
     let mut fixture = make_fixture();
@@ -311,6 +386,9 @@ async fn existing_recipient_ata_means_no_create_instruction() {
     assert_eq!(program(&tx, 2), r402_svm::programs::TOKEN_PROGRAM);
 }
 
+/// req: SCHEME-EXACT-SVM-203
+/// req: SCHEME-EXACT-SVM-207
+/// req: SCHEME-EXACT-SVM-212
 #[tokio::test]
 async fn compute_unit_limit_formula_uses_splits_and_creates() {
     let fixture = make_fixture();
@@ -338,6 +416,8 @@ async fn token_2022_mint_uses_the_token_2022_program() {
     assert_eq!(program(&tx, 2), TOKEN_2022_PROGRAM);
 }
 
+/// req: SCHEME-EXACT-SVM-064
+/// req: SCHEME-EXACT-SVM-175
 #[tokio::test]
 async fn oversized_transaction_is_unsupported() {
     let mut fixture = make_fixture();

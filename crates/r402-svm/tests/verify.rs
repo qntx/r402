@@ -120,6 +120,8 @@ async fn rejection_of(fixture: &Fixture) -> Rejection {
         .unwrap_err()
 }
 
+/// req: SCHEME-EXACT-SVM-013
+/// req: SCHEME-EXACT-SVM-097
 #[tokio::test]
 async fn verify_happy_path_and_no_destination_account_lookup() {
     let fixture = make_fixture();
@@ -148,6 +150,7 @@ async fn verify_happy_path_and_no_destination_account_lookup() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-022
 #[tokio::test]
 async fn missing_fee_payer_is_rejected() {
     let mut fixture = make_fixture();
@@ -225,6 +228,8 @@ async fn simulation_failure(error: ChainError) -> Rejection {
     rejection_of(&fixture).await
 }
 
+/// req: SCHEME-EXACT-SVM-097
+/// req: SCHEME-EXACT-SVM-212
 #[tokio::test]
 async fn generic_simulation_failure_is_transaction_simulation_failed() {
     let rejection = simulation_failure(ChainError::Other).await;
@@ -334,6 +339,8 @@ async fn invalid_pay_to_string_is_invalid_payment_requirements() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-024
+/// req: SCHEME-EXACT-SVM-116
 #[tokio::test]
 async fn svm_2_memo_comes_from_requirements_not_accepted() {
     let fixture = make_fixture();
@@ -362,6 +369,8 @@ async fn svm_2_memo_comes_from_requirements_not_accepted() {
     assert!(rejection.is(&SvmErrorCode::MemoCount));
 }
 
+/// req: SCHEME-EXACT-SVM-070
+/// req: SCHEME-EXACT-SVM-071
 #[tokio::test]
 async fn verify_never_touches_the_fee_payer_key() {
     let fixture = make_fixture();

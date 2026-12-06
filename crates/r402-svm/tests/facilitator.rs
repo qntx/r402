@@ -85,6 +85,10 @@ fn make_facilitator(config: FacilitatorConfig) -> (EndToEnd, Arc<dyn Facilitator
     )
 }
 
+/// req: SCHEME-EXACT-SVM-022
+/// req: SCHEME-EXACT-SVM-041
+/// req: SCHEME-EXACT-SVM-054
+/// req: SCHEME-EXACT-SVM-195
 #[test]
 fn facilitator_scheme_family_kind_extra_and_signers() {
     let mut config = FacilitatorConfig::default();
@@ -109,6 +113,8 @@ fn facilitator_scheme_family_kind_extra_and_signers() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-043
+/// req: SCHEME-EXACT-SVM-196
 #[test]
 fn kind_extra_omits_fail_closed_defaults() {
     let (_end, mechanism) = make_facilitator(FacilitatorConfig::default());
@@ -211,6 +217,25 @@ fn no_fee_payers_is_a_config_error() {
     assert_eq!(error, ConfigError::NoFeePayers);
 }
 
+/// req: SCHEME-EXACT-SVM-001
+/// req: SCHEME-EXACT-SVM-004
+/// req: SCHEME-EXACT-SVM-005
+/// req: SCHEME-EXACT-SVM-007
+/// req: SCHEME-EXACT-SVM-011
+/// req: SCHEME-EXACT-SVM-012
+/// req: SCHEME-EXACT-SVM-013
+/// req: SCHEME-EXACT-SVM-014
+/// req: SCHEME-EXACT-SVM-015
+/// req: SCHEME-EXACT-SVM-016
+/// req: SCHEME-EXACT-SVM-017
+/// req: SCHEME-EXACT-SVM-018
+/// req: SCHEME-EXACT-SVM-020
+/// req: SCHEME-EXACT-SVM-021
+/// req: SCHEME-EXACT-SVM-022
+/// req: SCHEME-EXACT-SVM-045
+/// req: SCHEME-EXACT-SVM-046
+/// req: SCHEME-EXACT-SVM-048
+/// req: SCHEME-EXACT-SVM-089
 #[tokio::test]
 async fn end_to_end_client_server_verify_and_settle_succeeds() {
     let (end, mechanism) = make_facilitator(FacilitatorConfig::default());

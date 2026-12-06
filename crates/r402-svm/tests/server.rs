@@ -111,6 +111,10 @@ fn unknown_solana_reference_is_unsupported() {
     assert!(server().parse_price(&price, &unknown).is_err());
 }
 
+/// req: SCHEME-EXACT-SVM-022
+/// req: SCHEME-EXACT-SVM-041
+/// req: SCHEME-EXACT-SVM-042
+/// req: SCHEME-EXACT-SVM-054
 #[test]
 fn finish_requirements_sets_fee_payer_and_versions_from_kind() {
     let kind = kind(Some(valid_kind_extra()));
@@ -120,6 +124,17 @@ fn finish_requirements_sets_fee_payer_and_versions_from_kind() {
     assert_eq!(extra.get("transactionVersions"), Some(&json!([0])));
 }
 
+/// req: SCHEME-EXACT-SVM-031
+#[test]
+fn finish_requirements_does_not_invent_a_blockhash_hint() {
+    let finished = finish(draft(), &kind(Some(valid_kind_extra()))).unwrap();
+    let extra = finished.extra.unwrap();
+    assert!(!extra.contains_key("recentBlockhash"));
+    assert!(!extra.contains_key("lastValidBlockHeight"));
+}
+
+/// req: SCHEME-EXACT-SVM-043
+/// req: SCHEME-EXACT-SVM-054
 #[test]
 fn absent_kind_versions_default_to_v0() {
     let mut extra = valid_kind_extra();
@@ -132,6 +147,9 @@ fn absent_kind_versions_default_to_v0() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-055
+/// req: SCHEME-EXACT-SVM-056
+/// req: SCHEME-EXACT-SVM-057
 #[test]
 fn invalid_kind_transaction_versions_are_invalid() {
     let mut extra = valid_kind_extra();
@@ -143,6 +161,9 @@ fn invalid_kind_transaction_versions_are_invalid() {
     ));
 }
 
+/// req: SCHEME-EXACT-SVM-195
+/// req: SCHEME-EXACT-SVM-196
+/// req: SCHEME-EXACT-SVM-197
 #[test]
 fn splits_beyond_kind_maximum_are_invalid() {
     let mut draft = draft();
@@ -160,6 +181,13 @@ fn splits_beyond_kind_maximum_are_invalid() {
     ));
 }
 
+/// req: SCHEME-EXACT-SVM-040
+/// req: SCHEME-EXACT-SVM-164
+/// req: SCHEME-EXACT-SVM-184
+/// req: SCHEME-EXACT-SVM-193
+/// req: SCHEME-EXACT-SVM-194
+/// req: SCHEME-EXACT-SVM-196
+/// req: SCHEME-EXACT-SVM-197
 #[test]
 fn ata_mark_without_sponsorship_is_invalid() {
     let mut extra = valid_kind_extra();
@@ -175,6 +203,7 @@ fn ata_mark_without_sponsorship_is_invalid() {
     ));
 }
 
+/// req: SCHEME-EXACT-SVM-022
 #[test]
 fn kind_missing_fee_payer_is_missing_kind_data() {
     let kind = kind(Some(Map::new()));
@@ -200,6 +229,7 @@ fn kind_scheme_or_network_mismatch_is_invalid() {
     }
 }
 
+/// req: SCHEME-EXACT-SVM-019
 #[test]
 fn flows_declare_default_method_authorization_and_upfront() {
     let server = server();

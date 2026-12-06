@@ -443,6 +443,7 @@ mod tests {
         );
     }
 
+    /// req: SCHEME-EXACT-SVM-026
     #[test]
     fn memo_over_limit_is_invalid_requirements() {
         let mut object = Map::new();
@@ -455,6 +456,8 @@ mod tests {
         assert!(err.is(&ErrorCode::InvalidPaymentRequirements));
     }
 
+    /// req: SCHEME-EXACT-SVM-161
+    /// req: SCHEME-EXACT-SVM-200
     #[test]
     fn bad_split_is_splits_invalid() {
         let mut object = Map::new();
@@ -464,6 +467,87 @@ mod tests {
         assert!(err.is(&SvmErrorCode::SplitsInvalid));
     }
 
+    /// req: SCHEME-EXACT-SVM-206
+    #[test]
+    fn split_memo_stays_attached_to_the_leg_in_parsed_terms() {
+        let mut object = Map::new();
+        object.insert("feePayer".to_owned(), Value::String(owner().to_string()));
+        object.insert(
+            "splits".to_owned(),
+            json!([{"payTo": owner().to_string(), "amount":"7", "memo":"platform fee"}]),
+        );
+        let parsed = ExactSvmExtra::parse(Some(&object)).unwrap();
+        let split = parsed.splits.first().unwrap();
+        assert_eq!(split.pay_to, owner());
+        assert_eq!(split.amount, 7);
+        assert_eq!(split.memo.as_deref(), Some("platform fee"));
+    }
+
+    /// req: SCHEME-EXACT-SVM-162
+    /// req: SCHEME-EXACT-SVM-163
+    /// req: SCHEME-EXACT-SVM-164
+    /// req: SCHEME-EXACT-SVM-173
+    /// req: SCHEME-EXACT-SVM-200
+    #[test]
+    fn malformed_split_field_values_are_splits_invalid() {
+        let good = json!({"payTo": owner().to_string(), "amount":"1"});
+        let long_memo = "x".repeat(567);
+        for split in [
+            json!({"payTo": owner().to_string(), "amount":"0"}),
+            json!({"payTo": owner().to_string(), "amount":"01"}),
+            json!({"payTo": owner().to_string(), "amount":"1.0"}),
+            json!({"payTo": owner().to_string(), "amount":"1", "memo": long_memo}),
+            json!({"payTo": owner().to_string(), "amount":"1", "ataCreationRequired": "true"}),
+        ] {
+            let mut object = Map::new();
+            object.insert("feePayer".to_owned(), Value::String(owner().to_string()));
+            object.insert("splits".to_owned(), json!([split]));
+            assert!(
+                ExactSvmExtra::parse(Some(&object))
+                    .unwrap_err()
+                    .is(&SvmErrorCode::SplitsInvalid)
+            );
+        }
+        let mut object = Map::new();
+        object.insert("feePayer".to_owned(), Value::String(owner().to_string()));
+        object.insert("splits".to_owned(), json!([good]));
+        assert!(ExactSvmExtra::parse(Some(&object)).is_ok());
+    }
+
+    /// req: SCHEME-EXACT-SVM-167
+    #[test]
+    fn duplicate_split_recipients_are_splits_invalid() {
+        let split = Split {
+            pay_to: owner(),
+            amount: 1,
+            memo: None,
+            ata_creation_required: false,
+        };
+        let extra = ExactSvmExtra {
+            fee_payer: owner().to_string(),
+            memo: None,
+            recent_blockhash: None,
+            last_valid_block_height: None,
+            splits: vec![split.clone(), split],
+            ata_creation_required: false,
+            transaction_versions: None,
+        };
+        let primary = Address::from_str_const("4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM");
+        assert!(
+            legs(&primary, 10, &extra)
+                .unwrap_err()
+                .is(&SvmErrorCode::SplitsInvalid)
+        );
+        assert!(
+            legs(&owner(), 10, &extra)
+                .unwrap_err()
+                .is(&SvmErrorCode::SplitsInvalid)
+        );
+    }
+
+    /// req: SCHEME-EXACT-SVM-055
+    /// req: SCHEME-EXACT-SVM-056
+    /// req: SCHEME-EXACT-SVM-057
     #[test]
     fn versions_fail_closed() {
         assert!(
@@ -477,6 +561,10 @@ mod tests {
                 .contains(1)
         );
     }
+    /// req: SCHEME-EXACT-SVM-170
+    /// req: SCHEME-EXACT-SVM-171
+    /// req: SCHEME-EXACT-SVM-172
+    /// req: SCHEME-EXACT-SVM-174
     #[test]
     fn non_positive_primary_remainder_is_rejected() {
         let pay_to = owner();

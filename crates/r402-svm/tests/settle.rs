@@ -125,6 +125,7 @@ async fn observe(fixture: &Fixture, tx: &TxRef) -> Observation {
         .unwrap()
 }
 
+/// req: SCHEME-EXACT-SVM-215
 #[tokio::test]
 async fn same_message_same_key_and_key_contains_network() {
     let fixture = fixture();
@@ -189,6 +190,9 @@ async fn valid_until_is_now_plus_the_landing_window() {
     assert_eq!(fixture.clock.now().as_secs(), START);
 }
 
+/// req: SCHEME-EXACT-SVM-016
+/// req: SCHEME-EXACT-SVM-070
+/// req: SCHEME-EXACT-SVM-097
 #[tokio::test]
 async fn prepare_signs_and_simulates_but_sends_nothing() {
     let fixture = fixture();
@@ -211,6 +215,7 @@ async fn prepare_signs_and_simulates_but_sends_nothing() {
     assert!(prepared.broadcast().payer.is_some());
 }
 
+/// req: SCHEME-EXACT-SVM-016
 #[tokio::test]
 async fn submit_accepts_sends_once() {
     let fixture = fixture();
@@ -452,6 +457,8 @@ fn fixture_ledger(fixture: &Fixture) -> Arc<MemoryLedger> {
     Arc::new(MemoryLedger::new(8, clock))
 }
 
+/// req: SCHEME-EXACT-SVM-017
+/// req: SCHEME-EXACT-SVM-157
 #[test]
 fn core_settle_success_through_memory_ledger() {
     let fixture = fixture();
@@ -470,6 +477,8 @@ fn core_settle_success_through_memory_ledger() {
     assert_eq!(fixture.submitter.send_calls(), 1);
 }
 
+/// req: SCHEME-EXACT-SVM-214
+/// req: SCHEME-EXACT-SVM-216
 #[test]
 fn core_settle_duplicate_settlement_for_a_key_in_flight() {
     let fixture = fixture();
@@ -597,6 +606,8 @@ fn core_settle_submit_refused_is_transaction_failed() {
     assert_eq!(fixture.submitter.send_calls(), 1);
 }
 
+/// req: SCHEME-EXACT-SVM-218
+/// req: SCHEME-EXACT-SVM-219
 #[test]
 fn core_settle_expiry_after_bound_is_transaction_failed() {
     let fixture = fixture();
@@ -627,6 +638,10 @@ fn facilitator(fixture: &Fixture) -> Arc<dyn FacilitatorMechanism> {
     )
 }
 
+/// req: SCHEME-EXACT-SVM-214
+/// req: SCHEME-EXACT-SVM-215
+/// req: SCHEME-EXACT-SVM-216
+/// req: SCHEME-EXACT-SVM-217
 #[test]
 fn concurrent_second_settle_is_duplicate_settlement() {
     let fixture = fixture();

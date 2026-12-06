@@ -30,6 +30,14 @@ use solana_address::Address;
 use solana_keypair::Signer;
 use solana_transaction::{AccountMeta, Instruction};
 
+/// req: SCHEME-EXACT-SVM-037
+/// req: SCHEME-EXACT-SVM-045
+/// req: SCHEME-EXACT-SVM-046
+/// req: SCHEME-EXACT-SVM-048
+/// req: SCHEME-EXACT-SVM-049
+/// req: SCHEME-EXACT-SVM-089
+/// req: SCHEME-EXACT-SVM-101
+/// req: SCHEME-EXACT-SVM-117
 #[test]
 fn positive_v0_payment_passes() {
     let ctx = Ctx::new();
@@ -40,6 +48,8 @@ fn positive_v0_payment_passes() {
     assert_eq!(inspection.recipient_ata, ctx.merchant_ata());
 }
 
+/// req: SCHEME-EXACT-SVM-101
+/// req: SCHEME-EXACT-SVM-117
 #[test]
 fn positive_legacy_payment_passes() {
     let ctx = Ctx::new();
@@ -47,6 +57,10 @@ fn positive_legacy_payment_passes() {
     inspect(&tx, &ctx.terms()).unwrap();
 }
 
+/// req: SCHEME-EXACT-SVM-112
+/// req: SCHEME-EXACT-SVM-121
+/// req: SCHEME-EXACT-SVM-124
+/// req: SCHEME-EXACT-SVM-136
 #[test]
 fn unknown_program_is_rejected() {
     let ctx = Ctx::new();
@@ -62,6 +76,8 @@ fn unknown_program_is_rejected() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-103
+/// req: SCHEME-EXACT-SVM-105
 #[test]
 fn memo_before_transfer_is_order_failure() {
     let ctx = Ctx::new();
@@ -77,6 +93,7 @@ fn memo_before_transfer_is_order_failure() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-103
 #[test]
 fn duplicate_compute_limit_is_order_failure() {
     let ctx = Ctx::new();
@@ -93,6 +110,8 @@ fn duplicate_compute_limit_is_order_failure() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-050
+/// req: SCHEME-EXACT-SVM-106
 #[test]
 fn missing_transfer_is_rejected() {
     let ctx = Ctx::new();
@@ -108,6 +127,7 @@ fn missing_transfer_is_rejected() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-091
 #[test]
 fn malformed_compute_limit_and_price_are_rejected() {
     let ctx = Ctx::new();
@@ -138,6 +158,8 @@ fn malformed_compute_limit_and_price_are_rejected() {
     }
 }
 
+/// req: SCHEME-EXACT-SVM-090
+/// req: SCHEME-EXACT-SVM-118
 #[test]
 fn excessive_compute_budget_is_rejected() {
     let ctx = Ctx::new();
@@ -155,6 +177,12 @@ fn excessive_compute_budget_is_rejected() {
     );
 }
 
+/// req: SCHEME-EXACT-050
+/// req: SCHEME-EXACT-052
+/// req: SCHEME-EXACT-SVM-045
+/// req: SCHEME-EXACT-SVM-048
+/// req: SCHEME-EXACT-SVM-052
+/// req: SCHEME-EXACT-SVM-116
 #[test]
 fn amount_mint_recipient_and_memo_mismatch_are_rejected() {
     let ctx = Ctx::new();
@@ -209,6 +237,7 @@ fn amount_mint_recipient_and_memo_mismatch_are_rejected() {
     assert_rejection(run(&ctx, &ixs, &ctx.terms()), SvmErrorCode::MemoMismatch);
 }
 
+/// req: SCHEME-EXACT-SVM-116
 #[test]
 fn memo_count_zero_and_two_are_rejected() {
     let ctx = Ctx::new();
@@ -224,6 +253,10 @@ fn memo_count_zero_and_two_are_rejected() {
     assert_rejection(run(&ctx, &ixs, &ctx.terms()), SvmErrorCode::MemoCount);
 }
 
+/// req: SCHEME-EXACT-SVM-108
+/// req: SCHEME-EXACT-SVM-109
+/// req: SCHEME-EXACT-SVM-110
+/// req: SCHEME-EXACT-SVM-111
 #[test]
 fn invalid_lighthouse_and_guard_fee_payer_are_rejected() {
     let ctx = Ctx::new();
@@ -255,6 +288,8 @@ fn invalid_lighthouse_and_guard_fee_payer_are_rejected() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-049
+/// req: SCHEME-EXACT-SVM-051
 #[test]
 fn additional_transfer_without_splits_is_order_failure() {
     let ctx = Ctx::new();
@@ -266,6 +301,15 @@ fn additional_transfer_without_splits_is_order_failure() {
     );
 }
 
+/// req: SCHEME-EXACT-048
+/// req: SCHEME-EXACT-SVM-071
+/// req: SCHEME-EXACT-SVM-072
+/// req: SCHEME-EXACT-SVM-073
+/// req: SCHEME-EXACT-SVM-074
+/// req: SCHEME-EXACT-SVM-081
+/// req: SCHEME-EXACT-SVM-085
+/// req: SCHEME-EXACT-SVM-099
+/// req: SCHEME-EXACT-SVM-158
 #[test]
 fn fee_payer_in_instruction_account_is_rejected() {
     let ctx = Ctx::new();
@@ -305,6 +349,17 @@ fn svm_1_unsanitised_program_index_is_rejected_not_a_panic() {
     assert!(err.is(&SvmErrorCode::TransactionCouldNotBeDecoded));
 }
 
+/// req: SCHEME-EXACT-SVM-062
+/// req: SCHEME-EXACT-SVM-063
+/// req: SCHEME-EXACT-SVM-065
+/// req: SCHEME-EXACT-SVM-066
+/// req: SCHEME-EXACT-SVM-067
+/// req: SCHEME-EXACT-SVM-092
+/// req: SCHEME-EXACT-SVM-093
+/// req: SCHEME-EXACT-SVM-102
+/// req: SCHEME-EXACT-SVM-118
+/// req: SCHEME-EXACT-SVM-209
+/// req: SCHEME-EXACT-SVM-210
 #[test]
 fn v1_is_rejected_before_instruction_inspection() {
     let ctx = Ctx::new();
@@ -326,6 +381,10 @@ fn v1_is_rejected_before_instruction_inspection() {
     assert!(err.is(&SvmErrorCode::UnsupportedTransactionVersion));
 }
 
+/// req: SCHEME-EXACT-SVM-062
+/// req: SCHEME-EXACT-SVM-082
+/// req: SCHEME-EXACT-SVM-083
+/// req: SCHEME-EXACT-SVM-084
 #[test]
 fn alt_is_rejected_without_resolution() {
     let ctx = Ctx::new();
@@ -359,6 +418,8 @@ fn alt_is_rejected_without_resolution() {
     assert!(err.is(&SvmErrorCode::SmartWalletAltResolutionNotAvailable));
 }
 
+/// req: SCHEME-EXACT-SVM-087
+/// req: SCHEME-EXACT-SVM-088
 #[test]
 fn signer_ceiling_bad_signature_and_fee_payer_mismatch_are_rejected() {
     let ctx = Ctx::new();
@@ -401,6 +462,8 @@ fn signer_ceiling_bad_signature_and_fee_payer_mismatch_are_rejected() {
     assert!(err.is(&SvmErrorCode::FeePayerMismatch));
 }
 
+/// req: SCHEME-EXACT-SVM-101
+/// req: SCHEME-EXACT-SVM-103
 #[test]
 fn missing_price_is_an_order_failure() {
     let ctx = Ctx::new();
@@ -452,6 +515,22 @@ fn split_fixture(ctx: &Ctx) -> (Address, Vec<Instruction>, r402_svm::inspect::Te
     )
 }
 
+/// req: SCHEME-EXACT-051
+/// req: SCHEME-EXACT-053
+/// req: SCHEME-EXACT-SVM-035
+/// req: SCHEME-EXACT-SVM-036
+/// req: SCHEME-EXACT-SVM-053
+/// req: SCHEME-EXACT-SVM-119
+/// req: SCHEME-EXACT-SVM-166
+/// req: SCHEME-EXACT-SVM-168
+/// req: SCHEME-EXACT-SVM-169
+/// req: SCHEME-EXACT-SVM-170
+/// req: SCHEME-EXACT-SVM-171
+/// req: SCHEME-EXACT-SVM-173
+/// req: SCHEME-EXACT-SVM-174
+/// req: SCHEME-EXACT-SVM-177
+/// req: SCHEME-EXACT-SVM-182
+/// req: SCHEME-EXACT-SVM-207
 #[test]
 fn positive_split_payment_passes() {
     let ctx = Ctx::new();
@@ -460,6 +539,13 @@ fn positive_split_payment_passes() {
     assert_eq!(inspection.destination_atas.len(), 2);
 }
 
+/// req: SCHEME-EXACT-SVM-178
+/// req: SCHEME-EXACT-SVM-179
+/// req: SCHEME-EXACT-SVM-180
+/// req: SCHEME-EXACT-SVM-181
+/// req: SCHEME-EXACT-SVM-195
+/// req: SCHEME-EXACT-SVM-199
+/// req: SCHEME-EXACT-SVM-200
 #[test]
 fn split_count_missing_leg_and_extra_transfer_are_rejected() {
     let ctx = Ctx::new();
@@ -492,6 +578,41 @@ fn split_count_missing_leg_and_extra_transfer_are_rejected() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-052
+/// req: SCHEME-EXACT-SVM-053
+/// req: SCHEME-EXACT-SVM-181
+/// req: SCHEME-EXACT-SVM-182
+#[test]
+fn primary_overpayment_is_allowed_but_split_overpayment_is_rejected() {
+    let ctx = Ctx::new();
+    let ixs = vec![
+        limit(100),
+        price(1),
+        ctx.transfer(ctx.amount + 1, ctx.decimals),
+        ctx.memo(),
+    ];
+    run(&ctx, &ixs, &ctx.terms()).unwrap();
+
+    let (_owner, mut ixs, terms) = split_fixture(&ctx);
+    ixs[2] = ctx.transfer(751, ctx.decimals);
+    run(&ctx, &ixs, &terms).unwrap();
+
+    let (_owner, mut ixs, terms) = split_fixture(&ctx);
+    let split_ata =
+        r402_svm::programs::associated_token_address(&unique(77), &ctx.mint, &TOKEN_PROGRAM)
+            .unwrap();
+    ixs[3] = ctx.transfer_to(
+        split_ata,
+        251,
+        ctx.decimals,
+        ctx.payer_address(),
+        ctx.mint,
+        TOKEN_PROGRAM,
+    );
+    assert_rejection(run(&ctx, &ixs, &terms), SvmErrorCode::AmountMismatch);
+}
+
+/// req: SCHEME-EXACT-SVM-201
 #[test]
 fn split_authority_mismatch_is_rejected() {
     let ctx = Ctx::new();
@@ -528,6 +649,18 @@ const fn system_program_address() -> Address {
     Address::from_str_const("11111111111111111111111111111111")
 }
 
+/// req: SCHEME-EXACT-049
+/// req: SCHEME-EXACT-SVM-038
+/// req: SCHEME-EXACT-SVM-039
+/// req: SCHEME-EXACT-SVM-040
+/// req: SCHEME-EXACT-SVM-077
+/// req: SCHEME-EXACT-SVM-086
+/// req: SCHEME-EXACT-SVM-185
+/// req: SCHEME-EXACT-SVM-188
+/// req: SCHEME-EXACT-SVM-191
+/// req: SCHEME-EXACT-SVM-192
+/// req: SCHEME-EXACT-SVM-207
+/// req: SCHEME-EXACT-SVM-213
 #[test]
 fn positive_sponsored_ata_creation_passes() {
     let ctx = Ctx::new();
@@ -544,6 +677,15 @@ fn positive_sponsored_ata_creation_passes() {
     run(&ctx, &ixs, &terms).unwrap();
 }
 
+/// req: SCHEME-EXACT-SVM-040
+/// req: SCHEME-EXACT-SVM-081
+/// req: SCHEME-EXACT-SVM-085
+/// req: SCHEME-EXACT-SVM-086
+/// req: SCHEME-EXACT-SVM-185
+/// req: SCHEME-EXACT-SVM-186
+/// req: SCHEME-EXACT-SVM-189
+/// req: SCHEME-EXACT-SVM-196
+/// req: SCHEME-EXACT-SVM-213
 #[test]
 fn unauthorized_ata_creation_is_rejected() {
     let ctx = Ctx::new();
@@ -560,6 +702,8 @@ fn unauthorized_ata_creation_is_rejected() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-129
+/// req: SCHEME-EXACT-SVM-130
 #[test]
 fn matched_tuple_transfer_is_rejected() {
     use r402_svm::inspect::InstructionIdentity;
@@ -577,6 +721,9 @@ fn matched_tuple_transfer_is_rejected() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-125
+/// req: SCHEME-EXACT-SVM-128
+/// req: SCHEME-EXACT-SVM-134
 #[test]
 fn matched_tuple_fee_payer_is_rejected_with_tuple_code() {
     use r402_svm::inspect::InstructionIdentity;
@@ -604,6 +751,10 @@ fn matched_tuple_fee_payer_is_rejected_with_tuple_code() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-101
+/// req: SCHEME-EXACT-SVM-108
+/// req: SCHEME-EXACT-SVM-109
+/// req: SCHEME-EXACT-SVM-111
 #[test]
 fn positive_payment_allows_interspersed_valid_guards() {
     let ctx = Ctx::new();
@@ -651,6 +802,8 @@ fn inspect_fee_only(
     inspect(&decode(&encoded).unwrap(), terms)
 }
 
+/// req: SCHEME-EXACT-SVM-090
+/// req: SCHEME-EXACT-SVM-118
 #[test]
 fn compute_unit_price_boundary_is_micro_lamports() {
     let ctx = Ctx::new();
@@ -666,6 +819,8 @@ fn compute_unit_price_boundary_is_micro_lamports() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-101
+/// req: SCHEME-EXACT-SVM-103
 #[test]
 fn reordered_compute_budget_is_an_order_failure() {
     let ctx = Ctx::new();
@@ -677,6 +832,8 @@ fn reordered_compute_budget_is_an_order_failure() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-101
+/// req: SCHEME-EXACT-SVM-103
 #[test]
 fn transfer_before_compute_budget_is_an_order_failure() {
     let ctx = Ctx::new();
@@ -692,6 +849,7 @@ fn transfer_before_compute_budget_is_an_order_failure() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-106
 #[test]
 fn ordered_prefix_without_transfer_is_no_transfer() {
     let ctx = Ctx::new();
@@ -703,6 +861,10 @@ fn ordered_prefix_without_transfer_is_no_transfer() {
     }
 }
 
+/// req: SCHEME-EXACT-SVM-072
+/// req: SCHEME-EXACT-SVM-073
+/// req: SCHEME-EXACT-SVM-085
+/// req: SCHEME-EXACT-SVM-158
 #[test]
 fn fee_payer_as_transfer_authority_is_rejected() {
     let ctx = Ctx::new();
@@ -721,6 +883,7 @@ fn fee_payer_as_transfer_authority_is_rejected() {
     );
 }
 
+/// req: SCHEME-EXACT-050
 #[test]
 fn fee_payer_as_foreign_destination_owner_is_recipient_mismatch() {
     let ctx = Ctx::new();
@@ -740,6 +903,36 @@ fn fee_payer_as_foreign_destination_owner_is_recipient_mismatch() {
         run(&ctx, &ixs, &ctx.terms()),
         SvmErrorCode::RecipientMismatch,
     );
+}
+
+/// req: SCHEME-EXACT-SVM-079
+/// req: SCHEME-EXACT-SVM-080
+#[test]
+fn fee_payer_can_own_its_marked_created_ata() {
+    let ctx = Ctx::new();
+    let mut terms = ctx.terms();
+    terms.ata_creation_sponsored = true;
+    terms.legs[0].owner = ctx.fee_address();
+    terms.legs[0].ata_creation_required = true;
+    let fee_ata =
+        r402_svm::programs::associated_token_address(&ctx.fee_address(), &ctx.mint, &TOKEN_PROGRAM)
+            .unwrap();
+    let transfer = ctx.transfer_to(
+        fee_ata,
+        ctx.amount,
+        ctx.decimals,
+        ctx.payer_address(),
+        ctx.mint,
+        TOKEN_PROGRAM,
+    );
+    let ixs = vec![
+        limit(100),
+        price(1),
+        create_ix(&ctx, ctx.fee_address()),
+        transfer,
+        ctx.memo(),
+    ];
+    run(&ctx, &ixs, &terms).unwrap();
 }
 
 #[test]
@@ -762,6 +955,7 @@ fn fee_payer_can_receive_when_it_is_pay_to() {
     run(&ctx, &ixs, &terms).unwrap();
 }
 
+/// req: SCHEME-EXACT-SVM-101
 #[test]
 fn token_2022_transfer_is_accepted_at_inspection() {
     use r402_svm::programs::TOKEN_2022_PROGRAM;
@@ -796,6 +990,8 @@ fn transfer_hook_shaped_transfer_is_not_a_transfer() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-064
+/// req: SCHEME-EXACT-SVM-175
 #[test]
 fn oversized_v0_transaction_is_rejected() {
     let ctx = Ctx::new();
@@ -835,6 +1031,7 @@ fn non_canonical_compact_u16_is_rejected() {
     assert!(err.is(&SvmErrorCode::TransactionCouldNotBeDecoded));
 }
 
+/// req: SCHEME-EXACT-SVM-112
 #[test]
 fn durable_nonce_first_instruction_is_unknown() {
     let ctx = Ctx::new();
@@ -851,6 +1048,12 @@ fn durable_nonce_first_instruction_is_unknown() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-121
+/// req: SCHEME-EXACT-SVM-124
+/// req: SCHEME-EXACT-SVM-126
+/// req: SCHEME-EXACT-SVM-127
+/// req: SCHEME-EXACT-SVM-133
+/// req: SCHEME-EXACT-SVM-135
 #[test]
 fn tuple_configuration_order_prefix_and_empty_discriminator() {
     use r402_svm::inspect::InstructionIdentity;
@@ -885,6 +1088,10 @@ fn tuple_configuration_order_prefix_and_empty_discriminator() {
     run(&ctx, &good_instructions(&ctx), &terms).unwrap();
 }
 
+/// req: SCHEME-EXACT-SVM-121
+/// req: SCHEME-EXACT-SVM-131
+/// req: SCHEME-EXACT-SVM-132
+/// req: SCHEME-EXACT-SVM-138
 #[test]
 fn postflight_tuple_match_is_stripped() {
     use r402_svm::inspect::InstructionIdentity;
@@ -904,6 +1111,7 @@ fn postflight_tuple_match_is_stripped() {
     run(&ctx, &ixs, &terms).unwrap();
 }
 
+/// req: SCHEME-EXACT-SVM-207
 #[test]
 fn create_after_transfer_is_an_order_failure() {
     let ctx = Ctx::new();
