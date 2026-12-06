@@ -26,16 +26,20 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU16, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
 
 use alloy_primitives::{Address, B256, Bytes, U256, address, b256, keccak256};
 use alloy_sol_types::SolValue;
 use alloy_transport_http::reqwest;
+use r402_core::error::{Fault, Rejection};
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::{ClientMechanism as _, PayloadContext};
 use r402_core::network::Network;
 use r402_core::settle::{Backoff, settle};
+use r402_core::settlement::{
+    Observation, Prepared, SettleContext, Settlement, SettlementKey, TxRef,
+};
 use r402_core::time::{Clock, Sleeper, UnixTime};
 use r402_core::version::X402Version;
 use r402_core::wire::{
@@ -69,15 +73,71 @@ const LAST_PORT: u16 = 18499;
 
 static PORT_OFFSET: AtomicU16 = AtomicU16::new(0);
 
-struct TokioClock;
+struct ChainClock {
+    offset: AtomicU64,
+}
 
-impl Clock for TokioClock {
+impl ChainClock {
+    fn new() -> Self {
+        Self {
+            offset: AtomicU64::new(0),
+        }
+    }
+
+    fn advance(&self, seconds: u64) {
+        self.offset.fetch_add(seconds, Ordering::Relaxed);
+    }
+}
+
+impl Clock for ChainClock {
     fn now(&self) -> UnixTime {
         UnixTime::from_duration(
             SystemTime::now()
                 .duration_since(SystemTime::UNIX_EPOCH)
-                .unwrap_or_default(),
+                .unwrap_or_default()
+                + Duration::from_secs(self.offset.load(Ordering::Relaxed)),
         )
+    }
+}
+
+struct HangingSubmit {
+    inner: Arc<ExactEvmFacilitator>,
+    entered: AtomicBool,
+}
+
+impl Settlement for HangingSubmit {
+    fn key(&self, request: &PaymentRequest) -> Result<SettlementKey, Rejection> {
+        self.inner.key(request)
+    }
+
+    fn valid_until(&self, request: &PaymentRequest) -> Result<UnixTime, Rejection> {
+        self.inner.valid_until(request)
+    }
+
+    fn prepare<'a>(
+        &'a self,
+        request: &'a PaymentRequest,
+        ctx: &'a SettleContext,
+    ) -> r402_core::BoxFuture<'a, Result<Result<Prepared, Rejection>, Fault>> {
+        self.inner.prepare(request, ctx)
+    }
+
+    fn submit<'a>(
+        &'a self,
+        prepared: &'a Prepared,
+        ctx: &'a SettleContext,
+    ) -> r402_core::BoxFuture<'a, Result<Result<(), Rejection>, Fault>> {
+        let _ = (prepared, ctx);
+        self.entered.store(true, Ordering::Relaxed);
+        Box::pin(std::future::pending())
+    }
+
+    fn observe<'a>(
+        &'a self,
+        tx: &'a TxRef,
+        ctx: &'a SettleContext,
+    ) -> r402_core::BoxFuture<'a, Result<Observation, Fault>> {
+        self.inner.observe(tx, ctx)
     }
 }
 
@@ -105,29 +165,34 @@ struct Anvil {
 
 impl Anvil {
     fn start() -> Option<Self> {
-        let path =
-            PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".foundry/bin/anvil");
-        if !path.exists() {
-            return None;
-        }
         let pid_offset = u16::try_from(std::process::id() % 50).unwrap_or(0);
         let ordinal = PORT_OFFSET.fetch_add(1, Ordering::Relaxed);
         let port = FIRST_PORT + (pid_offset + ordinal) % (LAST_PORT - FIRST_PORT + 1);
-        let child = Command::new(path)
-            .args([
-                "--host",
-                "127.0.0.1",
-                "--port",
-                &port.to_string(),
-                "--chain-id",
-                &CHAIN_ID.to_string(),
-                "--silent",
-            ])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .ok()?;
+        let args = [
+            "--host".to_owned(),
+            "127.0.0.1".to_owned(),
+            "--port".to_owned(),
+            port.to_string(),
+            "--chain-id".to_owned(),
+            CHAIN_ID.to_string(),
+            "--silent".to_owned(),
+        ];
+        let spawn = |program: &str| {
+            Command::new(program)
+                .args(&args)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+        };
+        let child = spawn("anvil").or_else(|_| {
+            let path = PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
+                .join(".foundry/bin/anvil");
+            spawn(path.as_os_str().to_str().unwrap_or_default())
+        });
+        let Ok(child) = child else {
+            return None;
+        };
         Some(Self {
             child,
             url: format!("http://127.0.0.1:{port}"),
@@ -331,6 +396,27 @@ async fn install_multicall3(url: &str) {
     assert!(!code(url, MULTICALL3).await.is_empty());
 }
 
+async fn eth_call_reverts(url: &str, to: Address, data: &[u8]) -> bool {
+    let response: Value = reqwest::Client::new()
+        .post(url)
+        .json(&json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "eth_call",
+            "params": [{
+                "to": to.to_string(),
+                "data": format!("0x{}", alloy_primitives::hex::encode(data)),
+            }, "latest"],
+        }))
+        .send()
+        .await
+        .expect("eth_call transport")
+        .json()
+        .await
+        .expect("eth_call response");
+    response.get("error").is_some()
+}
+
 async fn eth_call_decoded(url: &str, to: Address, data: &[u8]) -> Vec<u8> {
     let result = rpc(
         url,
@@ -357,7 +443,7 @@ struct ChainHarness {
     anvil: Anvil,
     facilitator: Arc<ExactEvmFacilitator>,
     ledger: Arc<MemoryLedger>,
-    clock: Arc<TokioClock>,
+    clock: Arc<ChainClock>,
     sleeper: Arc<TokioSleeper>,
     network: Network,
 }
@@ -383,7 +469,7 @@ impl ChainHarness {
         let network: Network = format!("eip155:{CHAIN_ID}").parse().unwrap();
         let endpoint = RpcEndpoint::parse(&anvil.url).unwrap();
         let sleeper = Arc::new(TokioSleeper);
-        let clock = Arc::new(TokioClock);
+        let clock = Arc::new(ChainClock::new());
         let rpc = Arc::new(
             RpcProvider::new(
                 vec![endpoint],
@@ -768,6 +854,14 @@ async fn mine_one(url: &str) {
     rpc(url, "evm_mine", json!([])).await;
 }
 
+async fn increase_time(url: &str, seconds: u64) {
+    rpc(url, "evm_increaseTime", json!([seconds])).await;
+}
+
+async fn transaction(url: &str, hash: &str) -> Value {
+    rpc(url, "eth_getTransactionByHash", json!([hash])).await
+}
+
 async fn transaction_count(url: &str, account: Address, pending: bool) -> u64 {
     let tag = if pending { "pending" } else { "latest" };
     let value = rpc(
@@ -898,7 +992,7 @@ fn skipped_or_required() -> bool {
     true
 }
 
-/// req: SCHEME-EXACT-EVM-012, CORE-128
+/// req: SCHEME-EXACT-EVM-003, SCHEME-EXACT-EVM-012, SCHEME-EXACT-EVM-013, SCHEME-EXACT-EVM-014, SCHEME-EXACT-EVM-015, SCHEME-EXACT-EVM-016, CORE-128
 #[test]
 fn eip3009_eoa_happy_path_settles_on_chain() {
     block_on(async {
@@ -950,7 +1044,7 @@ fn eip3009_eoa_happy_path_settles_on_chain() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-013, CORE-128
+/// req: CORE-128
 #[test]
 fn eip3009_erc1271_happy_path_settles_on_chain() {
     block_on(async {
@@ -978,7 +1072,7 @@ fn eip3009_erc1271_happy_path_settles_on_chain() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-014, CORE-128
+/// req: CORE-128
 #[test]
 fn eip3009_erc6492_counterfactual_happy_path_settles_on_chain() {
     block_on(async {
@@ -1003,7 +1097,7 @@ fn eip3009_erc6492_counterfactual_happy_path_settles_on_chain() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-031, CORE-128
+/// req: SCHEME-EXACT-EVM-018, SCHEME-EXACT-EVM-031, SCHEME-EXACT-EVM-032, SCHEME-EXACT-EVM-033, SCHEME-EXACT-EVM-038, SCHEME-EXACT-EVM-039, SCHEME-EXACT-EVM-040, SCHEME-EXACT-EVM-041, SCHEME-EXACT-EVM-042, SCHEME-EXACT-EVM-045, CORE-128
 #[test]
 fn permit2_eoa_happy_path_settles_on_chain() {
     block_on(async {
@@ -1028,7 +1122,7 @@ fn permit2_eoa_happy_path_settles_on_chain() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-032, CORE-128
+/// req: CORE-128
 #[test]
 fn permit2_erc1271_happy_path_settles_on_chain() {
     block_on(async {
@@ -1061,7 +1155,7 @@ fn permit2_erc1271_happy_path_settles_on_chain() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-033
+/// req: SCHEME-EXACT-EVM-036
 #[test]
 fn permit2_counterfactual_wallet_requires_allowance() {
     block_on(async {
@@ -1101,7 +1195,6 @@ fn permit2_counterfactual_wallet_requires_allowance() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-015
 #[test]
 fn eip6492_non_allowlisted_factory_is_rejected() {
     block_on(async {
@@ -1122,7 +1215,7 @@ fn eip6492_non_allowlisted_factory_is_rejected() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-016, CORE-126
+/// req: CORE-126
 #[test]
 fn eip3009_replayed_nonce_replays_stored_outcome_then_chain_rejects_new_check() {
     block_on(async {
@@ -1162,7 +1255,7 @@ fn eip3009_replayed_nonce_replays_stored_outcome_then_chain_rejects_new_check() 
     });
 }
 
-/// req: SCHEME-EXACT-EVM-017
+/// req: SCHEME-EXACT-EVM-010, SCHEME-EXACT-EVM-011
 #[test]
 fn wrong_eip712_domain_version_is_rejected_as_signature_invalid() {
     block_on(async {
@@ -1191,7 +1284,7 @@ fn wrong_eip712_domain_version_is_rejected_as_signature_invalid() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-018
+/// req: SCHEME-EXACT-EVM-013
 #[test]
 fn insufficient_eip3009_balance_is_rejected() {
     block_on(async {
@@ -1210,9 +1303,9 @@ fn insufficient_eip3009_balance_is_rejected() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-034
+/// req: SCHEME-EXACT-EVM-036, SCHEME-EXACT-EVM-037
 #[test]
-fn missing_permit2_allowance_is_rejected() {
+fn missing_permit2_allowance_is_rejected_then_direct_approval_retry_succeeds() {
     block_on(async {
         let Some(harness) = ChainHarness::start().await else {
             skipped_or_required();
@@ -1226,10 +1319,16 @@ fn missing_permit2_allowance_is_rejected() {
         let payload = permit2_payload(&signer, payer, &requirements, 24, harness.clock.now()).await;
         let request = make_request(&requirements, payload);
         assert_rejection(&harness, &request, "permit2_allowance_required").await;
+        let approve = call_data(
+            "approve(address,uint256)",
+            &(PERMIT2, U256::MAX).abi_encode_params(),
+        );
+        harness.send_token_transaction(token, &approve).await;
+        assert_settled_transfer(&harness, &request, token, payer, U256::from(10_000_u64)).await;
     });
 }
 
-/// req: SCHEME-EXACT-EVM-019, SCHEME-EXACT-EVM-035
+/// req: SCHEME-EXACT-EVM-014, SCHEME-EXACT-EVM-040
 #[test]
 fn expired_windows_are_rejected_for_both_methods() {
     block_on(async {
@@ -1275,7 +1374,7 @@ fn expired_windows_are_rejected_for_both_methods() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-020, SCHEME-EXACT-EVM-036
+/// req: SCHEME-EXACT-EVM-014, SCHEME-EXACT-EVM-040
 #[test]
 fn not_yet_valid_windows_are_rejected_for_both_methods() {
     block_on(async {
@@ -1321,7 +1420,7 @@ fn not_yet_valid_windows_are_rejected_for_both_methods() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-021
+/// req: SCHEME-EXACT-EVM-003, SCHEME-EXACT-EVM-014
 #[test]
 fn amount_mismatch_is_rejected() {
     block_on(async {
@@ -1351,7 +1450,7 @@ fn amount_mismatch_is_rejected() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-022
+/// req: SCHEME-EXACT-EVM-003, SCHEME-EXACT-EVM-014
 #[test]
 fn pay_to_mismatch_is_rejected() {
     block_on(async {
@@ -1381,7 +1480,7 @@ fn pay_to_mismatch_is_rejected() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-037
+/// req: SCHEME-EXACT-EVM-041
 #[test]
 fn permit2_asset_mismatch_is_rejected() {
     block_on(async {
@@ -1407,7 +1506,63 @@ fn permit2_asset_mismatch_is_rejected() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-041
+/// req: SCHEME-EXACT-EVM-080
+#[test]
+fn permit2_proxy_rejects_an_altered_witness_recipient() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let payer = DEPLOYER_ACCOUNT;
+        harness.mint(token, payer, U256::from(10_000_u64)).await;
+        let approve = call_data(
+            "approve(address,uint256)",
+            &(PERMIT2, U256::MAX).abi_encode_params(),
+        );
+        harness.send_token_transaction(token, &approve).await;
+        let requirements = permit2_requirements(&harness.network, token, 10_000);
+        let signer = LocalSigner::from_hex(FACILITATOR_KEY).unwrap();
+        let payload = permit2_payload(&signer, payer, &requirements, 62, harness.clock.now()).await;
+        let ExactEvmPayload::Permit2(inner) =
+            decode_payload(&payload, AssetTransferMethod::Permit2)
+        else {
+            unreachable!()
+        };
+        let auth = inner.permit2_authorization;
+        let encode_call = |witness_to: Address| {
+            call_data(
+                "settle(((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
+                &(
+                    (
+                        (auth.permitted.token, auth.permitted.amount),
+                        auth.nonce,
+                        auth.deadline,
+                    ),
+                    auth.from,
+                    (witness_to, auth.witness.valid_after),
+                    inner.signature.clone(),
+                )
+                    .abi_encode_params(),
+            )
+        };
+        let unaltered = encode_call(auth.witness.to);
+        assert!(
+            !eth_call_reverts(&harness.anvil.url, EXACT_PERMIT2_PROXY, &unaltered).await,
+            "the unaltered witness recipient must pass the proxy simulation"
+        );
+        let altered_to: Address = "0x000000000000000000000000000000000000dEaD"
+            .parse()
+            .unwrap();
+        let altered = encode_call(altered_to);
+        assert!(
+            eth_call_reverts(&harness.anvil.url, EXACT_PERMIT2_PROXY, &altered).await,
+            "the proxy accepted an altered witness recipient"
+        );
+    });
+}
+
 #[test]
 fn node_insufficient_funds_rejection_releases_key_and_retry_succeeds() {
     block_on(async {
@@ -1448,7 +1603,6 @@ fn node_insufficient_funds_rejection_releases_key_and_retry_succeeds() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-042
 #[test]
 fn concurrent_settles_of_one_payment_send_exactly_one_transaction() {
     block_on(async {
@@ -1485,7 +1639,6 @@ fn concurrent_settles_of_one_payment_send_exactly_one_transaction() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-043
 #[test]
 fn twenty_concurrent_settles_use_consecutive_nonces_without_gaps() {
     block_on(async {
@@ -1538,7 +1691,7 @@ fn twenty_concurrent_settles_use_consecutive_nonces_without_gaps() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-044
+/// req: SCHEME-EXACT-EVM-017
 #[test]
 fn delayed_receipt_is_pending_then_reconciled_without_second_transaction() {
     block_on(async {
@@ -1573,7 +1726,161 @@ fn delayed_receipt_is_pending_then_reconciled_without_second_transaction() {
     });
 }
 
-/// req: SCHEME-EXACT-EVM-045
+/// req: SCHEME-EXACT-EVM-048
+#[test]
+fn permit2_delayed_receipt_is_pending_then_reconciled_without_second_transaction() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let payer = DEPLOYER_ACCOUNT;
+        let amount = U256::from(10_000_u64);
+        harness.mint(token, payer, amount).await;
+        let approve = call_data(
+            "approve(address,uint256)",
+            &(PERMIT2, U256::MAX).abi_encode_params(),
+        );
+        harness.send_token_transaction(token, &approve).await;
+        let requirements = permit2_requirements(&harness.network, token, 10_000);
+        let signer = LocalSigner::from_hex(FACILITATOR_KEY).unwrap();
+        let payload = permit2_payload(&signer, payer, &requirements, 63, harness.clock.now()).await;
+        let request = make_request(&requirements, payload);
+        set_automine(&harness.anvil.url, false).await;
+        let before = transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, true).await;
+        let handle = spawn_settlement(&harness, request.clone(), 1);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let pending = handle.await.unwrap();
+        assert!(!pending.success, "unexpected success: {pending:?}");
+        assert_eq!(error_code(&pending), "settlement_pending");
+        assert!(!pending.transaction.is_empty());
+        mine_one(&harness.anvil.url).await;
+
+        let reconciled = harness.settle_once(&request, 10).await;
+        assert!(reconciled.success, "reconciliation failed: {reconciled:?}");
+        assert_eq!(reconciled.transaction, pending.transaction);
+        assert_eq!(
+            transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, true).await,
+            before + 1
+        );
+    });
+}
+
+#[test]
+fn crash_between_record_and_submit_never_sends_twice_or_blocks_nonce() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let payer = signer.address();
+        harness.mint(token, payer, U256::from(20_000_u64)).await;
+        let requirements = requirements(&harness.network, token, 10_000);
+        let now = harness.clock.now();
+        let payload = eip3009_payload_custom(
+            &signer,
+            payer,
+            &requirements,
+            60,
+            U256::from(now.as_secs().saturating_sub(600)),
+            U256::from(now.as_secs() + 10),
+            "2",
+        )
+        .await;
+        let request = make_request(&requirements, payload);
+        let before = transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, true).await;
+        let crashing = Arc::new(HangingSubmit {
+            inner: harness.facilitator.clone(),
+            entered: AtomicBool::new(false),
+        });
+        let crash_probe = crashing.clone();
+        let crash_request = request.clone();
+        let ledger = harness.ledger.clone();
+        let clock = harness.clock.clone();
+        let sleeper = harness.sleeper.clone();
+        let deadline = harness.clock.now().saturating_add(Duration::from_secs(2));
+        let task = tokio::spawn(async move {
+            settle(
+                &crash_request,
+                crashing.as_ref(),
+                ledger.as_ref(),
+                clock.as_ref(),
+                sleeper.as_ref(),
+                deadline,
+                Backoff {
+                    initial: Duration::from_millis(50),
+                    max: Duration::from_millis(200),
+                },
+            )
+            .await
+        });
+        for _ in 0..100 {
+            if crash_probe.entered.load(Ordering::Relaxed) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(
+            crash_probe.entered.load(Ordering::Relaxed),
+            "settlement did not reach submit"
+        );
+        task.abort();
+        assert!(task.await.unwrap_err().is_cancelled());
+
+        let pending = harness.settle_once(&request, 1).await;
+        assert!(!pending.success, "unexpected success: {pending:?}");
+        assert_eq!(error_code(&pending), "settlement_pending");
+        assert!(!pending.transaction.is_empty());
+        assert_eq!(
+            transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, true).await,
+            before,
+            "a never-submitted transaction reached the chain"
+        );
+
+        harness.clock.advance(11);
+        increase_time(&harness.anvil.url, 11).await;
+        mine_one(&harness.anvil.url).await;
+        let expired = harness.settle_once(&request, 1).await;
+        assert!(!expired.success, "unexpected success: {expired:?}");
+        assert_eq!(
+            error_code(&expired),
+            "invalid_exact_evm_payload_authorization_valid_before"
+        );
+        assert!(
+            transaction(&harness.anvil.url, &pending.transaction)
+                .await
+                .is_null()
+        );
+        assert_eq!(
+            transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, true).await,
+            before
+        );
+
+        harness.clock.advance(121);
+        increase_time(&harness.anvil.url, 121).await;
+        mine_one(&harness.anvil.url).await;
+        let payload = eip3009_payload(&signer, payer, &requirements, 61, harness.clock.now()).await;
+        let fresh_request = make_request(&requirements, payload);
+        let settled = harness.settle_once(&fresh_request, 10).await;
+        assert!(settled.success, "fresh settlement failed: {settled:?}");
+        assert_eq!(
+            transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, true).await,
+            before + 1
+        );
+        let mined: B256 = settled.transaction.parse().unwrap();
+        assert_eq!(
+            receipt(&harness.anvil.url, mined)
+                .await
+                .get("status")
+                .and_then(Value::as_str),
+            Some("0x1")
+        );
+    });
+}
+
 #[test]
 fn front_run_balance_transfer_makes_mined_settlement_revert() {
     block_on(async {
