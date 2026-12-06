@@ -1079,7 +1079,7 @@ mod tests {
         payload
     }
 
-    /// req: SCHEME-EXACT-EVM-031, SCHEME-EXACT-EVM-038
+    /// req: SCHEME-EXACT-EVM-031, SCHEME-EXACT-EVM-032, SCHEME-EXACT-EVM-038
     #[test]
     fn valid_permit2_eoa_payment_recovers_the_signer() {
         let provider = Arc::new(FakeProvider::default());
@@ -1450,7 +1450,7 @@ mod tests {
         }
     }
 
-    /// req: CORE-059
+    /// req: CORE-101, CORE-102, CORE-107, CORE-108, CORE-109, CORE-110, CORE-111
     #[test]
     fn every_error_code_is_produced_by_a_test_path() {
         let mut unique = BTreeSet::new();
