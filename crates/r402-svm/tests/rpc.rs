@@ -401,3 +401,21 @@ async fn endpoint_secret_is_redacted_from_faults_sources_and_debug() {
         .unwrap_err();
     assert_no_secret("secret-path-token", &fault, &client);
 }
+
+/// Regression: simulation runs at the processed commitment. A blockhash
+/// the client fetched at the processed commitment can be unknown to the
+/// confirmed bank its height lags behind, so simulation at confirmed
+/// intermittently rejected fresh payments as `BlockhashNotFound`.
+#[tokio::test]
+async fn simulate_uses_the_processed_commitment() {
+    let server = server(|_, request| {
+        if request.get("method").and_then(Value::as_str) == Some("simulateTransaction") {
+            let config = &request["params"][1];
+            assert_eq!(config["commitment"], json!("processed"));
+        }
+        Reply::Json(json!({"value":{"err":null}}))
+    })
+    .await;
+    let error = client(&server).simulate(b"tx", false).await.unwrap().error;
+    assert_eq!(error, None);
+}

@@ -375,7 +375,7 @@ impl Provider for RpcClient {
     ) -> r402_core::BoxFuture<'a, Result<Simulation, Fault>> {
         Box::pin(async move {
             let encoded = base64::engine::general_purpose::STANDARD.encode(transaction);
-            let params = json!([encoded,{"encoding":"base64","sigVerify":sig_verify,"replaceRecentBlockhash":false,"commitment":"confirmed"}]);
+            let params = json!([encoded,{"encoding":"base64","sigVerify":sig_verify,"replaceRecentBlockhash":false,"commitment":"processed"}]);
             let result = self.read("simulateTransaction", params).await?;
             let value = result.get("value").ok_or_else(fault)?;
             let error = value
