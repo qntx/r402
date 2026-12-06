@@ -25,11 +25,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
-# Stage-0 scope: every CORE entry, the header-codec entries of the HTTP
-# transport and the body-shape entries of the facilitator API.
-HTTP_CODEC = {"HTTP-002", "HTTP-003", "HTTP-005", "HTTP-007", "HTTP-008", "HTTP-009", "HTTP-010"}
-FAC_SHAPE = {"FAC-010", "FAC-016", "FAC-017", "FAC-018", "FAC-019", "FAC-020", "FAC-021",
-             "FAC-023", "FAC-024", "FAC-025", "FAC-026", "FAC-027", "FAC-028", "FAC-029"}
+# Stage-1a scope: every CORE, HTTP transport and facilitator API entry
+# (see vendor_requirements).
 
 # Codes outside core section 9 that core must know by name, with the entry
 # that defines each.
@@ -78,7 +75,7 @@ def vendor_requirements(dossier):
     data = json.loads((dossier / "requirements.json").read_text())
     reqs = data["requirements"]
     by_id = {r["id"]: r for r in reqs}
-    scope = [r for r in reqs if r["id"].startswith("CORE-") or r["id"] in HTTP_CODEC or r["id"] in FAC_SHAPE]
+    scope = [r for r in reqs if r["id"].startswith(("CORE-", "HTTP-", "FAC-"))]
     codes = [{"code": c, "requirement": r["id"], "quote": r["quote"]} for c, r in section9_codes(reqs)]
     for code, rid in EXTRA_CODES.items():
         r = by_id[rid]
@@ -87,8 +84,7 @@ def vendor_requirements(dossier):
         "upstream": data["upstream"],
         "source": "x402-research/dossier/requirements.json",
         "generated_by": "crates/r402-conformance/vendor.py",
-        "scope": "CORE-*; HTTP header codec entries " + ", ".join(sorted(HTTP_CODEC))
-        + "; FAC body-shape entries " + ", ".join(sorted(FAC_SHAPE)),
+        "scope": "CORE-*; HTTP-*; FAC-*",
         "requirements": scope,
         "error_codes": codes,
     }

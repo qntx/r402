@@ -1,0 +1,28 @@
+[package]
+name                   = "r402-server"
+description            = "Runtime-agnostic x402 resource-server engine with supported-cache and payment flow state machine"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+readme                 = "README.md"
+repository.workspace   = true
+authors.workspace      = true
+keywords.workspace     = true
+categories.workspace   = true
+
+[features]
+default = []
+
+[dependencies]
+r402-core.workspace = true
+thiserror.workspace = true
+tokio               = { workspace = true, features = ["sync"] }
+
+[dev-dependencies]
+r402-facilitator       = { workspace = true }
+r402-testkit.workspace = true
+serde_json.workspace   = true
+
+[lints]
+workspace = true

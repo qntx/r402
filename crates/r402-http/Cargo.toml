@@ -1,0 +1,47 @@
+[package]
+name                   = "r402-http"
+description            = "x402 HTTP buyer, seller and facilitator transport adapters"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+readme                 = "README.md"
+repository.workspace   = true
+authors.workspace      = true
+keywords.workspace     = true
+categories.workspace   = true
+
+[features]
+default    = []
+server     = ["dep:r402-server", "dep:http", "dep:http-body", "dep:http-body-util", "dep:bytes", "dep:reqwest", "dep:tower"]
+client     = ["dep:r402-client", "dep:reqwest", "dep:tower"]
+in-process = ["server", "dep:r402-facilitator"]
+
+[dependencies]
+r402-core.workspace = true
+tokio               = { workspace = true, features = ["rt", "time"] }
+
+bytes            = { workspace = true, optional = true }
+http             = { workspace = true, optional = true }
+http-body        = { workspace = true, optional = true }
+http-body-util   = { workspace = true, optional = true }
+reqwest          = { workspace = true, optional = true }
+tower            = { workspace = true, optional = true }
+r402-client      = { workspace = true, optional = true }
+r402-facilitator = { workspace = true, optional = true }
+r402-server      = { workspace = true, optional = true }
+
+[dev-dependencies]
+futures-util.workspace = true
+base64.workspace       = true
+axum.workspace         = true
+r402-facilitator       = { workspace = true, features = ["axum"] }
+r402-testkit.workspace = true
+serde_json.workspace   = true
+reqwest                = { workspace = true, features = ["stream"] }
+tokio                  = { workspace = true, features = ["macros", "net", "rt-multi-thread", "time"] }
+tower                  = { workspace = true, features = ["util"] }
+tower-http.workspace   = true
+
+[lints]
+workspace = true

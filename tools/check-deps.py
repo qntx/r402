@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Check the workspace dependency-direction rules of ARCHITECTURE.md section 3.
 
-Uses `cargo metadata --format-version 1 --all-features` (with the resolve
-graph) and enforces:
+Uses `cargo metadata --format-version 1 --all-features` for the workspace
+direction graph. r402-core's pinned closure is read from `cargo tree -p
+r402-core`, so features enabled only by downstream transport crates cannot be
+unified into core's dependency closure. It enforces:
 
 - each workspace crate may only depend on the workspace crates its table
   row allows (normal and build dependencies);
@@ -43,6 +45,28 @@ FACADE_FORBIDDEN = {"r402-testkit", "r402-conformance"}
 # Crates that must never be a normal or build dependency of anything in
 # the workspace.
 DEV_ONLY = {"r402-testkit", "r402-conformance"}
+
+# r402-core's exact transitive closure of normal dependencies.
+CORE_CLOSURE = {
+    "base64",
+    "itoa",
+    "memchr",
+    "pin-project-lite",
+    "proc-macro2",
+    "quote",
+    "r402-core",
+    "serde",
+    "serde_core",
+    "serde_derive",
+    "serde_json",
+    "syn",
+    "thiserror",
+    "thiserror-impl",
+    "tracing",
+    "tracing-core",
+    "unicode-ident",
+    "zmij",
+}
 
 # Forbidden inside r402-core's transitive closure of normal dependencies.
 CORE_FORBIDDEN = {
@@ -114,30 +138,48 @@ def main():
                     f"{name}: depends on {dep_name}, which its table row does not allow"
                 )
 
-    # Transitive closure of r402-core over normal dependencies only.
-    nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
-    closure = set()
-    if "r402-core" in workspace_names:
-        stack = [workspace_names["r402-core"]]
-        while stack:
-            current = stack.pop()
-            if current in closure:
-                continue
-            closure.add(current)
-            node = nodes.get(current)
-            if node is None:
-                continue
-            for dep in node["deps"]:
-                normal = any(k["kind"] is None for k in dep["dep_kinds"]) or not dep[
-                    "dep_kinds"
-                ]
-                if normal:
-                    stack.append(dep["pkg"])
-    closure_names = sorted(packages[pid]["name"] for pid in closure if pid in packages)
-    for bad in sorted(CORE_FORBIDDEN & set(closure_names)):
+    # Transitive closure of r402-core over normal dependencies only. This
+    # deliberately uses cargo tree for the package rather than workspace
+    # metadata: metadata resolves the whole workspace and unifies features
+    # enabled only by downstream transport crates into shared dependencies.
+    tree = subprocess.run(
+        [
+            "cargo",
+            "tree",
+            "-p",
+            "r402-core",
+            "--edges",
+            "normal",
+            "--prefix",
+            "none",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    closure_names = []
+    for line in tree.splitlines():
+        line = line.strip()
+        if line.endswith(" (*)"):
+            line = line[:-4]
+        if line:
+            closure_names.append(line.split(" ", 1)[0])
+    actual = set(closure_names)
+    added = sorted(actual - CORE_CLOSURE)
+    missing = sorted(CORE_CLOSURE - actual)
+    if added:
+        violations.append(
+            "r402-core: added transitive normal dependencies: " + ", ".join(added)
+        )
+    if missing:
+        violations.append(
+            "r402-core: missing transitive normal dependencies: " + ", ".join(missing)
+        )
+    for bad in sorted(CORE_FORBIDDEN & actual):
         violations.append(f"r402-core: forbidden transitive normal dependency {bad}")
 
     # async-trait anywhere in the workspace graph.
+    nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
     for pid in workspace_ids:
         node = nodes.get(pid)
         if node is None:
@@ -155,8 +197,8 @@ def main():
 
     print(
         f"OK: {len(workspace_ids)} workspace crates checked; "
-        f"r402-core normal closure has {len(closure)} packages: "
-        + ", ".join(closure_names)
+        f"r402-core normal closure has {len(actual)} packages: "
+        + ", ".join(sorted(actual))
     )
 
 

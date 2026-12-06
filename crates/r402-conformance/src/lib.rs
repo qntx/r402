@@ -1,10 +1,9 @@
 //! `r402-conformance` — requirement-linked tests and wire-vector replay
 //! for r402 (`publish = false`).
 //!
-//! `requirements/in-scope.json` is the stage-0 slice of the research
-//! dossier's normative catalogue (every `CORE-*` entry, the header-codec
-//! entries of the HTTP transport and the body-shape entries of the
-//! facilitator API), vendored with its upstream commit by `vendor.py`.
+//! `requirements/in-scope.json` is the stage-1a slice of the research
+//! dossier's normative catalogue (every `CORE-*`, `HTTP-*` and `FAC-*`
+//! entry), vendored with its upstream commit by `vendor.py`.
 //! Tests anywhere in the workspace link to an entry with a `/// req: <ID>`
 //! line above `#[test]`; `waivers.toml` records the entries that are a
 //! real ambiguity of the specification or belong to a later stage.

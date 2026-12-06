@@ -29,6 +29,9 @@
 //!    `submit` is an unknown outcome: the record stays pending and the
 //!    transaction is observed exactly as after a successful send.
 //!
+//! Failures of the best-effort outcome and release writes are emitted as
+//! `tracing` error events; they never change the answer to the caller.
+//!
 //! A process that dies at any point after the record leaves a pending
 //! record: a later call for the same payment observes the recorded
 //! transaction and either stores its outcome or answers
@@ -115,16 +118,16 @@ pub async fn settle(
             let prepared = match settlement.prepare(request, &ctx).await {
                 Ok(Ok(prepared)) => prepared,
                 Ok(Err(rejection)) => {
-                    release(ledger, &lease).await;
+                    release(ledger, &lease, None).await;
                     return Ok(SettleResponse::failure(network.clone(), &rejection, None));
                 }
                 Err(fault) => {
-                    release(ledger, &lease).await;
+                    release(ledger, &lease, None).await;
                     return Err(fault);
                 }
             };
             if let Err(error) = ledger.record_broadcast(&lease, prepared.broadcast()).await {
-                release(ledger, &lease).await;
+                release(ledger, &lease, Some(&prepared.broadcast().tx)).await;
                 return Err(error.into());
             }
             let submit_ctx = SettleContext {
@@ -132,7 +135,7 @@ pub async fn settle(
                 deadline,
             };
             if let Ok(Err(rejection)) = settlement.submit(&prepared, &submit_ctx).await {
-                release(ledger, &lease).await;
+                release(ledger, &lease, Some(&prepared.broadcast().tx)).await;
                 return Ok(SettleResponse::failure(network.clone(), &rejection, None));
             }
             (lease, prepared.broadcast().clone())
@@ -153,14 +156,36 @@ pub async fn settle(
     // The chain outcome is the answer even if storing it fails; a later
     // call then reconciles from the pending record or gets
     // `duplicate_settlement` until the TTL ends.
-    ledger.complete(&lease, &outcome).await.unwrap_or_default();
+    if let Err(error) = ledger.complete(&lease, &outcome).await {
+        tracing::error!(
+            key = lease.key().as_str(),
+            transaction = transaction_of(&outcome).as_str(),
+            error = %error,
+            "ledger failed to store a settlement outcome"
+        );
+    }
     Ok(outcome_response(network, &outcome))
+}
+
+const fn transaction_of(outcome: &SettledOutcome) -> &TxRef {
+    match outcome {
+        SettledOutcome::Confirmed { broadcast, .. } | SettledOutcome::Failed { broadcast, .. } => {
+            &broadcast.tx
+        }
+    }
 }
 
 /// Frees a reservation for which nothing can land. A failed release
 /// leaves the key reserved or pending until its TTL, which is fail-closed.
-async fn release(ledger: &dyn SettlementLedger, lease: &Lease) {
-    ledger.release(lease).await.unwrap_or_default();
+async fn release(ledger: &dyn SettlementLedger, lease: &Lease, transaction: Option<&TxRef>) {
+    if let Err(error) = ledger.release(lease).await {
+        tracing::error!(
+            key = lease.key().as_str(),
+            transaction = transaction.map(TxRef::as_str),
+            error = %error,
+            "ledger failed to release a reservation"
+        );
+    }
 }
 
 enum Final {

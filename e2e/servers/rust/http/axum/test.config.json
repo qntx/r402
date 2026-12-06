@@ -1,0 +1,31 @@
+{
+  "name": "rust/http/axum",
+  "type": "server",
+  "enabled": true,
+  "language": "rust",
+  "transport": "http",
+  "protocolFamilies": ["evm", "svm"],
+  "x402Version": 2,
+  "schemes": ["exact"],
+  "evm": {
+    "assetTransferMethods": ["eip3009", "permit2"]
+  },
+  "endpoints": [
+    {
+      "path": "/protected",
+      "method": "GET",
+      "description": "fake-mechanism smoke endpoint",
+      "requiresPayment": true,
+      "protocolFamily": "evm",
+      "scheme": "exact",
+      "assetTransferMethod": "eip3009",
+      "paymentFlow": "authorization"
+    },
+    {"path": "/health", "method": "GET", "description": "health", "health": true},
+    {"path": "/close", "method": "POST", "description": "close", "close": true}
+  ],
+  "environment": {
+    "required": ["PORT", "FACILITATOR_URL", "EVM_NETWORK", "SVM_NETWORK", "SERVER_EVM_ADDRESS", "SERVER_SVM_ADDRESS"],
+    "optional": ["R402_E2E_MECHANISM", "ENDPOINT_PATH", "EVM_RPC_URL", "SVM_RPC_URL"]
+  }
+}

@@ -11,11 +11,14 @@ and writes seeds into fuzz/corpus/<target>/seed-<name>:
 - network / amount: every distinct network / amount string found anywhere
   in vector JSON, named by sha1 prefix;
 - price: a fixed list of decimal edge cases;
-- wire_extension_responses: a few hand-written extension objects.
+- wire_extension_responses: a few hand-written extension objects;
+- http_seller_headers / http_buyer_headers / facilitator_bodies: valid fake-mechanism
+  header and endpoint bodies.
 
 At most 60 seeds per target, chosen deterministically (sorted by id).
 """
 
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -120,6 +123,62 @@ def main():
         add("price", f"fixed-{i:02d}", value.encode())
     for i, value in enumerate(EXTENSION_SEEDS):
         add("wire_extension_responses", f"fixed-{i:02d}", value.encode())
+
+    requirements = {
+        "scheme": "fake",
+        "network": "fake:1",
+        "amount": "1000",
+        "asset": "FAKE",
+        "payTo": "merchant",
+        "maxTimeoutSeconds": 60,
+    }
+    payload = {
+        "x402Version": 2,
+        "accepted": requirements,
+        "payload": {"nonce": "seed", "validBefore": "1800000060"},
+    }
+    required = {
+        "x402Version": 2,
+        "resource": {"url": "http://example.test/paid"},
+        "accepts": [requirements],
+    }
+    receipt = {
+        "success": True,
+        "transaction": "seed-tx",
+        "network": "fake:1",
+        "payer": "payer",
+    }
+    request = {
+        "x402Version": 2,
+        "paymentPayload": payload,
+        "paymentRequirements": requirements,
+    }
+
+    def compact(value):
+        return json.dumps(value, separators=(",", ":")).encode()
+
+    def header(value):
+        return base64.b64encode(compact(value))
+
+    for index in range(3):
+        nonce = f"seed-{index}"
+        payload["payload"]["nonce"] = nonce
+        payload["payload"]["validBefore"] = str(1_800_000_060 + index)
+        receipt["transaction"] = f"seed-tx-{index}"
+        request["paymentPayload"] = payload
+        add(
+            "http_seller_headers",
+            f"fixed-valid-signature-{index}",
+            b"payment-signature\0" + header(payload) + b"\0",
+        )
+        add(
+            "http_buyer_headers",
+            f"fixed-valid-offer-receipt-{index}",
+            header(required) + b"\0" + header(receipt),
+        )
+        add("facilitator_bodies", f"fixed-verify-valid-{index}", b"\0" + compact(request))
+        add("facilitator_bodies", f"fixed-settle-valid-{index}", b"\1" + compact(request))
+    add("facilitator_bodies", "fixed-supported", b"\2")
 
     counts = {}
     for target, entries in sorted(seeds.items()):

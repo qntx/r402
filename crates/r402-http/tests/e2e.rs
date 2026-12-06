@@ -1,0 +1,1946 @@
+//! End-to-end HTTP transport tests.
+
+#![allow(
+    unused_crate_dependencies,
+    reason = "each test binary uses a subset of the dependencies"
+)]
+#![allow(clippy::tests_outside_test_module, reason = "integration test file")]
+#![allow(
+    unused_qualifications,
+    unused_mut,
+    dead_code,
+    clippy::format_push_string,
+    clippy::assert_is_empty,
+    clippy::unused_async,
+    reason = "end-to-end test scaffolding favors explicit types and reuse"
+)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::missing_assert_message,
+    clippy::clone_on_ref_ptr,
+    clippy::shadow_unrelated,
+    clippy::excessive_nesting,
+    clippy::cognitive_complexity,
+    clippy::too_many_lines,
+    clippy::redundant_clone,
+    clippy::large_types_passed_by_value,
+    reason = "test assertions"
+)]
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::Router;
+use axum::routing::get;
+use r402_client::Client;
+use r402_core::amount::Amount;
+use r402_core::header;
+use r402_core::ledger::MemoryLedger;
+use r402_core::mechanism::{ClientMechanism, FacilitatorMechanism, ServerMechanism};
+use r402_core::network::{Network, NetworkPattern};
+use r402_core::price::{AssetAmount, Price};
+use r402_core::time::Clock;
+use r402_core::wire::{Object, PaymentRequired, ResourceInfo, SettleResponse};
+use r402_facilitator::{Facilitator, FacilitatorBuilder, RouterConfig, Runtime};
+use r402_http::runtime::{SystemClock, TokioRuntime};
+use r402_http::{
+    InProcess, LayerConfig, PayLayer, PayService, PaymentLayer, RemoteConfig, RemoteFacilitator,
+    Routes, receipt,
+};
+use r402_server::{FacilitatorPort, Offer, ResourceServer, Route, ServerConfig};
+use r402_testkit::fake::{FakeClient, FakeMechanism, NETWORK};
+use serde_json::Value;
+use tokio::net::TcpListener;
+use tokio::task::JoinHandle;
+use tower::{Layer as _, Service, ServiceExt};
+
+const BODY: &str = "paid-body";
+
+async fn protected() -> &'static str {
+    BODY
+}
+
+async fn failing() -> axum::http::StatusCode {
+    axum::http::StatusCode::INTERNAL_SERVER_ERROR
+}
+
+fn object(entries: &[(&str, &str)]) -> Object {
+    entries
+        .iter()
+        .map(|(key, value)| ((*key).to_owned(), Value::from(*value)))
+        .collect()
+}
+
+fn offer(flow: Option<&str>) -> Offer {
+    Offer {
+        scheme: "fake".parse().unwrap(),
+        network: NETWORK.parse().unwrap(),
+        price: Price::Asset(AssetAmount {
+            asset: "FAKE".to_owned(),
+            amount: Amount::from(1000_u128),
+        }),
+        pay_to: "merchant".to_owned(),
+        max_timeout_seconds: 60,
+        extra: flow.map(|flow| object(&[("paymentFlow", flow)])),
+    }
+}
+
+fn route(flow: Option<&str>, streaming: bool, url: String) -> Route {
+    Route {
+        resource: ResourceInfo {
+            url,
+            description: Some("test resource".to_owned()),
+            mime_type: Some("text/plain".to_owned()),
+            service_name: None,
+            tags: None,
+            icon_url: None,
+        },
+        offers: vec![offer(flow)],
+        extensions: None,
+        streaming,
+    }
+}
+
+fn runtime() -> Runtime {
+    Runtime {
+        clock: Arc::new(SystemClock),
+        sleeper: Arc::new(TokioRuntime),
+        spawn: Arc::new(TokioRuntime),
+    }
+}
+
+fn arc_port<T: FacilitatorPort + 'static>(port: T) -> Arc<dyn FacilitatorPort> {
+    Arc::new(port)
+}
+
+fn arc_facilitator_mechanism(mechanism: Arc<FakeMechanism>) -> Arc<dyn FacilitatorMechanism> {
+    mechanism
+}
+
+fn arc_client_mechanism<T: ClientMechanism + 'static>(mechanism: T) -> Arc<dyn ClientMechanism> {
+    Arc::new(mechanism)
+}
+
+fn arc_server_mechanism<T: ServerMechanism + 'static>(mechanism: T) -> Arc<dyn ServerMechanism> {
+    Arc::new(mechanism)
+}
+
+fn facilitator(
+    mechanism: Arc<FakeMechanism>,
+    ledger: Arc<MemoryLedger>,
+    config: r402_facilitator::Config,
+) -> Facilitator {
+    let network: Network = NETWORK.parse().unwrap();
+    FacilitatorBuilder::new(runtime(), ledger)
+        .config(config)
+        .register(
+            [NetworkPattern::Exact(network)],
+            arc_facilitator_mechanism(mechanism),
+        )
+        .build()
+        .unwrap()
+}
+
+fn buyer() -> Arc<Client> {
+    Arc::new(
+        Client::builder(Arc::new(SystemClock))
+            .mechanism(arc_client_mechanism(FakeClient::new().unwrap()))
+            .build()
+            .unwrap(),
+    )
+}
+
+async fn serve(app: Router) -> (JoinHandle<()>, u16) {
+    for port in 18400..=18449 {
+        if let Ok(listener) = TcpListener::bind(("127.0.0.1", port)).await {
+            let port = listener.local_addr().unwrap().port();
+            let task = tokio::spawn(async move {
+                axum::serve(listener, app).await.unwrap();
+            });
+            return (task, port);
+        }
+    }
+    panic!("no test port free");
+}
+
+struct Harness {
+    url: String,
+    service: PayService<reqwest::Client>,
+    mechanism: Arc<FakeMechanism>,
+    ledger: Arc<MemoryLedger>,
+    server: Arc<ResourceServer>,
+    facilitator_url: Option<String>,
+    _seller: JoinHandle<()>,
+    _facilitator: Option<JoinHandle<()>>,
+}
+
+enum Variant {
+    InProcess,
+    Remote,
+}
+
+async fn harness(variant: Variant, streaming: bool) -> Harness {
+    harness_with_scripts(
+        variant,
+        streaming,
+        BTreeMap::new(),
+        r402_facilitator::Config::default(),
+    )
+    .await
+}
+
+async fn seller_with_port(
+    facilitator_port: Arc<dyn FacilitatorPort>,
+    upfront: bool,
+    streaming: bool,
+    layer_config: LayerConfig,
+    cors: bool,
+) -> (Arc<ResourceServer>, JoinHandle<()>, u16) {
+    let flow = (upfront || streaming).then_some("upfront");
+    let resource = route(flow, streaming, "http://example.test/paid".to_owned());
+    let server = ResourceServer::builder(
+        facilitator_port,
+        Arc::new(SystemClock),
+        Arc::new(TokioRuntime),
+    )
+    .config(ServerConfig {
+        reconcile_delay: Duration::from_millis(30),
+        ..ServerConfig::default()
+    })
+    .mechanism(arc_server_mechanism(
+        r402_testkit::fake::FakeServer::new().unwrap(),
+    ))
+    .route("paid", resource)
+    .build()
+    .unwrap();
+    let server = Arc::new(server);
+    let base = if streaming {
+        Routes::new().streaming_route(axum::http::Method::GET, "/paid", "paid")
+    } else {
+        Routes::new().route(axum::http::Method::GET, "/paid", "paid")
+    };
+    let routes = base.route(axum::http::Method::POST, "/paid", "paid").route(
+        axum::http::Method::GET,
+        "/failing",
+        "paid",
+    );
+    let layer = PaymentLayer::new(Arc::clone(&server), routes, layer_config);
+    let app = Router::new()
+        .route("/paid", get(protected).post(protected))
+        .route("/failing", get(failing))
+        .route("/free", get(protected))
+        .layer(layer);
+    let app = if cors {
+        app.layer(
+            tower_http::cors::CorsLayer::new()
+                .allow_origin(tower_http::cors::AllowOrigin::mirror_request())
+                .allow_methods([
+                    axum::http::Method::GET,
+                    axum::http::Method::POST,
+                    axum::http::Method::OPTIONS,
+                ])
+                .allow_headers(r402_http::ALLOW_HEADERS)
+                .expose_headers([
+                    axum::http::HeaderName::from_static("x-app"),
+                    r402_http::EXPOSE_HEADERS[0].clone(),
+                    r402_http::EXPOSE_HEADERS[1].clone(),
+                ])
+                .max_age(Duration::from_secs(600)),
+        )
+    } else {
+        app
+    };
+    let (seller, seller_port) = serve(app).await;
+    (server, seller, seller_port)
+}
+
+async fn harness_with_scripts(
+    variant: Variant,
+    streaming: bool,
+    scripts: BTreeMap<String, r402_testkit::fake::ChainScript>,
+    facilitator_config: r402_facilitator::Config,
+) -> Harness {
+    harness_mode(variant, streaming, streaming, scripts, facilitator_config).await
+}
+
+async fn harness_mode(
+    variant: Variant,
+    upfront: bool,
+    streaming: bool,
+    scripts: BTreeMap<String, r402_testkit::fake::ChainScript>,
+    facilitator_config: r402_facilitator::Config,
+) -> Harness {
+    let mechanism = Arc::new(FakeMechanism::new(scripts).unwrap());
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let ledger = Arc::new(MemoryLedger::new(1024, Arc::clone(&clock)));
+    let engine = facilitator(
+        Arc::clone(&mechanism),
+        Arc::clone(&ledger),
+        facilitator_config,
+    );
+    let mut facilitator_url = None;
+    let (facilitator_port_obj, facilitator_task) = match variant {
+        Variant::InProcess => (arc_port(InProcess(engine)), None),
+        Variant::Remote => {
+            let router = r402_facilitator::router(
+                engine,
+                RouterConfig {
+                    request_timeout: Duration::from_millis(500),
+                },
+            );
+            let (task, facilitator_port) = serve(router).await;
+            facilitator_url = Some(format!("http://127.0.0.1:{facilitator_port}/"));
+            let url = facilitator_url.clone().unwrap().parse().unwrap();
+            let remote = RemoteFacilitator::with_client(
+                url,
+                reqwest::Client::new(),
+                RemoteConfig {
+                    verify_timeout: Duration::from_millis(300),
+                    settle_timeout: Duration::from_millis(900),
+                    supported_timeout: Duration::from_millis(300),
+                    retries: 0,
+                    retry_delay: Duration::from_millis(10),
+                },
+            );
+            (arc_port(remote), Some(task))
+        }
+    };
+    let (server, seller, seller_port) = seller_with_port(
+        facilitator_port_obj,
+        upfront,
+        streaming,
+        LayerConfig::default(),
+        false,
+    )
+    .await;
+    let service = PayLayer::new(buyer()).layer(reqwest::Client::new());
+    Harness {
+        url: format!("http://127.0.0.1:{seller_port}"),
+        service,
+        mechanism,
+        ledger,
+        server,
+        facilitator_url,
+        _seller: seller,
+        _facilitator: facilitator_task,
+    }
+}
+
+async fn get_paid(service: &mut PayService<reqwest::Client>, url: &str) -> reqwest::Response {
+    let request = reqwest::Client::new()
+        .get(format!("{url}/paid"))
+        .build()
+        .unwrap();
+    service.ready().await.unwrap().call(request).await.unwrap()
+}
+
+fn decode_required(response: &reqwest::Response) -> PaymentRequired {
+    let value = response.headers().get("payment-required").unwrap();
+    header::decode(value.to_str().unwrap()).unwrap()
+}
+
+fn decode_receipt(response: &reqwest::Response) -> SettleResponse {
+    let value = response.headers().get("payment-response").unwrap();
+    header::decode(value.to_str().unwrap()).unwrap()
+}
+
+async fn happy_path(variant: Variant) {
+    let mut harness = harness(variant, false).await;
+    let response = get_paid(&mut harness.service, &harness.url).await;
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    assert!(receipt(&response).is_some());
+    assert!(receipt(&response).unwrap().success);
+    assert!(response.headers().contains_key("payment-response"));
+    assert_eq!(response.text().await.unwrap(), BODY);
+}
+
+/// req: CORE-001
+/// req: CORE-002
+/// req: CORE-003
+/// req: CORE-004
+/// req: CORE-005
+/// req: HTTP-001
+/// req: HTTP-004
+/// req: HTTP-006
+/// req: HTTP-037
+/// req: HTTP-038
+/// req: HTTP-042
+/// req: FAC-002
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn happy_path_authorization_in_process() {
+    happy_path(Variant::InProcess).await;
+}
+
+/// req: FAC-002
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn happy_path_authorization_remote() {
+    happy_path(Variant::Remote).await;
+}
+
+async fn happy_upfront(variant: Variant) {
+    let mut harness = harness_mode(
+        variant,
+        true,
+        false,
+        BTreeMap::new(),
+        r402_facilitator::Config::default(),
+    )
+    .await;
+    let mut response = get_paid(&mut harness.service, &harness.url).await;
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    assert!(receipt(&response).unwrap().success);
+    assert_eq!(response.text().await.unwrap(), BODY);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn happy_path_upfront_in_process() {
+    happy_upfront(Variant::InProcess).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn happy_path_upfront_remote() {
+    happy_upfront(Variant::Remote).await;
+}
+
+/// req: HTTP-037
+/// req: HTTP-039
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_ra_10_malformed_header_is_400_with_payment_required() {
+    let harness = harness(Variant::InProcess, false).await;
+    let client = reqwest::Client::new();
+    for value in ["!", "===="] {
+        let response = client
+            .get(format!("{}/paid", harness.url))
+            .header("payment-signature", value)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), reqwest::StatusCode::BAD_REQUEST);
+        assert_eq!(
+            decode_required(&response).error.as_deref(),
+            Some("invalid_payload")
+        );
+        assert_eq!(response.text().await.unwrap(), "{}");
+    }
+
+    let response = client
+        .get(format!("{}/paid", harness.url))
+        .header("payment-signature", "!")
+        .header("payment-signature", "!")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::BAD_REQUEST);
+    assert_eq!(
+        decode_required(&response).error.as_deref(),
+        Some("invalid_payload")
+    );
+
+    let response = client
+        .get(format!("{}/paid", harness.url))
+        .header(
+            "payment-signature",
+            reqwest::header::HeaderValue::from_bytes(&[0xff]).unwrap(),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    let large = "a".repeat(r402_core::limits::MAX_HEADER_BYTES + 1);
+    let response = client
+        .get(format!("{}/paid", harness.url))
+        .header("payment-signature", large)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::BAD_REQUEST);
+    assert_eq!(
+        decode_required(&response).error.as_deref(),
+        Some("invalid_payload")
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_srv_1_handler_failure_never_settles_even_concurrently() {
+    let mut harness = harness(Variant::InProcess, false).await;
+    let mut tasks = Vec::new();
+    for _ in 0..20 {
+        let mut service = harness.service.clone();
+        let url = harness.url.clone();
+        tasks.push(tokio::spawn(async move {
+            let request = reqwest::Client::new()
+                .get(format!("{url}/failing"))
+                .build()
+                .unwrap();
+            service.ready().await.unwrap().call(request).await.unwrap()
+        }));
+    }
+    for task in tasks {
+        let mut response = task.await.unwrap();
+        assert_eq!(
+            response.status(),
+            reqwest::StatusCode::INTERNAL_SERVER_ERROR
+        );
+        assert!(!response.headers().contains_key("payment-response"));
+        assert_eq!(response.text().await.unwrap(), "");
+    }
+    let prepared: u32 = (0..20)
+        .map(|index| harness.mechanism.prepared(&format!("client-{index}")))
+        .sum();
+    assert_eq!(prepared, 0);
+}
+
+/// req: HTTP-037
+/// req: HTTP-040
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn settlement_rejection_withholds_body_and_diagnostics() {
+    let mut scripts = BTreeMap::new();
+    scripts.insert(
+        "client-0".to_owned(),
+        r402_testkit::fake::ChainScript {
+            prepare: r402_testkit::fake::PrepareStep::Sign,
+            submit: vec![r402_testkit::fake::SubmitStep::Reject],
+            observe: vec![],
+        },
+    );
+    let mut harness = harness_with_scripts(
+        Variant::InProcess,
+        false,
+        scripts,
+        r402_facilitator::Config::default(),
+    )
+    .await;
+    let mut response = get_paid(&mut harness.service, &harness.url).await;
+    assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    let receipt = receipt(&response).unwrap();
+    assert!(!receipt.success);
+    assert!(receipt.error_message.is_none());
+    assert_eq!(response.text().await.unwrap(), "{}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pending_is_reconciled_once_by_the_seller() {
+    let mut scripts = BTreeMap::new();
+    scripts.insert(
+        "client-0".to_owned(),
+        r402_testkit::fake::ChainScript::send(&[
+            r402_testkit::fake::ObserveStep::NotYet,
+            r402_testkit::fake::ObserveStep::Confirmed,
+        ]),
+    );
+    let config = r402_facilitator::Config {
+        settle_timeout: Duration::from_millis(5),
+        backoff: r402_core::settle::Backoff {
+            initial: Duration::from_millis(5),
+            max: Duration::from_millis(5),
+        },
+        ..r402_facilitator::Config::default()
+    };
+    let mut harness = harness_with_scripts(Variant::InProcess, false, scripts, config).await;
+    let mut response = get_paid(&mut harness.service, &harness.url).await;
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    assert!(receipt(&response).unwrap().success);
+    assert_eq!(response.text().await.unwrap(), BODY);
+    assert_eq!(harness.mechanism.prepared("client-0"), 1);
+    assert_eq!(harness.mechanism.landed("client-0"), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn head_options_and_unpriced_routes_never_settle() {
+    let harness = harness(Variant::InProcess, false).await;
+    let client = reqwest::Client::new();
+
+    let response = client
+        .head(format!("{}/paid", harness.url))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    assert!(response.headers().contains_key("payment-required"));
+
+    let response = client
+        .request(reqwest::Method::OPTIONS, format!("{}/paid", harness.url))
+        .send()
+        .await
+        .unwrap();
+    assert_ne!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+
+    let mut response = client
+        .get(format!("{}/free", harness.url))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    assert!(!response.headers().contains_key("payment-response"));
+    assert_eq!(response.text().await.unwrap(), BODY);
+    assert_eq!(harness.mechanism.prepared("client-0"), 0);
+}
+
+fn signed_header(
+    required: &PaymentRequired,
+    mutate: impl FnOnce(&mut r402_core::wire::PaymentRequirements),
+) -> String {
+    let mut accepted = required.accepts[0].clone();
+    mutate(&mut accepted);
+    let now = SystemClock.now().as_secs();
+    let payload = r402_core::wire::PaymentPayload {
+        x402_version: r402_core::version::X402Version,
+        resource: Some(required.resource.clone()),
+        accepted,
+        payload: object(&[
+            ("nonce", "raw-0"),
+            (
+                "validBefore",
+                Box::leak((now + 60).to_string().into_boxed_str()),
+            ),
+        ]),
+        extensions: None,
+    };
+    header::encode(&payload).unwrap()
+}
+
+async fn first_required(client: &reqwest::Client, url: &str) -> PaymentRequired {
+    let response = client.get(format!("{url}/paid")).send().await.unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    decode_required(&response)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unknown_scheme_and_wrong_network_are_402_mismatches() {
+    let harness = harness(Variant::InProcess, false).await;
+    let client = reqwest::Client::new();
+    let required = first_required(&client, &harness.url).await;
+
+    let bad_scheme = signed_header(&required, |accepted| {
+        accepted.scheme = "other".parse().unwrap();
+    });
+    let response = client
+        .get(format!("{}/paid", harness.url))
+        .header("payment-signature", bad_scheme)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    assert_eq!(
+        decode_required(&response).error.as_deref(),
+        Some("unsupported_scheme")
+    );
+
+    let bad_network = signed_header(&required, |accepted| {
+        accepted.network = "fake:2".parse().unwrap();
+    });
+    let response = client
+        .get(format!("{}/paid", harness.url))
+        .header("payment-signature", bad_network)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    assert_eq!(
+        decode_required(&response).error.as_deref(),
+        Some("invalid_payment_requirements")
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn version_one_payment_signature_is_400_invalid_x402_version() {
+    use base64::Engine as _;
+
+    let harness = harness(Variant::InProcess, false).await;
+    let client = reqwest::Client::new();
+    let required = first_required(&client, &harness.url).await;
+    let valid = signed_header(&required, |_| {});
+    let engine = base64::engine::general_purpose::STANDARD;
+    let mut json: Value = serde_json::from_slice(&engine.decode(valid).unwrap()).unwrap();
+    json["x402Version"] = Value::from(1);
+    let invalid = engine.encode(serde_json::to_vec(&json).unwrap());
+    let response = client
+        .get(format!("{}/paid", harness.url))
+        .header("payment-signature", invalid)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::BAD_REQUEST);
+    assert_eq!(
+        decode_required(&response).error.as_deref(),
+        Some("invalid_x402_version")
+    );
+}
+
+fn error_text(error: &dyn std::error::Error) -> String {
+    let mut text = format!("{error}\n{error:?}");
+    let mut source = error.source();
+    while let Some(error) = source {
+        text.push_str(&format!("\n{error}\n{error:?}"));
+        source = error.source();
+    }
+    text
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_err_1_remote_facilitator_errors_never_carry_the_url() {
+    let mut closed = None;
+    for candidate in 18400..=18449 {
+        if let Ok(listener) = std::net::TcpListener::bind(("127.0.0.1", candidate)) {
+            closed = Some(candidate);
+            drop(listener);
+            break;
+        }
+    }
+    let closed = closed.unwrap();
+    let url: reqwest::Url = format!("http://127.0.0.1:{closed}/SECRET/?key=SECRET")
+        .parse()
+        .unwrap();
+    let remote = RemoteFacilitator::new(
+        url,
+        RemoteConfig {
+            verify_timeout: Duration::from_millis(50),
+            settle_timeout: Duration::from_millis(50),
+            supported_timeout: Duration::from_millis(50),
+            retries: 0,
+            retry_delay: Duration::ZERO,
+        },
+    )
+    .unwrap();
+    assert!(!format!("{remote:?}").contains("SECRET"));
+    let error = remote.supported().await.unwrap_err();
+    let text = error_text(&error);
+    assert!(!text.contains("SECRET"), "{text}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_arch_8_remote_settle_timeout_exceeds_the_facilitator_deadline() {
+    assert!(
+        RemoteConfig::default().settle_timeout > r402_facilitator::Config::default().settle_timeout
+    );
+    assert!(RemoteConfig::default().settle_timeout > RouterConfig::default().request_timeout);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_arch_13_observer_and_debug_never_see_payloads() {
+    let harness = harness(Variant::InProcess, false).await;
+    let client = reqwest::Client::new();
+    let required = first_required(&client, &harness.url).await;
+    let buyer = buyer();
+    let payment = buyer.pay("example.test", &required).await.unwrap();
+    let nonce = payment.payload.payload["nonce"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(!format!("{payment:?}").contains(&nonce));
+
+    let payload_header = header::encode(&payment.payload).unwrap();
+    let response = client
+        .get(format!("{}/paid", harness.url))
+        .header("payment-signature", payload_header)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    let receipt = decode_receipt(&response);
+    let receipt_debug = format!("{receipt:?}");
+    assert!(!receipt_debug.contains("validBefore"));
+    assert!(!receipt_debug.contains("payload"));
+
+    let url: reqwest::Url = "http://SECRET.invalid/".parse().unwrap();
+    let remote = RemoteFacilitator::new(url, RemoteConfig::default()).unwrap();
+    assert!(!format!("{remote:?}").contains("SECRET"));
+}
+
+struct PermitsOrBlocks {
+    inner: InProcess,
+    permit2: bool,
+    gate: Option<Arc<tokio::sync::Notify>>,
+}
+
+impl std::fmt::Debug for PermitsOrBlocks {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PermitsOrBlocks").finish_non_exhaustive()
+    }
+}
+
+impl FacilitatorPort for PermitsOrBlocks {
+    fn verify<'a>(
+        &'a self,
+        request: &'a r402_core::wire::PaymentRequest,
+    ) -> r402_core::BoxFuture<'a, Result<r402_core::wire::VerifyResponse, r402_core::error::Fault>>
+    {
+        self.inner.verify(request)
+    }
+
+    fn settle<'a>(
+        &'a self,
+        request: &'a r402_core::wire::PaymentRequest,
+    ) -> r402_core::BoxFuture<'a, Result<SettleResponse, r402_core::error::Fault>> {
+        Box::pin(async move {
+            if let Some(gate) = &self.gate {
+                gate.notified().await;
+            }
+            if self.permit2 {
+                let rejection = r402_core::error::Rejection::new(
+                    &r402_core::error::ErrorCode::Permit2AllowanceRequired,
+                );
+                return Ok(SettleResponse::failure(
+                    request.payment_requirements.network.clone(),
+                    &rejection,
+                    None,
+                ));
+            }
+            self.inner.settle(request).await
+        })
+    }
+
+    fn supported(
+        &self,
+    ) -> r402_core::BoxFuture<'_, Result<r402_core::wire::SupportedResponse, r402_core::error::Fault>>
+    {
+        self.inner.supported()
+    }
+}
+
+async fn scripted_seller(
+    port: Arc<dyn FacilitatorPort>,
+    upfront: bool,
+    streaming: bool,
+    layer_config: LayerConfig,
+    cors: bool,
+) -> (String, Arc<ResourceServer>, JoinHandle<()>) {
+    let (server, task, seller_port) =
+        seller_with_port(port, upfront, streaming, layer_config, cors).await;
+    (format!("http://127.0.0.1:{seller_port}"), server, task)
+}
+
+async fn inprocess_port() -> (InProcess, Arc<FakeMechanism>) {
+    let mechanism = Arc::new(FakeMechanism::new(BTreeMap::new()).unwrap());
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let ledger = Arc::new(MemoryLedger::new(1024, clock));
+    let engine = facilitator(
+        Arc::clone(&mechanism),
+        ledger,
+        r402_facilitator::Config::default(),
+    );
+    (InProcess(engine), mechanism)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn streaming_upfront_route_returns_receipt_and_body() {
+    let mut harness = harness(Variant::InProcess, true).await;
+    let mut response = get_paid(&mut harness.service, &harness.url).await;
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    assert!(receipt(&response).unwrap().success);
+    assert_eq!(response.text().await.unwrap(), BODY);
+}
+
+/// req: HTTP-037
+/// req: HTTP-041
+/// req: CORE-013
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn permit2_allowance_required_maps_to_412() {
+    let (inner, _) = inprocess_port().await;
+    let port = Arc::new(PermitsOrBlocks {
+        inner,
+        permit2: true,
+        gate: None,
+    });
+    let (url, _, _task) = scripted_seller(port, true, false, LayerConfig::default(), false).await;
+    let client = reqwest::Client::new();
+    let required = first_required(&client, &url).await;
+    let signed = signed_header(&required, |_| {});
+    let response = client
+        .get(format!("{url}/paid"))
+        .header("payment-signature", signed)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::PRECONDITION_FAILED);
+    assert!(response.headers().contains_key("payment-required"));
+    assert!(response.headers().contains_key("payment-response"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn body_over_max_buffered_body_is_500_and_never_settles() {
+    let (inner, mechanism) = inprocess_port().await;
+    let port = Arc::new(PermitsOrBlocks {
+        inner,
+        permit2: false,
+        gate: None,
+    });
+    let config = LayerConfig {
+        max_buffered_body: 1,
+    };
+    let (url, _, _task) = scripted_seller(port, false, false, config, false).await;
+    let client = reqwest::Client::new();
+    let required = first_required(&client, &url).await;
+    let signed = signed_header(&required, |_| {});
+    let response = client
+        .get(format!("{url}/paid"))
+        .header("payment-signature", signed)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        reqwest::StatusCode::INTERNAL_SERVER_ERROR
+    );
+    assert_eq!(mechanism.prepared("raw-0"), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_background_mode_body_is_never_released_before_settlement() {
+    let (inner, _) = inprocess_port().await;
+    let gate = Arc::new(tokio::sync::Notify::new());
+    let port = Arc::new(PermitsOrBlocks {
+        inner,
+        permit2: false,
+        gate: Some(Arc::clone(&gate)),
+    });
+    let (url, _, _task) = scripted_seller(port, false, false, LayerConfig::default(), false).await;
+    let client = reqwest::Client::new();
+    let required = first_required(&client, &url).await;
+    let signed = signed_header(&required, |_| {});
+    let request = client
+        .get(format!("{url}/paid"))
+        .header("payment-signature", signed)
+        .send();
+    let task = tokio::spawn(request);
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert!(!task.is_finished());
+    gate.notify_one();
+    let mut response = task.await.unwrap().unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    assert_eq!(response.text().await.unwrap(), BODY);
+}
+
+/// req: HTTP-011
+/// req: HTTP-012
+/// req: HTTP-013
+/// req: HTTP-014
+/// req: HTTP-015
+/// req: HTTP-016
+/// req: HTTP-017
+/// req: HTTP-018
+/// req: HTTP-019
+/// req: HTTP-020
+/// req: HTTP-023
+/// req: HTTP-024
+/// req: HTTP-025
+/// req: HTTP-026
+/// req: HTTP-027
+/// req: HTTP-035
+/// req: HTTP-036
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cors_preflight_and_402_carry_explicit_cors_headers() {
+    let (inner, _) = inprocess_port().await;
+    let port = Arc::new(PermitsOrBlocks {
+        inner,
+        permit2: false,
+        gate: None,
+    });
+    let (url, _, _task) = scripted_seller(port, false, false, LayerConfig::default(), true).await;
+    let client = reqwest::Client::new();
+    let response = client
+        .get(format!("{url}/paid"))
+        .header("origin", "https://buyer.example")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    assert_eq!(
+        response.headers()["access-control-allow-origin"],
+        "https://buyer.example"
+    );
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    let vary = response.headers()["vary"].to_str().unwrap().to_owned();
+    assert!(
+        vary.split(',')
+            .any(|item| item.trim().eq_ignore_ascii_case("origin")),
+        "{vary}"
+    );
+    let expose = response.headers()["access-control-expose-headers"]
+        .to_str()
+        .unwrap()
+        .to_owned();
+    assert!(expose.contains("payment-required"), "{expose}");
+    assert!(expose.contains("payment-response"), "{expose}");
+    assert!(expose.contains("x-app"), "{expose}");
+    assert_ne!(expose.trim(), "*");
+    assert_eq!(response.text().await.unwrap(), "{}");
+
+    let response = client
+        .request(reqwest::Method::OPTIONS, format!("{url}/paid"))
+        .header("origin", "https://buyer.example")
+        .header("access-control-request-method", "POST")
+        .header(
+            "access-control-request-headers",
+            "content-type, payment-signature",
+        )
+        .send()
+        .await
+        .unwrap();
+    assert!(response.status().is_success());
+    assert!(response.headers().contains_key("access-control-max-age"));
+    let allowed = response.headers()["access-control-allow-headers"]
+        .to_str()
+        .unwrap()
+        .to_owned();
+    assert!(allowed.contains("content-type"), "{allowed}");
+    assert!(allowed.contains("payment-signature"), "{allowed}");
+    assert_ne!(allowed.trim(), "*");
+}
+
+async fn tiny_402_server(
+    payment_required: String,
+) -> (String, Arc<std::sync::atomic::AtomicUsize>, JoinHandle<()>) {
+    use axum::extract::State;
+    use axum::response::IntoResponse;
+
+    #[derive(Clone)]
+    struct State42 {
+        required: String,
+        count: Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    async fn always(State(state): State<State42>) -> axum::response::Response {
+        state
+            .count
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        (
+            axum::http::StatusCode::PAYMENT_REQUIRED,
+            [("payment-required", state.required)],
+            "{}",
+        )
+            .into_response()
+    }
+
+    let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let app = Router::new()
+        .route("/paid", get(always).post(always))
+        .with_state(State42 {
+            required: payment_required,
+            count: Arc::clone(&count),
+        });
+    let (task, port) = serve(app).await;
+    (format!("http://127.0.0.1:{port}"), count, task)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn buyer_retries_an_always_402_exactly_once() {
+    let harness = harness(Variant::InProcess, false).await;
+    let raw = reqwest::Client::new();
+    let first = raw
+        .get(format!("{}/paid", harness.url))
+        .send()
+        .await
+        .unwrap();
+    let required_header = first.headers()["payment-required"]
+        .to_str()
+        .unwrap()
+        .to_owned();
+    drop(harness);
+    let (url, count, _task) = tiny_402_server(required_header).await;
+    let mut service = PayLayer::new(buyer()).layer(reqwest::Client::new());
+    let request = reqwest::Client::new()
+        .get(format!("{url}/paid"))
+        .build()
+        .unwrap();
+    let response = service.ready().await.unwrap().call(request).await.unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 2);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn buyer_passes_402_without_payment_required_through() {
+    async fn bare() -> axum::http::StatusCode {
+        axum::http::StatusCode::PAYMENT_REQUIRED
+    }
+    let app = Router::new().route("/paid", get(bare));
+    let (task, port) = serve(app).await;
+    let mut service = PayLayer::new(buyer()).layer(reqwest::Client::new());
+    let request = reqwest::Client::new()
+        .get(format!("http://127.0.0.1:{port}/paid"))
+        .build()
+        .unwrap();
+    let response = service.ready().await.unwrap().call(request).await.unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    assert!(!response.headers().contains_key("payment-required"));
+    drop(task);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn non_replayable_body_is_never_resent() {
+    let harness = harness(Variant::InProcess, false).await;
+    let stream = futures_util::stream::once(async {
+        Ok::<bytes::Bytes, std::io::Error>(bytes::Bytes::from_static(b"stream"))
+    });
+    let body = reqwest::Body::wrap_stream(stream);
+    let request = reqwest::Client::new()
+        .post(format!("{}/paid", harness.url))
+        .body(body)
+        .build()
+        .unwrap();
+    assert!(request.try_clone().is_none());
+    let mut service = PayLayer::new(buyer()).layer(reqwest::Client::new());
+    let error = service
+        .ready()
+        .await
+        .unwrap()
+        .call(request)
+        .await
+        .unwrap_err();
+    assert!(matches!(error, r402_http::PayError::NotReplayable { .. }));
+    assert_eq!(harness.mechanism.prepared("client-0"), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn concurrent_duplicate_requests_settle_exactly_once() {
+    let harness = harness(Variant::Remote, false).await;
+    let client = reqwest::Client::new();
+    let required = first_required(&client, &harness.url).await;
+    let signed = signed_header(&required, |_| {});
+    let mut tasks = Vec::new();
+    for _ in 0..10 {
+        let client = client.clone();
+        let url = harness.url.clone();
+        let signed = signed.clone();
+        tasks.push(tokio::spawn(async move {
+            client
+                .get(format!("{url}/paid"))
+                .header("payment-signature", signed)
+                .send()
+                .await
+                .unwrap()
+                .status()
+        }));
+    }
+    for task in tasks {
+        let status = task.await.unwrap();
+        assert!(
+            status == reqwest::StatusCode::OK || status == reqwest::StatusCode::PAYMENT_REQUIRED,
+            "unexpected status {status}"
+        );
+    }
+    assert_eq!(harness.mechanism.prepared("raw-0"), 1);
+    assert_eq!(harness.mechanism.landed("raw-0"), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_arch_14_settle_concurrency_is_bounded() {
+    let mut scripts = BTreeMap::new();
+    scripts.insert(
+        "client-0".to_owned(),
+        r402_testkit::fake::ChainScript::send(&[r402_testkit::fake::ObserveStep::Hang]),
+    );
+    let config = r402_facilitator::Config {
+        max_in_flight: 1,
+        ..r402_facilitator::Config::default()
+    };
+    let harness = harness_with_scripts(Variant::Remote, false, scripts, config).await;
+    let mut first_service = harness.service.clone();
+    let first_url = harness.url.clone();
+    let first = tokio::spawn(async move {
+        let request = reqwest::Client::new()
+            .get(format!("{first_url}/paid"))
+            .build()
+            .unwrap();
+        first_service.ready().await.unwrap().call(request).await
+    });
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    let mut second_service = harness.service.clone();
+    let second_request = reqwest::Client::new()
+        .get(format!("{}/paid", harness.url))
+        .build()
+        .unwrap();
+    let second = second_service
+        .ready()
+        .await
+        .unwrap()
+        .call(second_request)
+        .await
+        .unwrap();
+    assert_eq!(second.status(), reqwest::StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(harness.mechanism.prepared("client-1"), 0);
+    first.abort();
+}
+
+fn payment_request(nonce: &str) -> r402_core::wire::PaymentRequest {
+    let valid_until = SystemClock.now().saturating_add(Duration::from_secs(60));
+    r402_testkit::fake::request(nonce, valid_until).unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_fac_6_shutdown_reports_settlements_left_pending() {
+    let mut scripts = BTreeMap::new();
+    scripts.insert(
+        "hanging".to_owned(),
+        r402_testkit::fake::ChainScript::send(&[r402_testkit::fake::ObserveStep::Hang]),
+    );
+    let mechanism = Arc::new(FakeMechanism::new(scripts).unwrap());
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let ledger = Arc::new(MemoryLedger::new(16, clock));
+    let engine = facilitator(mechanism, ledger, r402_facilitator::Config::default());
+    let settle_engine = engine.clone();
+    let settle =
+        tokio::spawn(async move { settle_engine.settle(payment_request("hanging")).await });
+    tokio::time::sleep(Duration::from_millis(30)).await;
+    let report = engine.shutdown(Duration::from_millis(10)).await;
+    assert_eq!(report.pending.len(), 1);
+    assert!(!engine.is_accepting());
+    settle.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn graceful_shutdown_waits_and_health_turns_503() {
+    let mechanism = Arc::new(FakeMechanism::new(BTreeMap::new()).unwrap());
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let ledger = Arc::new(MemoryLedger::new(16, clock));
+    let config = r402_facilitator::Config {
+        backoff: r402_core::settle::Backoff {
+            initial: Duration::from_millis(5),
+            max: Duration::from_millis(5),
+        },
+        ..r402_facilitator::Config::default()
+    };
+    let engine = facilitator(mechanism, ledger, config);
+    let app = r402_facilitator::router(engine.clone(), RouterConfig::default());
+    let (_task, port) = serve(app).await;
+    let settle_engine = engine.clone();
+    let settle =
+        tokio::spawn(async move { settle_engine.settle(payment_request("graceful")).await });
+    tokio::time::sleep(Duration::from_millis(1)).await;
+    let report = engine.shutdown(Duration::from_millis(300)).await;
+    assert!(report.pending.is_empty());
+    assert!(!engine.is_accepting());
+    let _ = settle.await.unwrap();
+    let health = reqwest::Client::new()
+        .get(format!("http://127.0.0.1:{port}/health"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(health.status(), reqwest::StatusCode::SERVICE_UNAVAILABLE);
+}
+
+async fn timeout_seller(
+    observe: Vec<r402_testkit::fake::ObserveStep>,
+    router_timeout: Duration,
+) -> (String, Arc<FakeMechanism>, JoinHandle<()>, JoinHandle<()>) {
+    let mut scripts = BTreeMap::new();
+    scripts.insert(
+        "raw-0".to_owned(),
+        r402_testkit::fake::ChainScript::send(&observe),
+    );
+    let mechanism = Arc::new(FakeMechanism::new(scripts).unwrap());
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let ledger = Arc::new(MemoryLedger::new(64, clock));
+    let config = r402_facilitator::Config {
+        backoff: r402_core::settle::Backoff {
+            initial: Duration::from_millis(10),
+            max: Duration::from_millis(10),
+        },
+        ..r402_facilitator::Config::default()
+    };
+    let engine = facilitator(Arc::clone(&mechanism), ledger, config);
+    let router = r402_facilitator::router(
+        engine,
+        RouterConfig {
+            request_timeout: router_timeout,
+        },
+    );
+    let (facilitator_task, facilitator_port) = serve(router).await;
+    let url = format!("http://127.0.0.1:{facilitator_port}/")
+        .parse()
+        .unwrap();
+    let remote = RemoteFacilitator::with_client(
+        url,
+        reqwest::Client::new(),
+        RemoteConfig {
+            verify_timeout: Duration::from_millis(300),
+            settle_timeout: Duration::from_millis(900),
+            supported_timeout: Duration::from_millis(300),
+            retries: 0,
+            retry_delay: Duration::from_millis(10),
+        },
+    );
+    let (server, seller_task, seller_port) = seller_with_port(
+        arc_port(remote),
+        false,
+        false,
+        LayerConfig::default(),
+        false,
+    )
+    .await;
+    drop(server);
+    (
+        format!("http://127.0.0.1:{seller_port}"),
+        mechanism,
+        seller_task,
+        facilitator_task,
+    )
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_fac_1_http_timeout_never_cancels_a_settlement() {
+    let (url, mechanism, _seller, _facilitator) = timeout_seller(
+        vec![
+            r402_testkit::fake::ObserveStep::NotYet,
+            r402_testkit::fake::ObserveStep::NotYet,
+            r402_testkit::fake::ObserveStep::NotYet,
+            r402_testkit::fake::ObserveStep::Confirmed,
+        ],
+        Duration::from_millis(5),
+    )
+    .await;
+    let client = reqwest::Client::new();
+    let required = first_required(&client, &url).await;
+    let signed = signed_header(&required, |_| {});
+    let mut response = client
+        .get(format!("{url}/paid"))
+        .header("payment-signature", signed)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    assert_eq!(response.text().await.unwrap(), BODY);
+    assert_eq!(mechanism.prepared("raw-0"), 1);
+    assert_eq!(mechanism.landed("raw-0"), 1);
+}
+
+fn budgeted_buyer() -> Arc<Client> {
+    let network: Network = NETWORK.parse().unwrap();
+    let key = r402_client::AssetKey {
+        network,
+        asset: "FAKE".to_owned(),
+    };
+    let mut limits = BTreeMap::new();
+    limits.insert(key, Amount::from(1000_u128));
+    let policy = r402_client::Policy {
+        budget: Some(r402_client::Budget {
+            window: Duration::from_secs(60),
+            limits,
+            max_hosts: 8,
+        }),
+        ..r402_client::Policy::default()
+    };
+    Arc::new(
+        Client::builder(Arc::new(SystemClock))
+            .mechanism(arc_client_mechanism(FakeClient::new().unwrap()))
+            .policy(policy)
+            .build()
+            .unwrap(),
+    )
+}
+
+async fn budget_server(
+    payment_required: String,
+    succeed: bool,
+) -> (String, Arc<std::sync::atomic::AtomicUsize>, JoinHandle<()>) {
+    use axum::extract::State;
+    use axum::response::IntoResponse;
+
+    #[derive(Clone)]
+    struct BudgetState {
+        required: String,
+        receipt: String,
+        succeed: bool,
+        count: Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    async fn answer(
+        State(state): State<BudgetState>,
+        headers: axum::http::HeaderMap,
+    ) -> axum::response::Response {
+        state
+            .count
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let paid = headers.contains_key("payment-signature");
+        let status = if paid && state.succeed {
+            axum::http::StatusCode::OK
+        } else {
+            axum::http::StatusCode::PAYMENT_REQUIRED
+        };
+        let mut response = (status, "{}").into_response();
+        if !paid {
+            response
+                .headers_mut()
+                .insert("payment-required", state.required.parse().unwrap());
+        }
+        if paid && !state.receipt.is_empty() {
+            response
+                .headers_mut()
+                .insert("payment-response", state.receipt.parse().unwrap());
+        }
+        response
+    }
+
+    let network: Network = NETWORK.parse().unwrap();
+    let receipt = if succeed {
+        SettleResponse {
+            success: true,
+            error_reason: None,
+            error_message: None,
+            payer: Some("payer".to_owned()),
+            transaction: "tx-success".to_owned(),
+            network,
+            amount: None,
+            extensions: None,
+            extra: None,
+        }
+    } else {
+        SettleResponse::failure(
+            network,
+            &r402_core::error::Rejection::new(&r402_core::error::ErrorCode::UnexpectedSettleError),
+            None,
+        )
+    };
+    let receipt = header::encode(&receipt).unwrap();
+    let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let app = Router::new()
+        .route("/paid", get(answer).post(answer))
+        .with_state(BudgetState {
+            required: payment_required,
+            receipt,
+            succeed,
+            count: Arc::clone(&count),
+        });
+    let (task, port) = serve(app).await;
+    (format!("http://127.0.0.1:{port}"), count, task)
+}
+
+async fn budget_request(
+    service: &mut PayService<reqwest::Client>,
+    url: &str,
+) -> Result<reqwest::Response, r402_http::PayError> {
+    let request = reqwest::Client::new()
+        .get(format!("{url}/paid"))
+        .build()
+        .unwrap();
+    service.ready().await.unwrap().call(request).await
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn buyer_releases_budget_after_failed_settlement_and_keeps_success() {
+    let harness = harness(Variant::InProcess, false).await;
+    let raw = reqwest::Client::new();
+    let first = raw
+        .get(format!("{}/paid", harness.url))
+        .send()
+        .await
+        .unwrap();
+    let required_header = first.headers()["payment-required"]
+        .to_str()
+        .unwrap()
+        .to_owned();
+    drop(harness);
+
+    let (url, count, _task) = budget_server(required_header.clone(), false).await;
+    let client = budgeted_buyer();
+    let mut service = PayLayer::new(client).layer(reqwest::Client::new());
+    let first = budget_request(&mut service, &url).await.unwrap();
+    assert_eq!(first.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    let second = budget_request(&mut service, &url).await.unwrap();
+    assert_eq!(second.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 4);
+
+    let (url, count, _task) = budget_server(required_header, true).await;
+    let client = budgeted_buyer();
+    let mut service = PayLayer::new(client).layer(reqwest::Client::new());
+    let first = budget_request(&mut service, &url).await.unwrap();
+    assert_eq!(first.status(), reqwest::StatusCode::OK);
+    let second = budget_request(&mut service, &url).await;
+    assert!(matches!(second, Err(r402_http::PayError::Payment(_))));
+    assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 3);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn client_disconnect_does_not_cancel_and_replay_returns_outcome() {
+    let (url, mechanism, _seller, _facilitator) = timeout_seller(
+        vec![
+            r402_testkit::fake::ObserveStep::NotYet,
+            r402_testkit::fake::ObserveStep::NotYet,
+            r402_testkit::fake::ObserveStep::NotYet,
+            r402_testkit::fake::ObserveStep::Confirmed,
+        ],
+        Duration::from_millis(900),
+    )
+    .await;
+    let client = reqwest::Client::new();
+    let required = first_required(&client, &url).await;
+    let signed = signed_header(&required, |_| {});
+    let first_client = client.clone();
+    let first_url = url.clone();
+    let first_signed = signed.clone();
+    let first = tokio::spawn(async move {
+        first_client
+            .get(format!("{first_url}/paid"))
+            .header("payment-signature", first_signed)
+            .send()
+            .await
+    });
+    for _ in 0..40 {
+        if mechanism.prepared("raw-0") == 1 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
+    assert_eq!(mechanism.prepared("raw-0"), 1);
+    first.abort();
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    let mut replay = client
+        .get(format!("{url}/paid"))
+        .header("payment-signature", signed)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(replay.status(), reqwest::StatusCode::OK);
+    assert_eq!(replay.text().await.unwrap(), BODY);
+    assert_eq!(mechanism.prepared("raw-0"), 1);
+    assert_eq!(mechanism.landed("raw-0"), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn facilitator_restart_reconciles_the_recorded_broadcast_once() {
+    let nonce = "restart";
+    let mut scripts = BTreeMap::new();
+    scripts.insert(
+        nonce.to_owned(),
+        r402_testkit::fake::ChainScript::confirmed(),
+    );
+    let mechanism = Arc::new(FakeMechanism::new(scripts).unwrap());
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let ledger = Arc::new(MemoryLedger::new(16, Arc::clone(&clock)));
+    let request = payment_request(nonce);
+
+    let thread_mechanism = Arc::clone(&mechanism);
+    let thread_ledger = Arc::clone(&ledger);
+    let thread_request = request.clone();
+    let thread = std::thread::spawn(move || {
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        runtime.block_on(async move {
+            let config = r402_facilitator::Config {
+                backoff: r402_core::settle::Backoff {
+                    initial: Duration::from_millis(100),
+                    max: Duration::from_millis(100),
+                },
+                ..r402_facilitator::Config::default()
+            };
+            let engine = facilitator(thread_mechanism.clone(), thread_ledger, config);
+            let settle_engine = engine.clone();
+            tokio::spawn(async move {
+                let _ = settle_engine.settle(thread_request).await;
+            });
+            for _ in 0..100 {
+                if thread_mechanism.landed(nonce) == 1 {
+                    return;
+                }
+                tokio::time::sleep(Duration::from_millis(1)).await;
+            }
+        });
+    });
+    thread.join().unwrap();
+    assert_eq!(mechanism.landed(nonce), 1);
+
+    let engine = facilitator(
+        Arc::clone(&mechanism),
+        ledger,
+        r402_facilitator::Config {
+            backoff: r402_core::settle::Backoff {
+                initial: Duration::from_millis(5),
+                max: Duration::from_millis(5),
+            },
+            ..r402_facilitator::Config::default()
+        },
+    );
+    let router = r402_facilitator::router(engine, RouterConfig::default());
+    let (facilitator_task, facilitator_port) = serve(router).await;
+    let remote = RemoteFacilitator::with_client(
+        format!("http://127.0.0.1:{facilitator_port}/")
+            .parse()
+            .unwrap(),
+        reqwest::Client::new(),
+        RemoteConfig {
+            verify_timeout: Duration::from_millis(300),
+            settle_timeout: Duration::from_millis(900),
+            supported_timeout: Duration::from_millis(300),
+            retries: 0,
+            retry_delay: Duration::from_millis(10),
+        },
+    );
+    let (server, seller_task, seller_port) = seller_with_port(
+        arc_port(remote),
+        false,
+        false,
+        LayerConfig::default(),
+        false,
+    )
+    .await;
+    drop(server);
+    let signed = header::encode(&request.payment_payload).unwrap();
+    let mut response = reqwest::Client::new()
+        .get(format!("http://127.0.0.1:{seller_port}/paid"))
+        .header("payment-signature", signed)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    assert_eq!(response.text().await.unwrap(), BODY);
+    assert_eq!(mechanism.prepared(nonce), 1);
+    assert_eq!(mechanism.landed(nonce), 1);
+    drop(seller_task);
+    drop(facilitator_task);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn remote_facilitator_verify_reports_invalid_network_and_scheme() {
+    let harness = harness(Variant::Remote, false).await;
+    let base = harness.facilitator_url.clone().unwrap();
+    let request = payment_request("direct");
+    let mut json: Value = serde_json::from_slice(&serde_json::to_vec(&request).unwrap()).unwrap();
+    json["paymentPayload"]["accepted"]["network"] = Value::from("fake:2");
+    json["paymentRequirements"]["network"] = Value::from("fake:2");
+    let response = reqwest::Client::new()
+        .post(format!("{base}verify"))
+        .json(&json)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    let body: Value = response.json().await.unwrap();
+    assert_eq!(body["invalidReason"], Value::from("invalid_network"));
+
+    let mut json: Value = serde_json::from_slice(&serde_json::to_vec(&request).unwrap()).unwrap();
+    json["paymentPayload"]["accepted"]["scheme"] = Value::from("other");
+    json["paymentRequirements"]["scheme"] = Value::from("other");
+    let response = reqwest::Client::new()
+        .post(format!("{base}verify"))
+        .json(&json)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    let body: Value = response.json().await.unwrap();
+    assert_eq!(body["invalidReason"], Value::from("unsupported_scheme"));
+}
+
+/// req: HTTP-029
+/// req: HTTP-030
+/// req: HTTP-031
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn buyer_paid_retry_adds_exactly_payment_signature() {
+    use std::collections::BTreeSet;
+
+    use axum::extract::State;
+
+    type Records = Arc<std::sync::Mutex<Vec<BTreeSet<String>>>>;
+    async fn record(
+        State(records): State<Records>,
+        request: axum::extract::Request,
+        next: axum::middleware::Next,
+    ) -> axum::response::Response {
+        let names = request
+            .headers()
+            .keys()
+            .map(|name| name.as_str().to_owned())
+            .collect::<BTreeSet<_>>();
+        records.lock().unwrap().push(names);
+        next.run(request).await
+    }
+
+    let mechanism = Arc::new(FakeMechanism::new(BTreeMap::new()).unwrap());
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let ledger = Arc::new(MemoryLedger::new(16, Arc::clone(&clock)));
+    let engine = facilitator(mechanism, ledger, r402_facilitator::Config::default());
+    let server = ResourceServer::builder(
+        arc_port(InProcess(engine)),
+        Arc::new(SystemClock),
+        Arc::new(TokioRuntime),
+    )
+    .mechanism(arc_server_mechanism(
+        r402_testkit::fake::FakeServer::new().unwrap(),
+    ))
+    .route(
+        "paid",
+        route(None, false, "http://example.test/paid".to_owned()),
+    )
+    .build()
+    .unwrap();
+    let records: Records = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let layer = PaymentLayer::new(
+        Arc::new(server),
+        Routes::new().route(axum::http::Method::GET, "/paid", "paid"),
+        LayerConfig::default(),
+    );
+    let app = Router::new()
+        .route("/paid", get(protected))
+        .layer(layer)
+        .layer(axum::middleware::from_fn_with_state(
+            Arc::clone(&records),
+            record,
+        ))
+        .layer(
+            tower_http::cors::CorsLayer::new()
+                .allow_origin(tower_http::cors::AllowOrigin::mirror_request())
+                .allow_methods([axum::http::Method::GET, axum::http::Method::OPTIONS])
+                .allow_headers(r402_http::ALLOW_HEADERS)
+                .max_age(Duration::from_secs(600)),
+        );
+    let (task, port) = serve(app).await;
+    drop(task);
+    let url = format!("http://127.0.0.1:{port}");
+    let mut service = PayLayer::new(buyer()).layer(reqwest::Client::new());
+    let response = service
+        .ready()
+        .await
+        .unwrap()
+        .call(
+            reqwest::Client::new()
+                .get(format!("{url}/paid"))
+                .build()
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    let (count, first_signed, second_signed, added, removed) = {
+        let records = records.lock().unwrap();
+        (
+            records.len(),
+            records[0].contains("payment-signature"),
+            records[1].contains("payment-signature"),
+            records[1]
+                .difference(&records[0])
+                .cloned()
+                .collect::<Vec<_>>(),
+            records[0]
+                .difference(&records[1])
+                .cloned()
+                .collect::<Vec<_>>(),
+        )
+    };
+    assert_eq!(count, 2);
+    assert!(!first_signed);
+    assert!(second_signed);
+    assert_eq!(added, vec!["payment-signature".to_owned()]);
+    assert!(removed.is_empty(), "{removed:?}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn offers_unsupported_by_the_facilitator_are_left_out_over_http() {
+    let (port, _) = inprocess_port().await;
+    let mut resource = route(None, false, "http://example.test/paid".to_owned());
+    let mut unsupported = offer(None);
+    unsupported.network = "fake:2".parse().unwrap();
+    resource.offers.push(unsupported);
+    let server = ResourceServer::builder(
+        arc_port(port),
+        Arc::new(SystemClock),
+        Arc::new(TokioRuntime),
+    )
+    .mechanism(arc_server_mechanism(
+        r402_testkit::fake::FakeServer::new().unwrap(),
+    ))
+    .route("paid", resource)
+    .build()
+    .unwrap();
+    let layer = PaymentLayer::new(
+        Arc::new(server),
+        Routes::new().route(axum::http::Method::GET, "/paid", "paid"),
+        LayerConfig::default(),
+    );
+    let app = Router::new().route("/paid", get(protected)).layer(layer);
+    let (task, port) = serve(app).await;
+    drop(task);
+    let client = reqwest::Client::new();
+    let response = client
+        .get(format!("http://127.0.0.1:{port}/paid"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    let required = decode_required(&response);
+    assert_eq!(required.accepts.len(), 1);
+    assert_eq!(required.accepts[0].network.as_str(), NETWORK);
+}
+
+/// req: FAC-002
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn in_process_and_remote_variants_return_the_same_receipt() {
+    async fn outcome(variant: Variant) -> (reqwest::StatusCode, SettleResponse) {
+        let mut harness = harness(variant, false).await;
+        let response = get_paid(&mut harness.service, &harness.url).await;
+        (response.status(), receipt(&response).unwrap().clone())
+    }
+
+    let in_process = outcome(Variant::InProcess).await;
+    let remote = outcome(Variant::Remote).await;
+    assert_eq!(in_process, remote);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn upfront_oversized_buffered_body_is_500_with_payment_receipt() {
+    let (inner, mechanism) = inprocess_port().await;
+    let port = Arc::new(PermitsOrBlocks {
+        inner,
+        permit2: false,
+        gate: None,
+    });
+    let config = LayerConfig {
+        max_buffered_body: 1,
+    };
+    let (url, _, _task) = scripted_seller(port, true, false, config, false).await;
+    let client = reqwest::Client::new();
+    let required = first_required(&client, &url).await;
+    let signed = signed_header(&required, |_| {});
+    let response = client
+        .get(format!("{url}/paid"))
+        .header("payment-signature", signed)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        reqwest::StatusCode::INTERNAL_SERVER_ERROR
+    );
+    let receipt = decode_receipt(&response);
+    assert!(receipt.success);
+    assert_eq!(mechanism.prepared("raw-0"), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn buyer_polls_inner_service_ready_before_the_paid_retry() {
+    use std::collections::VecDeque;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::task::{Context, Poll};
+
+    #[derive(Clone)]
+    struct MockInner {
+        ready_calls: Arc<AtomicUsize>,
+        calls: Arc<AtomicUsize>,
+        responses: Arc<std::sync::Mutex<VecDeque<reqwest::Response>>>,
+    }
+
+    impl Service<reqwest::Request> for MockInner {
+        type Response = reqwest::Response;
+        type Error = reqwest::Error;
+        type Future = std::future::Ready<Result<Self::Response, Self::Error>>;
+
+        fn poll_ready(&mut self, _cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+            self.ready_calls.fetch_add(1, Ordering::SeqCst);
+            Poll::Ready(Ok(()))
+        }
+
+        fn call(&mut self, _request: reqwest::Request) -> Self::Future {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            let response = self.responses.lock().unwrap().pop_front().unwrap();
+            std::future::ready(Ok(response))
+        }
+    }
+
+    let harness = harness(Variant::InProcess, false).await;
+    let raw = reqwest::Client::new();
+    let first = raw
+        .get(format!("{}/paid", harness.url))
+        .send()
+        .await
+        .unwrap();
+    let required = first.headers()["payment-required"]
+        .to_str()
+        .unwrap()
+        .to_owned();
+    drop(harness);
+
+    let first = http::Response::builder()
+        .status(402)
+        .header("payment-required", required)
+        .body(reqwest::Body::from("{}"))
+        .unwrap();
+    let second = http::Response::builder()
+        .status(200)
+        .body(reqwest::Body::from(BODY))
+        .unwrap();
+    let inner = MockInner {
+        ready_calls: Arc::new(AtomicUsize::new(0)),
+        calls: Arc::new(AtomicUsize::new(0)),
+        responses: Arc::new(std::sync::Mutex::new(VecDeque::from([
+            reqwest::Response::from(first),
+            reqwest::Response::from(second),
+        ]))),
+    };
+    let ready_calls = Arc::clone(&inner.ready_calls);
+    let calls = Arc::clone(&inner.calls);
+    let mut service = PayLayer::new(buyer()).layer(inner);
+    let response = service
+        .ready()
+        .await
+        .unwrap()
+        .call(
+            reqwest::Client::new()
+                .get("http://buyer.example/paid")
+                .build()
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    assert_eq!(ready_calls.load(Ordering::SeqCst), 2);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn remote_facilitator_base_path_is_preserved_with_or_without_slash() {
+    let mechanism = Arc::new(FakeMechanism::new(BTreeMap::new()).unwrap());
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let ledger = Arc::new(MemoryLedger::new(16, clock));
+    let engine = facilitator(mechanism, ledger, r402_facilitator::Config::default());
+    let router = r402_facilitator::router(engine, RouterConfig::default());
+    let app = Router::new().nest("/facilitator", router);
+    let (task, port) = serve(app).await;
+    drop(task);
+
+    for base in [
+        format!("http://127.0.0.1:{port}/facilitator"),
+        format!("http://127.0.0.1:{port}/facilitator/"),
+    ] {
+        let remote = RemoteFacilitator::with_client(
+            base.parse().unwrap(),
+            reqwest::Client::new(),
+            RemoteConfig::default(),
+        );
+        let supported = remote.supported().await;
+        assert!(supported.is_ok(), "{base}: {supported:?}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn undecodable_facilitator_body_never_leaks_upstream_text() {
+    use axum::response::IntoResponse;
+
+    async fn invalid_verify() -> axum::response::Response {
+        (
+            axum::http::StatusCode::OK,
+            [(axum::http::header::CONTENT_TYPE, "application/json")],
+            r#"{"isValid":"SECRET-BODY"}"#,
+        )
+            .into_response()
+    }
+
+    let app = Router::new().route("/verify", axum::routing::post(invalid_verify));
+    let (task, port) = serve(app).await;
+    drop(task);
+    let remote = RemoteFacilitator::with_client(
+        format!("http://127.0.0.1:{port}/").parse().unwrap(),
+        reqwest::Client::new(),
+        RemoteConfig::default(),
+    );
+    let request = payment_request("decode-leak");
+    let error = remote.verify(&request).await.unwrap_err();
+    let text = format!("{error}\n{error:?}");
+    assert!(!text.contains("SECRET-BODY"), "{text}");
+    assert!(
+        text.contains("facilitator response did not decode"),
+        "{text}"
+    );
+}

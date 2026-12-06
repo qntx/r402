@@ -18,7 +18,16 @@ toml.workspace       = true
 [dev-dependencies]
 r402-core.workspace    = true
 r402-testkit.workspace = true
+r402-client.workspace  = true
+r402-facilitator       = { workspace = true, features = ["axum"] }
+r402-http              = { workspace = true, features = ["server", "client"] }
+r402-server.workspace  = true
+axum.workspace         = true
+reqwest.workspace      = true
+tokio                  = { workspace = true, features = ["full"] }
+tower                  = { workspace = true, features = ["util"] }
 proptest.workspace     = true
+tracing.workspace      = true
 
 [lints]
 workspace = true

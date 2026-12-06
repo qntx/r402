@@ -1,0 +1,55 @@
+//! Fuzz target: arbitrary endpoint bodies through the facilitator engine never
+//! panic.
+
+#![no_main]
+
+use std::sync::Arc;
+
+use libfuzzer_sys::fuzz_target;
+use r402_core::ledger::MemoryLedger;
+use r402_core::network::{Network, NetworkPattern};
+use r402_core::settle::Spawn;
+use r402_core::time::UnixTime;
+use r402_core::time::{Clock, Sleeper};
+use r402_facilitator::{FacilitatorBuilder, Runtime};
+use r402_testkit::fake::FakeMechanism;
+use r402_testkit::runtime::ManualRuntime;
+use r402_testkit::time::ManualClock;
+
+fuzz_target!(|data: &[u8]| {
+    let clock = Arc::new(ManualClock::new(UnixTime::from_secs(1_800_000_000)));
+    let executor = ManualRuntime::new(Arc::clone(&clock));
+    let clock_trait: Arc<dyn Clock> = clock.clone();
+    let sleeper_trait: Arc<dyn Sleeper> = clock.clone();
+    let spawn_trait: Arc<dyn Spawn> = executor.clone();
+    let ledger = Arc::new(MemoryLedger::new(1024, clock_trait.clone()));
+    let mechanism = Arc::new(FakeMechanism::new(Default::default()).expect("fake mechanism"));
+    let network: Network = "fake:1".parse().expect("valid network");
+    let facilitator = FacilitatorBuilder::new(
+        Runtime {
+            clock: clock_trait,
+            sleeper: sleeper_trait,
+            spawn: spawn_trait,
+        },
+        ledger,
+    )
+    .register([NetworkPattern::Exact(network)], mechanism)
+    .build()
+    .expect("facilitator");
+
+    let operation = data.first().copied().unwrap_or(0) % 3;
+    let body = data.get(1..).unwrap_or(&[]).to_vec();
+    executor.block_on(async move {
+        match operation {
+            0 => {
+                let _ = facilitator.handle_verify(Ok(body.as_slice())).await;
+            }
+            1 => {
+                let _ = facilitator.handle_settle(Ok(body.as_slice())).await;
+            }
+            _ => {
+                let _ = facilitator.handle_supported();
+            }
+        }
+    });
+});

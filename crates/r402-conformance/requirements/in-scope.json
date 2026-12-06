@@ -5,7 +5,7 @@
  },
  "source": "x402-research/dossier/requirements.json",
  "generated_by": "crates/r402-conformance/vendor.py",
- "scope": "CORE-*; HTTP header codec entries HTTP-002, HTTP-003, HTTP-005, HTTP-007, HTTP-008, HTTP-009, HTTP-010; FAC body-shape entries FAC-010, FAC-016, FAC-017, FAC-018, FAC-019, FAC-020, FAC-021, FAC-023, FAC-024, FAC-025, FAC-026, FAC-027, FAC-028, FAC-029",
+ "scope": "CORE-*; HTTP-*; FAC-*",
  "requirements": [
   {
    "id": "CORE-001",
@@ -2204,6 +2204,187 @@
    "test": "unit-vector"
   },
   {
+   "id": "FAC-001",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The facilitator provides HTTP REST APIs for payment verification and settlement.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     305,
+     305
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "FAC-002",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "This allows resource servers to delegate blockchain operations to trusted third parties or host the endpoints themselves.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     305,
+     305
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-003",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Note that while the core x402 protocol is transport-agnostic, facilitator APIs are currently standardized as HTTP endpoints.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     305,
+     305
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-004",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Verifies a payment authorization without executing the transaction on the blockchain.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     309,
+     309
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.1 POST /verify",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "FAC-005",
+   "area": "FAC",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "`/verify` is **read-only**: it validates payment state but MUST NOT commit payment state or write onchain state.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     309,
+     309
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.1 POST /verify",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "FAC-006",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Resource servers invoke `/verify` only when the resolved payment flow's ordering includes it (section 6.1); `upfront` and `escrow` omit it.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     309,
+     309
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.1 POST /verify",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "FAC-007",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Durably commits payment state for the request — establishing finality from the resource server's perspective — typically by updating a network ledger (for example, broadcasting a transaction).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     397,
+     397
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2 POST /settle",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "FAC-008",
+   "area": "FAC",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client"
+   ],
+   "quote": "Commitment need not be an onchain write: for client-prepaid methods, settle MAY bind a payment proof to the request (for example, consuming a challenge or marking a transaction as used) after read-only observation of ledger or backend state.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     397,
+     397
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2 POST /settle",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "FAC-009",
+   "area": "FAC",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "A settle need not be the final charge: it MAY establish an escrow, record a charge, or transfer funds, depending on the scheme and payment flow (see section 6.1 Payment Flow Models).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     397,
+     397
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2 POST /settle",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
    "id": "FAC-010",
    "area": "FAC",
    "level": "implied",
@@ -2217,6 +2398,108 @@
     "lines": [
      399,
      399
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2 POST /settle",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "FAC-011",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "> **Note**: While the request structure is identical, some payment schemes may assign different semantics to fields at settlement time versus verification time.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     401,
+     401
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2 POST /settle",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "FAC-012",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "For example, in the `upto` scheme, the `amount` field in `paymentRequirements` represents the maximum authorized amount at verification time, but the actual amount to settle at settlement time.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     401,
+     401
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2 POST /settle",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "FAC-013",
+   "area": "FAC",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "> **Note**: `/settle` MAY be invoked more than once for a single payment (for example, the `escrow` flow settles a deposit before the resource executes and the final charge after).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     403,
+     403
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2 POST /settle",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "FAC-014",
+   "area": "FAC",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "A scheme defining multiple settles MUST specify how the facilitator distinguishes them from payload content.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     403,
+     403
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2 POST /settle",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "FAC-015",
+   "area": "FAC",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Because the client typically signs a single payload, that distinction is usually server-led (for example, a scheme-specific `step` field), though a facilitator MAY instead infer the step from network-ledger state.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     403,
+     403
     ]
    },
    "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2 POST /settle",
@@ -2341,6 +2624,27 @@
     ]
    },
    "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2.1 Extension Responses Sidechannel",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-022",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server"
+   ],
+   "quote": "Returns the list of payment schemes, networks, and extensions supported by the facilitator.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     443,
+     443
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.3 GET /supported",
    "kind": "para",
    "test": "unit-vector"
   },
@@ -3436,6 +3740,26 @@
    "test": "unit-vector"
   },
   {
+   "id": "HTTP-001",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": "is required",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "The server indicates payment is required using the HTTP 402 \"Payment Required\" status code.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     9,
+     9
+    ]
+   },
+   "section": "Transport: HTTP > Payment Required Signaling",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
    "id": "HTTP-002",
    "area": "HTTP",
    "level": "implied",
@@ -3476,6 +3800,26 @@
    "test": "unit-vector"
   },
   {
+   "id": "HTTP-004",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients send payment data using the `PAYMENT-SIGNATURE` HTTP header.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     57,
+     57
+    ]
+   },
+   "section": "Transport: HTTP > Payment Payload Transmission",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
    "id": "HTTP-005",
    "area": "HTTP",
    "level": "implied",
@@ -3494,6 +3838,26 @@
    "section": "Transport: HTTP > Payment Payload Transmission",
    "kind": "para",
    "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-006",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Servers communicate payment settlement results using the `PAYMENT-RESPONSE` header.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     113,
+     113
+    ]
+   },
+   "section": "Transport: HTTP > Settlement Response Delivery",
+   "kind": "para",
+   "test": "onchain-simulated"
   },
   {
    "id": "HTTP-007",
@@ -3575,6 +3939,660 @@
     ]
    },
    "section": "Transport: HTTP > Header Summary",
+   "kind": "table",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "HTTP-011",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "None of the three headers above is CORS-safelisted.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     174,
+     174
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-012",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "client"
+   ],
+   "quote": "A cross-origin `fetch()` therefore cannot read `PAYMENT-REQUIRED` or `PAYMENT-RESPONSE` unless the response names them in `Access-Control-Expose-Headers`, and cannot send `PAYMENT-SIGNATURE` unless the preflight allows it.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     174,
+     177
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-013",
+   "area": "HTTP",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "A resource server intended to be reachable from a browser SHOULD:",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     179,
+     179
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-014",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "send `Access-Control-Allow-Origin` for the calling origin on the 402 itself.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     181,
+     182
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "list",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-015",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Without it the browser hides the whole response, and nothing else in this list has any effect;",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     182,
+     183
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "list",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-016",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "name `PAYMENT-REQUIRED` and `PAYMENT-RESPONSE` in `Access-Control-Expose-Headers`, merged with any value already present rather than replacing it.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     184,
+     186
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-017",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "A value of `*` does not cover them on a credentialed request;",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     186,
+     187
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "list",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-018",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "name `PAYMENT-SIGNATURE` in `Access-Control-Allow-Headers`, alongside `Content-Type` when requests carry a body.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     188,
+     189
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-019",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "A value of `*` does not cover either on a credentialed request, where `*` is read as a literal header name.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     189,
+     191
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-020",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": "never",
+   "roles": [
+    "client"
+   ],
+   "quote": "`Content-Type` is safelisted only for form and plain-text values, so a payment request with a JSON body triggers the preflight on `Content-Type` before any payment header is considered: omit it and the client never reaches the 402 at all;",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     191,
+     194
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-021",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "name the v1 spellings too, if it still serves v1 clients, each in the list matching its direction: `X-PAYMENT` in `Access-Control-Allow-Headers` beside `PAYMENT-SIGNATURE`, since the client sends it, and `X-PAYMENT-RESPONSE` in `Access-Control-Expose-Headers` beside `PAYMENT-RESPONSE`, since the server returns it.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     195,
+     199
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-022",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "A dual-version endpoint that names only one spelling fails the same way for the other version's clients;",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     199,
+     201
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "list",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-023",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "answer the preflight `OPTIONS` without requiring payment, and send a non-trivial `Access-Control-Max-Age`.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     202,
+     203
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "list",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-024",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "A priced resource otherwise pays a preflight round trip on every cross-origin call;",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     203,
+     204
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "list",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-025",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "send `Vary: Origin` if it reflects an origin rather than sending `*`, and keep the 402 out of shared caches.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     205,
+     206
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "list",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-026",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "client"
+   ],
+   "quote": "Omitting the expose list produces a 402 whose price the client cannot read: the response arrives, the header is hidden, and the client reports a parse failure on an apparently empty challenge.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     208,
+     210
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-027",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "client"
+   ],
+   "quote": "Omitting the allow list produces a payment the client cannot send: the browser refuses the retry at the preflight and reports a network error with no status at all.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     210,
+     212
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-028",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Neither message names CORS, and an unpaid probe with `curl` passes either way, so neither is diagnosable from the client side alone.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     212,
+     214
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-029",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": "should",
+   "roles": [
+    "client"
+   ],
+   "quote": "A preflight should be tested against the request the client's SDK actually sends, not against the three headers above.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     216,
+     217
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-030",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients have added request headers of their own - a release of the TypeScript clients put `Access-Control-Expose-Headers`, a response-only directive, on the paid retry - and a browser lists every non-safelisted name it finds in `Access-Control-Request-Headers`, so an allow list naming exactly the protocol headers refuses that retry while every check in this section passes.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     217,
+     223
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-031",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "That is a client defect, to be fixed in the client; it is recorded here because the failure appears on the server, as a refused preflight.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     223,
+     224
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-032",
+   "area": "HTTP",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "A resource server MAY instead refuse browser origins on a paid route.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     226,
+     226
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-033",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "This is a choice about who may call the resource, not a payment control: CORS governs whether a page may read a response, while the decision to spend belongs to whatever holds the payer's signing key.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     226,
+     229
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-034",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Refusing browser origins prevents *that server* from receiving an unintended payment; it does not prevent the payment from being made elsewhere.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     229,
+     231
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary > Browser clients",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-035",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Response bodies are a server implementation concern.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     235,
+     235
+    ]
+   },
+   "section": "Transport: HTTP > Response Body",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-036",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "All x402 protocol information is communicated through headers (`PAYMENT-REQUIRED`, `PAYMENT-SIGNATURE`, `PAYMENT-RESPONSE`).",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     235,
+     235
+    ]
+   },
+   "section": "Transport: HTTP > Response Body",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-037",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "HTTP transport maps x402 errors to standard HTTP status codes:",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     239,
+     239
+    ]
+   },
+   "section": "Transport: HTTP > Error Handling",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-038",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| Payment Required | 402 | Payment needed to access resource |",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     243,
+     243
+    ]
+   },
+   "section": "Transport: HTTP > Error Handling",
+   "kind": "table",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-039",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| Invalid Payment | 400 | Malformed payment payload or requirements |",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     244,
+     244
+    ]
+   },
+   "section": "Transport: HTTP > Error Handling",
+   "kind": "table",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-040",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| Payment Failed | 402 | Payment verification or settlement failed |",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     245,
+     245
+    ]
+   },
+   "section": "Transport: HTTP > Error Handling",
+   "kind": "table",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "HTTP-041",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "| Server Error | 500 | Internal server error during payment processing |",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     246,
+     246
+    ]
+   },
+   "section": "Transport: HTTP > Error Handling",
+   "kind": "table",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-042",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| Success | 200 | Payment verified and settled successfully |",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     247,
+     247
+    ]
+   },
+   "section": "Transport: HTTP > Error Handling",
    "kind": "table",
    "test": "onchain-simulated"
   }
