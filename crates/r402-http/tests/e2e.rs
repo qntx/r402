@@ -1774,3 +1774,33 @@ async fn in_process_and_remote_variants_return_the_same_receipt() {
     let remote = outcome(Variant::Remote).await;
     assert_eq!(in_process, remote);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn upfront_oversized_buffered_body_is_500_with_payment_receipt() {
+    let (inner, mechanism) = inprocess_port().await;
+    let port = Arc::new(PermitsOrBlocks {
+        inner,
+        permit2: false,
+        gate: None,
+    });
+    let config = LayerConfig {
+        max_buffered_body: 1,
+    };
+    let (url, _, _task) = scripted_seller(port, true, false, config, false).await;
+    let client = reqwest::Client::new();
+    let required = first_required(&client, &url).await;
+    let signed = signed_header(&required, |_| {});
+    let response = client
+        .get(format!("{url}/paid"))
+        .header("payment-signature", signed)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        reqwest::StatusCode::INTERNAL_SERVER_ERROR
+    );
+    let receipt = decode_receipt(&response);
+    assert!(receipt.success);
+    assert_eq!(mechanism.prepared("raw-0"), 1);
+}

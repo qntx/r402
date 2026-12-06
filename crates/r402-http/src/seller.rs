@@ -108,7 +108,9 @@ impl Routes {
 /// Seller-layer limits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LayerConfig {
-    /// Most bytes of an inner response buffered before settlement.
+    /// Most bytes of an inner response buffered before settlement. When an
+    /// upfront payment is already settled, exceeding this bound answers 500
+    /// with the `PAYMENT-RESPONSE` receipt rather than hiding the proof of payment.
     pub max_buffered_body: usize,
 }
 
@@ -325,7 +327,10 @@ where
                 Ok(touched(box_response(streaming_response)))
             } else {
                 let Some(bytes) = buffer_body(body, config.max_buffered_body).await else {
-                    return Ok(empty_response(StatusCode::INTERNAL_SERVER_ERROR));
+                    return Ok(error_response_with_receipt(
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        &receipt,
+                    ));
                 };
                 Ok(paid_response(parts, bytes, &receipt))
             }
@@ -399,6 +404,19 @@ fn required_response(
         headers.insert(PAYMENT_RESPONSE, value);
     }
     touch_headers(headers);
+    response
+}
+
+fn error_response_with_receipt(
+    status: StatusCode,
+    receipt: &SettleResponse,
+) -> Response<ResponseBody> {
+    let mut response = empty_response(status);
+    if let Ok(encoded) = header::encode(receipt)
+        && let Ok(value) = HeaderValue::from_str(&encoded)
+    {
+        response.headers_mut().insert(PAYMENT_RESPONSE, value);
+    }
     response
 }
 
