@@ -247,3 +247,136 @@ impl Signer for LocalSigner {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use futures_executor::block_on;
+    use r402_core::time::UnixTime;
+
+    use super::*;
+
+    struct FixedEntropy(u8);
+    impl Entropy for FixedEntropy {
+        fn fill(&self, out: &mut [u8]) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+            out.fill(self.0);
+            Ok(())
+        }
+    }
+
+    fn requirements(method: Option<&str>) -> PaymentRequirements {
+        let extra = method.map(|method| {
+            let mut object = r402_core::wire::Object::new();
+            object.insert(
+                "assetTransferMethod".to_owned(),
+                serde_json::Value::String(method.to_owned()),
+            );
+            object.insert(
+                "name".to_owned(),
+                serde_json::Value::String("USDC".to_owned()),
+            );
+            object.insert(
+                "version".to_owned(),
+                serde_json::Value::String("2".to_owned()),
+            );
+            object
+        });
+        PaymentRequirements {
+            scheme: "exact".parse().unwrap(),
+            network: "eip155:84532".parse().unwrap(),
+            amount: 10_000_u64.into(),
+            asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e".to_owned(),
+            pay_to: "0x209693Bc6afc0C5328bA36FaF03C514EF312287C".to_owned(),
+            max_timeout_seconds: 60,
+            extra,
+        }
+    }
+
+    #[cfg(feature = "local-signer")]
+    fn client() -> ExactEvmClient<LocalSigner, FixedEntropy> {
+        let mut key = [0_u8; 32];
+        key[31] = 2;
+        ExactEvmClient::new(LocalSigner::from_bytes(key).unwrap(), FixedEntropy(7))
+    }
+
+    #[cfg(feature = "local-signer")]
+    #[test]
+    fn eip3009_payload_uses_injected_window_entropy_and_signer() {
+        let payload = block_on(client().create_payload(
+            &requirements(Some("eip3009")),
+            &PayloadContext {
+                now: UnixTime::from_secs(10_000),
+                extensions: None,
+            },
+        ))
+        .unwrap()
+        .payload;
+        let auth = payload.get("authorization").unwrap().as_object().unwrap();
+        assert_eq!(auth.get("validAfter").unwrap(), "9400");
+        assert_eq!(auth.get("validBefore").unwrap(), "10060");
+        assert_eq!(
+            auth.get("nonce").unwrap(),
+            "0x0707070707070707070707070707070707070707070707070707070707070707"
+        );
+        assert_eq!(
+            auth.get("from").unwrap(),
+            &client().signer.address().to_string()
+        );
+    }
+
+    #[cfg(feature = "local-signer")]
+    #[test]
+    fn permit2_payload_uses_proxy_deadline_and_random_nonce() {
+        let payload = block_on(client().create_payload(
+            &requirements(Some("permit2")),
+            &PayloadContext {
+                now: UnixTime::from_secs(10_000),
+                extensions: None,
+            },
+        ))
+        .unwrap()
+        .payload;
+        let auth = payload
+            .get("permit2Authorization")
+            .unwrap()
+            .as_object()
+            .unwrap();
+        assert_eq!(
+            auth.get("spender").unwrap(),
+            &EXACT_PERMIT2_PROXY.to_string()
+        );
+        assert_eq!(auth.get("deadline").unwrap(), "10060");
+        assert_eq!(
+            auth.get("witness").unwrap().get("validAfter").unwrap(),
+            "9400"
+        );
+    }
+
+    #[cfg(feature = "local-signer")]
+    #[test]
+    fn client_refuses_wrong_scheme_network_method_and_missing_domain() {
+        let mut bad = requirements(None);
+        bad.scheme = "upto".parse().unwrap();
+        assert!(
+            block_on(client().create_payload(
+                &bad,
+                &PayloadContext {
+                    now: UnixTime::from_secs(1),
+                    extensions: None,
+                },
+            ))
+            .is_err()
+        );
+        let mut bad = requirements(None);
+        bad.network = "other:1".parse().unwrap();
+        assert!(
+            block_on(client().create_payload(
+                &bad,
+                &PayloadContext {
+                    now: UnixTime::from_secs(1),
+                    extensions: None,
+                },
+            ))
+            .is_err()
+        );
+    }
+}

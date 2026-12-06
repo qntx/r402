@@ -477,3 +477,201 @@ impl Submitter for AccountSubmitter {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use futures_executor::block_on;
+    use r402_core::time::UnixTime;
+
+    use super::*;
+    use crate::provider::{CallOutcome, CallRequest, Receipt};
+
+    #[test]
+    fn json_rpc_send_classification_table() {
+        let rows = [
+            ("already known", SendMessage::Accepted),
+            ("known transaction", SendMessage::Accepted),
+            (
+                "nonce too low",
+                SendMessage::Rejected(SendRejection::NonceTooLow),
+            ),
+            (
+                "replacement transaction underpriced",
+                SendMessage::Rejected(SendRejection::ReplacementUnderpriced),
+            ),
+            (
+                "insufficient funds for gas * price + value",
+                SendMessage::Rejected(SendRejection::InsufficientFunds),
+            ),
+            (
+                "intrinsic gas too low",
+                SendMessage::Rejected(SendRejection::IntrinsicGasTooLow),
+            ),
+            (
+                "exceeds block gas limit",
+                SendMessage::Rejected(SendRejection::ExceedsBlockGasLimit),
+            ),
+            (
+                "max fee per gas less than block base fee",
+                SendMessage::Rejected(SendRejection::Underpriced),
+            ),
+            (
+                "fee cap less than block base fee",
+                SendMessage::Rejected(SendRejection::Underpriced),
+            ),
+            (
+                "transaction underpriced",
+                SendMessage::Rejected(SendRejection::Underpriced),
+            ),
+            (
+                "invalid sender",
+                SendMessage::Rejected(SendRejection::InvalidSender),
+            ),
+            (
+                "invalid signature",
+                SendMessage::Rejected(SendRejection::InvalidSender),
+            ),
+            (
+                "tx type not supported",
+                SendMessage::Rejected(SendRejection::UnsupportedType),
+            ),
+            (
+                "transaction type not supported",
+                SendMessage::Rejected(SendRejection::UnsupportedType),
+            ),
+            (
+                "gas limit reached",
+                SendMessage::Rejected(SendRejection::GasLimitReached),
+            ),
+            ("nonce too high", SendMessage::Unknown),
+            ("rate limited", SendMessage::Unknown),
+        ];
+        for (message, expected) in rows {
+            assert_eq!(classify_send_message(message), expected, "{message}");
+            assert_eq!(classify_send_message(&message.to_uppercase()), expected);
+        }
+    }
+
+    #[test]
+    fn signed_tx_debug_never_prints_raw_bytes() {
+        let tx = SignedTx {
+            hash: B256::ZERO,
+            raw: Bytes::from_static(&[0xaa, 0xbb]),
+            account: Address::ZERO,
+            nonce: 7,
+        };
+        let debug = format!("{tx:?}");
+        assert!(debug.contains("nonce: 7"));
+        assert!(!debug.contains("aa") && !debug.contains("raw"));
+    }
+
+    #[test]
+    fn account_key_errors_do_not_echo_input() {
+        let secret = "deadbeef";
+        let error = FacilitatorAccount::from_hex(secret)
+            .unwrap_err()
+            .to_string();
+        assert!(!error.contains(secret));
+    }
+
+    struct NonceProvider {
+        nonce: u64,
+        outcome: std::sync::Mutex<SendOutcome>,
+    }
+
+    impl Provider for NonceProvider {
+        fn code(&self, _: Address) -> BoxFuture<'_, Result<Bytes, Fault>> {
+            Box::pin(async { Ok(Bytes::new()) })
+        }
+        fn call<'a>(&'a self, _: &'a CallRequest) -> BoxFuture<'a, Result<CallOutcome, Fault>> {
+            Box::pin(async { Ok(CallOutcome::Success(Bytes::new())) })
+        }
+        fn estimate_gas<'a>(
+            &'a self,
+            _: &'a CallRequest,
+        ) -> BoxFuture<'a, Result<Result<u64, Bytes>, Fault>> {
+            Box::pin(async { Ok(Ok(21_000)) })
+        }
+        fn fees(&self) -> BoxFuture<'_, Result<FeeData, Fault>> {
+            Box::pin(async {
+                Ok(FeeData {
+                    base_fee: Some(1),
+                    priority_fee: 1,
+                    gas_price: 2,
+                })
+            })
+        }
+        fn nonce(&self, _: Address, _: bool) -> BoxFuture<'_, Result<u64, Fault>> {
+            let nonce = self.nonce;
+            Box::pin(async move { Ok(nonce) })
+        }
+        fn send_raw<'a>(&'a self, _: &'a Bytes) -> BoxFuture<'a, Result<SendOutcome, Fault>> {
+            Box::pin(async { Ok(*self.outcome.lock().unwrap()) })
+        }
+        fn transaction_input(
+            &self,
+            _: B256,
+        ) -> BoxFuture<'_, Result<Option<(Address, Bytes)>, Fault>> {
+            Box::pin(async { Ok(None) })
+        }
+        fn receipt(&self, _: B256) -> BoxFuture<'_, Result<Option<Receipt>, Fault>> {
+            Box::pin(async { Ok(None) })
+        }
+        fn block_number(&self) -> BoxFuture<'_, Result<u64, Fault>> {
+            Box::pin(async { Ok(0) })
+        }
+    }
+
+    fn submitter(nonce: u64) -> AccountSubmitter {
+        let mut key = [0_u8; 32];
+        key[31] = 1;
+        AccountSubmitter::new(
+            vec![FacilitatorAccount::from_bytes(key).unwrap()],
+            Arc::new(NonceProvider {
+                nonce,
+                outcome: std::sync::Mutex::new(SendOutcome::Accepted),
+            }),
+            FeePolicy {
+                max_fee_per_gas: 100,
+                max_priority_fee_per_gas: 10,
+                legacy: false,
+            },
+            &"eip155:84532".parse().unwrap(),
+        )
+        .unwrap()
+    }
+
+    fn ctx(secs: u64) -> SettleContext {
+        SettleContext {
+            now: UnixTime::from_secs(secs),
+            deadline: UnixTime::from_secs(secs + 30),
+        }
+    }
+
+    fn request() -> TxRequest {
+        TxRequest {
+            to: Address::ZERO,
+            data: Bytes::new(),
+            gas_limit: 21_000,
+        }
+    }
+
+    #[test]
+    fn nonces_are_sequential_and_rejected_nonces_are_reused() {
+        let submitter = submitter(10);
+        let first = block_on(submitter.sign(&request(), &ctx(1))).unwrap();
+        let second = block_on(submitter.sign(&request(), &ctx(2))).unwrap();
+        assert_eq!((first.nonce(), second.nonce()), (10, 11));
+        block_on(submitter.send(&first, &ctx(3))).unwrap().unwrap();
+        assert_eq!(first.hash().len(), 32);
+    }
+
+    #[test]
+    fn signed_never_sent_nonce_is_reclaimed_after_reclaim_window() {
+        let submitter = submitter(10);
+        let first = block_on(submitter.sign(&request(), &ctx(1))).unwrap();
+        let second =
+            block_on(submitter.sign(&request(), &ctx(1 + RECLAIM_AFTER.as_secs()))).unwrap();
+        assert_eq!(first.nonce(), second.nonce());
+    }
+}

@@ -154,3 +154,123 @@ impl ServerMechanism for ExactEvmServer {
         Ok(draft)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use r402_core::flow::resolve_flow;
+    use r402_core::price::Money;
+    use r402_core::version::X402Version;
+
+    use super::*;
+
+    fn network() -> Network {
+        "eip155:84532".parse().unwrap()
+    }
+
+    fn server() -> ExactEvmServer {
+        ExactEvmServer::new()
+    }
+
+    #[test]
+    fn money_price_uses_the_usdc_default_asset() {
+        let amount = server()
+            .parse_price(&Price::Money("0.01".parse::<Money>().unwrap()), &network())
+            .unwrap();
+        assert_eq!(amount.amount.as_str(), "10000");
+        assert_eq!(amount.asset, "0x036CbD53842c5426634e7929541eC2318f3dCF7e");
+    }
+
+    #[test]
+    fn price_rejects_too_precise_and_unknown_network() {
+        let precise = Price::Money("0.0000001".parse::<Money>().unwrap());
+        assert!(matches!(
+            server().parse_price(&precise, &network()),
+            Err(PriceError::TooPrecise { decimals: 6 })
+        ));
+        let unknown: Network = "eip155:999999".parse().unwrap();
+        assert!(matches!(
+            server().parse_price(&Price::Money("1".parse().unwrap()), &unknown),
+            Err(PriceError::Unsupported { .. })
+        ));
+    }
+
+    #[test]
+    fn explicit_asset_passes_through_after_validation() {
+        let price = Price::Asset(AssetAmount {
+            asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e".to_owned(),
+            amount: 7_u64.into(),
+        });
+        let Price::Asset(expected) = &price else {
+            unreachable!()
+        };
+        assert_eq!(server().parse_price(&price, &network()).unwrap(), *expected);
+        let bad = Price::Asset(AssetAmount {
+            asset: "not-an-address".to_owned(),
+            amount: 7_u64.into(),
+        });
+        assert!(server().parse_price(&bad, &network()).is_err());
+    }
+
+    #[test]
+    fn finish_requirements_fills_domain_and_method() {
+        let draft = PaymentRequirements {
+            scheme: "exact".parse().unwrap(),
+            network: network(),
+            amount: 1_u64.into(),
+            asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e".to_owned(),
+            pay_to: "0x209693Bc6afc0C5328bA36FaF03C514EF312287C".to_owned(),
+            max_timeout_seconds: 60,
+            extra: None,
+        };
+        let kind = SupportedKind {
+            x402_version: X402Version,
+            scheme: "exact".parse().unwrap(),
+            network: network(),
+            extra: None,
+        };
+        let finished = server().finish_requirements(draft, &kind).unwrap();
+        let extra = finished.extra.unwrap();
+        assert_eq!(extra.get("name").unwrap(), "USDC");
+        assert_eq!(extra.get("version").unwrap(), "2");
+    }
+
+    #[test]
+    fn unknown_eip3009_asset_requires_domain_data() {
+        let draft = PaymentRequirements {
+            scheme: "exact".parse().unwrap(),
+            network: network(),
+            amount: 1_u64.into(),
+            asset: "0x1000000000000000000000000000000000000000".to_owned(),
+            pay_to: "0x209693Bc6afc0C5328bA36FaF03C514EF312287C".to_owned(),
+            max_timeout_seconds: 60,
+            extra: None,
+        };
+        let kind = SupportedKind {
+            x402_version: X402Version,
+            scheme: "exact".parse().unwrap(),
+            network: network(),
+            extra: None,
+        };
+        assert_eq!(
+            server().finish_requirements(draft, &kind),
+            Err(RequirementsError::MissingKindData { field: "name" })
+        );
+    }
+
+    #[test]
+    fn flows_resolve_through_the_core_resolver() {
+        let server = server();
+        let requirements = PaymentRequirements {
+            scheme: "exact".parse().unwrap(),
+            network: network(),
+            amount: 1_u64.into(),
+            asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e".to_owned(),
+            pay_to: "0x209693Bc6afc0C5328bA36FaF03C514EF312287C".to_owned(),
+            max_timeout_seconds: 60,
+            extra: None,
+        };
+        let resolved = resolve_flow(&requirements, server.flows()).unwrap();
+        assert_eq!(resolved.method, "eip3009");
+        assert_eq!(resolved.flow, r402_core::flow::PaymentFlow::Authorization);
+    }
+}
