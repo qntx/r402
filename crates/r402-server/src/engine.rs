@@ -24,7 +24,8 @@ use crate::cache::{Snapshot, SupportedCache};
 
 /// The randomness claimant keys are drawn from: 128 bits per paid request.
 ///
-/// The engine has no generator of its own; the transport injects one.
+/// The engine has no generator of its own; the transport injects one
+/// (`r402-http`'s `runtime::SystemRandom`).
 pub trait Randomness: Send + Sync {
     /// Sixteen bytes from a cryptographically secure source.
     ///
