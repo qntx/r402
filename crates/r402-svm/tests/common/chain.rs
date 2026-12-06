@@ -388,6 +388,27 @@ pub(crate) async fn setup_token(
     token_program: Address,
     buyer_balance: u64,
 ) -> TestToken {
+    setup_token_inner(rpc, buyer, merchant, token_program, buyer_balance, true).await
+}
+
+pub(crate) async fn setup_token_without_merchant(
+    rpc: &TestRpc,
+    buyer: &Keypair,
+    merchant: &Address,
+    token_program: Address,
+    buyer_balance: u64,
+) -> TestToken {
+    setup_token_inner(rpc, buyer, merchant, token_program, buyer_balance, false).await
+}
+
+async fn setup_token_inner(
+    rpc: &TestRpc,
+    buyer: &Keypair,
+    merchant: &Address,
+    token_program: Address,
+    buyer_balance: u64,
+    create_merchant: bool,
+) -> TestToken {
     let mint = Keypair::new();
     let mint_address = mint.pubkey();
     let buyer_address = buyer.pubkey();
@@ -396,7 +417,7 @@ pub(crate) async fn setup_token(
     let merchant_ata =
         associated_token_address(merchant, &mint_address, &token_program).expect("merchant ATA");
     let rent = rpc.rent_exemption(82).await;
-    let instructions = vec![
+    let mut instructions = vec![
         create_account(&buyer_address, &mint_address, rent, 82, &token_program),
         initialize_mint2(&mint_address, &buyer_address, 6, &token_program),
         create_ata_idempotent(
@@ -406,21 +427,23 @@ pub(crate) async fn setup_token(
             &mint_address,
             &token_program,
         ),
-        create_ata_idempotent(
+    ];
+    if create_merchant {
+        instructions.push(create_ata_idempotent(
             &buyer_address,
             &merchant_ata,
             merchant,
             &mint_address,
             &token_program,
-        ),
-        mint_to(
-            &mint_address,
-            &buyer_ata,
-            &buyer_address,
-            buyer_balance,
-            &token_program,
-        ),
-    ];
+        ));
+    }
+    instructions.push(mint_to(
+        &mint_address,
+        &buyer_ata,
+        &buyer_address,
+        buyer_balance,
+        &token_program,
+    ));
     send_instructions(rpc, buyer, &[&mint], instructions).await;
     TestToken {
         mint: mint_address,
