@@ -37,9 +37,8 @@ use r402_core::settle::Spawn;
 use r402_core::time::{Clock, Sleeper, UnixTime};
 use r402_core::version::X402Version;
 use r402_core::wire::{
-    Extensions, Message as _, Object, PaymentPayload, PaymentRequest, PaymentRequired,
-    PaymentRequirements, ResourceInfo, SettleResponse, SupportedKind, SupportedResponse,
-    VerifyResponse,
+    Extensions, Object, PaymentPayload, PaymentRequest, PaymentRequired, PaymentRequirements,
+    ResourceInfo, SettleResponse, SupportedKind, SupportedResponse, VerifyResponse,
 };
 use r402_facilitator::{Facilitator, FacilitatorBuilder, Reply, Runtime};
 use r402_server::{

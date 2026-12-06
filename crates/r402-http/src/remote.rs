@@ -229,19 +229,19 @@ impl RemoteFacilitator {
             };
         }
         match read_capped(response).await {
-            Ok(bytes) => match T::from_json(&bytes) {
-                Ok(decoded) => Attempt {
-                    retryable: false,
-                    result: Ok(decoded),
-                },
-                Err(_) => Attempt {
+            Ok(bytes) => T::from_json(&bytes).map_or_else(
+                |_| Attempt {
                     retryable: false,
                     result: Err(Fault::new(
                         FaultKind::Network,
                         "facilitator response did not decode",
                     )),
                 },
-            },
+                |decoded| Attempt {
+                    retryable: false,
+                    result: Ok(decoded),
+                },
+            ),
             Err(fault) => Attempt {
                 retryable: false,
                 result: Err(fault),
