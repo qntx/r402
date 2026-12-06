@@ -15,6 +15,8 @@ http           = "1.4.0"
 http-body-util = "0.1.3"
 reqwest        = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
 tower          = { version = "0.5.3", features = ["util"] }
+base64         = "0.23.1"
+solana-address = { version = "2.9.1", features = ["copy"] }
 
 [dependencies.r402-client]
 path = "../crates/r402-client"
@@ -42,6 +44,10 @@ path = "../crates/r402-evm"
 version          = "1.7.3"
 default-features = false
 features         = ["std", "k256"]
+
+[dependencies.r402-svm]
+path     = "../crates/r402-svm"
+features = ["facilitator"]
 
 # Isolated from the parent workspace so the main gates never see libFuzzer.
 [workspace]
@@ -160,6 +166,13 @@ doc   = false
 bench = false
 
 [[bin]]
+name  = "svm_transaction"
+path  = "fuzz_targets/svm_transaction.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
 name  = "evm_extra"
 path  = "fuzz_targets/evm_extra.rs"
 test  = false
@@ -169,6 +182,13 @@ bench = false
 [[bin]]
 name  = "evm_signature"
 path  = "fuzz_targets/evm_signature.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "svm_wire"
+path  = "fuzz_targets/svm_wire.rs"
 test  = false
 doc   = false
 bench = false
