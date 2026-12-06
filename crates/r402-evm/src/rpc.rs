@@ -30,6 +30,9 @@ pub struct RpcEndpoint {
 
 impl RpcEndpoint {
     /// Parses an HTTP(S) endpoint. The input is never echoed in errors.
+    ///
+    /// # Errors
+    /// Returns [`RpcEndpointError`] when the URL is not absolute HTTP(S) with a host.
     pub fn parse(text: &str) -> Result<Self, RpcEndpointError> {
         let url: reqwest::Url = text.parse().map_err(|_| RpcEndpointError)?;
         if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
@@ -135,6 +138,10 @@ impl std::fmt::Debug for RpcProvider {
 impl RpcProvider {
     /// Builds a provider. The reqwest client is HTTP/1.1-only, disables all proxies,
     /// and applies `config.timeout` to every request.
+    ///
+    /// # Errors
+    /// Returns [`RpcEndpointError`] when no endpoint is configured or the HTTP transport
+    /// cannot be constructed.
     pub fn new(endpoints: Vec<RpcEndpoint>, config: RpcConfig) -> Result<Self, RpcEndpointError> {
         if endpoints.is_empty() {
             return Err(RpcEndpointError);
@@ -168,13 +175,16 @@ impl RpcProvider {
         if self.config.entropy.fill(&mut bytes).is_err() {
             return Duration::ZERO;
         }
-        Duration::from_nanos(u64::from_be_bytes(bytes) % (cap.as_nanos() as u64 + 1))
+        let cap_nanos = u64::try_from(cap.as_nanos()).unwrap_or(u64::MAX);
+        Duration::from_nanos(u64::from_be_bytes(bytes) % cap_nanos.saturating_add(1))
     }
 
     async fn read(&self, method: &'static str, params: Value) -> Result<Value, TransportError> {
         let mut attempt = 0usize;
         loop {
-            let endpoint = &self.endpoints[attempt % self.endpoints.len()];
+            let Some(endpoint) = self.endpoints.get(attempt % self.endpoints.len()) else {
+                return Err(TransportErrorKind::backend_gone());
+            };
             let result = endpoint.client.request(method, params.clone()).await;
             let terminal_revert = matches!(method, "eth_call" | "eth_estimateGas")
                 && matches!(
@@ -203,17 +213,17 @@ fn fault(err: &TransportError) -> Fault {
                 RpcFault::HttpStatus(error.status)
             }
             TransportErrorKind::Custom(error) => {
-                if let Some(error) = error.downcast_ref::<reqwest::Error>() {
-                    if error.is_timeout() {
-                        RpcFault::Timeout
-                    } else if error.is_connect() {
-                        RpcFault::Connect
-                    } else {
-                        RpcFault::Transport
-                    }
-                } else {
-                    RpcFault::Transport
-                }
+                error
+                    .downcast_ref::<reqwest::Error>()
+                    .map_or(RpcFault::Transport, |error| {
+                        if error.is_timeout() {
+                            RpcFault::Timeout
+                        } else if error.is_connect() {
+                            RpcFault::Connect
+                        } else {
+                            RpcFault::Transport
+                        }
+                    })
             }
             _ => RpcFault::Transport,
         },
@@ -248,6 +258,11 @@ fn hex_u128(v: &Value) -> Result<u128, Fault> {
     u128::from_str_radix(s.strip_prefix("0x").unwrap_or(s), 16)
         .map_err(|_| Fault::new(FaultKind::Network, RpcFault::Decode))
 }
+fn topic(v: &Value) -> Result<B256, Fault> {
+    v.as_str()
+        .and_then(|s| s.parse().ok())
+        .ok_or_else(|| Fault::new(FaultKind::Network, RpcFault::Decode))
+}
 fn revert(
     payload: &alloy_json_rpc::ErrorPayload<Box<serde_json::value::RawValue>>,
 ) -> Option<Bytes> {
@@ -271,7 +286,48 @@ fn connect(err: &TransportError) -> bool {
         return false;
     };
     e.downcast_ref::<reqwest::Error>()
-        .is_some_and(|e| e.is_connect())
+        .is_some_and(reqwest::Error::is_connect)
+}
+
+fn send_error(err: &TransportError) -> Option<SendOutcome> {
+    let RpcError::ErrorResp(payload) = err else {
+        return None;
+    };
+    match crate::submitter::classify_send_message(&payload.message) {
+        crate::submitter::SendMessage::Accepted => Some(SendOutcome::Accepted),
+        crate::submitter::SendMessage::Rejected(kind) => Some(SendOutcome::Rejected(kind)),
+        crate::submitter::SendMessage::Unknown => None,
+    }
+}
+
+fn send_error_result(err: &TransportError) -> Result<Option<SendOutcome>, Fault> {
+    if connect(err) {
+        return Ok(None);
+    }
+    send_error(err).map_or_else(|| Err(fault(err)), |outcome| Ok(Some(outcome)))
+}
+
+async fn send_once(endpoint: &Endpoint, param: &Value) -> Result<Option<SendOutcome>, Fault> {
+    let result = endpoint
+        .client
+        .request::<_, Value>("eth_sendRawTransaction", param.clone())
+        .await;
+    match result {
+        Ok(_) => Ok(Some(SendOutcome::Accepted)),
+        Err(e) => send_error_result(&e),
+    }
+}
+
+async fn send_all(endpoints: &[Endpoint], param: &Value) -> Result<SendOutcome, Fault> {
+    let mut endpoints = endpoints.iter();
+    let mut outcome = None;
+    while outcome.is_none() {
+        let Some(endpoint) = endpoints.next() else {
+            break;
+        };
+        outcome = send_once(endpoint, param).await?;
+    }
+    Ok(outcome.unwrap_or(SendOutcome::Rejected(SendRejection::Unreachable)))
 }
 
 impl Provider for RpcProvider {
@@ -357,33 +413,7 @@ impl Provider for RpcProvider {
     fn send_raw<'a>(&'a self, raw: &'a Bytes) -> BoxFuture<'a, Result<SendOutcome, Fault>> {
         Box::pin(async move {
             let param = json!([format!("0x{}", alloy_primitives::hex::encode(raw))]);
-            for endpoint in &self.endpoints {
-                match endpoint
-                    .client
-                    .request::<_, Value>("eth_sendRawTransaction", param.clone())
-                    .await
-                {
-                    Ok(_) => return Ok(SendOutcome::Accepted),
-                    Err(e) => {
-                        if let RpcError::ErrorResp(p) = &e {
-                            match crate::submitter::classify_send_message(&p.message) {
-                                crate::submitter::SendMessage::Accepted => {
-                                    return Ok(SendOutcome::Accepted);
-                                }
-                                crate::submitter::SendMessage::Rejected(kind) => {
-                                    return Ok(SendOutcome::Rejected(kind));
-                                }
-                                crate::submitter::SendMessage::Unknown => {}
-                            }
-                        }
-                        if connect(&e) {
-                            continue;
-                        }
-                        return Err(fault(&e));
-                    }
-                }
-            }
-            Ok(SendOutcome::Rejected(SendRejection::Unreachable))
+            send_all(&self.endpoints, &param).await
         })
     }
     fn transaction_input(
@@ -439,11 +469,7 @@ impl Provider for RpcProvider {
                         .and_then(Value::as_array)
                         .ok_or_else(|| Fault::new(FaultKind::Network, RpcFault::Decode))?
                         .iter()
-                        .map(|t| {
-                            t.as_str()
-                                .and_then(|s| s.parse().ok())
-                                .ok_or_else(|| Fault::new(FaultKind::Network, RpcFault::Decode))
-                        })
+                        .map(topic)
                         .collect::<Result<Vec<_>, _>>()?,
                     data: log
                         .get("data")
@@ -547,10 +573,10 @@ mod tests {
             if line == "\r\n" {
                 break;
             }
-            if let Some((name, value)) = line.split_once(':') {
-                if name.eq_ignore_ascii_case("content-length") {
-                    content_length = value.trim().parse().expect("content length");
-                }
+            if let Some((name, value)) = line.split_once(':')
+                && name.eq_ignore_ascii_case("content-length")
+            {
+                content_length = value.trim().parse().expect("content length");
             }
         }
         let mut body = vec![0; content_length];
@@ -799,16 +825,9 @@ mod tests {
 
     #[test]
     fn connect_failure_everywhere_is_unreachable() {
-        fn closed_port() -> u16 {
-            TcpListener::bind("127.0.0.1:0")
-                .expect("bind")
-                .local_addr()
-                .expect("address")
-                .port()
-        }
         let endpoints = vec![
-            RpcEndpoint::parse(&format!("http://127.0.0.1:{}", closed_port())).expect("endpoint"),
-            RpcEndpoint::parse(&format!("http://127.0.0.1:{}", closed_port())).expect("endpoint"),
+            RpcEndpoint::parse("http://127.0.0.1:0").expect("endpoint"),
+            RpcEndpoint::parse("http://127.0.0.1:0").expect("endpoint"),
         ];
         let sleeper = Arc::new(RecordingSleeper {
             sleeps: Mutex::new(Vec::new()),
