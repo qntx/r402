@@ -76,6 +76,8 @@ pub struct Inspection {
     pub blockhash: solana_hash::Hash,
     /// Message index of the primary transfer.
     pub transfer_index: u8,
+    /// ATAs whose sponsor-funded creation instructions were authorized.
+    pub created_atas: Vec<Address>,
 }
 
 fn reject(code: SvmErrorCode) -> Rejection {
@@ -502,6 +504,7 @@ pub fn inspect(tx: &DecodedTransaction, terms: &Terms) -> Result<Inspection, Rej
     }
 
     let mut created = BTreeSet::new();
+    let mut created_atas = Vec::new();
     for ix in creates {
         if ix.data != [CREATE_IDEMPOTENT_DISCRIMINATOR] || ix.accounts.len() != 6 {
             return Err(reject(SvmErrorCode::SplitAtaCreationNotAuthorized));
@@ -550,6 +553,7 @@ pub fn inspect(tx: &DecodedTransaction, terms: &Terms) -> Result<Inspection, Rej
         {
             return Err(reject(SvmErrorCode::SplitAtaCreationNotAuthorized));
         }
+        created_atas.push(expected);
     }
 
     if let Some(want) = &terms.memo {
@@ -577,6 +581,7 @@ pub fn inspect(tx: &DecodedTransaction, terms: &Terms) -> Result<Inspection, Rej
             .copied()
             .ok_or_else(|| reject(SvmErrorCode::NoTransferInstruction))?,
         destination_atas,
+        created_atas,
         blockhash: tx.transaction().message.recent_blockhash().clone(),
         transfer_index,
     })
