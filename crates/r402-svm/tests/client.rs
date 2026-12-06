@@ -156,7 +156,6 @@ async fn verify(fixture: &Fixture, object: r402_core::wire::Object, sponsored: b
 /// req: SCHEME-EXACT-SVM-010
 /// req: SCHEME-EXACT-SVM-058
 /// req: SCHEME-EXACT-SVM-101
-/// req: SCHEME-EXACT-SVM-198
 #[tokio::test]
 async fn produced_transaction_passes_our_own_verify() {
     let fixture = make_fixture();
@@ -292,7 +291,6 @@ fn add_splits(fixture: &mut Fixture, count: usize, mark_one: bool) {
 /// req: SCHEME-EXACT-SVM-171
 /// req: SCHEME-EXACT-SVM-172
 /// req: SCHEME-EXACT-SVM-202
-/// req: SCHEME-EXACT-SVM-205
 #[tokio::test]
 async fn invalid_splits_fail_before_the_signer_is_called() {
     let mut fixture = make_fixture();
@@ -386,6 +384,7 @@ async fn existing_recipient_ata_means_no_create_instruction() {
     assert_eq!(program(&tx, 2), r402_svm::programs::TOKEN_PROGRAM);
 }
 
+/// req: SCHEME-EXACT-SVM-198
 /// req: SCHEME-EXACT-SVM-203
 /// req: SCHEME-EXACT-SVM-207
 /// req: SCHEME-EXACT-SVM-212
@@ -401,6 +400,23 @@ async fn compute_unit_limit_formula_uses_splits_and_creates() {
     let payload = create(&split).await;
     let tx = transaction(&payload);
     assert_eq!(tx.message.instructions()[0].data, vec![2, 144, 95, 1, 0]);
+    let transfer_discriminator = r402_svm::programs::encode_transfer_checked(0, 0)[0];
+    let transfers = tx
+        .message
+        .instructions()
+        .iter()
+        .filter(|ix| ix.data.len() == 10 && ix.data[0] == transfer_discriminator)
+        .count();
+    assert_eq!(transfers, 3);
+    let creates = tx
+        .message
+        .instructions()
+        .iter()
+        .filter(|ix| ix.data == vec![1])
+        .collect::<Vec<_>>();
+    assert_eq!(creates.len(), 1);
+    let owner_index = usize::from(creates[0].accounts[2]);
+    assert_eq!(tx.message.static_account_keys()[owner_index], unique(50));
 }
 
 #[tokio::test]
