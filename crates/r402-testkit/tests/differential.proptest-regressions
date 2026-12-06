@@ -4,3 +4,7 @@
 #
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
+cc b9f1163de4f8f7aa93544e17c41ccb496f83d8d9173282da06c4f4f43c678372 # shrinks to scenario = Scenario { payments: [Payment { valid_for: 2, script: ChainScript { prepare: Sign, submit: [], observe: [] } }], settles: [0], deadline: 3, ledger_faults: {}, crashes: 0 }, schedule = [0, 0, 0]
+cc 90de4b31bed71523ab3a067b3d36366cb901867977e02e50fa183e8c6a5d322e # shrinks to scenario = Scenario { payments: [Payment { valid_for: 8, script: ChainScript { prepare: Sign, submit: [], observe: [] } }], settles: [0, 0], deadline: 3, ledger_faults: {}, crashes: 0 }, schedule = [0]
+cc 5addf3ac54f611ccc963c8a38e9f2940ba65b4f0443ea65700025b5e9e5eb170 # shrinks to scenario = Scenario { payments: [Payment { valid_for: 2, script: ChainScript { prepare: Sign, submit: [], observe: [] } }], settles: [0], deadline: 3, ledger_faults: {1}, crashes: 0 }, schedule = []
+cc 9799ae9d670e4f3b8d4db799acc86ef5103cdf35adc2063d6cc9310dddd396b6 # shrinks to scenario = Scenario { payments: [Payment { valid_for: 2, script: ChainScript { prepare: Sign, submit: [], observe: [] } }], settles: [0], deadline: 3, ledger_faults: {}, crashes: 0 }, schedule = [222, 8, 16, 21]
