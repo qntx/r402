@@ -12,6 +12,7 @@ use serde_json::Value;
 use solana_address::Address;
 
 use crate::networks::default_asset;
+use crate::wire::{KindExtra, parse_split_terms};
 
 /// Solana exact server mechanism.
 #[derive(Debug)]
@@ -20,14 +21,23 @@ pub struct ExactSvmServer {
     flows: FlowDeclaration,
 }
 
+/// Invalid server-mechanism configuration.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum ConfigError {
+    /// The fixed scheme literal failed core validation.
+    #[error("invalid exact scheme literal")]
+    Scheme,
+    /// The fixed flow declaration is inconsistent.
+    #[error("invalid flow declaration")]
+    Flows,
+}
+
 impl ExactSvmServer {
     /// Creates the server mechanism.
-    #[must_use]
-    #[allow(
-        clippy::unreachable,
-        reason = "the exact scheme and flow table literals are valid"
-    )]
-    pub fn new() -> Self {
+    ///
+    /// # Errors
+    /// Returns [`ConfigError`] if the fixed scheme or flow declaration is invalid.
+    pub fn new() -> Result<Self, ConfigError> {
         let flows = FlowDeclaration::new(
             "default",
             vec![MethodFlows {
@@ -35,17 +45,12 @@ impl ExactSvmServer {
                 supported: &[PaymentFlow::Authorization, PaymentFlow::Upfront],
                 default: PaymentFlow::Authorization,
             }],
-        );
-        Self {
-            scheme: Scheme::from_str("exact").unwrap_or_else(|_| unreachable!()),
-            flows: flows.unwrap_or_else(|_| unreachable!()),
-        }
-    }
-}
-
-impl Default for ExactSvmServer {
-    fn default() -> Self {
-        Self::new()
+        )
+        .map_err(|_| ConfigError::Flows)?;
+        Ok(Self {
+            scheme: Scheme::from_str("exact").map_err(|_| ConfigError::Scheme)?,
+            flows,
+        })
     }
 }
 
@@ -92,44 +97,34 @@ impl ServerMechanism for ExactSvmServer {
         if kind.scheme != draft.scheme || kind.network != draft.network {
             return Err(invalid("kind does not match the requirements"));
         }
-        let extra = kind
-            .extra
-            .as_ref()
-            .ok_or_else(|| invalid("kind extra is missing"))?;
-        let fee_payer = extra
-            .get("feePayer")
-            .and_then(Value::as_str)
-            .ok_or(RequirementsError::MissingKindData { field: "feePayer" })?;
-        Address::from_str(fee_payer).map_err(|_| invalid("feePayer is not a Solana address"))?;
-        let versions = extra
-            .get("transactionVersions")
-            .cloned()
-            .unwrap_or_else(|| Value::Array(vec![Value::from(0)]));
-        let max_splits = extra.get("maxSplits").and_then(Value::as_u64).unwrap_or(0);
-        let sponsored = extra.get("ataCreationSponsored") == Some(&Value::Bool(true));
+        let extra = KindExtra::parse(kind.extra.as_ref()).map_err(|rejection| {
+            if rejection.is(&crate::error::SvmErrorCode::MissingFeePayer) {
+                RequirementsError::MissingKindData { field: "feePayer" }
+            } else {
+                invalid("kind extra is malformed")
+            }
+        })?;
         let draft_extra = draft.extra.clone().unwrap_or_default();
-        let split_count = draft_extra
-            .get("splits")
-            .and_then(Value::as_array)
-            .map_or(0, Vec::len) as u64;
-        if split_count > max_splits {
+        let split_terms = parse_split_terms(&draft_extra).map_err(|_| invalid("invalid splits"))?;
+        if split_terms.splits.len() > usize::from(extra.max_splits) {
             return Err(invalid("splits exceed the facilitator maximum"));
         }
-        let split_marked = draft_extra
-            .get("splits")
-            .and_then(Value::as_array)
-            .is_some_and(|splits| {
-                splits
-                    .iter()
-                    .any(|split| split.get("ataCreationRequired") == Some(&Value::Bool(true)))
-            });
-        let primary_marked = draft_extra.get("ataCreationRequired") == Some(&Value::Bool(true));
-        if (split_marked || primary_marked) && !sponsored {
+        let split_marked = split_terms
+            .splits
+            .iter()
+            .any(|split| split.ata_creation_required);
+        if (split_marked || split_terms.ata_creation_required) && !extra.ata_creation_sponsored {
             return Err(invalid("ATA creation is not sponsor-funded"));
         }
         let mut out = draft.extra.unwrap_or_default();
-        out.insert("feePayer".to_owned(), Value::String(fee_payer.to_owned()));
-        out.insert("transactionVersions".to_owned(), versions);
+        out.insert(
+            "feePayer".to_owned(),
+            Value::String(extra.fee_payer.to_string()),
+        );
+        out.insert(
+            "transactionVersions".to_owned(),
+            extra.transaction_versions.to_value(),
+        );
         draft.extra = Some(out);
         Ok(draft)
     }

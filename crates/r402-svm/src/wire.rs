@@ -150,6 +150,31 @@ impl TransactionVersions {
     }
 }
 
+/// Split-related terms parsed without requiring a fee payer.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SplitTerms {
+    /// Declared split recipients.
+    pub splits: Vec<Split>,
+    /// Whether the primary recipient's ATA may be sponsor-funded.
+    pub ata_creation_required: bool,
+}
+
+/// Parses split fields from one requirements-extra object.
+///
+/// # Errors
+/// Returns `splits_invalid` for malformed split or ATA-creation fields.
+pub fn parse_split_terms(object: &Object) -> Result<SplitTerms, Rejection> {
+    let ata_creation_required = match object.get("ataCreationRequired") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(flag)) => *flag,
+        Some(_) => return Err(rejection(SvmErrorCode::SplitsInvalid)),
+    };
+    Ok(SplitTerms {
+        splits: parse_splits(object.get("splits"))?,
+        ata_creation_required,
+    })
+}
+
 /// The requirements `extra` object owned by the exact SVM scheme.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExactSvmExtra {
@@ -187,12 +212,7 @@ impl ExactSvmExtra {
         let recent_blockhash = string_field(object, "recentBlockhash").map(str::to_owned);
         let last_valid_block_height =
             string_field(object, "lastValidBlockHeight").map(str::to_owned);
-        let ata_creation_required = match object.get("ataCreationRequired") {
-            None | Some(Value::Null) => false,
-            Some(Value::Bool(flag)) => *flag,
-            Some(_) => return Err(rejection(SvmErrorCode::SplitsInvalid)),
-        };
-        let splits = parse_splits(object.get("splits"))?;
+        let split_terms = parse_split_terms(object)?;
         let transaction_versions = match object.get("transactionVersions") {
             None | Some(Value::Null) => None,
             Some(value) => Some(TransactionVersions::parse(value)?),
@@ -202,8 +222,8 @@ impl ExactSvmExtra {
             memo,
             recent_blockhash,
             last_valid_block_height,
-            splits,
-            ata_creation_required,
+            splits: split_terms.splits,
+            ata_creation_required: split_terms.ata_creation_required,
             transaction_versions,
         })
     }
