@@ -30,17 +30,6 @@ pub trait Signer: Send + Sync {
 
 pub use crate::entropy::Entropy;
 
-/// Operating-system entropy.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct OsEntropy;
-
-impl Entropy for OsEntropy {
-    fn fill(&self, out: &mut [u8]) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-        getrandom::fill(out)
-            .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { Box::new(e) })
-    }
-}
-
 /// The exact-EVM client mechanism.
 #[derive(Debug)]
 pub struct ExactEvmClient<S, E> {

@@ -4,7 +4,6 @@ method client::ExactEvmClient::new — A client using `signer` and `entropy`.
 struct client::LocalSigner — A local buyer signer backed by a secp256k1 key. The input key copy owned by
 method client::LocalSigner::from_bytes — A signer from exactly 32 secret bytes.
 method client::LocalSigner::from_hex — A signer from hex, with or without `0x`.
-struct client::OsEntropy — Operating-system entropy.
 trait client::Signer — An EIP-712 typed-data signer. Implementations sign only the exact typed
 trait method client::Signer::address — Signer address.
 trait method client::Signer::sign_typed_data — Signs typed data and returns the 65-byte ECDSA signature.
@@ -19,6 +18,7 @@ function eip712::permit2_typed_data — Builds Permit2 typed data from wire valu
 module entropy — Injected randomness.
 trait entropy::Entropy — Randomness used for replay nonces and retry jitter, injected for deterministic tests.
 trait method entropy::Entropy::fill — Fills `out` with random bytes.
+struct entropy::OsEntropy — Operating-system entropy.
 module error — Exact-EVM wire error codes.
 struct error::AccountKeyError — Why key bytes are not a secp256k1 private key.
 enum error::ExactEvmError — A wire error code emitted by the exact EVM mechanism.

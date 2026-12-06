@@ -16,9 +16,11 @@ have approved Permit2.
 The crate is feature-split by role: `client` for payload creation,
 `server` for pricing and requirement finishing, `facilitator` for
 verification and settlement, and `local-signer` for a local secp256k1
-signer. Settlement uses a write-ahead transaction model: signing never
-sends, the ledger records the hash before submission, and unknown send
-outcomes remain pending rather than being retried blindly.
+signer. `entropy::OsEntropy` is available to both client and facilitator
+builds for operating-system randomness. Settlement uses a write-ahead
+transaction model: signing never sends, the ledger records the hash before
+submission, and unknown send outcomes remain pending rather than being
+retried blindly.
 
 With `facilitator`, `rpc::RpcProvider` implements the chain-provider
 trait over alloy JSON-RPC transports. Endpoint display redacts credentials,

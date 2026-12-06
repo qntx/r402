@@ -14,7 +14,7 @@ categories.workspace   = true
 [features]
 client       = ["dep:getrandom"]
 server       = []
-facilitator  = ["dep:alloy-consensus", "dep:alloy-signer", "dep:alloy-signer-local", "dep:zeroize", "dep:alloy-rpc-client", "dep:alloy-transport", "dep:alloy-transport-http", "dep:alloy-json-rpc"]
+facilitator  = ["dep:alloy-consensus", "dep:alloy-signer", "dep:alloy-signer-local", "dep:zeroize", "dep:alloy-rpc-client", "dep:alloy-transport", "dep:alloy-transport-http", "dep:alloy-json-rpc", "dep:getrandom"]
 local-signer = ["client", "dep:alloy-signer", "dep:alloy-signer-local", "dep:zeroize"]
 
 [dependencies]
