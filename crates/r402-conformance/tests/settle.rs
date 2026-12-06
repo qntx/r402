@@ -26,8 +26,8 @@ use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::FacilitatorMechanism;
 use r402_core::settle::{Backoff, SettleJob, settle, spawn_settle};
 use r402_core::settlement::{
-    ClaimantKey, Observation, Prepared, Reservation, SettleContext, Settlement, SettlementKey,
-    SettlementLedger, TxRef,
+    ClaimantKey, Completion, Observation, Prepared, Reservation, SettleContext, Settlement,
+    SettlementKey, SettlementLedger, TxRef,
 };
 use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::{PaymentRequest, SettleResponse};
@@ -1123,6 +1123,102 @@ fn claimant_rule_4_the_transition_maker_wins_a_keyless_reconcile() {
     assert!(winner.success, "{winner:?}");
     let loser = world.settle(&paid, None, 10).unwrap();
     assert_duplicate(&loser, "tx-a-1");
+}
+
+/// req: SCHEME-EXACT-025
+#[test]
+fn claimant_rule_4_a_keyless_holder_that_loses_the_transition_gets_duplicate() {
+    let world = World::new(
+        &[(
+            "a",
+            send(&[
+                ObserveStep::NotYet,
+                ObserveStep::Confirmed,
+                ObserveStep::Confirmed,
+            ]),
+        )],
+        &[],
+    );
+    let paid = request("a", valid(60)).unwrap();
+    let mechanism: Arc<dyn FacilitatorMechanism> =
+        Arc::<InstrumentedSettlement<FakeMechanism>>::clone(&world.settlement);
+    let job = SettleJob {
+        request: paid.clone(),
+        claimant: None,
+        mechanism,
+        ledger: Arc::clone(&world.ledger),
+        clock: Arc::<ManualClock>::clone(&world.clock),
+        sleeper: Arc::<ManualClock>::clone(&world.clock),
+        deadline: valid(30),
+        backoff: BACKOFF,
+    };
+    let mut holder = pin!(spawn_settle(world.runtime.as_ref(), job));
+    for _ in 0..20 {
+        world.runtime.step();
+        if world
+            .events(|e| {
+                matches!(
+                    e,
+                    Event::Observe {
+                        result: Ok(Observation::NotYet),
+                        ..
+                    }
+                )
+            })
+            .len()
+            == 1
+        {
+            break;
+        }
+    }
+    assert_eq!(
+        world.events(|e| matches!(e, Event::Observe { .. })).len(),
+        1,
+        "the holder is asleep after its first NotYet observation"
+    );
+
+    let winner = world.settle(&paid, None, 10).unwrap();
+    assert!(winner.success, "{winner:?}");
+
+    let mut holder_answer = None;
+    for _ in 0..40 {
+        if let Poll::Ready(answer) = poll_once(holder.as_mut()) {
+            holder_answer = Some(answer.unwrap());
+            break;
+        }
+        if !world.runtime.step() {
+            world.clock.advance(Duration::from_secs(1));
+        }
+    }
+    let holder_answer = holder_answer.expect("the holder finishes");
+    assert_duplicate(&holder_answer, "tx-a-1");
+    assert_eq!(holder_answer.payer.as_deref(), Some(PAYER));
+    assert_eq!(
+        usize::from(winner.success) + usize::from(holder_answer.success),
+        1,
+        "exactly one keyless caller receives success"
+    );
+    assert_eq!(world.landed("a"), 1);
+
+    let completions = world.events(|e| matches!(e, Event::Complete { .. }));
+    assert_eq!(completions.len(), 2, "{completions:?}");
+    assert!(matches!(
+        completions.first().map(|(_, event)| event),
+        Some(Event::Complete {
+            result: Ok(Completion::Stored),
+            ..
+        })
+    ));
+    assert!(
+        matches!(
+            completions.get(1).map(|(_, event)| event),
+            Some(Event::Complete {
+                result: Ok(Completion::AlreadyStored),
+                ..
+            })
+        ),
+        "the holder completed second: {completions:?}"
+    );
 }
 
 /// req: SCHEME-EXACT-025
