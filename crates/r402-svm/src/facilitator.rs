@@ -81,7 +81,12 @@ impl ExactSvmFacilitator {
         if config.policy.max_splits > 8 {
             return Err(ConfigError::MaxSplits);
         }
-        for tuple in config.policy.preflight.iter().chain(&config.policy.postflight) {
+        for tuple in config
+            .policy
+            .preflight
+            .iter()
+            .chain(&config.policy.postflight)
+        {
             if tuple.is_empty() {
                 return Err(ConfigError::EmptyTuple);
             }
