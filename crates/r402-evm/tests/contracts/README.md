@@ -1,0 +1,90 @@
+# Chain-test contract fixtures
+
+The Solidity sources in `src/` are test fixtures written for this repository.
+They are compiled ahead of time; chain tests read only the committed bytecode
+in `artefacts/` and never require solc or forge at test time.
+
+## Fixture toolchain and settings
+
+- forge: v1.8.6 (`~/.foundry/bin/forge`)
+- solc: `0.8.24+commit.e11b9ed9.Darwin.appleclang`
+- optimizer: enabled, 200 runs
+- `via_ir`: false
+- `bytecode_hash`: none
+- `cbor_metadata`: false
+
+The exact rebuild command is:
+
+```sh
+crates/r402-evm/tests/contracts/rebuild.sh
+```
+
+The script runs, from `crates/r402-evm/tests/contracts/`:
+
+```sh
+"$HOME/.foundry/bin/forge" build --use 0.8.24
+jq -r '.bytecode.object' "out/$contract.sol/$contract.json" > "artefacts/$contract.hex"
+```
+
+for `TestUSDC`, `TestWallet` and `TestWalletFactory`.
+
+## Committed fixture creation-bytecode hashes
+
+Hashes are Ethereum keccak-256 of the raw bytes decoded from each complete
+hex artefact.
+
+- `TestUSDC.hex`: `0x7392479ee52acec560ec089569dc4820d8967e73871975517871fc7b2415d86e`
+- `TestWallet.hex`: `0x165431c7f02bb00486b013c7ee113f0aed4bd782cd6109bb17a8040f2e8d0194`
+- `TestWalletFactory.hex`: `0x04201120029276882a9dd6d1dfc4f369d5cda0d0c3fcf6449bba2c5014023124`
+
+`TestUSDC` implements the ERC-20 surface needed by settlement plus both
+EIP-3009 `transferWithAuthorization` overloads. Its EIP-712 domain uses
+`EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)`
+with constructor-supplied name/version, and ECDSA signatures enforce low-`s`
+and `v` 27/28. Contract signers are accepted through ERC-1271.
+
+## Canonical contract provenance
+
+### Permit2
+
+- Source repository: `https://github.com/Uniswap/permit2`
+- Commit: `cc56ad0f3439c502c246fc5cfcc3db92bb8b7219`
+- Submodules: initialized with `git submodule update --init --recursive`
+- Configuration: the repository's own `foundry.toml`
+- solc: `0.8.17+commit.8df45f5f.Darwin.appleclang`
+- optimizer: enabled, 1,000,000 runs
+- `via_ir`: true
+- `bytecode_hash`: none
+- Build command run in the clone: `~/.foundry/bin/forge build src/Permit2.sol --use 0.8.17`
+- Artefact source: `out/Permit2.sol/Permit2.json`, `.bytecode.object`
+- `Permit2.hex` keccak-256: `0xe2be1e05eedf35dacd66c65c862f8150ff9ab4b6b24b9bbe62be71b6b16cf0f8`
+- CREATE2 salt: `0x0000000000000000000000000000000000000000d3af2663da51c10215000000` from `script/DeployPermit2.s.sol`
+- CREATE2 deployer: `0x4e59b44847b379578588920cA78FbF26c0B4956C`, predeployed by anvil
+- Canonical address asserted by the chain harness: `0x000000000022D473030F116dDEE9F6B43aC78BA3`
+
+Only `src/Permit2.sol` is compiled because the repository's historical test
+sources combine two incompatible nested forge-std versions under the current
+compiler. The production source build uses the repository's own compilation
+settings and produces the canonical CREATE2 address, which is the required
+byte-identity check.
+
+### Exact Permit2 proxy
+
+- Creation-code source: upstream x402 `contracts/evm/script/data/exact-proxy-initcode.hex`
+- `ExactProxy.hex` keccak-256: `0xe774d1d5a07218946ab54efe010b300481478b86861bb17d69c98a57f68a604c`
+- CREATE2 salt: `0x0000000000000000000000000000000000000000000000003000000007263b0e` from upstream `contracts/evm/script/Deploy.s.sol`
+- CREATE2 deployer: `0x4e59b44847b379578588920cA78FbF26c0B4956C`, predeployed by anvil
+- Canonical address asserted by the chain harness: `0x402085c248EeA27D92E8b30b2C58ed07f9E20001`
+
+### Multicall3
+
+Anvil v1.8.6 does not predeploy Multicall3 (`eth_getCode` at the canonical
+address is empty). The harness therefore installs canonical runtime code with
+`anvil_setCode`.
+
+- Canonical address: `0xcA11bde05977b3631167028862bE2a173976CA11`
+- Fetch RPC: `https://ethereum-rpc.publicnode.com`
+- Ethereum mainnet block: `26571388`
+- Fetch command: `cast code 0xcA11bde05977b3631167028862bE2a173976CA11 --rpc-url https://ethereum-rpc.publicnode.com --block 26571388`
+- Verified node-reported codehash: `0xd5c15df687b16f2ff992fc8d767b4216323184a2bbc6ee2f9c398c318e770891`
+- `Multicall3-runtime.hex` keccak-256: `0xd5c15df687b16f2ff992fc8d767b4216323184a2bbc6ee2f9c398c318e770891`
