@@ -144,7 +144,7 @@ mod tests {
             reference_codes: Vec<Code>,
         }
         let vendored: Codes = serde_json::from_str(include_str!(
-            "../../r402-conformance/requirements/evm-codes.json"
+            "../tests/data/evm-codes.json"
         ))
         .unwrap();
         let ours: BTreeSet<_> = ExactEvmError::ALL.iter().map(|c| c.as_str()).collect();
