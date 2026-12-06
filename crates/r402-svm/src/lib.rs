@@ -21,12 +21,24 @@ use reqwest as _;
 #[cfg(feature = "keypair")]
 use solana_keypair as _;
 
+#[cfg(feature = "client")]
+pub mod client;
 pub mod error;
+#[cfg(feature = "facilitator")]
+pub mod facilitator;
 #[cfg(feature = "facilitator")]
 pub mod inspect;
 pub mod networks;
 pub mod programs;
 pub mod provider;
+#[cfg(feature = "rpc")]
+pub mod rpc;
+#[cfg(feature = "server")]
+pub mod server;
+#[cfg(feature = "facilitator")]
+pub mod settle;
 pub mod signer;
 pub mod transaction;
+#[cfg(feature = "facilitator")]
+pub mod verify;
 pub mod wire;
