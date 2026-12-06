@@ -393,6 +393,33 @@ fn mechanism_failure_releases_and_payment_release_returns_budget() {
 }
 
 #[test]
+fn dropping_pay_before_completion_releases_the_reservation() {
+    use std::future::Future;
+    use std::task::{Context, Poll, Waker};
+
+    let mechanism: Arc<dyn ClientMechanism> = Arc::new(YieldClient {
+        inner: FakeClient::new().unwrap(),
+    });
+    let (client, _, runtime) = client_with_mechanism(budget_policy("10", 16), mechanism);
+    let required = make_required(vec![requirements("10")]);
+    let client2 = client.clone();
+    let required2 = required.clone();
+    let mut pending = Box::pin(async move { client2.pay("host", &required2).await });
+    let waker = Waker::noop().clone();
+    let mut cx = Context::from_waker(&waker);
+    assert!(matches!(pending.as_mut().poll(&mut cx), Poll::Pending));
+    drop(pending);
+
+    let client2 = client.clone();
+    let required2 = required.clone();
+    assert!(
+        runtime
+            .block_on(async move { client2.pay("host", &required2).await })
+            .is_ok()
+    );
+}
+
+#[test]
 fn budget_window_rolls_and_old_release_does_not_subtract_the_new_window() {
     let (client, clock, runtime) = make_client(budget_policy("10", 16));
     let required = make_required(vec![requirements("10")]);

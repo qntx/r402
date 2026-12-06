@@ -149,6 +149,23 @@ struct Reservation {
     generation: u64,
 }
 
+#[derive(Debug)]
+struct ReservationGuard(Option<Reservation>);
+
+impl ReservationGuard {
+    fn defuse(mut self) -> Option<Reservation> {
+        self.0.take()
+    }
+}
+
+impl Drop for ReservationGuard {
+    fn drop(&mut self) {
+        if let Some(reservation) = self.0.take() {
+            reservation.release();
+        }
+    }
+}
+
 impl Reservation {
     fn release(self) {
         let mut windows = lock(&self.windows);
@@ -161,13 +178,21 @@ impl Reservation {
 }
 
 /// A built payment and its budget reservation.
-#[derive(Debug)]
 pub struct Payment {
     /// The assembled payment payload.
     pub payload: PaymentPayload,
     /// The selected requirements.
     pub requirements: PaymentRequirements,
     reservation: Option<Reservation>,
+}
+
+impl fmt::Debug for Payment {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Payment")
+            .field("scheme", &self.requirements.scheme)
+            .field("network", &self.requirements.network)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Payment {
@@ -261,7 +286,7 @@ impl Client {
             };
             let reserved = self.reserve(host, &key, amount);
             let reservation = match reserved {
-                Reserved::Yes(reservation) => reservation,
+                Reserved::Yes(reservation) => ReservationGuard(reservation),
                 Reserved::Exhausted => continue,
                 Reserved::TooManyHosts => return Err(PayError::TooManyHosts),
             };
@@ -284,11 +309,11 @@ impl Client {
                             extensions: required.extensions.clone(),
                         },
                         requirements: requirements.clone(),
-                        reservation,
+                        reservation: reservation.defuse(),
                     });
                 }
                 Err(error) => {
-                    release_reservation(reservation);
+                    drop(reservation);
                     return Err(PayError::Mechanism(error));
                 }
             }
@@ -401,12 +426,6 @@ impl Client {
             amount,
             generation: 0,
         }))
-    }
-}
-
-fn release_reservation(reservation: Option<Reservation>) {
-    if let Some(reservation) = reservation {
-        reservation.release();
     }
 }
 
