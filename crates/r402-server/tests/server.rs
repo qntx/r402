@@ -632,13 +632,24 @@ fn randomness_failure_is_a_fault_before_any_settlement_call() {
         .route("r", route(PaymentFlow::Upfront))
         .build()
         .unwrap();
-    let outcome = runtime.block_on(async move {
-        let required = server.payment_required("r").await.unwrap();
-        let mut payment = payload("randomness");
-        payment.accepted = required.accepts[0].clone();
-        server.begin("r", Presented::Payload(payment)).await
+    let payment = runtime.block_on({
+        let server = server.clone();
+        async move {
+            let required = server.payment_required("r").await.unwrap();
+            let mut payment = payload("randomness");
+            payment.accepted = required.accepts[0].clone();
+            payment
+        }
     });
+    let supported_before = port.supported_calls.load(Ordering::SeqCst);
+    let outcome =
+        runtime.block_on(async move { server.begin("r", Presented::Payload(payment)).await });
     assert!(matches!(outcome, Begin::Fault(_)));
+    assert_eq!(
+        port.supported_calls.load(Ordering::SeqCst),
+        supported_before,
+        "the matched begin uses the warm cache and makes no port call"
+    );
     assert_eq!(port.verify_calls.load(Ordering::SeqCst), 0);
     assert_eq!(port.settle_calls.load(Ordering::SeqCst), 0);
 }
