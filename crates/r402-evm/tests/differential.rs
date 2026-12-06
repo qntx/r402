@@ -277,7 +277,17 @@ impl Provider for EvmChainProvider {
     }
 
     fn receipt(&self, hash: B256) -> BoxFuture<'_, Result<Option<Receipt>, Fault>> {
-        Box::pin(async move { self.receipt_for(hash) })
+        let answer = self.receipt_for(hash);
+        Box::pin(async move {
+            if answer
+                .as_ref()
+                .is_err_and(|fault| fault.kind() == FaultKind::Timeout)
+            {
+                std::future::pending().await
+            } else {
+                answer
+            }
+        })
     }
 
     fn block_number(&self) -> BoxFuture<'_, Result<u64, Fault>> {
@@ -308,8 +318,8 @@ impl EvmChain {
             &NETWORK.parse().unwrap(),
         )
         .unwrap();
-        let mut networks = BTreeMap::new();
-        networks.insert(
+        let submitter = Arc::new(submitter);
+        let facilitator = ExactEvmFacilitator::new(
             NETWORK.parse().unwrap(),
             ChainConfig {
                 provider: provider.clone(),
@@ -319,10 +329,9 @@ impl EvmChain {
                 max_priority_fee_per_gas: 100,
                 gas_cap: 500_000,
             },
-        );
-        let facilitator = ExactEvmFacilitator::new(networks, vec![])
-            .unwrap()
-            .with_submitter(Arc::new(submitter));
+            submitter,
+        )
+        .unwrap();
         Ok(Self {
             facilitator,
             provider,
