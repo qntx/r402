@@ -437,10 +437,10 @@ pub fn uint256(input: &str) -> Result<U256, Rejection> {
 ///
 /// `invalid_payload` when the value is not exactly 32 bytes of hex.
 pub fn bytes32(input: &str) -> Result<B256, Rejection> {
-    let bytes = hex_bytes(input)?;
-    if bytes.len() != 32 {
+    if input.len() != 66 {
         return Err(invalid_payload("bytes32 must be exactly 32 bytes"));
     }
+    let bytes = hex_bytes(input)?;
     Ok(B256::from_slice(bytes.as_ref()))
 }
 
@@ -451,8 +451,13 @@ pub fn bytes32(input: &str) -> Result<B256, Rejection> {
 /// `invalid_payload` for malformed hex, empty signatures or signatures
 /// longer than [`MAX_SIGNATURE_BYTES`].
 pub fn signature_bytes(input: &str) -> Result<Bytes, Rejection> {
+    if input.len() > 2 + MAX_SIGNATURE_BYTES * 2 {
+        return Err(invalid_payload(
+            "signature length is outside the accepted bound",
+        ));
+    }
     let bytes = hex_bytes(input)?;
-    if bytes.is_empty() || bytes.len() > MAX_SIGNATURE_BYTES {
+    if bytes.is_empty() {
         return Err(invalid_payload(
             "signature length is outside the accepted bound",
         ));
