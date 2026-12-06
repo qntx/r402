@@ -29,8 +29,6 @@ use crate::wire::{
 
 /// One configured EVM chain.
 pub struct ChainConfig {
-    /// EIP-155 chain id.
-    pub chain_id: u64,
     /// Chain access.
     pub provider: Arc<dyn Provider>,
     /// Confirmations required by settlement observation.
@@ -48,7 +46,6 @@ pub struct ChainConfig {
 impl std::fmt::Debug for ChainConfig {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ChainConfig")
-            .field("chain_id", &self.chain_id)
             .field("confirmations", &self.confirmations)
             .field("legacy", &self.legacy)
             .field("max_fee_per_gas", &self.max_fee_per_gas)
@@ -57,6 +54,11 @@ impl std::fmt::Debug for ChainConfig {
             .finish_non_exhaustive()
     }
 }
+
+/// A configured network is not a canonical `eip155:<decimal>` network.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("configured network {0} is not a canonical eip155 chain")]
+pub struct InvalidChainConfig(Network);
 
 /// Verify-only exact-EVM facilitator state.
 ///
@@ -82,16 +84,25 @@ impl std::fmt::Debug for ExactEvmFacilitator {
 impl ExactEvmFacilitator {
     /// Creates a verifier. The chain configuration map is keyed by CAIP-2
     /// network; callers configure only networks this facilitator serves.
-    #[must_use]
-    pub const fn new(
+    ///
+    /// # Errors
+    ///
+    /// [`InvalidChainConfig`] when a configured network is not a canonical
+    /// `eip155:<decimal>` network.
+    pub fn new(
         networks: BTreeMap<Network, ChainConfig>,
         submitter_accounts: Vec<Address>,
-    ) -> Self {
-        Self {
+    ) -> Result<Self, InvalidChainConfig> {
+        for network in networks.keys() {
+            if crate::networks::chain_id(network).is_none() {
+                return Err(InvalidChainConfig(network.clone()));
+            }
+        }
+        Ok(Self {
             networks,
             submitter_accounts,
             eip6492_allowed_factories: BTreeSet::new(),
-        }
+        })
     }
 
     /// Adds one ERC-6492 factory to the allowlist. The default list is empty,
@@ -133,7 +144,10 @@ impl ExactEvmFacilitator {
                     Rejection::new(&mismatch).with_message(mismatch.to_string())
                 ));
             }
-            let decoded = match decode_pure(request) {
+            let Some(chain_id) = crate::networks::chain_id(network) else {
+                return Ok(Err(Rejection::new(&ErrorCode::InvalidNetwork)));
+            };
+            let decoded = match decode_pure(request, chain_id) {
                 Ok(decoded) => decoded,
                 Err(rejection) => return Ok(Err(rejection)),
             };
@@ -150,6 +164,7 @@ impl ExactEvmFacilitator {
 }
 
 struct Decoded {
+    typed_data: TypedData,
     extra: ExactEvmExtra,
     asset: Address,
     pay_to: Address,
@@ -157,7 +172,7 @@ struct Decoded {
     payload: ExactEvmPayload,
 }
 
-fn decode_pure(request: &PaymentRequest) -> Result<Decoded, Rejection> {
+fn decode_pure(request: &PaymentRequest, chain_id: u64) -> Result<Decoded, Rejection> {
     let requirements = &request.payment_requirements;
     let extra = ExactEvmExtra::decode(requirements.extra.as_ref())?;
     let method = extra.method();
@@ -168,7 +183,19 @@ fn decode_pure(request: &PaymentRequest) -> Result<Decoded, Rejection> {
     let pay_to = requirements_address(&requirements.pay_to)?;
     let amount = requirements_uint256(requirements.amount.as_str())?;
     let payload = ExactEvmPayload::decode(&request.payment_payload.payload, method)?;
+    let typed_data = match &payload {
+        ExactEvmPayload::Eip3009(payload) => {
+            let (Some(name), Some(version)) = (extra.name.clone(), extra.version.clone()) else {
+                return Err(missing_domain());
+            };
+            TypedData::eip3009(name, version, chain_id, asset, &payload.authorization)
+        }
+        ExactEvmPayload::Permit2(payload) => {
+            TypedData::permit2(chain_id, &payload.permit2_authorization)
+        }
+    };
     Ok(Decoded {
+        typed_data,
         extra,
         asset,
         pay_to,
@@ -223,10 +250,7 @@ async fn verify_decoded(
 
     let payer_code = provider.code(payer).await?;
     let payer_deployed = !payer_code.is_empty();
-    let Some(typed_data) = typed_data(chain.chain_id, decoded) else {
-        return Ok(Err(payer_rejection(&ErrorCode::InvalidNetwork, payer)));
-    };
-    let digest = typed_data.signing_hash();
+    let digest = decoded.typed_data.signing_hash();
 
     let counterfactual =
         matches!(classification, ClassifiedSignature::Erc6492(_)) && !payer_deployed;
@@ -454,21 +478,6 @@ fn window_checks(payload: &ExactEvmPayload, now: u64) -> Result<(), Rejection> {
         }
     }
     Ok(())
-}
-
-fn typed_data(chain_id: u64, decoded: &Decoded) -> Option<TypedData> {
-    match &decoded.payload {
-        ExactEvmPayload::Eip3009(payload) => Some(TypedData::eip3009(
-            decoded.extra.name.clone()?,
-            decoded.extra.version.clone()?,
-            chain_id,
-            decoded.asset,
-            &payload.authorization,
-        )),
-        ExactEvmPayload::Permit2(payload) => {
-            Some(TypedData::permit2(chain_id, &payload.permit2_authorization))
-        }
-    }
 }
 
 async fn signature_valid(
@@ -783,7 +792,6 @@ mod tests {
         networks.insert(
             "eip155:84532".parse().unwrap(),
             ChainConfig {
-                chain_id: 84532,
                 provider,
                 confirmations: 1,
                 legacy: false,
@@ -792,7 +800,7 @@ mod tests {
                 gas_cap: 1_000_000,
             },
         );
-        ExactEvmFacilitator::new(networks, vec![FACILITATOR])
+        ExactEvmFacilitator::new(networks, vec![FACILITATOR]).unwrap()
     }
 
     fn verify_outcome_at(
