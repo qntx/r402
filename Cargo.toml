@@ -1,5 +1,5 @@
 [workspace]
-members  = ["crates/r402-core"]
+members  = ["crates/r402-core", "crates/r402-testkit"]
 exclude  = ["fuzz"]
 resolver = "3"
 
@@ -14,7 +14,8 @@ keywords     = ["x402", "payments", "http-402", "caip-2", "protocol"]
 categories   = ["network-programming", "cryptography::cryptocurrencies"]
 
 [workspace.dependencies]
-r402-core = { path = "crates/r402-core", version = "1.0.0-alpha.0" }
+r402-core    = { path = "crates/r402-core", version = "1.0.0-alpha.0" }
+r402-testkit = { path = "crates/r402-testkit" }
 
 base64     = { version = "0.23.1", default-features = false, features = ["alloc"] }
 serde      = { version = "1.0.229", default-features = false, features = ["derive", "std"] }
