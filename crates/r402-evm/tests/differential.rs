@@ -8,6 +8,15 @@
     clippy::panic,
     clippy::indexing_slicing,
     clippy::missing_assert_message,
+    clippy::unwrap_in_result,
+    clippy::redundant_clone,
+    clippy::clone_on_ref_ptr,
+    clippy::unnecessary_wraps,
+    clippy::items_after_statements,
+    clippy::significant_drop_tightening,
+    clippy::map_unwrap_or,
+    clippy::missing_const_for_fn,
+    clippy::excessive_nesting,
     reason = "integration property test"
 )]
 
@@ -161,7 +170,8 @@ impl Provider for EvmChainProvider {
             let word = if selector == BALANCE_OF {
                 let insufficient =
                     payment.is_some_and(|i| self.scripts[i].prepare == PrepareStep::Reject);
-                U256::from(if insufficient { 0 } else { 1_000_000_000_u64 })
+                let balance = if insufficient { 0 } else { 1_000_000_000_u64 };
+                U256::from(balance)
             } else {
                 U256::ZERO
             };

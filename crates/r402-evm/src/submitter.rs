@@ -303,7 +303,9 @@ impl AccountSubmitter {
     ) -> Result<u64, Fault> {
         let needs_fetch = {
             let states = self.lock();
-            !matches!(states.get(&account), Some(state) if state.next.is_some() && !state.resync)
+            let needs = !matches!(states.get(&account), Some(state) if state.next.is_some() && !state.resync);
+            drop(states);
+            needs
         };
         let fetched = if needs_fetch {
             Some(self.provider.nonce(account, true).await?)
@@ -344,6 +346,7 @@ impl AccountSubmitter {
             next
         };
         state.signed.insert(nonce, now);
+        drop(states);
         Ok(nonce)
     }
 
@@ -362,6 +365,7 @@ impl AccountSubmitter {
                 state.free.insert(tx.nonce);
             }
         }
+        drop(states);
         let _ = accepted_or_unknown;
     }
 
@@ -403,7 +407,9 @@ impl Submitter for AccountSubmitter {
     ) -> BoxFuture<'a, Result<SignedTx, Fault>> {
         Box::pin(async move {
             let index = self.round_robin.fetch_add(1, Ordering::Relaxed) % self.accounts.len();
-            let account = &self.accounts[index];
+            let Some(account) = self.accounts.get(index) else {
+                return Err(Fault::bare(FaultKind::Task));
+            };
             let nonce = self.allocate(account.address(), ctx.now).await?;
             let fee_data = self.provider.fees().await?;
             let (max_fee, priority) = self.fees(fee_data)?;
@@ -435,7 +441,7 @@ impl Submitter for AccountSubmitter {
                     max_priority_fee_per_gas: priority,
                     to: TxKind::Call(request.to),
                     value: U256::ZERO,
-                    access_list: Default::default(),
+                    access_list: Vec::new().into(),
                     input: request.data.clone(),
                 };
                 let sighash = tx.signature_hash();
@@ -576,7 +582,7 @@ mod tests {
 
     struct NonceProvider {
         nonce: u64,
-        outcome: std::sync::Mutex<SendOutcome>,
+        outcome: Mutex<SendOutcome>,
     }
 
     impl Provider for NonceProvider {
@@ -629,7 +635,7 @@ mod tests {
             vec![FacilitatorAccount::from_bytes(key).unwrap()],
             Arc::new(NonceProvider {
                 nonce,
-                outcome: std::sync::Mutex::new(SendOutcome::Accepted),
+                outcome: Mutex::new(SendOutcome::Accepted),
             }),
             FeePolicy {
                 max_fee_per_gas: 100,

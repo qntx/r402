@@ -16,10 +16,21 @@ have approved Permit2.
 The crate is feature-split by role: `client` for payload creation,
 `server` for pricing and requirement finishing, `facilitator` for
 verification and settlement, and `local-signer` for a local secp256k1
-signer. This first implementation layer contains the always-shared wire,
-network, EIP-712, signature and provider types plus facilitator-side
-verification; role modules that arrive with later settlement and payload
-layers are already feature-gated so the module layout is stable.
+signer. Settlement uses a write-ahead transaction model: signing never
+sends, the ledger records the hash before submission, and unknown send
+outcomes remain pending rather than being retried blindly.
+
+Stage 1 deliberately does not rebroadcast or fee-bump. If the base fee
+rises above a signed transaction's fee cap, that transaction can remain
+stuck: its settlement reports `settlement_pending` until the payment
+validity window ends, and later transactions of the same facilitator
+account queue behind it. Multiple accounts bound the blast radius. Nonce
+gap recovery reuses only nonces whose transactions certainly were not
+accepted or whose signed-never-sent reservation is older than
+`submitter::RECLAIM_AFTER`; once reused, the old signed transaction can
+never land, while its old ledger record observes `NotYet` until expiry.
+This trades a temporary pending record for freedom from permanent nonce
+gaps without making double settlement possible.
 
 ## License
 

@@ -112,11 +112,11 @@ impl<S: Signer, E: Entropy> ClientMechanism for ExactEvmClient<S, E> {
             let now = ctx.now.as_secs();
             let valid_after = U256::from(now.saturating_sub(600));
             let valid_before = U256::from(now.saturating_add(requirements.max_timeout_seconds));
+            if method == AssetTransferMethod::Eip3009 && !extra.has_eip712_domain() {
+                return Err(unsupported("EIP-3009 requirements lack the EIP-712 domain"));
+            }
             let payload = match method {
                 AssetTransferMethod::Eip3009 => {
-                    if !extra.has_eip712_domain() {
-                        return Err(unsupported("EIP-3009 requirements lack the EIP-712 domain"));
-                    }
                     let authorization = Eip3009Authorization {
                         from: payer,
                         to: pay_to,

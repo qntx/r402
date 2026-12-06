@@ -1,5 +1,7 @@
 //! Facilitator trait and settlement implementation.
 
+use std::sync::Arc;
+
 use alloy_primitives::{Address, B256, Bytes, U256};
 use alloy_sol_types::SolValue;
 use r402_core::BoxFuture;
@@ -25,6 +27,13 @@ struct EvmPrepared {
     valid_until: u64,
     expiry_error: ExactEvmError,
 }
+
+type Permit2SettleParams = (
+    ((Address, U256), U256, U256),
+    Address,
+    (Address, U256),
+    Bytes,
+);
 
 fn invalid_payload() -> Rejection {
     Rejection::new(&ErrorCode::InvalidPayload)
@@ -86,7 +95,7 @@ impl FacilitatorMechanism for ExactEvmFacilitator {
         request: &'a PaymentRequest,
         ctx: &'a VerifyContext,
     ) -> BoxFuture<'a, Result<Result<Verified, Rejection>, Fault>> {
-        ExactEvmFacilitator::verify(self, request, ctx)
+        Self::verify(self, request, ctx)
     }
 
     fn settlement(&self) -> &dyn Settlement {
@@ -142,7 +151,7 @@ impl Settlement for ExactEvmFacilitator {
             let Some(chain) = self.networks.get(network) else {
                 return Ok(Err(Rejection::new(&ErrorCode::InvalidNetwork)));
             };
-            let provider = chain.provider.clone();
+            let provider = Arc::clone(&chain.provider);
             let Some(chain_id) = crate::networks::chain_id(network) else {
                 return Ok(Err(Rejection::new(&ErrorCode::InvalidNetwork)));
             };
@@ -159,9 +168,8 @@ impl Settlement for ExactEvmFacilitator {
                 ExactEvmPayload::Eip3009(payload) => &payload.signature,
                 ExactEvmPayload::Permit2(payload) => &payload.signature,
             };
-            let classification = match classify(raw_sig) {
-                Ok(classification) => classification,
-                Err(_) => return Ok(Err(invalid_payload())),
+            let Ok(classification) = classify(raw_sig) else {
+                return Ok(Err(invalid_payload()));
             };
             let call = settlement_call(
                 decoded.asset,
@@ -179,15 +187,13 @@ impl Settlement for ExactEvmFacilitator {
                 to: call.to,
                 data: call.data.clone(),
             };
-            let estimate = match provider.estimate_gas(&gas_request).await? {
-                Ok(estimate) => estimate,
-                Err(_) => {
-                    let code = match decoded.payload {
-                        ExactEvmPayload::Eip3009(_) => ExactEvmError::TransactionSimulationFailed,
-                        ExactEvmPayload::Permit2(_) => ExactEvmError::Permit2SimulationFailed,
-                    };
-                    return Ok(Err(Rejection::new(&code)));
-                }
+            let estimate_result = provider.estimate_gas(&gas_request).await?;
+            let Ok(estimate) = estimate_result else {
+                let code = match decoded.payload {
+                    ExactEvmPayload::Eip3009(_) => ExactEvmError::TransactionSimulationFailed,
+                    ExactEvmPayload::Permit2(_) => ExactEvmError::Permit2SimulationFailed,
+                };
+                return Ok(Err(Rejection::new(&code)));
             };
             let gas_limit = estimate
                 .checked_mul(6)
@@ -288,7 +294,7 @@ impl Settlement for ExactEvmFacilitator {
             let Some((_, chain)) = self.networks.iter().next() else {
                 return Err(Fault::bare(FaultKind::Network));
             };
-            let provider = chain.provider.clone();
+            let provider = Arc::clone(&chain.provider);
             let Some(receipt) = provider.receipt(hash).await? else {
                 return Ok(Observation::NotYet);
             };
@@ -385,13 +391,7 @@ fn decode_transfer_expectation(
     if input.get(..4) != Some(&selector) {
         return None;
     }
-    type Params = (
-        ((Address, U256), U256, U256),
-        Address,
-        (Address, U256),
-        Bytes,
-    );
-    let ((((token, amount), _, _), owner, (to, _), _),): (Params,) =
+    let ((((token, amount), _, _), owner, (to, _), _),): (Permit2SettleParams,) =
         SolValue::abi_decode_params(input.get(4..)?).ok()?;
     Some((token, owner, to, amount))
 }

@@ -1,4 +1,15 @@
-module client — Buyer-side payload creation. This module is reserved for the client layer.
+module client — Buyer-side exact-EVM payload construction.
+trait client::Entropy — Randomness used for replay nonces, injected for deterministic tests.
+trait method client::Entropy::fill — Fills `out` with random bytes.
+struct client::ExactEvmClient — The exact-EVM client mechanism.
+method client::ExactEvmClient::new — A client using `signer` and `entropy`.
+struct client::LocalSigner — A local buyer signer backed by a secp256k1 key. The input key copy owned by
+method client::LocalSigner::from_bytes — A signer from exactly 32 secret bytes.
+method client::LocalSigner::from_hex — A signer from hex, with or without `0x`.
+struct client::OsEntropy — Operating-system entropy.
+trait client::Signer — An EIP-712 typed-data signer. Implementations sign only the exact typed
+trait method client::Signer::address — Signer address.
+trait method client::Signer::sign_typed_data — Signs typed data and returns the 65-byte ECDSA signature.
 module eip712 — EIP-712 typed data for EIP-3009 and Permit2.
 enum eip712::TypedData — One exact-EVM typed-data value.
 method eip712::TypedData::eip3009 — Builds EIP-3009 typed data.
@@ -43,7 +54,10 @@ struct provider::Receipt — A transaction receipt.
 enum provider::SendOutcome — A classified raw-transaction send outcome.
 enum provider::SendRejection — Why a node certainly rejected a raw transaction.
 module rpc — Alloy-backed JSON-RPC providers. This module is reserved for the RPC layer.
-module server — Resource-server pricing and requirement finishing. This module is reserved
+module server — Resource-server pricing and requirements completion.
+struct server::ExactEvmServer — Exact-EVM server mechanism.
+method server::ExactEvmServer::new — A server supporting authorization and upfront payment for both exact
+method server::ExactEvmServer::with_asset — Overrides the default asset of one network.
 module signature — Signature parsing and classification.
 enum signature::ClassifiedSignature — Signature classification after removing any ERC-6492 wrapper.
 struct signature::EcdsaSignature — A parsed 65-byte ECDSA signature with parity normalised to 27/28 for
@@ -58,7 +72,29 @@ struct signature::Erc6492Signature — ERC-6492 deployment wrapper.
 enum signature::SignatureShapeError — Why signature structure parsing failed.
 function signature::classify — Classifies signature bytes.
 function signature::has_erc6492_suffix — Whether the bytes end with the ERC-6492 magic suffix.
-module submitter — Transaction signing, nonce allocation and broadcasting. This module is
+module submitter — Transaction construction, signing, nonce ownership and send classification.
+struct submitter::AccountKeyError — Why key bytes are not a secp256k1 private key.
+struct submitter::AccountSubmitter — A local-account submitter serving exactly one chain id. Create one per
+method submitter::AccountSubmitter::chain_id — Chain id this submitter signs for.
+method submitter::AccountSubmitter::new — A submitter for one chain.
+struct submitter::FacilitatorAccount — A local facilitator secp256k1 account. The stored seed bytes zeroize on
+method submitter::FacilitatorAccount::address — Account address.
+method submitter::FacilitatorAccount::from_bytes — An account from exactly 32 secret bytes.
+method submitter::FacilitatorAccount::from_hex — An account from a hex string, with or without `0x`.
+struct submitter::FeePolicy — Fee bounds and transaction type of an account submitter.
+constant submitter::RECLAIM_AFTER — Seconds after which a signed-but-never-sent nonce may be reclaimed.
+enum submitter::SendMessage — Outcome of classifying one JSON-RPC error message.
+struct submitter::SignedTx — A signed transaction. `Debug` intentionally omits raw bytes and signature
+method submitter::SignedTx::account — Signing facilitator account.
+method submitter::SignedTx::hash — Transaction hash, known before broadcast.
+method submitter::SignedTx::nonce — Allocated account nonce.
+method submitter::SignedTx::raw — Raw EIP-2718 transaction bytes.
+trait submitter::Submitter — Signs transactions without sending them, and sends signed transactions.
+trait method submitter::Submitter::accounts — Facilitator accounts this submitter can use, in EIP-55 form upstream.
+trait method submitter::Submitter::send — Sends a signed transaction. `Ok(Err(_))` means the node certainly did
+trait method submitter::Submitter::sign — Chooses an account, allocates its nonce, selects fees and signs.
+struct submitter::TxRequest — A transaction to sign.
+function submitter::classify_send_message — Classifies a JSON-RPC send error message case-insensitively by substring.
 module verify — Read-only exact-EVM verification.
 struct verify::ChainConfig — One configured EVM chain.
 struct verify::ExactEvmFacilitator — Verify-only exact-EVM facilitator state.
@@ -66,6 +102,8 @@ method verify::ExactEvmFacilitator::new — Creates a verifier. The chain config
 method verify::ExactEvmFacilitator::signers — Facilitator signer addresses in EIP-55 form.
 method verify::ExactEvmFacilitator::verify — Verifies a payment without signing, broadcasting or writing state.
 method verify::ExactEvmFacilitator::with_eip6492_factory — Adds one ERC-6492 factory to the allowlist. The default list is empty,
+method verify::ExactEvmFacilitator::with_submitter — Uses one submitter for every configured network. A submitter itself is
+struct verify::InvalidChainConfig — A configured network is not a canonical `eip155:<decimal>` network.
 module wire — Strict exact-EVM wire types.
 enum wire::AssetTransferMethod — The asset transfer method of an exact EVM payment.
 method wire::AssetTransferMethod::as_str — The wire string.

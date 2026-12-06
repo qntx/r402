@@ -78,7 +78,8 @@ impl std::fmt::Debug for ExactEvmFacilitator {
             .field("networks", &self.networks)
             .field("submitter_accounts", &self.submitter_accounts)
             .field("eip6492_allowed_factories", &self.eip6492_allowed_factories)
-            .finish()
+            .field("submitter", &self.submitter.is_some())
+            .finish_non_exhaustive()
     }
 }
 
@@ -196,7 +197,7 @@ pub(crate) fn decode_pure(request: &PaymentRequest, chain_id: u64) -> Result<Dec
     let payload = ExactEvmPayload::decode(&request.payment_payload.payload, method)?;
     let typed_data = match &payload {
         ExactEvmPayload::Eip3009(payload) => {
-            let (Some(name), Some(version)) = (extra.name.clone(), extra.version.clone()) else {
+            let (Some(name), Some(version)) = (extra.name.clone(), extra.version) else {
                 return Err(missing_domain());
             };
             TypedData::eip3009(name, version, chain_id, asset, &payload.authorization)

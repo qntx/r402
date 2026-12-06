@@ -121,11 +121,6 @@ impl ServerMechanism for ExactEvmServer {
             extra.asset_transfer_method = kind_extra.asset_transfer_method;
         }
         let method = extra.method();
-        if method == AssetTransferMethod::Permit2 {
-            if extra.asset_transfer_method.is_none() {
-                extra.asset_transfer_method = Some(AssetTransferMethod::Permit2);
-            }
-        }
         let asset = crate::wire::address(&draft.asset)
             .map_err(|_| invalid("asset is not a valid EVM address"))?;
         let known = self
@@ -271,6 +266,6 @@ mod tests {
         };
         let resolved = resolve_flow(&requirements, server.flows()).unwrap();
         assert_eq!(resolved.method, "eip3009");
-        assert_eq!(resolved.flow, r402_core::flow::PaymentFlow::Authorization);
+        assert_eq!(resolved.flow, PaymentFlow::Authorization);
     }
 }
