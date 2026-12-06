@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the public API of r402-core (or the crates given as arguments)
+"""Print the public API of r402-core and r402-facilitator (or the crates given as arguments)
 from rustdoc JSON.
 
 Runs the pinned nightly rustdoc with `--output-format json` and walks
@@ -107,7 +107,8 @@ def collect(data):
         if kind == "use" and isinstance(body, dict):
             target = index.get(str(body.get("id"))) or index.get(body.get("id"))
             if target is not None:
-                reexport_path = join_path(prefix, name) if name else prefix
+                use_name = name or body.get("name") or ""
+                reexport_path = join_path(prefix, use_name) if use_name else prefix
                 reexport(target, reexport_path, seen)
             return
         if not name:
@@ -134,9 +135,20 @@ def collect(data):
                     emit(ITEM_KINDS.get(ckind, ckind), f"{path}::{cname}", child)
 
     def reexport(target, path, seen):
-        kind, _ = inner_of(target)
+        kind, body = inner_of(target)
         if kind in ITEM_KINDS:
             emit(ITEM_KINDS[kind], path, target)
+        if kind in ("struct", "enum"):
+            walk_impls(name_path=path, type_id=target.get("id"))
+        elif kind == "trait" and isinstance(body, dict):
+            for child_id in body.get("items", []):
+                child = index.get(str(child_id)) or index.get(child_id)
+                if child is None:
+                    continue
+                ckind, _ = inner_of(child)
+                cname = child.get("name") or ""
+                if ckind == "function" and cname:
+                    emit("trait method", f"{path}::{cname}", child)
         elif kind == "module":
             emit("module", path, target)
             walk_module(target.get("id"), path, seen)
@@ -179,7 +191,7 @@ def rustdoc_json(crate):
     nightly = (ROOT / ".github" / "nightly-toolchain").read_text().strip()
     subprocess.run(
         [
-            "cargo", f"+{nightly}", "rustdoc", "-p", crate, "--lib",
+            "cargo", f"+{nightly}", "rustdoc", "-p", crate, "--lib", "--all-features",
             "--", "-Z", "unstable-options", "--output-format", "json",
         ],
         check=True,
@@ -208,7 +220,7 @@ def main():
     markdown = "--markdown" in args
     write = "--write" in args
     check = "--check" in args
-    crates = [a for a in args if not a.startswith("--")] or ["r402-core"]
+    crates = [a for a in args if not a.startswith("--")] or ["r402-core", "r402-facilitator"]
 
     stale = []
     for crate in crates:
