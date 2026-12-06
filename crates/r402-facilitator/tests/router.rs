@@ -184,14 +184,14 @@ async fn router_contract() {
     );
     let mut listener = None;
     let mut port = 0;
-    for candidate in 18400..=18449 {
+    for candidate in 18550..=18599 {
         if let Ok(found) = tokio::net::TcpListener::bind(("127.0.0.1", candidate)).await {
             listener = Some(found);
             port = candidate;
             break;
         }
     }
-    let listener = listener.expect("no test port available in 18400..=18449");
+    let listener = listener.expect("no test port available in 18550..=18599");
     let server = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
