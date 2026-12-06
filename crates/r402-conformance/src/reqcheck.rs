@@ -94,6 +94,8 @@ pub struct Report {
     pub in_scope: usize,
     /// Enforced in-scope entries.
     pub enforced: usize,
+    /// Enforced in-scope entries with at least one linked test.
+    pub enforced_covered: usize,
     /// Entries with at least one linked test.
     pub covered: BTreeSet<String>,
     /// Entries with a waiver.
@@ -244,8 +246,9 @@ pub fn evaluate(
     for requirement in ids.values() {
         if ENFORCED_LEVELS.contains(&requirement.level.as_str()) {
             report.enforced += 1;
-            if !report.covered.contains(&requirement.id) && !report.waived.contains(&requirement.id)
-            {
+            if report.covered.contains(&requirement.id) {
+                report.enforced_covered += 1;
+            } else if !report.waived.contains(&requirement.id) {
                 report.uncovered.push(requirement.id.clone());
             }
         }
@@ -315,6 +318,7 @@ mod tests {
         }
         let report = evaluate(&in_scope, &waivers, &links);
         assert_eq!(report.enforced, 3);
+        assert_eq!(report.enforced_covered, 1);
         assert_eq!(report.uncovered, ["CORE-004"]);
         assert_eq!(report.unknown_links.len(), 1);
         let bad: Vec<&str> = report

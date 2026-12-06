@@ -48,12 +48,13 @@ fn main() -> ExitCode {
         println!("waiver {id}: {problem}");
     }
     println!(
-        "reqcheck: {} in scope, {} enforced, {} covered by tests, {} waived, {} uncovered",
+        "reqcheck: {} in scope, {} enforced: {} covered by tests, {} waived, {} uncovered ({} ids linked in total)",
         report.in_scope,
         report.enforced,
-        report.covered.len(),
+        report.enforced_covered,
         report.waived.len(),
-        report.uncovered.len()
+        report.uncovered.len(),
+        report.covered.len()
     );
     if report.passed() {
         ExitCode::SUCCESS
