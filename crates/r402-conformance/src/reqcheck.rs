@@ -279,7 +279,7 @@ mod tests {
 
     #[test]
     fn finds_links_attached_to_tests() {
-        let text = "/// req: CORE-001\n/// req: CORE-002\n#[test]\nfn a() {}\n/// req: CORE-003\nfn helper() {}\n";
+        let text = "/// req: CORE-001\n/// req: CORE-002\n#[test]\nfn a() {}\n/// req: CORE-003\nfn helper() {}\n/// req: CORE-004\n#[tokio::test(flavor = \"multi_thread\")]\nasync fn b() {}\n";
         let links = links_in(Path::new("x.rs"), text);
         let attached: Vec<(&str, bool)> = links
             .iter()
@@ -287,7 +287,12 @@ mod tests {
             .collect();
         assert_eq!(
             attached,
-            [("CORE-001", true), ("CORE-002", true), ("CORE-003", false)]
+            [
+                ("CORE-001", true),
+                ("CORE-002", true),
+                ("CORE-003", false),
+                ("CORE-004", true),
+            ]
         );
     }
 
