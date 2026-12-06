@@ -23,7 +23,6 @@ method ResourceServerBuilder::mechanism — Registers a server mechanism.
 method ResourceServerBuilder::route — Registers one route under `id`.
 struct Route — A priced resource route.
 struct ServerConfig — Resource-server configuration.
-method ServerConfig::standard — The default configuration.
 struct Settled — A settled payment receipt.
 method Settled::receipt — The buyer-facing receipt.
 enum Settlement — The outcome of settling an authorized payment.

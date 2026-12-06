@@ -233,7 +233,7 @@ struct Fixture {
 }
 
 fn make_fixture(route: Route) -> Fixture {
-    fixture_with_config(route, ServerConfig::standard())
+    fixture_with_config(route, ServerConfig::default())
 }
 
 fn fixture_with_config(route: Route, config: ServerConfig) -> Fixture {
@@ -594,7 +594,7 @@ fn upfront_never_verifies_and_maps_settlement_outcomes() {
 fn audit_evm_1_pending_is_reconciled_once_after_a_delay() {
     let config = ServerConfig {
         reconcile_delay: Duration::from_secs(7),
-        ..ServerConfig::standard()
+        ..ServerConfig::default()
     };
     let fixture = fixture_with_config(route(PaymentFlow::Upfront), config);
     fixture
@@ -675,7 +675,7 @@ fn cache_ttl_stale_failure_and_max_stale_are_enforced() {
             max_stale: Duration::from_secs(20),
             wait: Duration::from_secs(3),
         },
-        ..ServerConfig::standard()
+        ..ServerConfig::default()
     };
     let fixture = fixture_with_config(route(PaymentFlow::Authorization), config);
     assert!(matches!(
@@ -736,7 +736,7 @@ fn stale_value_is_served_while_one_refresh_is_in_flight() {
             max_stale: Duration::from_secs(20),
             wait: Duration::from_secs(3),
         },
-        ..ServerConfig::standard()
+        ..ServerConfig::default()
     };
     let fixture = fixture_with_config(route(PaymentFlow::Authorization), config);
     assert!(matches!(
@@ -906,7 +906,7 @@ fn waiter_times_out_when_no_usable_supported_value_arrives() {
             max_stale: Duration::from_secs(20),
             wait: Duration::from_secs(3),
         },
-        ..ServerConfig::standard()
+        ..ServerConfig::default()
     };
     let fixture = fixture_with_config(route(PaymentFlow::Authorization), config);
     fixture.port.push_supported(Step::Hang);

@@ -102,23 +102,19 @@ pub struct ServerConfig {
 
 impl Default for ServerConfig {
     fn default() -> Self {
-        Self::standard()
+        Self::DEFAULT
     }
 }
 
 impl ServerConfig {
-    /// The default configuration.
-    #[must_use]
-    pub const fn standard() -> Self {
-        Self {
+    const DEFAULT: Self = Self {
         cache: CacheConfig {
             ttl: Duration::from_secs(300),
             max_stale: Duration::from_secs(3600),
             wait: Duration::from_secs(10),
         },
         reconcile_delay: Duration::from_secs(2),
-        }
-    }
+    };
 }
 
 /// Why a resource server cannot be built.
@@ -687,7 +683,7 @@ impl ResourceServerBuilder {
             port,
             clock,
             sleeper,
-            config: ServerConfig::standard(),
+            config: ServerConfig::default(),
             mechanisms: BTreeMap::new(),
             duplicate_mechanism: None,
             routes: BTreeMap::new(),
