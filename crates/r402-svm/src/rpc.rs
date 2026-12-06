@@ -43,12 +43,21 @@ impl Default for RpcConfig {
 #[error("{message}")]
 pub struct RpcError {
     message: String,
+    retryable: bool,
 }
 
 impl RpcError {
     fn new(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
+            retryable: false,
+        }
+    }
+
+    fn retryable(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            retryable: true,
         }
     }
 }
@@ -79,6 +88,32 @@ impl fmt::Debug for RpcClient {
 
 fn fault() -> Fault {
     Fault::new(FaultKind::Network, RpcError::new("solana rpc failed"))
+}
+
+fn retryable_fault() -> Fault {
+    Fault::new(
+        FaultKind::Network,
+        RpcError::retryable("solana rpc transport failed"),
+    )
+}
+
+fn retryable_source(fault: &Fault) -> bool {
+    std::error::Error::source(fault)
+        .and_then(|source| source.downcast_ref::<RpcError>())
+        .is_some_and(|error| error.retryable)
+}
+
+fn transport_fault(error: reqwest::Error) -> Fault {
+    let timeout = error.is_timeout();
+    let _ = error.without_url();
+    if timeout {
+        Fault::new(
+            FaultKind::Timeout,
+            RpcError::retryable("solana rpc timed out"),
+        )
+    } else {
+        retryable_fault()
+    }
 }
 
 fn chain_error(value: &Value) -> ChainError {
@@ -152,33 +187,30 @@ impl RpcClient {
 
     async fn rpc_once(&self, method: &str, params: Value) -> Result<Value, Fault> {
         let body = json!({"jsonrpc":"2.0","id":1,"method":method,"params":params});
-        let response = tokio::time::timeout(
-            self.config.timeout,
-            self.http.post(&self.endpoint.0).json(&body).send(),
-        )
-        .await
-        .map_err(|_| Fault::bare(FaultKind::Timeout))?
-        .map_err(|error| {
-            let _ = error.without_url();
-            fault()
-        })?;
-        if !response.status().is_success() {
-            return Err(fault());
-        }
-        if response.content_length().is_some_and(|len| {
-            usize::try_from(len).unwrap_or(usize::MAX) > self.config.max_response_bytes
-        }) {
-            return Err(fault());
-        }
-        let bytes = tokio::time::timeout(self.config.timeout, response.bytes())
+        let mut response = self
+            .http
+            .post(&self.endpoint.0)
+            .timeout(self.config.timeout)
+            .json(&body)
+            .send()
             .await
-            .map_err(|_| Fault::bare(FaultKind::Timeout))?
-            .map_err(|error| {
-                let _ = error.without_url();
+            .map_err(transport_fault)?;
+        let status = response.status();
+        if !status.is_success() {
+            return Err(if status.is_server_error() || status.as_u16() == 429 {
+                retryable_fault()
+            } else {
                 fault()
-            })?;
-        if bytes.len() > self.config.max_response_bytes {
-            return Err(fault());
+            });
+        }
+        let mut bytes = Vec::new();
+        loop {
+            let chunk = response.chunk().await.map_err(transport_fault)?;
+            let Some(chunk) = chunk else { break };
+            if bytes.len().saturating_add(chunk.len()) > self.config.max_response_bytes {
+                return Err(fault());
+            }
+            bytes.extend_from_slice(&chunk);
         }
         let value: Value = serde_json::from_slice(&bytes).map_err(|_| fault())?;
         if let Some(error) = value.get("error") {
@@ -195,7 +227,7 @@ impl RpcClient {
         loop {
             match self.rpc_once(method, params.clone()).await {
                 Ok(value) => return Ok(value),
-                Err(_) if attempts < self.config.read_retries => {
+                Err(error) if attempts < self.config.read_retries && retryable_source(&error) => {
                     attempts = attempts.saturating_add(1);
                     let nanos = std::time::SystemTime::now()
                         .duration_since(std::time::UNIX_EPOCH)
