@@ -91,19 +91,19 @@ method submitter::SignedTx::nonce — Allocated account nonce.
 method submitter::SignedTx::raw — Raw EIP-2718 transaction bytes.
 trait submitter::Submitter — Signs transactions without sending them, and sends signed transactions.
 trait method submitter::Submitter::accounts — Facilitator accounts this submitter can use, in EIP-55 form upstream.
+trait method submitter::Submitter::chain_id — The single chain this submitter signs for.
 trait method submitter::Submitter::send — Sends a signed transaction. `Ok(Err(_))` means the node certainly did
 trait method submitter::Submitter::sign — Chooses an account, allocates its nonce, selects fees and signs.
 struct submitter::TxRequest — A transaction to sign.
 function submitter::classify_send_message — Classifies a JSON-RPC send error message case-insensitively by substring.
 module verify — Read-only exact-EVM verification.
 struct verify::ChainConfig — One configured EVM chain.
-struct verify::ExactEvmFacilitator — Verify-only exact-EVM facilitator state.
-method verify::ExactEvmFacilitator::new — Creates a verifier. The chain configuration map is keyed by CAIP-2
+struct verify::ExactEvmFacilitator — Exact-EVM facilitator state for one network.
+method verify::ExactEvmFacilitator::new — Creates a facilitator for exactly one network.
 method verify::ExactEvmFacilitator::signers — Facilitator signer addresses in EIP-55 form.
 method verify::ExactEvmFacilitator::verify — Verifies a payment without signing, broadcasting or writing state.
 method verify::ExactEvmFacilitator::with_eip6492_factory — Adds one ERC-6492 factory to the allowlist. The default list is empty,
-method verify::ExactEvmFacilitator::with_submitter — Uses one submitter for every configured network. A submitter itself is
-struct verify::InvalidChainConfig — A configured network is not a canonical `eip155:<decimal>` network.
+enum verify::InvalidChainConfig — Why facilitator chain configuration is invalid.
 module wire — Strict exact-EVM wire types.
 enum wire::AssetTransferMethod — The asset transfer method of an exact EVM payment.
 method wire::AssetTransferMethod::as_str — The wire string.
