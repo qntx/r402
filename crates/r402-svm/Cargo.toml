@@ -38,11 +38,11 @@ wincode.workspace            = true
 getrandom      = { workspace = true, optional = true }
 reqwest        = { workspace = true, optional = true }
 solana-keypair = { workspace = true, optional = true }
-tokio          = { workspace = true, optional = true, features = ["io-util", "macros", "net", "rt", "time"] }
+tokio          = { workspace = true, optional = true, features = ["time"] }
 zeroize        = { workspace = true, optional = true }
 
 [dev-dependencies]
 r402-testkit.workspace   = true
 proptest.workspace       = true
-tokio                    = { workspace = true, features = ["rt-multi-thread"] }
+tokio                    = { workspace = true, features = ["io-util", "macros", "net", "rt", "rt-multi-thread", "time"] }
 solana-keypair.workspace = true
