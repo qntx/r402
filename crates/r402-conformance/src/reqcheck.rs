@@ -167,7 +167,11 @@ pub fn links_in(path: &Path, text: &str) -> Vec<(String, Link)> {
             .map(|l| l.trim())
             .take_while(|l| l.starts_with("///") || l.starts_with("#["))
             .any(|l| l == "#[test]");
-        for linked in id.split(',').map(str::trim).filter(|linked| !linked.is_empty()) {
+        for linked in id
+            .split(',')
+            .map(str::trim)
+            .filter(|linked| !linked.is_empty())
+        {
             found.push((
                 linked.to_owned(),
                 Link {

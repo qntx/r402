@@ -732,7 +732,8 @@ mod tests {
             Some("permit2")
         );
         let payload_object = repaired["payload"].as_object().unwrap();
-        let decoded = ExactEvmPayload::decode(payload_object, AssetTransferMethod::Permit2).unwrap();
+        let decoded =
+            ExactEvmPayload::decode(payload_object, AssetTransferMethod::Permit2).unwrap();
         let ExactEvmPayload::Permit2(payload) = decoded else {
             panic!("not a Permit2 payload")
         };
