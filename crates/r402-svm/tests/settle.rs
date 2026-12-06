@@ -389,6 +389,23 @@ async fn the_mechanism_has_no_confirmation_loop() {
     );
     let calls = fixture.provider.calls();
     assert_eq!(calls.len() - before, 2, "{calls:?}");
+
+    let hanging = fixture_with_send(SendAnswer::Accepted);
+    hanging.provider.set_hang_status(true);
+    let ledger = fixture_ledger(&hanging);
+    let response = run_core_settle(&hanging, ledger, UnixTime::from_secs(START + 5));
+    assert_eq!(
+        response.error_reason.as_deref(),
+        Some(ErrorCode::SettlementPending.as_str())
+    );
+    assert_ne!(response.transaction, "");
+    let status_rounds = hanging
+        .provider
+        .calls()
+        .iter()
+        .filter(|call| call.starts_with("status:"))
+        .count();
+    assert!(status_rounds <= 3, "unbounded observation: {status_rounds}");
 }
 
 use r402_core::ledger::MemoryLedger;
