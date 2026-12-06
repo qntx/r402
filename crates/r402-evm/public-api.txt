@@ -1,3 +1,4 @@
+module client — Buyer-side payload creation. This module is reserved for the client layer.
 module eip712 — EIP-712 typed data for EIP-3009 and Permit2.
 enum eip712::TypedData — One exact-EVM typed-data value.
 method eip712::TypedData::eip3009 — Builds EIP-3009 typed data.
@@ -41,6 +42,8 @@ trait method provider::Provider::transaction_input — Transaction destination a
 struct provider::Receipt — A transaction receipt.
 enum provider::SendOutcome — A classified raw-transaction send outcome.
 enum provider::SendRejection — Why a node certainly rejected a raw transaction.
+module rpc — Alloy-backed JSON-RPC providers. This module is reserved for the RPC layer.
+module server — Resource-server pricing and requirement finishing. This module is reserved
 module signature — Signature parsing and classification.
 enum signature::ClassifiedSignature — Signature classification after removing any ERC-6492 wrapper.
 struct signature::EcdsaSignature — A parsed 65-byte ECDSA signature with parity normalised to 27/28 for
@@ -55,6 +58,14 @@ struct signature::Erc6492Signature — ERC-6492 deployment wrapper.
 enum signature::SignatureShapeError — Why signature structure parsing failed.
 function signature::classify — Classifies signature bytes.
 function signature::has_erc6492_suffix — Whether the bytes end with the ERC-6492 magic suffix.
+module submitter — Transaction signing, nonce allocation and broadcasting. This module is
+module verify — Read-only exact-EVM verification.
+struct verify::ChainConfig — One configured EVM chain.
+struct verify::ExactEvmFacilitator — Verify-only exact-EVM facilitator state.
+method verify::ExactEvmFacilitator::new — Creates a verifier. The chain configuration map is keyed by CAIP-2
+method verify::ExactEvmFacilitator::signers — Facilitator signer addresses in EIP-55 form.
+method verify::ExactEvmFacilitator::verify — Verifies a payment without signing, broadcasting or writing state.
+method verify::ExactEvmFacilitator::with_eip6492_factory — Adds one ERC-6492 factory to the allowlist. The default list is empty,
 module wire — Strict exact-EVM wire types.
 enum wire::AssetTransferMethod — The asset transfer method of an exact EVM payment.
 method wire::AssetTransferMethod::as_str — The wire string.
