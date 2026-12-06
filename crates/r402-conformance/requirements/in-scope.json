@@ -1,0 +1,3674 @@
+{
+ "upstream": {
+  "repo": "github.com/x402-foundation/x402",
+  "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+ },
+ "source": "x402-research/dossier/requirements.json",
+ "generated_by": "crates/r402-conformance/vendor.py",
+ "scope": "CORE-*; HTTP header codec entries HTTP-002, HTTP-003, HTTP-005, HTTP-007, HTTP-008, HTTP-009, HTTP-010; FAC body-shape entries FAC-010, FAC-016, FAC-017, FAC-018, FAC-019, FAC-020, FAC-021, FAC-023, FAC-024, FAC-025, FAC-026, FAC-027, FAC-028, FAC-029",
+ "requirements": [
+  {
+   "id": "CORE-001",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The x402 protocol follows a standard request-response cycle with payment integration:",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     38,
+     38
+    ]
+   },
+   "section": "X402 Protocol Specification > 2. Core Payment Flow",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-002",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "**Client Request**: Client makes a request to a resource server",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     40,
+     40
+    ]
+   },
+   "section": "X402 Protocol Specification > 2. Core Payment Flow",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-003",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "**Payment Required Response**: If no valid payment is attached, the server responds with a payment required signal and payment requirements",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     41,
+     41
+    ]
+   },
+   "section": "X402 Protocol Specification > 2. Core Payment Flow",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-004",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Payment Authorization Request**: Client submits a signed payment authorization in the subsequent request",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     42,
+     42
+    ]
+   },
+   "section": "X402 Protocol Specification > 2. Core Payment Flow",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-005",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "**Settlement Response**: Server verifies the payment authorization and initiates blockchain settlement",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     43,
+     43
+    ]
+   },
+   "section": "X402 Protocol Specification > 2. Core Payment Flow",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-006",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "This cycle describes the default `authorization` payment flow, in which the payment is verified before the resource executes and settled afterward.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     45,
+     45
+    ]
+   },
+   "section": "X402 Protocol Specification > 2. Core Payment Flow",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-007",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Schemes may declare other flows that settle before execution; see section 6.1 Payment Flow Models.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     45,
+     45
+    ]
+   },
+   "section": "X402 Protocol Specification > 2. Core Payment Flow",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-008",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The x402 protocol defines standard response types with specific semantics:",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     57,
+     57
+    ]
+   },
+   "section": "X402 Protocol Specification > 4. Response Types",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-009",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**Success**: Request successful, payment verified and settled",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     59,
+     59
+    ]
+   },
+   "section": "X402 Protocol Specification > 4. Response Types",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-010",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**Payment Required**: Payment required to access the resource",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     60,
+     60
+    ]
+   },
+   "section": "X402 Protocol Specification > 4. Response Types",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-011",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**Invalid Request**: Invalid payment payload or payment requirements",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     61,
+     61
+    ]
+   },
+   "section": "X402 Protocol Specification > 4. Response Types",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-012",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "**Server Error**: Server error during payment processing",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     62,
+     62
+    ]
+   },
+   "section": "X402 Protocol Specification > 4. Response Types",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-013",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Transport-specific implementations map these response types to appropriate transport mechanisms (e.g., HTTP status codes, JSON-RPC error codes, etc.).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     64,
+     64
+    ]
+   },
+   "section": "X402 Protocol Specification > 4. Response Types",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-014",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "These are completely independent of both transport mechanism and payment scheme.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     68,
+     68
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-015",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "All transports and schemes use these exact data structures, differing only in how they represent them (transport layer) and what validation/settlement logic they apply (scheme layer).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     68,
+     68
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-016",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "When a resource server requires payment, it responds with a payment required signal containing the `PaymentRequired` object.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     74,
+     74
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.1 JSON Payload",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-017",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "The transport defines where this object is carried.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     74,
+     74
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.1 JSON Payload",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-018",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "For HTTP, the canonical wire location is the base64-encoded `PAYMENT-REQUIRED` response header, see [HTTP Payment Required Signaling](./transports-v2/http.md#payment-required-signaling).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     74,
+     74
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.1 JSON Payload",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-019",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": "must",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `x402Version` | `number` | Required | Protocol version identifier (must be 2) |",
+   "statement": "`x402Version` (`number`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     114,
+     114
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-020",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": "is required",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `error` | `string` | Optional | Human-readable error message explaining why payment is required |",
+   "statement": "`error` (`string`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     115,
+     115
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-021",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `resource` | `object` | Required | ResourceInfo object describing the protected resource |",
+   "statement": "`resource` (`object`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     116,
+     116
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-022",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `accepts` | `array` | Required | Array of payment requirement objects defining acceptable payment methods |",
+   "statement": "`accepts` (`array`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     117,
+     117
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-023",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `extensions` | `object` | Optional | Protocol extensions data |",
+   "statement": "`extensions` (`object`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     118,
+     118
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-024",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Each `PaymentRequirements` object in the `accepts` array contains:",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     120,
+     120
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-025",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `scheme` | `string` | Required | Payment scheme identifier (e.g., \"exact\") |",
+   "statement": "`scheme` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     124,
+     124
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-026",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `network` | `string` | Required | Blockchain network identifier in CAIP-2 format (e.g., \"eip155:84532\") |",
+   "statement": "`network` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     125,
+     125
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-027",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `amount` | `string` | Required | Required payment amount in atomic token units |",
+   "statement": "`amount` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     126,
+     126
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-028",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `asset` | `string` | Required | Token contract address or ISO 4217 currency code for fiat |",
+   "statement": "`asset` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     127,
+     127
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-029",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "| `payTo` | `string` | Required | Recipient wallet address or role constant (e.g., \"merchant\") |",
+   "statement": "`payTo` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     128,
+     128
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-030",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `maxTimeoutSeconds` | `number` | Required | Maximum time allowed for payment completion |",
+   "statement": "`maxTimeoutSeconds` (`number`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     129,
+     129
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-031",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `extra` | `object` | Optional | Additional information. Reserved protocol keys: `assetTransferMethod`, `paymentFlow` (section 6.1); other keys are scheme-specific |",
+   "statement": "`extra` (`object`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     130,
+     130
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-032",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `url` | `string` | Required | URL of the protected resource |",
+   "statement": "`url` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     136,
+     136
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-033",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `description` | `string` | Optional | Human-readable description of the resource |",
+   "statement": "`description` (`string`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     137,
+     137
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-034",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `mimeType` | `string` | Optional | MIME type of the expected response |",
+   "statement": "`mimeType` (`string`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     138,
+     138
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-035",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `serviceName` | `string` | Optional | Human-readable name of the service hosting the resource. Printable ASCII, max 32 characters. |",
+   "statement": "`serviceName` (`string`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     139,
+     139
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-036",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `tags` | `array[string]` | Optional | Topical tags for the service, used for discovery filtering. Max 5 entries; each printable ASCII, max 32 characters. |",
+   "statement": "`tags` (`array[string]`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     140,
+     140
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-037",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `iconUrl` | `string` | Optional | Absolute `https`/`http` URL to an icon representing the service. Max 2048 characters. |",
+   "statement": "`iconUrl` (`string`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     141,
+     141
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-038",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The `Extensions` object is a key-value map where each key is an extension identifier and each value follows a standardized structure:",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     143,
+     143
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-039",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "| `info` | `object` | Required | Extension-specific data provided by the server |",
+   "statement": "`info` (`object`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     147,
+     147
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-040",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `schema` | `object` | Required | JSON Schema defining the expected structure of `info` |",
+   "statement": "`schema` (`object`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     148,
+     148
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-041",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Extensions enable modular optional functionality beyond core payment mechanics.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     150,
+     150
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-042",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "Servers advertise supported extensions in `PaymentRequired`, and clients echo them in `PaymentPayload`.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     150,
+     150
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-043",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client"
+   ],
+   "quote": "The client must include at least the info received; it may append additional info but cannot delete or overwrite existing info.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     150,
+     150
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.1.2 Field Descriptions",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-044",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "The client includes payment authorization as JSON in the payment payload field:",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     156,
+     156
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.1 JSON Structure",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-045",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `x402Version` | `number` | Required | Protocol version identifier |",
+   "statement": "`x402Version` (`number`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     199,
+     199
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-046",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `resource` | `object` | Optional | ResourceInfo object describing the resource being accessed |",
+   "statement": "`resource` (`object`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     200,
+     200
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-047",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `accepted` | `object` | Required | PaymentRequirements object indicating the payment method chosen |",
+   "statement": "`accepted` (`object`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     201,
+     201
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-048",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `payload` | `object` | Required | Scheme-specific payment data |",
+   "statement": "`payload` (`object`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     202,
+     202
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-049",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `extensions` | `object` | Optional | Protocol extensions data |",
+   "statement": "`extensions` (`object`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     203,
+     203
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-050",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The `accepted` field contains a `PaymentRequirements` object (see section 5.1.2).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     205,
+     205
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-051",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The `payload` field contains scheme-specific data.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     207,
+     207
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-052",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `signature` | `string` | Required | EIP-712 signature for authorization |",
+   "statement": "`signature` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     211,
+     211
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-053",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `authorization` | `object` | Required | EIP-3009 authorization parameters |",
+   "statement": "`authorization` (`object`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     212,
+     212
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-054",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "| `from` | `string` | Required | Payer's wallet address |",
+   "statement": "`from` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     218,
+     218
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-055",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "| `to` | `string` | Required | Recipient's wallet address |",
+   "statement": "`to` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     219,
+     219
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-056",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `value` | `string` | Required | Payment amount in atomic units |",
+   "statement": "`value` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     220,
+     220
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-057",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `validAfter` | `string` | Required | Unix timestamp when authorization becomes valid |",
+   "statement": "`validAfter` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     221,
+     221
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-058",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `validBefore` | `string` | Required | Unix timestamp when authorization expires |",
+   "statement": "`validBefore` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     222,
+     222
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-059",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `nonce` | `string` | Required | 32-byte random nonce to prevent replay attacks |",
+   "statement": "`nonce` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     223,
+     223
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.2.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-060",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "After payment settlement, the server includes transaction details in the payment response field as JSON:",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     229,
+     229
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.3.1 JSON Structure",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-061",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `success` | `boolean` | Required | Indicates whether the payment settlement was successful |",
+   "statement": "`success` (`boolean`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     246,
+     246
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.3.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-062",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `errorReason` | `string` | Optional | Error reason if settlement failed (omitted if successful) |",
+   "statement": "`errorReason` (`string`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     247,
+     247
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.3.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-063",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `errorMessage` | `string` | Optional | Human-readable explanation of `errorReason` |",
+   "statement": "`errorMessage` (`string`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     248,
+     248
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.3.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-064",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "| `payer` | `string` | Optional | Address of the payer's wallet |",
+   "statement": "`payer` (`string`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     249,
+     249
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.3.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-065",
+   "area": "CORE",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `transaction` | `string` | Required | Blockchain transaction hash (empty string if no transaction was broadcast; MUST be non-empty when `errorReason` is `settlement_pending` — see §9 Error Handling) |",
+   "statement": "`transaction` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     250,
+     250
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.3.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-066",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `network` | `string` | Required | Blockchain network identifier in CAIP-2 format |",
+   "statement": "`network` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     251,
+     251
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.3.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-067",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `amount` | `string` | Optional | The actual amount settled in atomic units (omitted if not applicable) |",
+   "statement": "`amount` (`string`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     252,
+     252
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.3.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-068",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `extensions` | `object` | Optional | Protocol extensions data |",
+   "statement": "`extensions` (`object`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     253,
+     253
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.3.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-069",
+   "area": "CORE",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `isValid` | `boolean` | Required | Indicates whether the payment authorization is valid |",
+   "statement": "`isValid` (`boolean`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     264,
+     264
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.4.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-070",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `invalidReason` | `string` | Optional | Reason for invalidity (omitted if valid) |",
+   "statement": "`invalidReason` (`string`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     265,
+     265
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.4.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-071",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `invalidMessage` | `string` | Optional | Human-readable explanation of `invalidReason` |",
+   "statement": "`invalidMessage` (`string`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     266,
+     266
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.4.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-072",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "| `payer` | `string` | Optional | Address of the payer's wallet |",
+   "statement": "`payer` (`string`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     267,
+     267
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.4.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-073",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `extensions` | `object` | Optional | Protocol extensions data |",
+   "statement": "`extensions` (`object`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     268,
+     268
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.4.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-074",
+   "area": "CORE",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `extra` | `object` | Optional | Scheme-specific additional data |",
+   "statement": "`extra` (`object`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     269,
+     269
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.4.2 Field Descriptions",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-075",
+   "area": "CORE",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "facilitator"
+   ],
+   "quote": "Facilitators MAY expose extension outcomes separately from `extensions` as `extensionResponses` (populated from the transport sidechannel; never serialized to buyers).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     271,
+     271
+    ]
+   },
+   "section": "X402 Protocol Specification > 5. Types > 5.4.2 Field Descriptions",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-076",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Payment schemes define how payments are formed, validated, and settled on specific payment networks.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     275,
+     275
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic)",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-077",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Schemes are independent of the underlying transport mechanism.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     275,
+     275
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-078",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "How to construct the `payload` field within `PaymentPayload`",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     279,
+     279
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-079",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Settlement and validation procedures",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     280,
+     280
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic)",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-080",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Requirements in the `extra` field of `PaymentRequirements` (reserved protocol keys in section 6.1; remaining keys are scheme-specific)",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     281,
+     281
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-081",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Individual schemes and their per-network bindings — including `exact`, `upto`, `batch-settlement`, and `auth-capture` — are specified under [`specs/schemes/`](./schemes/).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     283,
+     283
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic)",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-082",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "An `assetTransferMethod` identifies **how** value is authorized or moved for a mechanism (a scheme on a specific network) — for example `eip3009` vs `permit2` on EVM `exact`, or `sequence` vs `ticketSequence` on XRPL `exact`.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     287,
+     287
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-083",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Allowed `assetTransferMethod` string values are mechanism-defined; this protocol reserves the key name, not a global ATM vocabulary.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     287,
+     287
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-084",
+   "area": "CORE",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Mechanisms MAY reuse the same ATM string across networks when semantics align.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     287,
+     287
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-085",
+   "area": "CORE",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "`extra.assetTransferMethod` and `extra.paymentFlow` are protocol-reserved keys in `PaymentRequirements.extra`: clients and servers MUST interpret them as defined here rather than as opaque scheme-private fields.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     287,
+     287
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-086",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Schemes differ not only in how a payment is formed and validated, but in **when** settlement occurs relative to resource execution.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     289,
+     289
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-087",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A mechanism declares supported payment flows **per `assetTransferMethod`**, each with a default flow, plus a scheme-level default `assetTransferMethod` used when `extra.assetTransferMethod` is omitted.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     289,
+     289
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-088",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The resolved flow determines which of the facilitator's read-only `/verify` (section 7.1) and state-committing `/settle` (section 7.2) run, and in what order, around the resource server's execution of the protected request.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     289,
+     289
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-089",
+   "area": "CORE",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "A flow's ordering MAY omit `/verify` (see `upfront` and `escrow` below).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     289,
+     289
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "CORE-090",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Omitting `extra.assetTransferMethod` or `extra.paymentFlow` means the mechanism default when resolving.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     291,
+     291
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-091",
+   "area": "CORE",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "When the resolved payment flow is not `authorization`, `PaymentRequired` `accepts[].extra.paymentFlow` MUST be present so clients can reason about pre-handler fund commitment without scheme-specific knowledge (for example, distinguishing an SVM upto `escrow` default from an EVM upto `authorization` default).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     291,
+     291
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-092",
+   "area": "CORE",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "`authorization` MAY be omitted or explicit.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     291,
+     291
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-093",
+   "area": "CORE",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Resource servers MUST reject unsupported `assetTransferMethod` / payment flow combinations.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     291,
+     291
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-094",
+   "area": "CORE",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients MUST NOT construct a payment for a `paymentFlow` they do not recognize, and SHOULD skip such `accepts[]` entries when selecting.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     291,
+     291
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-095",
+   "area": "CORE",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "client"
+   ],
+   "quote": "When a resource offers both `authorization` (post-handler settlement) and a pre-handler-settlement flow (`upfront` or `escrow`) for the same request, clients SHOULD prefer `authorization`.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     291,
+     291
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-096",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `authorization` (default) | verify → resource → settle → respond | Read-only verify before the resource executes; funds move only after it completes successfully. |",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     297,
+     297
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "table",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-097",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `upfront` | settle → resource → respond | Payment is durably committed before the resource executes, giving the server finality first. Facilitator `/verify` is not part of this ordering; validity is established by settle. Required by networks with no pull-settlement primitive. |",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     298,
+     298
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "table",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-098",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| `escrow` | settle → resource → settle → respond | A first settle commits a deposit or ceiling, the resource executes, and a second settle records the final charge. Facilitator `/verify` is not part of this ordering; the first settle is the pre-resource check. |",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     299,
+     299
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "table",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-099",
+   "area": "CORE",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Invariant: at least one check — a verify or settle before the resource — MUST run before the resource executes.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     301,
+     301
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-100",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": "never",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The resource never executes with nothing checked.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     301,
+     301
+    ]
+   },
+   "section": "X402 Protocol Specification > 6. Payment Schemes (The Logic) > 6.1 Asset Transfer Methods and Payment Flow Models",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-010",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Request:** Same structure as `/verify` endpoint (contains `paymentPayload` and `paymentRequirements`).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     399,
+     399
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2 POST /settle",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "FAC-016",
+   "area": "FAC",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "facilitator"
+   ],
+   "quote": "Facilitators MAY communicate extension-specific processing outcomes on verify and settle responses through a transport-specific sidechannel that is **not** part of the JSON response body and **not** forwarded to buyers.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     430,
+     430
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2.1 Extension Responses Sidechannel",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "FAC-017",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "On HTTP, the sidechannel is the `EXTENSION-RESPONSES` header:",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     432,
+     432
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2.1 Extension Responses Sidechannel",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-018",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| Header name | `EXTENSION-RESPONSES` |",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     436,
+     436
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2.1 Extension Responses Sidechannel",
+   "kind": "table",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-019",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| Header value | Base64-encoded JSON object keyed by extension name |",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     437,
+     437
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2.1 Extension Responses Sidechannel",
+   "kind": "table",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-020",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Each key holds the extension's outcome object.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     439,
+     439
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2.1 Extension Responses Sidechannel",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-021",
+   "area": "FAC",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Extension specs define the payload shape under their key (for example, `bazaar` in `specs/extensions/bazaar.md`).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     439,
+     439
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.2.1 Extension Responses Sidechannel",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-023",
+   "area": "FAC",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| `kinds` | `array` | Required | Array of supported payment kind objects |",
+   "statement": "`kinds` (`array`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     483,
+     483
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.3.1 SupportedResponse Fields",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-024",
+   "area": "FAC",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| `extensions` | `array` | Required | Array of extension identifiers the facilitator has implemented |",
+   "statement": "`extensions` (`array`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     484,
+     484
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.3.1 SupportedResponse Fields",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-025",
+   "area": "FAC",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "| `signers` | `object` | Required | Map of CAIP-2 patterns (e.g., `eip155:*`) to public signer addresses |",
+   "statement": "`signers` (`object`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     485,
+     485
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.3.1 SupportedResponse Fields",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-026",
+   "area": "FAC",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| `x402Version` | `number` | Required | Protocol version supported (2 for v2) |",
+   "statement": "`x402Version` (`number`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     491,
+     491
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.3.1 SupportedResponse Fields",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-027",
+   "area": "FAC",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| `scheme` | `string` | Required | Payment scheme identifier (e.g., \"exact\") |",
+   "statement": "`scheme` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     492,
+     492
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.3.1 SupportedResponse Fields",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-028",
+   "area": "FAC",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| `network` | `string` | Required | Blockchain network identifier in CAIP-2 format |",
+   "statement": "`network` (`string`) is Required",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     493,
+     493
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.3.1 SupportedResponse Fields",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "FAC-029",
+   "area": "FAC",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| `extra` | `object` | Optional | Additional scheme-specific configuration |",
+   "statement": "`extra` (`object`) is Optional",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     494,
+     494
+    ]
+   },
+   "section": "X402 Protocol Specification > 7. Facilitator Interface > 7.3.1 SupportedResponse Fields",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-101",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "The x402 protocol defines standard error codes that may be returned by facilitators or resource servers.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     593,
+     593
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-102",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "These error codes help clients understand why a payment failed and take appropriate action.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     593,
+     593
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-103",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "The optional `invalidMessage` and `errorMessage` fields provide human-readable diagnostics for logs and operators.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     595,
+     595
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-104",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "Their text is free-form and may change across facilitators or releases.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     595,
+     595
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-105",
+   "area": "CORE",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "When matching specific error conditions, clients MUST use the corresponding `invalidReason` or `errorReason` code and MUST NOT rely on message text.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     595,
+     595
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-106",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`insufficient_funds`**: Client does not have enough tokens to complete the payment",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     597,
+     597
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-107",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`invalid_exact_evm_payload_authorization_valid_after`**: Payment authorization is not yet valid (before validAfter timestamp)",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     598,
+     598
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-108",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`invalid_exact_evm_payload_authorization_valid_before`**: Payment authorization has expired (after validBefore timestamp)",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     599,
+     599
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-109",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`invalid_exact_evm_payload_authorization_value_mismatch`**: Payment amount does not exactly match the required amount",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     600,
+     600
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-110",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`invalid_exact_evm_payload_signature`**: Payment authorization signature is invalid or improperly signed",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     601,
+     601
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-111",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`invalid_exact_evm_payload_recipient_mismatch`**: Recipient address does not match payment requirements",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     602,
+     602
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-112",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`invalid_network`**: Specified blockchain network is not supported",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     603,
+     603
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-113",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`invalid_payload`**: Payment payload is malformed or contains invalid data",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     604,
+     604
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-114",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`invalid_payment_requirements`**: Payment requirements object is invalid or malformed",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     605,
+     605
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-115",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`invalid_scheme`**: Specified payment scheme is not supported",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     606,
+     606
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-116",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`unsupported_scheme`**: Payment scheme is not supported by the facilitator",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     607,
+     607
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-117",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`invalid_x402_version`**: Protocol version is not supported",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     608,
+     608
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-118",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`invalid_transaction_state`**: Blockchain transaction failed or was rejected",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     609,
+     609
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-119",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`unexpected_verify_error`**: Unexpected error occurred during payment verification",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     610,
+     610
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "CORE-120",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`unexpected_settle_error`**: Unexpected error occurred during payment settlement",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     611,
+     611
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-121",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`settlement_pending`**: The settlement transaction was broadcast but its confirmation could not be established (e.g. a node/RPC error or timeout while waiting for the receipt).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     612,
+     612
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-122",
+   "area": "CORE",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "Facilitators MAY return this **non-terminal** code — the transaction may still confirm on chain.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     612,
+     612
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-123",
+   "area": "CORE",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "A `SettleResponse` with this `errorReason` MUST carry a non-empty `transaction` (the broadcast hash) and `network` so the caller can reconcile on chain before deciding whether to retry.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     612,
+     612
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-124",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The x402 protocol implements multiple layers of protection against replay attacks:",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     618,
+     618
+    ]
+   },
+   "section": "X402 Protocol Specification > 10. Security Considerations > 10.1 Replay Attack Prevention",
+   "kind": "para",
+   "test": "review"
+  },
+  {
+   "id": "CORE-125",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**EIP-3009 Nonce**: Each authorization includes a unique 32-byte nonce to prevent replay attacks",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     620,
+     620
+    ]
+   },
+   "section": "X402 Protocol Specification > 10. Security Considerations > 10.1 Replay Attack Prevention",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "CORE-126",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**Blockchain Protection**: EIP-3009 contracts inherently prevent nonce reuse at the smart contract level",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     621,
+     621
+    ]
+   },
+   "section": "X402 Protocol Specification > 10. Security Considerations > 10.1 Replay Attack Prevention",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "CORE-127",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**Time Constraints**: Authorizations have explicit valid time windows to limit their lifetime",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     622,
+     622
+    ]
+   },
+   "section": "X402 Protocol Specification > 10. Security Considerations > 10.1 Replay Attack Prevention",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "CORE-128",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Signature Verification**: All authorizations are cryptographically signed by the payer",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     623,
+     623
+    ]
+   },
+   "section": "X402 Protocol Specification > 10. Security Considerations > 10.1 Replay Attack Prevention",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "CORE-129",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The protocol supports integration with authentication systems (e.g., Sign-In with Ethereum - SIWE) to enable authenticated pricing models where verified users receive discounted rates or special access terms.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     627,
+     627
+    ]
+   },
+   "section": "X402 Protocol Specification > 10. Security Considerations > 10.2 Authentication Integration",
+   "kind": "para",
+   "test": "review"
+  },
+  {
+   "id": "CORE-130",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Networks in x402 v2 use CAIP-2 (Chain Agnostic Improvement Proposal) format: `namespace:reference`.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     633,
+     633
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-131",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**Format:** `{namespace}:{reference}` (e.g., `eip155:8453` for Base mainnet)",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     635,
+     635
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-132",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Non-blockchain networks are encouraged to follow the CAIP-2 format (e.g., `ach:us`, `sepa:eu`).",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     637,
+     637
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-133",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Both EVM and Solana networks are supported by the reference implementations, e.g.:",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     639,
+     639
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-134",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**`eip155:84532`**: Base Sepolia testnet",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     641,
+     641
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-135",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**`eip155:8453`**: Base mainnet",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     642,
+     642
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-136",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**`eip155:43113`**: Avalanche Fuji testnet",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     643,
+     643
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-137",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**`eip155:43114`**: Avalanche mainnet",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     644,
+     644
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-138",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**`solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`**: Solana mainnet",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     645,
+     645
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-139",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**`solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1`**: Solana devnet",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     646,
+     646
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-140",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "ERC-20 tokens implementing EIP-3009 (Transfer with Authorization)",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     653,
+     653
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.2 Supported Assets",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-141",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Any SPL token",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     657,
+     657
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.2 Supported Assets",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-142",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Token2022 program tokens",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     658,
+     658
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.2 Supported Assets",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-143",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Token availability depends on facilitator service capabilities and network-specific deployments.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     660,
+     660
+    ]
+   },
+   "section": "X402 Protocol Specification > 11. Implementation Notes > 11.2 Supported Assets",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-002",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Mechanism**: HTTP 402 status code with `PAYMENT-REQUIRED` header **Data Format**: Base64-encoded `PaymentRequired` schema in header",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     11,
+     12
+    ]
+   },
+   "section": "Transport: HTTP > Payment Required Signaling",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-003",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "The `PAYMENT-REQUIRED` header is the canonical HTTP transport location for the `PaymentRequired` object.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     14,
+     15
+    ]
+   },
+   "section": "Transport: HTTP > Payment Required Signaling",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-005",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Mechanism**: `PAYMENT-SIGNATURE` header containing base64-encoded JSON **Data Format**: Base64-encoded `PaymentPayload` schema",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     59,
+     60
+    ]
+   },
+   "section": "Transport: HTTP > Payment Payload Transmission",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-007",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Mechanism**: `PAYMENT-RESPONSE` header containing base64-encoded JSON **Data Format**: Base64-encoded `SettlementResponse` schema",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     115,
+     116
+    ]
+   },
+   "section": "Transport: HTTP > Settlement Response Delivery",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "HTTP-008",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "| `PAYMENT-REQUIRED` | Server → Client | Base64-encoded `PaymentRequired` object |",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     168,
+     168
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary",
+   "kind": "table",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-009",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "| `PAYMENT-SIGNATURE` | Client → Server | Base64-encoded `PaymentPayload` object |",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     169,
+     169
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary",
+   "kind": "table",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-010",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "| `PAYMENT-RESPONSE` | Server → Client | Base64-encoded `SettlementResponse` object |",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     170,
+     170
+    ]
+   },
+   "section": "Transport: HTTP > Header Summary",
+   "kind": "table",
+   "test": "onchain-simulated"
+  }
+ ],
+ "error_codes": [
+  {
+   "code": "insufficient_funds",
+   "requirement": "CORE-106",
+   "quote": "**`insufficient_funds`**: Client does not have enough tokens to complete the payment"
+  },
+  {
+   "code": "invalid_exact_evm_payload_authorization_valid_after",
+   "requirement": "CORE-107",
+   "quote": "**`invalid_exact_evm_payload_authorization_valid_after`**: Payment authorization is not yet valid (before validAfter timestamp)"
+  },
+  {
+   "code": "invalid_exact_evm_payload_authorization_valid_before",
+   "requirement": "CORE-108",
+   "quote": "**`invalid_exact_evm_payload_authorization_valid_before`**: Payment authorization has expired (after validBefore timestamp)"
+  },
+  {
+   "code": "invalid_exact_evm_payload_authorization_value_mismatch",
+   "requirement": "CORE-109",
+   "quote": "**`invalid_exact_evm_payload_authorization_value_mismatch`**: Payment amount does not exactly match the required amount"
+  },
+  {
+   "code": "invalid_exact_evm_payload_signature",
+   "requirement": "CORE-110",
+   "quote": "**`invalid_exact_evm_payload_signature`**: Payment authorization signature is invalid or improperly signed"
+  },
+  {
+   "code": "invalid_exact_evm_payload_recipient_mismatch",
+   "requirement": "CORE-111",
+   "quote": "**`invalid_exact_evm_payload_recipient_mismatch`**: Recipient address does not match payment requirements"
+  },
+  {
+   "code": "invalid_network",
+   "requirement": "CORE-112",
+   "quote": "**`invalid_network`**: Specified blockchain network is not supported"
+  },
+  {
+   "code": "invalid_payload",
+   "requirement": "CORE-113",
+   "quote": "**`invalid_payload`**: Payment payload is malformed or contains invalid data"
+  },
+  {
+   "code": "invalid_payment_requirements",
+   "requirement": "CORE-114",
+   "quote": "**`invalid_payment_requirements`**: Payment requirements object is invalid or malformed"
+  },
+  {
+   "code": "invalid_scheme",
+   "requirement": "CORE-115",
+   "quote": "**`invalid_scheme`**: Specified payment scheme is not supported"
+  },
+  {
+   "code": "unsupported_scheme",
+   "requirement": "CORE-116",
+   "quote": "**`unsupported_scheme`**: Payment scheme is not supported by the facilitator"
+  },
+  {
+   "code": "invalid_x402_version",
+   "requirement": "CORE-117",
+   "quote": "**`invalid_x402_version`**: Protocol version is not supported"
+  },
+  {
+   "code": "invalid_transaction_state",
+   "requirement": "CORE-118",
+   "quote": "**`invalid_transaction_state`**: Blockchain transaction failed or was rejected"
+  },
+  {
+   "code": "unexpected_verify_error",
+   "requirement": "CORE-119",
+   "quote": "**`unexpected_verify_error`**: Unexpected error occurred during payment verification"
+  },
+  {
+   "code": "unexpected_settle_error",
+   "requirement": "CORE-120",
+   "quote": "**`unexpected_settle_error`**: Unexpected error occurred during payment settlement"
+  },
+  {
+   "code": "settlement_pending",
+   "requirement": "CORE-121",
+   "quote": "**`settlement_pending`**: The settlement transaction was broadcast but its confirmation could not be established (e.g. a node/RPC error or timeout while waiting for the receipt)."
+  },
+  {
+   "code": "duplicate_settlement",
+   "requirement": "SCHEME-EXACT-SVM-216",
+   "quote": "If the key is already present in the cache, reject the settlement with a `\"duplicate_settlement\"` error."
+  },
+  {
+   "code": "permit2_allowance_required",
+   "requirement": "SCHEME-EXACT-EVM-036",
+   "quote": "**If neither exists:** Return `412 Precondition Failed` (Error Code: `PERMIT2_ALLOWANCE_REQUIRED`)."
+  }
+ ]
+}

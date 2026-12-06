@@ -1,5 +1,5 @@
 [workspace]
-members  = ["crates/r402-core", "crates/r402-testkit"]
+members  = ["crates/r402-conformance", "crates/r402-core", "crates/r402-testkit"]
 exclude  = ["fuzz"]
 resolver = "3"
 

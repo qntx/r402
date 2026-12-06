@@ -1,0 +1,122 @@
+# Requirements of the stage-0 scope that no test covers yet, each a real
+# ambiguity of the specification or an item of a later stage.
+
+[[waiver]]
+id      = "CORE-001"
+reason  = "Describes the end-to-end request/402/pay/settle cycle; exercised by the client, resource-server and facilitator engines and the upstream e2e harness (stage 1a, stage 2)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-002"
+reason  = "Client request step of the cycle; the buyer engine and HTTP transport own it (stage 1a)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-003"
+reason  = "The resource server answering an unpaid request with PaymentRequired; resource-server engine and HTTP layer (stage 1a)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-004"
+reason  = "The client attaching a signed authorization to the retry; buyer engine and mechanism signers (stage 1)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-005"
+reason  = "The resource server verifying and initiating settlement; resource-server engine over the facilitator port (stage 1a)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-013"
+reason  = "Mapping response types to transport status codes is the HTTP/MCP transport's job (r402-http stage 1a, r402-mcp stage 3)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-052"
+reason  = "Exact EVM payload field table (signature); core carries payload verbatim, r402-evm parses and requires it (stage 1b)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-053"
+reason  = "Exact EVM payload field table (authorization); r402-evm (stage 1b)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-054"
+reason  = "EIP-3009 authorization field table (from); r402-evm (stage 1b)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-055"
+reason  = "EIP-3009 authorization field table (to); r402-evm (stage 1b)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-056"
+reason  = "EIP-3009 authorization field table (value); r402-evm (stage 1b)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-057"
+reason  = "EIP-3009 authorization field table (validAfter); r402-evm (stage 1b)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-058"
+reason  = "EIP-3009 authorization field table (validBefore); r402-evm (stage 1b)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-059"
+reason  = "EIP-3009 authorization field table (nonce); r402-evm (stage 1b)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-081"
+reason  = "Points to the per-scheme documents under specs/schemes/; each mechanism crate links its own document's entries (stage 1 and later)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-095"
+reason  = "Clients preferring authorization over pre-handler flows is a selection rule of the buyer engine (r402-client, stage 1a)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-125"
+reason  = "EIP-3009 32-byte nonce; r402-evm (stage 1b)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-126"
+reason  = "On-chain EIP-3009 nonce reuse protection; r402-evm against anvil (stage 1b)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-128"
+reason  = "Cryptographic signature verification of authorizations; each mechanism crate (stage 1)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-129"
+reason  = "Authentication integration (SIWE / sign-in-with-x) is an extension (r402-extensions, stage 3)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-140"
+reason  = "Supported EVM assets (EIP-3009 tokens); r402-evm (stage 1b)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-141"
+reason  = "Supported SVM assets (SPL tokens); r402-svm (stage 1c)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-142"
+reason  = "Supported SVM assets (Token-2022); r402-svm (stage 1c)."
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "CORE-143"
+reason  = "Token availability depends on facilitator deployments; a review item for the facilitator product (stage 2), not mechanically testable."
+decided = "2026-12-06"

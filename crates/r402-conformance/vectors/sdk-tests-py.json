@@ -1,0 +1,1742 @@
+{
+  "upstream": {
+    "repo": "github.com/x402-foundation/x402",
+    "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+  },
+  "generated_by": "manual extraction from upstream unit tests",
+  "vectors": [
+    {
+      "id": "PY-0001",
+      "type": "PaymentRequirements",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "scheme": "exact",
+        "network": "eip155:84532",
+        "amount": "10000",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "maxTimeoutSeconds": 60,
+        "extra": {
+          "name": "USDC",
+          "version": "2"
+        }
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/schemas/test_payments.py",
+        "lines": [
+          22,
+          25
+        ]
+      },
+      "quote": "assert result.network == \"eip155:84532\"",
+      "test_name": "test_should_accept_valid_caip2_format_for_v2",
+      "notes": "Canonical Python v2 PaymentRequirements fixture accepted by the pydantic model."
+    },
+    {
+      "id": "PY-0002",
+      "type": "PaymentRequirements",
+      "scheme": "exact",
+      "network": "solana:devnet",
+      "json": {
+        "scheme": "exact",
+        "network": "solana:devnet",
+        "amount": "10000",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "maxTimeoutSeconds": 60,
+        "extra": {
+          "name": "USDC",
+          "version": "2"
+        }
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/schemas/test_payments.py",
+        "lines": [
+          27,
+          29
+        ]
+      },
+      "quote": "assert result.network == \"solana:devnet\"",
+      "test_name": "test_should_accept_solana_caip2_format_for_v2",
+      "notes": "Python v2 accepts a syntactically valid non-EVM CAIP-2 network."
+    },
+    {
+      "id": "PY-0003",
+      "type": "PaymentRequirements",
+      "scheme": "exact",
+      "network": "base-sepolia",
+      "json": {
+        "scheme": "exact",
+        "network": "base-sepolia",
+        "amount": "10000",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "maxTimeoutSeconds": 60,
+        "extra": {
+          "name": "USDC",
+          "version": "2"
+        }
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/schemas/test_payments.py",
+        "lines": [
+          31,
+          33
+        ]
+      },
+      "quote": "PaymentRequirements.model_validate(_requirements(\"base-sepolia\"))",
+      "test_name": "test_should_reject_v1_style_network_names_for_v2",
+      "notes": "Python v2 rejects v1-style network names; v1 remains loose separately."
+    },
+    {
+      "id": "PY-0004",
+      "type": "PaymentRequirements",
+      "scheme": "exact",
+      "network": "eip155:base.mainnet",
+      "json": {
+        "scheme": "exact",
+        "network": "eip155:base.mainnet",
+        "amount": "10000",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "maxTimeoutSeconds": 60,
+        "extra": {
+          "name": "USDC",
+          "version": "2"
+        }
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/schemas/test_payments.py",
+        "lines": [
+          47,
+          62
+        ]
+      },
+      "quote": "\"eip155:base.mainnet\",",
+      "test_name": "test_should_reject_malformed_caip2_network_for_v2",
+      "notes": "Parameterized malformed CAIP-2 negative: reference contains a dot."
+    },
+    {
+      "id": "PY-0005",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_non_canonical_signature"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_non_canonical_signature",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          383,
+          404
+        ]
+      },
+      "quote": "assert result.invalid_reason == \"invalid_exact_evm_non_canonical_signature\"",
+      "test_name": "test_rejects_high_s_eoa_signature",
+      "notes": "EOA high-s signature is rejected as non-canonical.",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 325
+      }
+    },
+    {
+      "id": "PY-0006",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_required_amount"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_required_amount",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          507,
+          516
+        ]
+      },
+      "quote": "assert result.invalid_reason == \"invalid_exact_evm_required_amount\"",
+      "test_name": "test_rejects_non_canonical_required_amount",
+      "notes": "Parameterized test rejects non-canonical decimal amount encodings in requirements.",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 331
+      }
+    },
+    {
+      "id": "PY-0007",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "settlement_pending",
+        "transaction": "0x3434343434343434343434343434343434343434343434343434343434343434",
+        "network": "eip155:84532"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "settlement_pending",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          859,
+          871
+        ]
+      },
+      "quote": "assert result.error_reason == ERR_SETTLEMENT_PENDING",
+      "test_name": "test_receipt_wait_attribute_error_returns_settlement_pending",
+      "notes": "Receipt wait AttributeError after broadcast is non-terminal settlement_pending and retains the broadcast hash.",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 344
+      },
+      "expected_error_ref": "ERR_SETTLEMENT_PENDING"
+    },
+    {
+      "id": "PY-0008",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "transaction_failed",
+        "transaction": "",
+        "network": "eip155:84532"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "transaction_failed",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_permit2.py",
+        "lines": [
+          701,
+          721
+        ]
+      },
+      "quote": "assert result.error_reason == ERR_TRANSACTION_FAILED",
+      "test_name": "test_settle_invalid_broadcast_hash_is_terminal",
+      "notes": "Invalid broadcast hash is terminal transaction_failed with empty transaction, not settlement_pending.",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 342
+      },
+      "expected_error_ref": "ERR_TRANSACTION_FAILED"
+    },
+    {
+      "id": "PY-0009",
+      "type": "MCPEnvelope",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "_meta": {
+          "x402/payment": {
+            "x402Version": 2,
+            "accepted": {
+              "scheme": "exact",
+              "network": "eip155:84532",
+              "amount": "1000",
+              "asset": "USDC",
+              "payTo": "0xrecipient",
+              "maxTimeoutSeconds": 300
+            },
+            "payload": {
+              "signature": "0x123"
+            }
+          }
+        }
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/mcp/tests/test_utils.py",
+        "lines": [
+          31,
+          52
+        ]
+      },
+      "quote": "assert result.x402_version == 2",
+      "test_name": "test_extract_payment_from_meta_valid",
+      "notes": "Payment payload is carried in params._meta[\"x402/payment\"]; model_dump wire keys are camelCase. No A2A implementation/tests exist in this checkout."
+    },
+    {
+      "id": "PY-0010",
+      "type": "MCPEnvelope",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "content": [],
+        "isError": true,
+        "structuredContent": {
+          "x402Version": 2,
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:84532",
+              "amount": "1000",
+              "asset": "USDC",
+              "payTo": "0xrecipient",
+              "maxTimeoutSeconds": 300
+            }
+          ]
+        }
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/mcp/tests/test_utils.py",
+        "lines": [
+          93,
+          120
+        ]
+      },
+      "quote": "structured_content=structured_content,",
+      "test_name": "test_extract_payment_required_from_result_structured",
+      "notes": "Payment-required MCP tool result in structuredContent. No A2A implementation/tests exist in this checkout."
+    },
+    {
+      "id": "PY-0011",
+      "type": "MCPEnvelope",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "content": [
+          {
+            "type": "text",
+            "text": "<dynamic: json.dumps of payment_required.model_dump()>"
+          }
+        ],
+        "isError": true
+      },
+      "materialized": false,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/mcp/tests/test_utils.py",
+        "lines": [
+          123,
+          149
+        ]
+      },
+      "quote": "content=[{\"type\": \"text\", \"text\": text}],",
+      "test_name": "test_extract_payment_required_from_result_text",
+      "notes": "Payment-required may alternatively be serialized in content[0].text; serialization is runtime-generated. No A2A implementation/tests exist in this checkout."
+    },
+    {
+      "id": "PY-0012",
+      "type": "MCPEnvelope",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "content": [],
+        "isError": false,
+        "_meta": {
+          "x402/payment-response": {
+            "success": true,
+            "transaction": "0xtxhash123",
+            "network": "eip155:84532"
+          }
+        }
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/mcp/tests/test_utils.py",
+        "lines": [
+          287,
+          312
+        ]
+      },
+      "quote": "\"x402/payment-response\": (",
+      "test_name": "test_extract_payment_response_from_meta_valid",
+      "notes": "SettleResponse is carried in result meta under x402/payment-response. No A2A implementation/tests exist in this checkout."
+    },
+    {
+      "id": "PY-0013",
+      "type": "MCPEnvelope",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isError": true,
+        "structuredContent": {
+          "x402/payment-response": {
+            "success": false,
+            "errorReason": "AuthorizationAlreadyUsed",
+            "transaction": "",
+            "network": "eip155:84532"
+          },
+          "error": "<dynamic: payment-required error containing AuthorizationAlreadyUsed>"
+        }
+      },
+      "materialized": false,
+      "valid": false,
+      "expected_error": "AuthorizationAlreadyUsed",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/mcp/tests/test_server.py",
+        "lines": [
+          367,
+          435
+        ]
+      },
+      "quote": "assert payment_response[\"success\"] is False",
+      "test_name": "test_create_payment_wrapper_settlement_returns_failure",
+      "notes": "SettleResponse failure that must withhold tool output; wrapper places payment response in structuredContent and error text includes AuthorizationAlreadyUsed.",
+      "expected_error_source": {
+        "file": "python/x402/mcp/tests/test_server.py",
+        "line": 375
+      }
+    },
+    {
+      "id": "PY-0014",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_payload_authorization_value_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_payload_authorization_value_mismatch",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 330
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          479,
+          490
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_AUTHORIZATION_VALUE_MISMATCH",
+      "test_name": "test_rejects_amount_mismatch",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_AUTHORIZATION_VALUE_MISMATCH"
+    },
+    {
+      "id": "PY-0015",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_payload_authorization_value_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_payload_authorization_value_mismatch",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 330
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          491,
+          506
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_AUTHORIZATION_VALUE_MISMATCH",
+      "test_name": "test_rejects_overpayment_amount_mismatch",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_AUTHORIZATION_VALUE_MISMATCH"
+    },
+    {
+      "id": "PY-0016",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_token_name_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_token_name_mismatch",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 345
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          518,
+          534
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_TOKEN_NAME_MISMATCH",
+      "test_name": "test_reports_name_mismatch_from_simulation_diagnostic",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_TOKEN_NAME_MISMATCH"
+    },
+    {
+      "id": "PY-0017",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_token_version_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_token_version_mismatch",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 346
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          535,
+          551
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_TOKEN_VERSION_MISMATCH",
+      "test_name": "test_reports_version_mismatch_from_simulation_diagnostic",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_TOKEN_VERSION_MISMATCH"
+    },
+    {
+      "id": "PY-0018",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_transaction_simulation_failed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_transaction_simulation_failed",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 348
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          587,
+          604
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_TRANSACTION_SIMULATION_FAILED",
+      "test_name": "test_undeployed_erc6492_rejects_when_simulation_fails",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_TRANSACTION_SIMULATION_FAILED"
+    },
+    {
+      "id": "PY-0019",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "eip6492_factory_not_allowed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "eip6492_factory_not_allowed",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 328
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          605,
+          623
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_FACTORY_NOT_ALLOWED",
+      "test_name": "test_undeployed_erc6492_rejects_when_factory_not_allowlisted",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_FACTORY_NOT_ALLOWED"
+    },
+    {
+      "id": "PY-0020",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_payload_undeployed_smart_wallet"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_payload_undeployed_smart_wallet",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 326
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          637,
+          648
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_UNDEPLOYED_SMART_WALLET",
+      "test_name": "test_undeployed_smart_wallet_without_deployment_info_is_rejected",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_UNDEPLOYED_SMART_WALLET"
+    },
+    {
+      "id": "PY-0021",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_nonce_already_used"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_nonce_already_used",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 334
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          649,
+          665
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_NONCE_ALREADY_USED",
+      "test_name": "test_reports_nonce_used_from_simulation_diagnostic",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_NONCE_ALREADY_USED"
+    },
+    {
+      "id": "PY-0022",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_insufficient_balance"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_insufficient_balance",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 335
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          666,
+          682
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_INSUFFICIENT_BALANCE",
+      "test_name": "test_reports_insufficient_balance_from_simulation_diagnostic",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_INSUFFICIENT_BALANCE"
+    },
+    {
+      "id": "PY-0023",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_payload_signature"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_payload_signature",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 324
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          683,
+          695
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_INVALID_SIGNATURE",
+      "test_name": "test_eoa_invalid_signature_is_rejected_immediately",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_INVALID_SIGNATURE"
+    },
+    {
+      "id": "PY-0024",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "asset_not_deployed_contract"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "asset_not_deployed_contract",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 322
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          696,
+          713
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_ASSET_NOT_DEPLOYED_CONTRACT",
+      "test_name": "test_rejects_eoa_asset",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_ASSET_NOT_DEPLOYED_CONTRACT"
+    },
+    {
+      "id": "PY-0025",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_payload"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_payload",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 323
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          777,
+          785
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_INVALID_PAYLOAD",
+      "test_name": "test_rejects_malformed_eip3009_payload",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_INVALID_PAYLOAD"
+    },
+    {
+      "id": "PY-0026",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "unsupported_scheme"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "unsupported_scheme",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 338
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_permit2.py",
+        "lines": [
+          333,
+          340
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_UNSUPPORTED_SCHEME",
+      "test_name": "test_verify_rejects_wrong_scheme",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_UNSUPPORTED_SCHEME"
+    },
+    {
+      "id": "PY-0027",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "network_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "network_mismatch",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 337
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_permit2.py",
+        "lines": [
+          341,
+          348
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_NETWORK_MISMATCH",
+      "test_name": "test_verify_rejects_network_mismatch",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_NETWORK_MISMATCH"
+    },
+    {
+      "id": "PY-0028",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_permit2_spender"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_permit2_spender",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 352
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_permit2.py",
+        "lines": [
+          349,
+          357
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_PERMIT2_INVALID_SPENDER",
+      "test_name": "test_verify_rejects_invalid_spender",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_PERMIT2_INVALID_SPENDER"
+    },
+    {
+      "id": "PY-0029",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_permit2_spender"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_permit2_spender",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 352
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_permit2.py",
+        "lines": [
+          358,
+          368
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_PERMIT2_INVALID_SPENDER",
+      "test_name": "test_verify_invalid_spender_does_not_check_asset_contract",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_PERMIT2_INVALID_SPENDER"
+    },
+    {
+      "id": "PY-0030",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_permit2_recipient_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_permit2_recipient_mismatch",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 353
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_permit2.py",
+        "lines": [
+          369,
+          378
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_PERMIT2_RECIPIENT_MISMATCH",
+      "test_name": "test_verify_rejects_recipient_mismatch",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_PERMIT2_RECIPIENT_MISMATCH"
+    },
+    {
+      "id": "PY-0031",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "permit2_deadline_expired"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "permit2_deadline_expired",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 354
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_permit2.py",
+        "lines": [
+          379,
+          387
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_PERMIT2_DEADLINE_EXPIRED",
+      "test_name": "test_verify_rejects_expired_deadline",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_PERMIT2_DEADLINE_EXPIRED"
+    },
+    {
+      "id": "PY-0032",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "permit2_not_yet_valid"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "permit2_not_yet_valid",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 355
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_permit2.py",
+        "lines": [
+          388,
+          400
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_PERMIT2_NOT_YET_VALID",
+      "test_name": "test_verify_rejects_valid_after_in_future",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_PERMIT2_NOT_YET_VALID"
+    },
+    {
+      "id": "PY-0033",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "permit2_amount_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "permit2_amount_mismatch",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 356
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_permit2.py",
+        "lines": [
+          409,
+          417
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_PERMIT2_AMOUNT_MISMATCH",
+      "test_name": "test_verify_rejects_amount_mismatch",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_PERMIT2_AMOUNT_MISMATCH"
+    },
+    {
+      "id": "PY-0034",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "success": false,
+        "errorReason": "transaction_failed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "transaction_failed",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 164
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_confirmation.py",
+        "lines": [
+          323,
+          337
+        ]
+      },
+      "quote": "assert response.error_reason == ERR_TRANSACTION_FAILED",
+      "test_name": "test_v1_prebroadcast_failure_has_no_signature",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_TRANSACTION_FAILED"
+    },
+    {
+      "id": "PY-0035",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "split_count_exceeded"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "split_count_exceeded",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 177
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          596,
+          609
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_SPLIT_COUNT_EXCEEDED",
+      "test_name": "test_rejects_splits_beyond_max_splits_and_unadvertised_sponsorship",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_SPLIT_COUNT_EXCEEDED"
+    },
+    {
+      "id": "PY-0036",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "split_ata_creation_not_authorized"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "split_ata_creation_not_authorized",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 178
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          596,
+          609
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_SPLIT_ATA_CREATION_NOT_AUTHORIZED",
+      "test_name": "test_rejects_splits_beyond_max_splits_and_unadvertised_sponsorship",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_SPLIT_ATA_CREATION_NOT_AUTHORIZED"
+    },
+    {
+      "id": "PY-0037",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "split_remainder_not_positive"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "split_remainder_not_positive",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 179
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          610,
+          614
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_SPLIT_REMAINDER_NOT_POSITIVE",
+      "test_name": "test_rejects_invalid_split_terms_before_decoding",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_SPLIT_REMAINDER_NOT_POSITIVE"
+    },
+    {
+      "id": "PY-0038",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "split_ata_creation_not_authorized"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "split_ata_creation_not_authorized",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 178
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          615,
+          623
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_SPLIT_ATA_CREATION_NOT_AUTHORIZED",
+      "test_name": "test_rejects_a_creation_for_a_recipient_the_requirements_did_not_mark",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_SPLIT_ATA_CREATION_NOT_AUTHORIZED"
+    },
+    {
+      "id": "PY-0039",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "split_ata_creation_not_authorized"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "split_ata_creation_not_authorized",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 178
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          624,
+          633
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_SPLIT_ATA_CREATION_NOT_AUTHORIZED",
+      "test_name": "test_rejects_a_client_funded_creation",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_SPLIT_ATA_CREATION_NOT_AUTHORIZED"
+    },
+    {
+      "id": "PY-0040",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "split_ata_creation_not_authorized"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "split_ata_creation_not_authorized",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 178
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          634,
+          642
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_SPLIT_ATA_CREATION_NOT_AUTHORIZED",
+      "test_name": "test_rejects_a_duplicate_creation_for_the_same_owner",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_SPLIT_ATA_CREATION_NOT_AUTHORIZED"
+    },
+    {
+      "id": "PY-0041",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_svm_payload_unknown_optional_instruction"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_svm_payload_unknown_optional_instruction",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 170
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          694,
+          700
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_UNKNOWN_OPTIONAL_INSTRUCTION",
+      "test_name": "test_rejects_an_unknown_optional_instruction",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_UNKNOWN_OPTIONAL_INSTRUCTION"
+    },
+    {
+      "id": "PY-0042",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "split_ata_creation_not_authorized"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "split_ata_creation_not_authorized",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 178
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          721,
+          735
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_SPLIT_ATA_CREATION_NOT_AUTHORIZED",
+      "test_name": "test_rejects_a_create_under_a_different_token_program_than_the_transfers",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_SPLIT_ATA_CREATION_NOT_AUTHORIZED"
+    },
+    {
+      "id": "PY-0043",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "split_leg_unmatched"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "split_leg_unmatched",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 180
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          736,
+          748
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_SPLIT_LEG_UNMATCHED",
+      "test_name": "test_rejects_legs_under_different_token_programs",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_SPLIT_LEG_UNMATCHED"
+    },
+    {
+      "id": "PY-0044",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_svm_payload_no_transfer_instruction"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_svm_payload_no_transfer_instruction",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 154
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          749,
+          771
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_NO_TRANSFER_INSTRUCTION",
+      "test_name": "test_rejects_a_split_transfer_with_trailing_multisig_signer_accounts",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_NO_TRANSFER_INSTRUCTION"
+    },
+    {
+      "id": "PY-0045",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_svm_payload_split_authority_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_svm_payload_split_authority_mismatch",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 182
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          772,
+          786
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_SPLIT_AUTHORITY_MISMATCH",
+      "test_name": "test_rejects_legs_signed_by_different_authorities",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_SPLIT_AUTHORITY_MISMATCH"
+    },
+    {
+      "id": "PY-0046",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_svm_payload_transaction_fee_payer_transferring_funds",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 160
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          787,
+          800
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_FEE_PAYER_TRANSFERRING",
+      "test_name": "test_rejects_a_leg_paid_by_the_fee_payer",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_FEE_PAYER_TRANSFERRING"
+    },
+    {
+      "id": "PY-0047",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_svm_smart_wallet_fee_payer_not_isolated"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_svm_smart_wallet_fee_payer_not_isolated",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 171
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          801,
+          815
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_FEE_PAYER_NOT_ISOLATED",
+      "test_name": "test_rejects_the_fee_payer_in_another_instruction",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_FEE_PAYER_NOT_ISOLATED"
+    },
+    {
+      "id": "PY-0048",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "transaction_simulation_failed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "transaction_simulation_failed",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/svm/constants.py",
+        "line": 161
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_exact_splits.py",
+        "lines": [
+          823,
+          832
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_SIMULATION_FAILED",
+      "test_name": "test_reports_a_failed_simulation",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ERR_SIMULATION_FAILED"
+    },
+    {
+      "id": "PY-0049",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": true
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_facilitator.py",
+        "lines": [
+          406,
+          427
+        ]
+      },
+      "quote": "assert result.is_valid is True",
+      "test_name": "test_allows_high_s_deployed_wallet_signature",
+      "notes": "Asserted successful facilitator outcome extracted from the test; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "PY-0050",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": true
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_permit2.py",
+        "lines": [
+          323,
+          332
+        ]
+      },
+      "quote": "assert result.is_valid is True",
+      "test_name": "test_verify_accepts_valid_payment",
+      "notes": "Asserted successful facilitator outcome extracted from the test; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "PY-0051",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "success": true
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/svm/test_facilitator.py",
+        "lines": [
+          898,
+          920
+        ]
+      },
+      "quote": "assert result.success is True",
+      "test_name": "test_cache_miss_broadcast_success_leaves_store_empty",
+      "notes": "Asserted successful facilitator outcome extracted from the test; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "PY-0052",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_upto_evm_scheme"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_upto_evm_scheme",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 369
+      },
+      "expected_error_ref": "ERR_UPTO_INVALID_SCHEME",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_upto_facilitator.py",
+        "lines": [
+          414,
+          421
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_UPTO_INVALID_SCHEME",
+      "test_name": "test_rejects_wrong_scheme",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "PY-0053",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_upto_evm_network_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_upto_evm_network_mismatch",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 370
+      },
+      "expected_error_ref": "ERR_UPTO_NETWORK_MISMATCH",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_upto_facilitator.py",
+        "lines": [
+          423,
+          430
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_UPTO_NETWORK_MISMATCH",
+      "test_name": "test_rejects_wrong_network",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "PY-0054",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_permit2_spender"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_permit2_spender",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 352
+      },
+      "expected_error_ref": "ERR_PERMIT2_INVALID_SPENDER",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_upto_facilitator.py",
+        "lines": [
+          432,
+          438
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_PERMIT2_INVALID_SPENDER",
+      "test_name": "test_rejects_invalid_spender",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "PY-0055",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_permit2_recipient_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_permit2_recipient_mismatch",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 353
+      },
+      "expected_error_ref": "ERR_PERMIT2_RECIPIENT_MISMATCH",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_upto_facilitator.py",
+        "lines": [
+          451,
+          459
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_PERMIT2_RECIPIENT_MISMATCH",
+      "test_name": "test_rejects_recipient_mismatch",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "PY-0056",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "upto_facilitator_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "upto_facilitator_mismatch",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 368
+      },
+      "expected_error_ref": "ERR_UPTO_FACILITATOR_MISMATCH",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_upto_facilitator.py",
+        "lines": [
+          461,
+          469
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_UPTO_FACILITATOR_MISMATCH",
+      "test_name": "test_rejects_facilitator_mismatch",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "PY-0057",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "permit2_deadline_expired"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "permit2_deadline_expired",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 354
+      },
+      "expected_error_ref": "ERR_PERMIT2_DEADLINE_EXPIRED",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_upto_facilitator.py",
+        "lines": [
+          471,
+          477
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_PERMIT2_DEADLINE_EXPIRED",
+      "test_name": "test_rejects_expired_deadline",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "PY-0058",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "permit2_amount_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "permit2_amount_mismatch",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 356
+      },
+      "expected_error_ref": "ERR_PERMIT2_AMOUNT_MISMATCH",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_upto_facilitator.py",
+        "lines": [
+          487,
+          493
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_PERMIT2_AMOUNT_MISMATCH",
+      "test_name": "test_rejects_amount_mismatch",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "PY-0059",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "permit2_token_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "permit2_token_mismatch",
+      "expected_error_source": {
+        "file": "python/x402/mechanisms/evm/constants.py",
+        "line": 357
+      },
+      "expected_error_ref": "ERR_PERMIT2_TOKEN_MISMATCH",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "python/x402/tests/unit/mechanisms/evm/test_upto_facilitator.py",
+        "lines": [
+          495,
+          501
+        ]
+      },
+      "quote": "assert result.invalid_reason == ERR_PERMIT2_TOKEN_MISMATCH",
+      "test_name": "test_rejects_token_mismatch",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    }
+  ]
+}

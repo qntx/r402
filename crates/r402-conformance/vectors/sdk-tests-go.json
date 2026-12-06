@@ -1,0 +1,1550 @@
+{
+  "upstream": {
+    "repo": "github.com/x402-foundation/x402",
+    "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+  },
+  "generated_by": "manual extraction from upstream unit tests",
+  "vectors": [
+    {
+      "id": "GO-0001",
+      "type": "PaymentRequirements",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "scheme": "exact",
+        "network": "eip155:84532",
+        "amount": "10000",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "maxTimeoutSeconds": 60,
+        "extra": {
+          "name": "USDC",
+          "version": "2"
+        }
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/types/v2_network_test.go",
+        "lines": [
+          27,
+          32
+        ]
+      },
+      "quote": "ToPaymentRequirements(paymentRequirementsV2JSON(t, \"eip155:84532\"))",
+      "test_name": "TestPaymentRequirementsV2Network",
+      "notes": "Canonical Go v2 PaymentRequirements fixture accepted by ToPaymentRequirements."
+    },
+    {
+      "id": "GO-0002",
+      "type": "PaymentRequirements",
+      "scheme": "exact",
+      "network": "solana:devnet",
+      "json": {
+        "scheme": "exact",
+        "network": "solana:devnet",
+        "amount": "10000",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "maxTimeoutSeconds": 60,
+        "extra": {
+          "name": "USDC",
+          "version": "2"
+        }
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/types/v2_network_test.go",
+        "lines": [
+          27,
+          38
+        ]
+      },
+      "quote": "ToPaymentRequirements(paymentRequirementsV2JSON(t, \"solana:devnet\"))",
+      "test_name": "TestPaymentRequirementsV2Network",
+      "notes": "Go v2 accepts any syntactically valid CAIP-2 network."
+    },
+    {
+      "id": "GO-0003",
+      "type": "PaymentRequirements",
+      "scheme": "exact",
+      "network": "base-sepolia",
+      "json": {
+        "scheme": "exact",
+        "network": "base-sepolia",
+        "amount": "10000",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "maxTimeoutSeconds": 60,
+        "extra": {
+          "name": "USDC",
+          "version": "2"
+        }
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/types/v2_network_test.go",
+        "lines": [
+          27,
+          75
+        ]
+      },
+      "quote": "expected CAIP-2 rejection for %q",
+      "test_name": "TestPaymentRequirementsV2Network",
+      "notes": "Go v2 rejects the legacy v1 network name as malformed CAIP-2."
+    },
+    {
+      "id": "GO-0004",
+      "type": "PaymentRequirements",
+      "scheme": "exact",
+      "network": "eip155:*",
+      "json": {
+        "scheme": "exact",
+        "network": "eip155:*",
+        "amount": "10000",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "maxTimeoutSeconds": 60,
+        "extra": {
+          "name": "USDC",
+          "version": "2"
+        }
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/types/v2_network_test.go",
+        "lines": [
+          27,
+          75
+        ]
+      },
+      "quote": "\"eip155:*\",",
+      "test_name": "TestPaymentRequirementsV2Network",
+      "notes": "Go v2 rejects wildcard networks in concrete payment requirements."
+    },
+    {
+      "id": "GO-0005",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "before_verify_hook_error"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "before_verify_hook_error",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/server_hooks_test.go",
+        "lines": [
+          100,
+          143
+        ]
+      },
+      "quote": "if ve.InvalidReason != \"before_verify_hook_error\" || ve.InvalidMessage != \"before verify hook failed\" {",
+      "test_name": "TestBeforeVerifyHook_ThrowFailsClosed",
+      "notes": "A throwing before-verify hook fails closed before any facilitator verify call.",
+      "expected_error_source": {
+        "file": "go/server.go",
+        "line": 1290
+      }
+    },
+    {
+      "id": "GO-0006",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "settlement_pending",
+        "transaction": "0xabc",
+        "network": "eip155:8453"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "settlement_pending",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/server_settlement_pending_retry_test.go",
+        "lines": [
+          17,
+          46
+        ]
+      },
+      "quote": "ErrorReason: ErrSettlementPending,",
+      "test_name": "TestIsRetryableSettlementPending_ReturnedResult",
+      "notes": "Pending settlement helper shape: non-terminal only because a transaction hash is present.",
+      "expected_error_source": {
+        "file": "go/errors.go",
+        "line": 58
+      },
+      "expected_error_ref": "ErrSettlementPending"
+    },
+    {
+      "id": "GO-0007",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_signature",
+        "transaction": "",
+        "network": "eip155:8453"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_signature",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/server_settlement_pending_retry_test.go",
+        "lines": [
+          30,
+          46
+        ]
+      },
+      "quote": "terminalFailureSettleResponse(\"invalid_signature\")",
+      "test_name": "TestIsRetryableSettlementPending_ReturnedResult",
+      "notes": "Terminal settle failure is not retryable.",
+      "expected_error_source": {
+        "file": "go/server_settlement_pending_retry_test.go",
+        "line": 42
+      }
+    },
+    {
+      "id": "GO-0008",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_signature",
+        "transaction": "",
+        "network": "eip155:8453"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_signature",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/server_settlement_pending_retry_test.go",
+        "lines": [
+          140,
+          157
+        ]
+      },
+      "quote": "if result.Success || result.ErrorReason != \"invalid_signature\" {",
+      "test_name": "TestSettleWithPendingRetry_NoRetryOnTerminalFailure",
+      "notes": "Terminal failure passes through unchanged after exactly one settle call.",
+      "expected_error_source": {
+        "file": "go/server_settlement_pending_retry_test.go",
+        "line": 150
+      }
+    },
+    {
+      "id": "GO-0009",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": true,
+        "transaction": "0xconfirmed",
+        "network": "eip155:8453"
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/server_settlement_pending_retry_test.go",
+        "lines": [
+          158,
+          175
+        ]
+      },
+      "quote": "if !result.Success || result.Transaction != \"0xconfirmed\" {",
+      "test_name": "TestSettleWithPendingRetry_SingleRetryOnPendingThenSuccess",
+      "notes": "One settlement_pending retry may terminate in success."
+    },
+    {
+      "id": "GO-0010",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "settlement_pending",
+        "transaction": "0xsecond",
+        "network": "eip155:8453"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "settlement_pending",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/server_settlement_pending_retry_test.go",
+        "lines": [
+          17,
+          210
+        ]
+      },
+      "quote": "expected exactly 2 settle calls (no third attempt)",
+      "test_name": "TestSettleWithPendingRetry_CappedAtOneRetryWhenSecondAttemptAlsoPending",
+      "notes": "Retry is capped at one; the second still-pending response is returned as-is.",
+      "expected_error_source": {
+        "file": "go/errors.go",
+        "line": 58
+      },
+      "expected_error_ref": "ErrSettlementPending"
+    },
+    {
+      "id": "GO-0011",
+      "type": "MCPEnvelope",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "_meta": {
+          "x402/payment": {
+            "x402Version": 2,
+            "accepted": {
+              "scheme": "exact",
+              "network": "eip155:84532"
+            },
+            "payload": {
+              "signature": "0x123"
+            }
+          }
+        }
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mcp/utils_test.go",
+        "lines": [
+          11,
+          47
+        ]
+      },
+      "quote": "name: \"valid payment\",",
+      "test_name": "TestExtractPaymentFromMeta",
+      "notes": "Payment payload is carried in params._meta[\"x402/payment\"]. No A2A implementation or A2A envelope tests exist in this checkout."
+    },
+    {
+      "id": "GO-0012",
+      "type": "MCPEnvelope",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isError": true,
+        "structuredContent": {
+          "x402Version": 2,
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:84532",
+              "amount": "1000"
+            }
+          ]
+        }
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mcp/utils_test.go",
+        "lines": [
+          95,
+          128
+        ]
+      },
+      "quote": "StructuredContent: structuredContent,",
+      "test_name": "TestExtractPaymentRequiredFromResult",
+      "notes": "Structured MCP payment-required tool result after json.Marshal/Unmarshal; omitted zero-value fields remain omitted. No A2A implementation or A2A envelope tests exist in this checkout."
+    },
+    {
+      "id": "GO-0013",
+      "type": "MCPEnvelope",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "content": [
+          {
+            "type": "text",
+            "text": "success"
+          }
+        ],
+        "isError": false,
+        "_meta": {
+          "x402/payment-response": {
+            "success": true,
+            "transaction": "0xtxhash123",
+            "network": "eip155:84532"
+          }
+        }
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mcp/utils_test.go",
+        "lines": [
+          319,
+          357
+        ]
+      },
+      "quote": "name: \"valid payment response\",",
+      "test_name": "TestExtractPaymentResponseFromMeta",
+      "notes": "Payment response is carried under meta key x402/payment-response. No A2A implementation or A2A envelope tests exist in this checkout."
+    },
+    {
+      "id": "GO-0014",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_required_amount"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_required_amount",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/exact/facilitator/errors.go",
+        "line": 16
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/exact/facilitator/canonical_amount_test.go",
+        "lines": [
+          19,
+          54
+        ]
+      },
+      "quote": "assert.Equal(t, ErrInvalidRequiredAmount, verifyReason.InvalidReason)",
+      "test_name": "TestVerifyAndSettleRejectNonCanonicalRequiredAmount",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrInvalidRequiredAmount"
+    },
+    {
+      "id": "GO-0015",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_required_amount"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_required_amount",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/exact/facilitator/errors.go",
+        "line": 16
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/exact/facilitator/canonical_amount_test.go",
+        "lines": [
+          19,
+          54
+        ]
+      },
+      "quote": "assert.Equal(t, ErrInvalidRequiredAmount, settleReason.ErrorReason)",
+      "test_name": "TestVerifyAndSettleRejectNonCanonicalRequiredAmount",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrInvalidRequiredAmount"
+    },
+    {
+      "id": "GO-0016",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_payload_recipient_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_payload_recipient_mismatch",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/exact/facilitator/eip3009_recipient_mismatch_test.go",
+        "line": 23
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/exact/facilitator/eip3009_recipient_mismatch_test.go",
+        "lines": [
+          11,
+          26
+        ]
+      },
+      "quote": "if ve.InvalidReason != \"invalid_exact_evm_payload_recipient_mismatch\" {",
+      "test_name": "TestVerifyEIP3009_RecipientMismatchUsesSpecReason",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "GO-0017",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_signature"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_signature",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/exact/facilitator/errors.go",
+        "line": 24
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/exact/facilitator/eip3009_settle_erc6492_test.go",
+        "lines": [
+          96,
+          155
+        ]
+      },
+      "quote": "if se.ErrorReason != ErrInvalidSignature {",
+      "test_name": "TestSettleEIP3009_PostDeployTransferRevertClassified",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrInvalidSignature"
+    },
+    {
+      "id": "GO-0018",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "eip6492_factory_not_allowed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "eip6492_factory_not_allowed",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/exact/facilitator/errors.go",
+        "line": 49
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/exact/facilitator/eip3009_settle_erc6492_test.go",
+        "lines": [
+          161,
+          190
+        ]
+      },
+      "quote": "if ve.InvalidReason != ErrFactoryNotAllowed {",
+      "test_name": "TestVerifyEIP3009_CounterfactualFactoryNotAllowlisted",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrFactoryNotAllowed"
+    },
+    {
+      "id": "GO-0019",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_transfer_event_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_transfer_event_mismatch",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/exact/facilitator/errors.go",
+        "line": 43
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/exact/facilitator/eip3009_settle_erc6492_test.go",
+        "lines": [
+          217,
+          263
+        ]
+      },
+      "quote": "if se.ErrorReason != ErrTransferEventMismatch {",
+      "test_name": "TestSettleEIP3009_RejectsTransferEventMismatch",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrTransferEventMismatch"
+    },
+    {
+      "id": "GO-0020",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_evm_non_canonical_signature"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_non_canonical_signature",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/exact/facilitator/errors.go",
+        "line": 25
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/exact/facilitator/roundtrip_test.go",
+        "lines": [
+          351,
+          410
+        ]
+      },
+      "quote": "if !errors.As(err, &ve) || ve.InvalidReason != ErrInvalidSignatureS {",
+      "test_name": "TestVerifyEIP3009_PayerGetCodeOnce",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrInvalidSignatureS"
+    },
+    {
+      "id": "GO-0021",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "success": false,
+        "errorReason": "settlement_pending"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "settlement_pending",
+      "expected_error_source": {
+        "file": "go/errors.go",
+        "line": 58
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/instruction_security_test.go",
+        "lines": [
+          135,
+          178
+        ]
+      },
+      "quote": "assert.Equal(t, ErrSettlementPending, se.ErrorReason)",
+      "test_name": "TestPendingSettlementMalformedFeePayerStillReconciles",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrSettlementPending"
+    },
+    {
+      "id": "GO-0022",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "success": false,
+        "errorReason": "settlement_pending"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "settlement_pending",
+      "expected_error_source": {
+        "file": "go/errors.go",
+        "line": 58
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/pending_settlement_test.go",
+        "lines": [
+          250,
+          279
+        ]
+      },
+      "quote": "assert.Equal(t, ErrSettlementPending, se.ErrorReason)",
+      "test_name": "TestExactSvmScheme_PendingSettlementStore_CacheMissConfirmFailurePopulatesStore",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrSettlementPending"
+    },
+    {
+      "id": "GO-0023",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "success": false,
+        "errorReason": "settlement_pending"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "settlement_pending",
+      "expected_error_source": {
+        "file": "go/errors.go",
+        "line": 58
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/pending_settlement_test.go",
+        "lines": [
+          299,
+          321
+        ]
+      },
+      "quote": "assert.Equal(t, ErrSettlementPending, se.ErrorReason)",
+      "test_name": "TestExactSvmScheme_PendingSettlementStore_CacheHitStillPendingReturnsAgainWithoutRebroadcast",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrSettlementPending"
+    },
+    {
+      "id": "GO-0024",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_solana_payload_amount_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_solana_payload_amount_mismatch",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 63
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/pending_settlement_test.go",
+        "lines": [
+          322,
+          347
+        ]
+      },
+      "quote": "assert.Equal(t, ErrAmountMismatch, se.ErrorReason)",
+      "test_name": "TestExactSvmScheme_PendingSettlementStore_TerminalVerifyFailureNeverTouchesStore",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrAmountMismatch"
+    },
+    {
+      "id": "GO-0025",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_solana_fee_payer_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_solana_fee_payer_mismatch",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 86
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/pending_settlement_test.go",
+        "lines": [
+          348,
+          374
+        ]
+      },
+      "quote": "assert.Equal(t, ErrFeePayerMismatch, se.ErrorReason)",
+      "test_name": "TestExactSvmScheme_SettlementCache_ReleasedOnTerminalFeePayerMismatch",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrFeePayerMismatch"
+    },
+    {
+      "id": "GO-0026",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 38
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/smart_wallet_test.go",
+        "lines": [
+          255,
+          275
+        ]
+      },
+      "quote": "assert.Equal(t, ErrComputeLimitInstructionTooHigh, ve.InvalidReason)",
+      "test_name": "TestExactSvmScheme_ExplicitStaticCapBoundsSmartWallets",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrComputeLimitInstructionTooHigh"
+    },
+    {
+      "id": "GO-0027",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_solana_payload_transaction_instructions_compute_limit_instruction_too_high",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 38
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/smart_wallet_test.go",
+        "lines": [
+          276,
+          291
+        ]
+      },
+      "quote": "assert.Equal(t, ErrComputeLimitInstructionTooHigh, ve.InvalidReason)",
+      "test_name": "TestExactSvmScheme_DefaultStaticCapKeptForDisallowedProgram",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrComputeLimitInstructionTooHigh"
+    },
+    {
+      "id": "GO-0028",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "success": false,
+        "errorReason": "post_settlement_transfer_not_confirmed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "post_settlement_transfer_not_confirmed",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 89
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/smart_wallet_test.go",
+        "lines": [
+          421,
+          439
+        ]
+      },
+      "quote": "assert.Equal(t, ErrPostSettlementTransferNotConfirmed, se.ErrorReason)",
+      "test_name": "TestExactSvmScheme_PostSettlementTOCTOUMiss",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrPostSettlementTransferNotConfirmed"
+    },
+    {
+      "id": "GO-0029",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "success": false,
+        "errorReason": "post_settlement_transfer_not_confirmed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "post_settlement_transfer_not_confirmed",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 89
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/splits_test.go",
+        "lines": [
+          630,
+          658
+        ]
+      },
+      "quote": "assert.Equal(t, ErrPostSettlementTransferNotConfirmed, se.ErrorReason)",
+      "test_name": "TestSplits_Path2SettlesOnlyWhenEveryCPILegIsConfirmed",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrPostSettlementTransferNotConfirmed"
+    },
+    {
+      "id": "GO-0030",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "success": false,
+        "errorReason": "post_settlement_transfer_not_confirmed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "post_settlement_transfer_not_confirmed",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 89
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/splits_test.go",
+        "lines": [
+          659,
+          680
+        ]
+      },
+      "quote": "assert.Equal(t, ErrPostSettlementTransferNotConfirmed, se.ErrorReason)",
+      "test_name": "TestSplits_Path2BalanceDeltaFallbackChecksEveryLeg",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrPostSettlementTransferNotConfirmed"
+    },
+    {
+      "id": "GO-0031",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "success": false,
+        "errorReason": "post_settlement_transfer_not_confirmed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "post_settlement_transfer_not_confirmed",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 89
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/splits_test.go",
+        "lines": [
+          693,
+          726
+        ]
+      },
+      "quote": "assert.Equal(t, ErrPostSettlementTransferNotConfirmed, se.ErrorReason)",
+      "test_name": "TestSplits_PendingReconciliationConfirmsEveryLeg",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrPostSettlementTransferNotConfirmed"
+    },
+    {
+      "id": "GO-0032",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "unsupported_transaction_version"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "unsupported_transaction_version",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 18
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/transaction_version_test.go",
+        "lines": [
+          134,
+          146
+        ]
+      },
+      "quote": "assert.Equal(t, svm.ErrUnsupportedTransactionVersion, ve.InvalidReason)",
+      "test_name": "TestExactSvmScheme_VerifyRejectsUnknownTransactionVersionBeforeSignatureChecks",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "svm.ErrUnsupportedTransactionVersion"
+    },
+    {
+      "id": "GO-0033",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "success": false,
+        "errorReason": "unsupported_transaction_version"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "unsupported_transaction_version",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 18
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/transaction_version_test.go",
+        "lines": [
+          147,
+          159
+        ]
+      },
+      "quote": "assert.Equal(t, ErrUnsupportedTransactionVersion, se.ErrorReason)",
+      "test_name": "TestExactSvmScheme_SettleRejectsUnknownTransactionVersionBeforeSigning",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrUnsupportedTransactionVersion"
+    },
+    {
+      "id": "GO-0034",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_solana_payload_memo_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_solana_payload_memo_mismatch",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 71
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/transaction_version_test.go",
+        "lines": [
+          230,
+          244
+        ]
+      },
+      "quote": "assert.Equal(t, ErrMemoMismatch, ve.InvalidReason)",
+      "test_name": "TestExactSvmScheme_VerifyVersion1ExpectedMemo",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrMemoMismatch"
+    },
+    {
+      "id": "GO-0035",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_solana_payload_transaction_size_exceeded"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_solana_payload_transaction_size_exceeded",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 19
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/transaction_version_test.go",
+        "lines": [
+          359,
+          384
+        ]
+      },
+      "quote": "assert.Equal(t, ErrTransactionSizeExceeded, verifyErr.InvalidReason)",
+      "test_name": "TestExactSvmScheme_VerifyEnforcesTheSizeLimitOfTheMessageVersion",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrTransactionSizeExceeded"
+    },
+    {
+      "id": "GO-0036",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "success": false,
+        "errorReason": "duplicate_settlement"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "duplicate_settlement",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 88
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/verify_test.go",
+        "lines": [
+          77,
+          93
+        ]
+      },
+      "quote": "assert.Equal(t, ErrDuplicateSettlement, se.ErrorReason)",
+      "test_name": "TestExactSvmScheme_DuplicateSettleReturnsBeforeVerification",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrDuplicateSettlement"
+    },
+    {
+      "id": "GO-0037",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_solana_fee_payer_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_solana_fee_payer_mismatch",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 86
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/verify_test.go",
+        "lines": [
+          94,
+          108
+        ]
+      },
+      "quote": "assert.Equal(t, ErrFeePayerMismatch, ve.InvalidReason)",
+      "test_name": "TestExactSvmScheme_VerifyRejectsFeePayerMismatch",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrFeePayerMismatch"
+    },
+    {
+      "id": "GO-0038",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_solana_payload_excessive_signers"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_solana_payload_excessive_signers",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 21
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/verify_test.go",
+        "lines": [
+          109,
+          121
+        ]
+      },
+      "quote": "assert.Equal(t, ErrExcessiveSigners, ve.InvalidReason)",
+      "test_name": "TestExactSvmScheme_MaxRequiredSignaturesRejected",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrExcessiveSigners"
+    },
+    {
+      "id": "GO-0039",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_solana_payload_transaction_instructions_order"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_solana_payload_transaction_instructions_order",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 49
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/verify_test.go",
+        "lines": [
+          174,
+          191
+        ]
+      },
+      "quote": "assert.Equal(t, ErrProtocolInstructionOrder, ve.InvalidReason)",
+      "test_name": "TestExactSvmScheme_Path1RejectsDuplicateTransferInstruction",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrProtocolInstructionOrder"
+    },
+    {
+      "id": "GO-0040",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_solana_payload_unknown_instruction"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_solana_payload_unknown_instruction",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 48
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/verify_test.go",
+        "lines": [
+          192,
+          209
+        ]
+      },
+      "quote": "assert.Equal(t, ErrUnknownInstruction, ve.InvalidReason)",
+      "test_name": "TestExactSvmScheme_Path1RejectsUnknownProgramAnywhere",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrUnknownInstruction"
+    },
+    {
+      "id": "GO-0041",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_exact_solana_payload_amount_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_solana_payload_amount_mismatch",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 63
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/verify_test.go",
+        "lines": [
+          210,
+          223
+        ]
+      },
+      "quote": "assert.Equal(t, ErrAmountMismatch, ve.InvalidReason)",
+      "test_name": "TestExactSvmScheme_Path1RejectsOverpayment",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrAmountMismatch"
+    },
+    {
+      "id": "GO-0042",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": false,
+        "invalidReason": "unsupported_transaction_version"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "unsupported_transaction_version",
+      "expected_error_source": {
+        "file": "go/mechanisms/svm/exact/facilitator/errors.go",
+        "line": 18
+      },
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/verify_test.go",
+        "lines": [
+          256,
+          274
+        ]
+      },
+      "quote": "assert.Equal(t, ErrUnsupportedTransactionVersion, ve.InvalidReason)",
+      "test_name": "TestExactSvmScheme_ConfiguredTransactionVersions",
+      "notes": "Asserted facilitator VerifyResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_ref": "ErrUnsupportedTransactionVersion"
+    },
+    {
+      "id": "GO-0043",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": true
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/exact/facilitator/pending_settlement_reconciliation_test.go",
+        "lines": [
+          58,
+          74
+        ]
+      },
+      "quote": "assert.True(t, resp.Success)",
+      "test_name": "TestSettleEIP3009_PendingSettlementStore_CacheMissSuccessLeavesNoEntry",
+      "notes": "Asserted successful facilitator outcome extracted from the test; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "GO-0044",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": true
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/recipient_ata_test.go",
+        "lines": [
+          156,
+          176
+        ]
+      },
+      "quote": "assert.True(t, result.IsValid)",
+      "test_name": "successful simulation",
+      "notes": "Asserted successful facilitator outcome extracted from the test; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "GO-0045",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": true
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/smart_wallet_test.go",
+        "lines": [
+          183,
+          209
+        ]
+      },
+      "quote": "assert.True(t, resp.IsValid)",
+      "test_name": "TestExactSvmScheme_SmartWalletPath2Accepted",
+      "notes": "Asserted successful facilitator outcome extracted from the test; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "GO-0046",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": true
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/splits_test.go",
+        "lines": [
+          230,
+          241
+        ]
+      },
+      "quote": "assert.True(t, resp.IsValid)",
+      "test_name": "TestSplits_Path1AcceptsClientBuiltCharge",
+      "notes": "Asserted successful facilitator outcome extracted from the test; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "GO-0047",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_upto_evm_scheme"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_upto_evm_scheme",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/upto/facilitator/errors.go",
+        "line": 7
+      },
+      "expected_error_ref": "ErrUptoInvalidScheme",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/upto/facilitator/permit2_test.go",
+        "lines": [
+          213,
+          221
+        ]
+      },
+      "quote": "assertVerifyError(t, err, ErrUptoInvalidScheme)",
+      "test_name": "TestVerifyUptoPermit2_SchemeMismatch_Payload",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "GO-0048",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_upto_evm_network_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_upto_evm_network_mismatch",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/upto/facilitator/errors.go",
+        "line": 8
+      },
+      "expected_error_ref": "ErrUptoNetworkMismatch",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/upto/facilitator/permit2_test.go",
+        "lines": [
+          234,
+          242
+        ]
+      },
+      "quote": "assertVerifyError(t, err, ErrUptoNetworkMismatch)",
+      "test_name": "TestVerifyUptoPermit2_NetworkMismatch",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "GO-0049",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_permit2_spender"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_permit2_spender",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/permit2_errors.go",
+        "line": 8
+      },
+      "expected_error_ref": "ErrPermit2InvalidSpender",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/upto/facilitator/permit2_test.go",
+        "lines": [
+          244,
+          251
+        ]
+      },
+      "quote": "assertVerifyError(t, err, ErrPermit2InvalidSpender)",
+      "test_name": "TestVerifyUptoPermit2_InvalidSpender",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "GO-0050",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "invalid_permit2_recipient_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_permit2_recipient_mismatch",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/permit2_errors.go",
+        "line": 9
+      },
+      "expected_error_ref": "ErrPermit2RecipientMismatch",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/upto/facilitator/permit2_test.go",
+        "lines": [
+          253,
+          260
+        ]
+      },
+      "quote": "assertVerifyError(t, err, ErrPermit2RecipientMismatch)",
+      "test_name": "TestVerifyUptoPermit2_RecipientMismatch",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "GO-0051",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "upto_facilitator_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "upto_facilitator_mismatch",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/upto/facilitator/errors.go",
+        "line": 13
+      },
+      "expected_error_ref": "ErrUptoFacilitatorMismatch",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/upto/facilitator/permit2_test.go",
+        "lines": [
+          262,
+          269
+        ]
+      },
+      "quote": "assertVerifyError(t, err, ErrUptoFacilitatorMismatch)",
+      "test_name": "TestVerifyUptoPermit2_FacilitatorMismatch",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "GO-0052",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "permit2_deadline_expired"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "permit2_deadline_expired",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/permit2_errors.go",
+        "line": 10
+      },
+      "expected_error_ref": "ErrPermit2DeadlineExpired",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/upto/facilitator/permit2_test.go",
+        "lines": [
+          285,
+          292
+        ]
+      },
+      "quote": "assertVerifyError(t, err, ErrPermit2DeadlineExpired)",
+      "test_name": "TestVerifyUptoPermit2_DeadlineExpired",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "GO-0053",
+      "type": "VerifyResponse",
+      "scheme": "upto",
+      "network": "eip155:84532",
+      "json": {
+        "isValid": false,
+        "invalidReason": "permit2_amount_mismatch"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "permit2_amount_mismatch",
+      "expected_error_source": {
+        "file": "go/mechanisms/evm/permit2_errors.go",
+        "line": 12
+      },
+      "expected_error_ref": "ErrPermit2AmountMismatch",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/evm/upto/facilitator/permit2_test.go",
+        "lines": [
+          303,
+          310
+        ]
+      },
+      "quote": "assertVerifyError(t, err, ErrPermit2AmountMismatch)",
+      "test_name": "TestVerifyUptoPermit2_AmountMismatch",
+      "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    }
+  ]
+}
