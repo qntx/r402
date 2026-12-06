@@ -13,7 +13,8 @@ use std::time::Duration;
 
 use crate::BoxFuture;
 use crate::settlement::{
-    Broadcast, Lease, LedgerError, Reservation, SettledOutcome, SettlementKey, SettlementLedger,
+    Broadcast, ClaimantKey, Completion, Lease, LedgerError, Reservation, SettledOutcome,
+    SettlementKey, SettlementLedger,
 };
 use crate::time::{Clock, UnixTime};
 
@@ -29,6 +30,7 @@ struct Entry {
     token: u64,
     reconcile: u64,
     expires: UnixTime,
+    claimant: Option<ClaimantKey>,
     state: State,
 }
 
@@ -45,8 +47,12 @@ impl Entry {
             State::Pending(broadcast) => Reservation::Pending {
                 lease: Lease::new(key.clone(), self.reconcile),
                 broadcast: broadcast.clone(),
+                claimant: self.claimant.clone(),
             },
-            State::Settled(outcome) => Reservation::Settled(outcome.clone()),
+            State::Settled(outcome) => Reservation::Settled {
+                outcome: outcome.clone(),
+                claimant: self.claimant.clone(),
+            },
         }
     }
 }
@@ -118,7 +124,12 @@ impl MemoryLedger {
         f(&mut entries, now)
     }
 
-    fn reserve_now(&self, key: &SettlementKey, ttl: Duration) -> Result<Reservation, LedgerError> {
+    fn reserve_now(
+        &self,
+        key: &SettlementKey,
+        claimant: Option<&ClaimantKey>,
+        ttl: Duration,
+    ) -> Result<Reservation, LedgerError> {
         let capacity = self.capacity;
         self.with(|entries, now| {
             if let Some(entry) = entries.map.get(key).filter(|entry| entry.expires > now) {
@@ -136,6 +147,7 @@ impl MemoryLedger {
                 token,
                 reconcile: token.wrapping_add(1),
                 expires: now.saturating_add(ttl),
+                claimant: claimant.cloned(),
                 state: State::Reserved,
             };
             entries.map.insert(key.clone(), entry);
@@ -167,9 +179,10 @@ impl SettlementLedger for MemoryLedger {
     fn reserve<'a>(
         &'a self,
         key: &'a SettlementKey,
+        claimant: Option<&'a ClaimantKey>,
         ttl: Duration,
     ) -> BoxFuture<'a, Result<Reservation, LedgerError>> {
-        Box::pin(std::future::ready(self.reserve_now(key, ttl)))
+        Box::pin(std::future::ready(self.reserve_now(key, claimant, ttl)))
     }
 
     fn record_broadcast<'a>(
@@ -192,14 +205,22 @@ impl SettlementLedger for MemoryLedger {
         &'a self,
         lease: &'a Lease,
         outcome: &'a SettledOutcome,
-    ) -> BoxFuture<'a, Result<(), LedgerError>> {
-        let result = self.update(lease, |entry, _| match &entry.state {
-            State::Reserved | State::Pending(_) => {
-                entry.state = State::Settled(outcome.clone());
-                Ok(false)
+    ) -> BoxFuture<'a, Result<Completion, LedgerError>> {
+        let result = self.with(|entries, now| {
+            let entry = entries
+                .map
+                .get_mut(lease.key())
+                .filter(|entry| entry.expires > now)
+                .filter(|entry| role_of(entry, lease.token()).is_some())
+                .ok_or(LedgerError::LeaseLost)?;
+            match &entry.state {
+                State::Reserved | State::Pending(_) => {
+                    entry.state = State::Settled(outcome.clone());
+                    Ok(Completion::Stored)
+                }
+                State::Settled(recorded) if recorded == outcome => Ok(Completion::AlreadyStored),
+                State::Settled(_) => Err(LedgerError::Conflict),
             }
-            State::Settled(recorded) if recorded == outcome => Ok(false),
-            State::Settled(_) => Err(LedgerError::Conflict),
         });
         Box::pin(std::future::ready(result))
     }

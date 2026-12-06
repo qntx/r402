@@ -8,7 +8,7 @@ use std::time::Duration;
 use crate::BoxFuture;
 use crate::amount::Amount;
 use crate::error::{Fault, FaultKind, Rejection};
-use crate::limits::MAX_ID_BYTES;
+use crate::limits::{MAX_CLAIMANT_KEY_BYTES, MAX_ID_BYTES};
 use crate::time::UnixTime;
 use crate::wire::PaymentRequest;
 
@@ -30,6 +30,80 @@ impl SettlementKey {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+}
+
+/// The claimant of a settlement: an opaque idempotency key a resource
+/// server chooses per incoming paid request and sends with every settle
+/// call of that request (architecture §11). 1..=MAX_CLAIMANT_KEY_BYTES
+/// bytes, each a visible ASCII character (0x21..=0x7E). Not part of any
+/// wire message; never on a buyer-facing type.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ClaimantKey(String);
+
+/// Why a value is not a claimant key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum ClaimantKeyError {
+    /// The key is empty.
+    #[error("claimant key is empty")]
+    Empty,
+    /// The key is longer than [`MAX_CLAIMANT_KEY_BYTES`].
+    #[error("claimant key exceeds {MAX_CLAIMANT_KEY_BYTES} bytes")]
+    TooLong,
+    /// The key contains a byte outside visible ASCII.
+    #[error("claimant key is not visible ASCII")]
+    NotVisibleAscii,
+}
+
+impl ClaimantKey {
+    /// The HTTP header that carries it on `POST /settle`.
+    pub const HEADER: &'static str = "Idempotency-Key";
+
+    /// A claimant key from its canonical string form.
+    ///
+    /// # Errors
+    ///
+    /// A [`ClaimantKeyError`] when the key is empty, too long, or not
+    /// visible ASCII.
+    pub fn new(key: impl Into<String>) -> Result<Self, ClaimantKeyError> {
+        Self::from_header(key.into().as_bytes())
+    }
+
+    /// Decodes a raw header value (bytes as received).
+    ///
+    /// # Errors
+    ///
+    /// A [`ClaimantKeyError`] when the value is empty, too long, or not
+    /// visible ASCII.
+    pub fn from_header(value: &[u8]) -> Result<Self, ClaimantKeyError> {
+        if value.is_empty() {
+            return Err(ClaimantKeyError::Empty);
+        }
+        if value.len() > MAX_CLAIMANT_KEY_BYTES {
+            return Err(ClaimantKeyError::TooLong);
+        }
+        if !value.iter().all(|byte| (0x21..=0x7e).contains(byte)) {
+            return Err(ClaimantKeyError::NotVisibleAscii);
+        }
+        let key = std::str::from_utf8(value)
+            .map_err(|_| ClaimantKeyError::NotVisibleAscii)?
+            .to_owned();
+        Ok(Self(key))
+    }
+
+    /// The canonical string form.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// What [`SettlementLedger::complete`] did.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Completion {
+    /// This call moved the record to its final outcome.
+    Stored,
+    /// The same outcome was already stored (by this lease or another).
+    AlreadyStored,
 }
 
 /// A reference to a transaction (hash or signature) as it appears in
@@ -296,9 +370,17 @@ pub enum Reservation {
         lease: Lease,
         /// The recorded transaction.
         broadcast: Broadcast,
+        /// The claimant stored with the first reservation.
+        claimant: Option<ClaimantKey>,
     },
-    /// The payment is settled; this is its outcome.
-    Settled(SettledOutcome),
+    /// The payment is settled; this is its outcome and the claimant stored
+    /// with the first reservation.
+    Settled {
+        /// The stored outcome.
+        outcome: SettledOutcome,
+        /// The claimant stored with the first reservation.
+        claimant: Option<ClaimantKey>,
+    },
 }
 
 /// Why a ledger call failed.
@@ -343,11 +425,14 @@ impl From<LedgerError> for Fault {
 /// on the same key, across processes, and fail closed: when the ledger is
 /// unavailable the call returns an error, never a guess.
 pub trait SettlementLedger: Send + Sync {
-    /// Reserves `key` for `ttl` if it is free (or its previous entry
-    /// expired), otherwise reports its state.
+    /// Reserves `key` for `ttl` for `claimant` if it is free (or its
+    /// previous entry expired), storing `claimant` with the reservation
+    /// atomically; otherwise reports its state and the claimant stored with
+    /// it, never changing that claimant.
     fn reserve<'a>(
         &'a self,
         key: &'a SettlementKey,
+        claimant: Option<&'a ClaimantKey>,
         ttl: Duration,
     ) -> BoxFuture<'a, Result<Reservation, LedgerError>>;
 
@@ -361,13 +446,17 @@ pub trait SettlementLedger: Send + Sync {
     ) -> BoxFuture<'a, Result<(), LedgerError>>;
 
     /// Stores the final outcome for idempotent replay until the
-    /// reservation's TTL ends. Holder or reconcile lease; repeating the
-    /// same outcome is accepted.
+    /// reservation's TTL ends. Holder or reconcile lease.
+    ///
+    /// Returns [`Completion::Stored`] exactly once, for the call that made
+    /// the transition. Repeating the same outcome with a valid lease of the
+    /// same reservation returns [`Completion::AlreadyStored`]; a different
+    /// outcome is [`LedgerError::Conflict`].
     fn complete<'a>(
         &'a self,
         lease: &'a Lease,
         outcome: &'a SettledOutcome,
-    ) -> BoxFuture<'a, Result<(), LedgerError>>;
+    ) -> BoxFuture<'a, Result<Completion, LedgerError>>;
 
     /// Frees the key, reserved or pending, once the holder is certain
     /// nothing it recorded was sent or can land. Holder lease only; a
@@ -377,7 +466,7 @@ pub trait SettlementLedger: Send + Sync {
 
 #[cfg(test)]
 mod tests {
-    use super::{Broadcast, Prepared, TxRef, TxRefError};
+    use super::{Broadcast, ClaimantKey, ClaimantKeyError, Prepared, TxRef, TxRefError};
 
     #[test]
     fn a_transaction_reference_is_bounded() {
@@ -390,6 +479,30 @@ mod tests {
                 .as_deref(),
             Ok("0xabc")
         );
+    }
+
+    #[test]
+    fn a_claimant_key_is_bounded_visible_ascii() {
+        assert_eq!(ClaimantKey::new(""), Err(ClaimantKeyError::Empty));
+        assert!(ClaimantKey::new("a".repeat(128)).is_ok());
+        assert_eq!(
+            ClaimantKey::new("a".repeat(129)),
+            Err(ClaimantKeyError::TooLong)
+        );
+        assert_eq!(
+            ClaimantKey::from_header(b"a b"),
+            Err(ClaimantKeyError::NotVisibleAscii)
+        );
+        assert_eq!(
+            ClaimantKey::from_header(b"a\x7f"),
+            Err(ClaimantKeyError::NotVisibleAscii)
+        );
+        assert_eq!(
+            ClaimantKey::from_header(b"\x80"),
+            Err(ClaimantKeyError::NotVisibleAscii)
+        );
+        assert!(ClaimantKey::from_header(b"\x21").is_ok());
+        assert!(ClaimantKey::from_header(b"~").is_ok());
     }
 
     struct Marker(&'static str);
