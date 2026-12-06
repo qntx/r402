@@ -273,3 +273,33 @@ kept, covered by a test that states it, and reported upstream as an issue once t
    release) + upstream e2e harness (local matrix) + first recorded testnet settlements.
 3. EVM `upto`, SVM path 2, extensions, MCP, A2A.
 4. Further families; `batch-settlement`; `auth-capture`. Cutover to `main`, `1.0.0`.
+
+## 11. Decisions added 2026-12-06 (after stage 0b and the stage-1a report)
+
+- **Write-ahead settlement** (stage 0b, merged): `Settlement` is `prepare` / `submit` / `observe`; the transaction
+  reference is recorded in the ledger before anything is sent; reconcilers get a lease that can only complete.
+- **Who gets `success` for a settled payment** (supersedes rule 1 of §4.6, "a settled key replays the stored
+  outcome"). Problem: replaying the stored success to every caller lets one payment buy several deliveries
+  (a replayed `PAYMENT-SIGNATURE` on an upfront flow gets `success:true` again), which the specification forbids
+  ("MUST deduplicate settlements atomically"). Refusing every replay instead loses a paid delivery when the response
+  to the seller's own call is lost. Rule:
+  1. A settle call may carry a **claimant key**: an opaque idempotency key (1–128 visible ASCII) chosen by the
+     resource server per incoming paid request and sent as the `Idempotency-Key` header on `/settle` (in-process:
+     a field of the settle call). `r402-server` always sends one and reuses it for its own retries of that request
+     only.
+  2. The ledger stores the claimant of the first reservation of a key, atomically with the reservation.
+  3. If the stored reservation has a claimant: only calls carrying the same key ever receive `success:true` (the
+     original call, its retries, a reconcile after a facilitator restart). Every other call receives
+     `duplicate_settlement` with the transaction reference once it is known.
+  4. If it has none (a foreign resource server): `success:true` is returned exactly once, to the call that performs
+     the transition to the confirmed outcome (the ledger's `complete` reports whether the caller made the
+     transition); every other call receives `duplicate_settlement` with the transaction.
+  5. Failed outcomes are replayed to every caller unchanged (no delivery follows from them).
+  The reference model, the differential driver (new global check: at most one distinct claimant, or one keyless
+  call, ever observes success for a payment) and the ledger suite are extended accordingly. A buyer that repeats an
+  HTTP request after losing the seller's response is a new seller request and gets `duplicate_settlement`; that is
+  the specification's behaviour and is documented for sellers (receipts are the seller's remedy).
+- **`permit2_allowance_required`**: the facilitator answers 200 with `isValid:false` (dossier Q1); the 412 is the
+  resource server's HTTP mapping. §5's wording that placed the 412 on the facilitator is corrected by this entry.
+- **`accepted` matching** on the seller uses the field set of §4.4 (`check_accepted`), not the whole object.
+- **Cooldown exception**: `pin-project-lite` 0.2.19 (all earlier 0.2 releases yanked for unsoundness).
