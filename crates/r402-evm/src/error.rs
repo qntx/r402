@@ -143,10 +143,8 @@ mod tests {
             spec_codes: Vec<Code>,
             reference_codes: Vec<Code>,
         }
-        let vendored: Codes = serde_json::from_str(include_str!(
-            "../tests/data/evm-codes.json"
-        ))
-        .unwrap();
+        let vendored: Codes =
+            serde_json::from_str(include_str!("../tests/data/evm-codes.json")).unwrap();
         let ours: BTreeSet<_> = ExactEvmError::ALL.iter().map(|c| c.as_str()).collect();
         for spec in &vendored.spec_codes {
             assert!(
