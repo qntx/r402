@@ -5,6 +5,7 @@ use r402_core::BoxFuture;
 use r402_core::mechanism::{ClientMechanism, CreatePayloadError, PayloadContext, SchemePayload};
 use r402_core::scheme::Scheme;
 use r402_core::wire::PaymentRequirements;
+#[cfg(feature = "local-signer")]
 use zeroize::Zeroizing;
 
 use crate::eip712::TypedData;
@@ -227,6 +228,7 @@ impl std::fmt::Debug for LocalSigner {
     }
 }
 
+#[cfg(feature = "local-signer")]
 impl Signer for LocalSigner {
     fn address(&self) -> Address {
         self.address
