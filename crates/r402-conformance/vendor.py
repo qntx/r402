@@ -42,7 +42,7 @@ EXCLUDED_TYPES = {
     "Other": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)",
     "MCPEnvelope": "MCP transport envelope; replayed by r402-mcp (stage 3)",
     "A2AEnvelope": "A2A transport envelope; replayed by r402-a2a (stage 3)",
-    "DiscoveryResponse": "discovery API (DISC-*), outside the stage-0 scope",
+    "DiscoveryResponse": "discovery API (DISC-*), outside the stage-1a scope",
     "ExtensionPayload": "extension-specific payload; replayed by r402-extensions (stage 3)",
 }
 
