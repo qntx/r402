@@ -1,0 +1,98 @@
+name: Release
+
+# r402 is a library workspace: a release publishes crates to crates.io
+# and creates a GitHub release. There are no binaries, container images
+# or deployable artifacts. A pushed vX.Y.Z tag runs the full CI gate on
+# the tagged commit, verifies the tag against the r402-core version and
+# the CHANGELOG, publishes, and drafts the release. A manual run
+# (workflow_dispatch) is a dry run: it verifies and publishes nothing.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  gate:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          version="$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "r402-core") | .version')"
+          publish=false
+          if [ "$EVENT" = push ]; then
+            [ "$REF" = "refs/tags/v$version" ] \
+              || { echo "::error::tag $REF does not match r402-core version $version"; exit 1; }
+            grep -Eq "^## \[$version\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md \
+              || { echo "::error::CHANGELOG.md has no dated [$version] section"; exit 1; }
+            publish=true
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          echo "publish=$publish" >>"$GITHUB_OUTPUT"
+          echo "r402-core $version, publish: $publish" >>"$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: [gate, plan]
+    uses: qntx/workflows/.github/workflows/publish-crates.yml@c463888f2634a5578e70c8924a2dd5ee983dff77 # v2.15.0
+    permissions:
+      contents: read
+    secrets:
+      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+    with:
+      packages: r402-core
+      dry-run: ${{ needs.plan.outputs.publish != 'true' }}
+
+  github-release:
+    needs: [plan, publish]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md >notes.md
+          gh release create "v$VERSION" --draft --verify-tag --title "v$VERSION" \
+            --notes-file notes.md

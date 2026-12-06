@@ -1,0 +1,26 @@
+# Version updates. A release must be at least seven days old before
+# Dependabot proposes it (the repository's supply-chain rule); security
+# updates are not delayed. A maintainer reviews each Dependabot pull
+# request (changelog read) and adds it to the merge queue manually.
+
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+  # fuzz/ is its own cargo workspace, excluded from the main one.
+  - package-ecosystem: "cargo"
+    directory: "/fuzz"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
