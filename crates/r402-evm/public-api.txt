@@ -19,6 +19,7 @@ method eip712::TypedData::to_json — The `eth_signTypedData_v4` JSON representa
 function eip712::eip3009_typed_data — Builds EIP-3009 typed data from wire values and a network chain id.
 function eip712::permit2_typed_data — Builds Permit2 typed data from wire values and a network chain id.
 module error — Exact-EVM wire error codes.
+struct error::AccountKeyError — Why key bytes are not a secp256k1 private key.
 enum error::ExactEvmError — A wire error code emitted by the exact EVM mechanism.
 constant error::ExactEvmError::ALL — Every code in the table, in table order.
 method error::ExactEvmError::as_str — The code as written on the wire.
@@ -73,7 +74,6 @@ enum signature::SignatureShapeError — Why signature structure parsing failed.
 function signature::classify — Classifies signature bytes.
 function signature::has_erc6492_suffix — Whether the bytes end with the ERC-6492 magic suffix.
 module submitter — Transaction construction, signing, nonce ownership and send classification.
-struct submitter::AccountKeyError — Why key bytes are not a secp256k1 private key.
 struct submitter::AccountSubmitter — A local-account submitter serving exactly one chain id. Create one per
 method submitter::AccountSubmitter::chain_id — Chain id this submitter signs for.
 method submitter::AccountSubmitter::new — A submitter for one chain.
