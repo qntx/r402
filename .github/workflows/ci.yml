@@ -174,6 +174,10 @@ jobs:
         env:
           R402_SOLANA_TEST_VALIDATOR: /tmp/agave/solana-release/bin/solana-test-validator
         run: cargo test -p r402-svm --all-features --test chain -- --nocapture
+      - name: Run the SVM e2e smoke
+        env:
+          R402_SOLANA_TEST_VALIDATOR: /tmp/agave/solana-release/bin/solana-test-validator
+        run: bash e2e/svm-smoke.sh
 
   gate:
     if: always()
