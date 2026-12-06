@@ -63,6 +63,14 @@ readme:
 api:
     python3 tools/public-api.py
 
+# Regenerate the frozen public API listing crates/r402-core/public-api.txt
+api-write:
+    python3 tools/public-api.py --write
+
+# Check the public API of r402-core against its frozen listing
+api-check:
+    python3 tools/public-api.py --check
+
 # Fuzz one target for `secs` seconds (nightly + cargo-fuzz required)
 fuzz target secs='60':
     cargo +{{nightly}} fuzz run {{target}} --fuzz-dir fuzz -- -max_total_time={{secs}}
@@ -74,4 +82,4 @@ fuzz-smoke secs='60':
     done
 
 # Run the full local gate in CI order
-ci: fmt-check taplo lint test features doc deny wasm reqcheck deps census readme
+ci: fmt-check taplo lint test features doc deny wasm reqcheck deps census readme api-check

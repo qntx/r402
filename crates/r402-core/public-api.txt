@@ -1,0 +1,191 @@
+type alias BoxFuture — A boxed, sendable future: the return type of every async trait method
+module amount — Atomic token amounts as they appear in `amount` fields.
+struct amount::Amount — A non-negative integer amount in atomic units, kept in its decimal
+method amount::Amount::as_str — The decimal string as written on the wire.
+method amount::Amount::to_u128 — The value as a `u128`.
+enum amount::AmountError — Why a string is not an atomic amount.
+module error — Wire error codes, business rejections and infrastructure faults.
+trait error::AsErrorCode — A value that names one wire error code.
+trait method error::AsErrorCode::error_code — The code as written on the wire.
+enum error::ErrorCode — A wire error code defined by the x402 specification and known to
+constant error::ErrorCode::ALL — Every code in the table, in table order.
+method error::ErrorCode::as_str — The code as written on the wire.
+struct error::Fault — An infrastructure failure. Its `Display` names only the kind, so
+method error::Fault::bare — A fault of `kind` without a source.
+method error::Fault::kind — What failed.
+method error::Fault::new — A fault of `kind` caused by `source`.
+enum error::FaultKind — What kind of infrastructure failed.
+struct error::Rejection — A business refusal: the payment is invalid or cannot settle.
+method error::Rejection::code — The wire code.
+method error::Rejection::is — Whether the code is `code`.
+method error::Rejection::message — The diagnostic, if any.
+method error::Rejection::new — A rejection with the given code and no message or payer.
+method error::Rejection::payer — The payer, if known.
+method error::Rejection::with_message — Adds a human-readable diagnostic.
+method error::Rejection::with_payer — Adds the payer address.
+struct error::UnknownErrorCode — The string is not a code of the [`ErrorCode`] table (it may still be a
+module extension — The extension model and its merge rule.
+trait extension::Extension — A protocol extension as core sees it: a key and its merge rule.
+trait method extension::Extension::additive_fields — Fields of the extension's `info` object (top level) whose arrays a
+trait method extension::Extension::key — The extension identifier, the key under `extensions`.
+function extension::merge — Merges a client's extension data into the server's declarations.
+module flow — Asset transfer methods, payment flows and the `accepted` equality
+enum flow::AcceptedMismatch — A field on which a payload's `accepted` disagrees with the
+struct flow::FlowDeclaration — A server mechanism's flow table.
+method flow::FlowDeclaration::new — A declaration with `default_method` used when
+enum flow::FlowError — Why requirements or a declaration do not resolve to a flow.
+struct flow::MethodFlows — The flows one asset transfer method supports.
+enum flow::PaymentFlow — When settlement happens relative to the resource.
+constant flow::PaymentFlow::ALL — Every flow the specification defines.
+method flow::PaymentFlow::as_str — The flow's name on the wire.
+method flow::PaymentFlow::phases — The fixed ordering of the flow (§6.1), ending before the response.
+enum flow::Phase — One step of a flow's ordering.
+struct flow::ResolvedFlow — The method and flow requirements resolve to.
+method flow::ResolvedFlow::apply — Writes the reserved keys a `PaymentRequired` entry must carry:
+function flow::check_accepted — Checks that a payload's `accepted` agrees with the authoritative
+function flow::resolve_flow — Resolves the method and flow of `requirements` against a mechanism's
+module header — The base64 codec for the four x402 header values.
+trait header::HeaderValue — A message carried in an x402 HTTP header.
+constant header::HeaderValue::NAME — The header name as the HTTP transport specification writes it.
+function header::decode — Decodes and validates a header value.
+function header::encode — Encodes `value` as a header value.
+module ledger — An in-memory [`SettlementLedger`] for single-process facilitators and
+struct ledger::MemoryLedger — A bounded, single-process settlement ledger.
+method ledger::MemoryLedger::new — A ledger holding at most `capacity` live keys, reading time from
+module limits — Decode-time size limits, one constant per bound, each with its reason.
+constant limits::MAX_ACCEPTS — Most `accepts` entries in one `PaymentRequired`.
+constant limits::MAX_AMOUNT_DIGITS — Most decimal digits in an [`crate::amount::Amount`].
+constant limits::MAX_DISPLAY_NAME_CHARS — Longest `resource.serviceName` and longest tag, as the core
+constant limits::MAX_EXTENSIONS — Most keys in an extensions object or an `EXTENSION-RESPONSES` value.
+constant limits::MAX_HEADER_BYTES — Largest base64 header value accepted by [`crate::header::decode`].
+constant limits::MAX_ICON_URL_CHARS — Longest `resource.iconUrl`, as the core specification states.
+constant limits::MAX_ID_BYTES — Longest identifier string: `asset`, `payTo`, `payer`, `transaction`,
+constant limits::MAX_JSON_BYTES — Largest JSON message accepted by [`crate::wire::Message::from_json`].
+constant limits::MAX_JSON_DEPTH — Deepest JSON nesting accepted in any message.
+constant limits::MAX_KINDS — Most entries in `/supported` `kinds`, and most signer patterns.
+constant limits::MAX_PRICE_BYTES — Longest seller price string accepted by [`crate::price::Money`].
+constant limits::MAX_SCHEME_BYTES — Longest scheme identifier.
+constant limits::MAX_TAGS — Most tags in `resource.tags`, as the core specification states.
+constant limits::MAX_TEXT_BYTES — Longest free-text field: `error`, `invalidMessage`, `errorMessage`,
+constant limits::MAX_URL_BYTES — Longest URL (`resource.url`, `resource.iconUrl`) accepted at decode.
+module mechanism — The three mechanism traits, one per role, and their contexts.
+trait mechanism::ClientMechanism — The buyer side of a mechanism.
+trait method mechanism::ClientMechanism::create_payload — Builds the scheme payload for the requirements the engine selected.
+trait method mechanism::ClientMechanism::scheme — The scheme this mechanism pays.
+enum mechanism::CreatePayloadError — Why a client mechanism could not build a payload.
+trait mechanism::FacilitatorMechanism — The facilitator side of a mechanism.
+trait method mechanism::FacilitatorMechanism::family — The CAIP-2 namespace pattern its signers are grouped under in
+trait method mechanism::FacilitatorMechanism::kind_extra — The `extra` of the `/supported` kind for `network`.
+trait method mechanism::FacilitatorMechanism::scheme — The scheme this mechanism serves.
+trait method mechanism::FacilitatorMechanism::settlement — The chain-specific half of settlement, driven by
+trait method mechanism::FacilitatorMechanism::signers — The facilitator's signer addresses on `network`.
+trait method mechanism::FacilitatorMechanism::verify — Verifies a payment. Read-only: must not sign with a fee payer,
+struct mechanism::PayloadContext — Inputs of [`ClientMechanism::create_payload`] beyond the requirements.
+enum mechanism::RequirementsError — Why a server mechanism could not finish requirements.
+struct mechanism::SchemePayload — What a client mechanism produces: the scheme payload of a
+trait mechanism::ServerMechanism — The resource-server side of a mechanism.
+trait method mechanism::ServerMechanism::finish_requirements — Adds facilitator-provided data (fee payer, domain, ...) from the
+trait method mechanism::ServerMechanism::flows — The flows the mechanism supports per asset transfer method.
+trait method mechanism::ServerMechanism::parse_price — Converts a seller price into an asset amount on `network`.
+trait method mechanism::ServerMechanism::scheme — The scheme this mechanism serves.
+struct mechanism::Verified — A successful verification.
+struct mechanism::VerifyContext — Inputs of [`FacilitatorMechanism::verify`] beyond the request.
+module network — CAIP-2 network identifiers and the `namespace:*` patterns that match
+struct network::Namespace — A validated CAIP-2 namespace, the part of a [`NetworkPattern`] before
+method network::Namespace::as_str — The namespace as written, e.g. `eip155`.
+struct network::Network — A validated CAIP-2 network identifier such as `eip155:8453`.
+method network::Network::as_str — The identifier as written on the wire.
+method network::Network::namespace — The namespace, e.g. `eip155`.
+method network::Network::reference — The reference, e.g. `8453`.
+enum network::NetworkError — Why a string is not a CAIP-2 network or network pattern.
+enum network::NetworkPattern — A network or every network of one namespace (`eip155:*`).
+method network::NetworkPattern::matches — Whether `network` is matched by this pattern.
+method network::NetworkPattern::namespace — The namespace this pattern belongs to.
+module price — Seller prices and their conversion to atomic amounts.
+struct price::AssetAmount — An amount of one specific asset, already in atomic units.
+struct price::Money — An exact non-negative decimal: `mantissa / 10^scale`.
+method price::Money::to_atomic — Converts to atomic units of an asset with `decimals` decimals.
+enum price::Price — A seller's price for a resource.
+enum price::PriceError — Why a price cannot be parsed or converted.
+module scheme — Payment scheme identifiers.
+struct scheme::Scheme — A payment scheme identifier such as `exact`.
+method scheme::Scheme::as_str — The identifier as written on the wire.
+struct scheme::SchemeError — Why a string is not a scheme identifier.
+module settle — The settlement state machine (architecture §4.6).
+struct settle::Backoff — Delays between observations: `initial`, doubling up to `max`.
+struct settle::SettleHandle — The result of a detached settlement. Resolves to a
+struct settle::SettleJob — Everything a detached settlement owns.
+trait settle::Spawn — Runs detached tasks; the engine's runtime (`tokio::spawn` in
+trait method settle::Spawn::spawn — Runs `task` to completion independently of the caller.
+function settle::settle — Settles `request` through `settlement` and `ledger` (rules 1–5 of the
+function settle::spawn_settle — Starts `job` as a detached task and returns a handle to its result.
+module settlement — The chain half of settlement ([`Settlement`]) and the idempotency
+struct settlement::Broadcast — The transaction of a settlement, known before it is sent: an EVM
+struct settlement::Lease — A fencing token for a reserved key, handed out by
+method settlement::Lease::key — The reserved key.
+method settlement::Lease::new — A lease for `key`; `token` must be unique per reservation of the
+method settlement::Lease::token — The ledger's token for this reservation.
+enum settlement::LedgerError — Why a ledger call failed.
+enum settlement::Observation — One bounded look at a transaction.
+struct settlement::Prepared — A signed transaction ready to send, from [`Settlement::prepare`].
+method settlement::Prepared::broadcast — The transaction reference and payer.
+method settlement::Prepared::new — A prepared transaction named by `broadcast`, carrying the
+method settlement::Prepared::payload — The payload, if it is a `T`.
+enum settlement::Reservation — What [`SettlementLedger::reserve`] found.
+struct settlement::SettleContext — Inputs of the [`Settlement`] steps.
+enum settlement::SettledOutcome — The final result of a settlement, kept by the ledger for idempotent
+trait settlement::Settlement — The chain-specific steps of settlement. The state machine of
+trait method settlement::Settlement::key — The idempotency key of the payment.
+trait method settlement::Settlement::observe — One bounded observation of a transaction. Dropping the future must
+trait method settlement::Settlement::prepare — Re-checks the payment, builds and signs the transaction. Sends
+trait method settlement::Settlement::submit — Sends a prepared transaction and returns as soon as it is handed to
+trait method settlement::Settlement::valid_until — The instant after which this payment can no longer land on chain
+struct settlement::SettlementKey — The idempotency key of one payment, e.g. chain, asset, payer and nonce
+method settlement::SettlementKey::as_str — The canonical string form.
+method settlement::SettlementKey::new — A key from its canonical string form.
+trait settlement::SettlementLedger — The idempotency ledger shared by every process serving `/settle`.
+trait method settlement::SettlementLedger::complete — Stores the final outcome for idempotent replay until the
+trait method settlement::SettlementLedger::record_broadcast — Records the transaction the lease holder is about to send, before
+trait method settlement::SettlementLedger::release — Frees the key, reserved or pending, once the holder is certain
+trait method settlement::SettlementLedger::reserve — Reserves `key` for `ttl` if it is free (or its previous entry
+struct settlement::TxRef — A reference to a transaction (hash or signature) as it appears in
+method settlement::TxRef::as_str — The reference as written on the wire.
+method settlement::TxRef::new — A transaction reference.
+enum settlement::TxRefError — Why a string is not a transaction reference.
+module time — Time as an input: [`UnixTime`] values, the [`Clock`] that produces them
+trait time::Clock — A source of the current time.
+trait method time::Clock::now — The current instant.
+trait time::Sleeper — A timer: completes its future after at least `duration`.
+trait method time::Sleeper::sleep — Waits for `duration`.
+struct time::UnixTime — An instant as the duration since the Unix epoch.
+method time::UnixTime::as_secs — Whole seconds since the epoch.
+method time::UnixTime::from_duration — The instant `since_epoch` after the epoch.
+method time::UnixTime::from_secs — The instant `secs` seconds after the epoch.
+method time::UnixTime::saturating_add — `self + duration`, saturating at the largest representable instant.
+method time::UnixTime::saturating_since — `self - earlier`, or zero when `earlier` is later.
+method time::UnixTime::since_epoch — The duration since the epoch.
+module version — The protocol version marker.
+struct version::X402Version — The `x402Version` field of a v2 message; always the number `2`.
+constant version::X402Version::NUMBER — The numeric value on the wire.
+module wire — The closed set of x402 v2 wire types.
+struct wire::DecodeError — Why a message could not be decoded, with the wire code a facilitator or
+method wire::DecodeError::code — The wire code for this failure: `invalid_x402_version` for a wrong
+struct wire::ExtensionResponses — Facilitator-side extension outcomes, carried in the
+struct wire::Extensions — Protocol extension data keyed by extension identifier.
+trait wire::Message — A top-level x402 message that can be decoded from untrusted JSON.
+trait method wire::Message::from_json — Decodes and validates a message.
+type alias wire::Object — A JSON object of scheme-specific data.
+struct wire::PaymentPayload — The buyer's payment: the chosen requirements and the scheme payload.
+struct wire::PaymentRequest — The body of `POST /verify` and `POST /settle`: the buyer's payload and
+struct wire::PaymentRequired — The 402 answer: what the resource costs and how it can be paid.
+struct wire::PaymentRequirements — One acceptable way to pay: an entry of `accepts`, the `accepted` echo
+method wire::PaymentRequirements::payment_flow — The flow a buyer must assume for these requirements: the declared
+struct wire::ResourceInfo — Describes the protected resource.
+method wire::ResourceInfo::validate — Checks the display rules of the core specification (`serviceName`,
+enum wire::ResourceInfoError — Why a [`ResourceInfo`] breaks the display rules of the core
+struct wire::SettleResponse — The result of a settlement: the facilitator's answer to
+method wire::SettleResponse::failure — A failed settlement on `network`, with the transaction reference
+struct wire::SupportedKind — One scheme and network a facilitator serves.
+struct wire::SupportedResponse — The facilitator's answer to `GET /supported`.
+struct wire::VerifyResponse — The facilitator's answer to `POST /verify`.
+method wire::VerifyResponse::invalid — The answer for a rejected payment.

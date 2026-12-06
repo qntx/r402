@@ -7,6 +7,11 @@ public modules and re-exports from the crate root, printing one line per
 public item: `kind path — first line of docs`. Variants and struct fields
 are skipped; inherent methods print as `Type::method`, trait methods as
 `Trait::method`. `--markdown` prints a table instead.
+
+The listing of each crate is frozen in `crates/<crate>/public-api.txt`:
+`--write` regenerates that file, `--check` exits 1 when it differs from
+the current API (any change to the public surface must update it in the
+same commit).
 """
 
 import json
@@ -183,30 +188,51 @@ def rustdoc_json(crate):
     return json.loads(path.read_text())
 
 
+def listing(crate):
+    items = collect(rustdoc_json(crate))
+    return sorted((path, kind, first_doc_line(item)) for path, (kind, item) in items.items())
+
+
+def plain(rows):
+    lines = []
+    for path, kind, docs in rows:
+        line = f"{kind} {path}"
+        if docs:
+            line += f" — {docs}"
+        lines.append(line + "\n")
+    return "".join(lines)
+
+
 def main():
-    args = [a for a in sys.argv[1:]]
+    args = sys.argv[1:]
     markdown = "--markdown" in args
+    write = "--write" in args
+    check = "--check" in args
     crates = [a for a in args if not a.startswith("--")] or ["r402-core"]
 
+    stale = []
     for crate in crates:
-        data = rustdoc_json(crate)
-        items = collect(data)
-        rows = sorted(
-            (path, kind, first_doc_line(item))
-            for path, (kind, item) in items.items()
-        )
-        if markdown:
+        rows = listing(crate)
+        frozen = ROOT / "crates" / crate / "public-api.txt"
+        if write:
+            frozen.write_text(plain(rows))
+        elif check:
+            if not frozen.exists() or frozen.read_text() != plain(rows):
+                stale.append(str(frozen.relative_to(ROOT)))
+        elif markdown:
             print(f"## {crate}\n")
             print("| kind | item | docs |")
             print("|---|---|---|")
             for path, kind, docs in rows:
                 print(f"| {kind} | `{path}` | {docs} |")
         else:
-            for path, kind, docs in rows:
-                line = f"{kind} {path}"
-                if docs:
-                    line += f" — {docs}"
-                print(line)
+            print(plain(rows), end="")
+    if stale:
+        for path in stale:
+            print(f"ERROR: {path} differs from the public API; run `just api-write`")
+        sys.exit(1)
+    if check:
+        print("OK: public API matches " + ", ".join(f"crates/{c}/public-api.txt" for c in crates))
 
 
 if __name__ == "__main__":
