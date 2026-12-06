@@ -96,15 +96,19 @@ impl RemoteFacilitator {
     }
 
     /// Uses a caller-provided reqwest client.
+    ///
+    /// A base path without a trailing slash is treated as a directory, so
+    /// `https://host/facilitator` and `https://host/facilitator/` both
+    /// address endpoints below `/facilitator/`.
     #[must_use]
-    pub const fn with_client(
+    pub fn with_client(
         base_url: reqwest::Url,
         client: reqwest::Client,
         config: RemoteConfig,
     ) -> Self {
         Self {
             client,
-            base_url,
+            base_url: normalize_base(base_url),
             config,
         }
     }
@@ -241,6 +245,15 @@ impl RemoteFacilitator {
             },
         }
     }
+}
+
+fn normalize_base(mut url: reqwest::Url) -> reqwest::Url {
+    if !url.path().ends_with('/') {
+        let mut path = url.path().to_owned();
+        path.push('/');
+        url.set_path(&path);
+    }
+    url
 }
 
 struct Attempt<T> {

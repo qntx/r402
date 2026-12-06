@@ -1884,3 +1884,28 @@ async fn buyer_polls_inner_service_ready_before_the_paid_retry() {
     assert_eq!(calls.load(Ordering::SeqCst), 2);
     assert_eq!(ready_calls.load(Ordering::SeqCst), 2);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn remote_facilitator_base_path_is_preserved_with_or_without_slash() {
+    let mechanism = Arc::new(FakeMechanism::new(BTreeMap::new()).unwrap());
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let ledger = Arc::new(MemoryLedger::new(16, clock));
+    let engine = facilitator(mechanism, ledger, r402_facilitator::Config::default());
+    let router = r402_facilitator::router(engine, RouterConfig::default());
+    let app = Router::new().nest("/facilitator", router);
+    let (task, port) = serve(app).await;
+    drop(task);
+
+    for base in [
+        format!("http://127.0.0.1:{port}/facilitator"),
+        format!("http://127.0.0.1:{port}/facilitator/"),
+    ] {
+        let remote = RemoteFacilitator::with_client(
+            base.parse().unwrap(),
+            reqwest::Client::new(),
+            RemoteConfig::default(),
+        );
+        let supported = remote.supported().await;
+        assert!(supported.is_ok(), "{base}: {supported:?}");
+    }
+}
