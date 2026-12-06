@@ -8,6 +8,9 @@
     clippy::panic,
     clippy::indexing_slicing,
     clippy::missing_assert_message,
+    clippy::assert_is_empty,
+    clippy::shadow_unrelated,
+    clippy::print_stderr,
     clippy::unwrap_in_result,
     clippy::expect_used,
     clippy::redundant_clone,
@@ -26,7 +29,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::time::{Duration, SystemTime};
 
-use alloy_primitives::{Address, B256, U256, address, b256, keccak256};
+use alloy_primitives::{Address, B256, Bytes, U256, address, b256, keccak256};
 use alloy_sol_types::SolValue;
 use alloy_transport_http::reqwest;
 use r402_core::ledger::MemoryLedger;
@@ -35,14 +38,21 @@ use r402_core::network::Network;
 use r402_core::settle::{Backoff, settle};
 use r402_core::time::{Clock, Sleeper, UnixTime};
 use r402_core::version::X402Version;
-use r402_core::wire::{Object, PaymentPayload, PaymentRequest, PaymentRequirements};
+use r402_core::wire::{
+    Object, PaymentPayload, PaymentRequest, PaymentRequirements, SettleResponse,
+};
 use r402_evm::client::{ExactEvmClient, LocalSigner, Signer as _};
+use r402_evm::eip712::TypedData;
 use r402_evm::entropy::Entropy;
-use r402_evm::networks::{EXACT_PERMIT2_PROXY, MULTICALL3, PERMIT2};
+use r402_evm::networks::{ERC6492_MAGIC, EXACT_PERMIT2_PROXY, MULTICALL3, PERMIT2};
 use r402_evm::provider::Provider;
 use r402_evm::rpc::{RpcConfig, RpcEndpoint, RpcProvider};
 use r402_evm::submitter::{AccountSubmitter, FacilitatorAccount, FeePolicy, Submitter};
 use r402_evm::verify::{ChainConfig, ExactEvmFacilitator};
+use r402_evm::wire::{
+    AssetTransferMethod, Eip3009Authorization, ExactEvmPayload, Permit2Authorization,
+    Permit2Witness, TokenPermissions,
+};
 use serde_json::{Value, json};
 
 const CHAIN_ID: u64 = 31337;
@@ -51,7 +61,7 @@ const PERMIT2_SALT: B256 =
     b256!("0000000000000000000000000000000000000000d3af2663da51c10215000000");
 const EXACT_SALT: B256 = b256!("0000000000000000000000000000000000000000000000003000000007263b0e");
 const FACILITATOR_KEY: &str = "ac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
-const PAYER_KEY: &str = "59c6995e998f97a5a0044966f094538e9dae1670fc1b60e3866d52f8d3a3d53d";
+const PAYER_KEY: &str = "59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d";
 const DEPLOYER_ACCOUNT: Address = address!("f39Fd6e51aad88F6F4ce6aB8827279cffFb92266");
 const PAY_TO: Address = address!("3C44CdDdB6a900fa2b585dd299e03d12FA4293BC");
 const FIRST_PORT: u16 = 18450;
@@ -127,8 +137,8 @@ impl Anvil {
 
 impl Drop for Anvil {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        drop(self.child.kill());
+        drop(self.child.wait());
     }
 }
 
@@ -345,8 +355,8 @@ async fn balance(url: &str, token: Address, owner: Address) -> U256 {
 
 struct ChainHarness {
     anvil: Anvil,
-    facilitator: ExactEvmFacilitator,
-    ledger: MemoryLedger,
+    facilitator: Arc<ExactEvmFacilitator>,
+    ledger: Arc<MemoryLedger>,
     clock: Arc<TokioClock>,
     sleeper: Arc<TokioSleeper>,
     network: Network,
@@ -354,6 +364,10 @@ struct ChainHarness {
 
 impl ChainHarness {
     async fn start() -> Option<Self> {
+        Self::start_with_factories(Vec::new()).await
+    }
+
+    async fn start_with_factories(factories: Vec<Address>) -> Option<Self> {
         let anvil = Anvil::start()?;
         wait_ready(&anvil).await;
         deploy_canonical(&anvil.url, "Permit2.hex", PERMIT2_SALT, PERMIT2).await;
@@ -394,7 +408,7 @@ impl ChainHarness {
         let submitter: Arc<dyn Submitter> = Arc::new(
             AccountSubmitter::new(vec![account], provider.clone(), fee_policy, &network).unwrap(),
         );
-        let facilitator = ExactEvmFacilitator::new(
+        let mut facilitator = ExactEvmFacilitator::new(
             network.clone(),
             ChainConfig {
                 provider,
@@ -407,10 +421,13 @@ impl ChainHarness {
             submitter,
         )
         .unwrap();
+        for factory in factories {
+            facilitator = facilitator.with_eip6492_factory(factory);
+        }
         Some(Self {
             anvil,
-            facilitator,
-            ledger: MemoryLedger::new(128, clock.clone()),
+            facilitator: Arc::new(facilitator),
+            ledger: Arc::new(MemoryLedger::new(128, clock.clone())),
             clock,
             sleeper,
             network,
@@ -436,6 +453,74 @@ impl ChainHarness {
         let receipt = receipt(&self.anvil.url, hash).await;
         assert_eq!(receipt.get("status").and_then(Value::as_str), Some("0x1"));
     }
+
+    async fn deploy_factory(&self) -> Address {
+        deploy_creation(&self.anvil.url, &artifact("TestWalletFactory.hex")).await
+    }
+
+    async fn deploy_wallet(&self, owner: Address) -> Address {
+        let mut creation = artifact("TestWallet.hex");
+        creation.extend_from_slice(&(owner,).abi_encode_params());
+        deploy_creation(&self.anvil.url, &creation).await
+    }
+
+    async fn predict_wallet(&self, factory: Address, owner: Address, salt: B256) -> Address {
+        let data = call_data(
+            "predict(address,bytes32)",
+            &(owner, salt).abi_encode_params(),
+        );
+        let output = eth_call_decoded(&self.anvil.url, factory, &data).await;
+        Address::from_slice(&output[12..32])
+    }
+
+    async fn execute_wallet(&self, wallet: Address, target: Address, data: &[u8]) {
+        let execute = call_data(
+            "execute(address,bytes)",
+            &(target, Bytes::copy_from_slice(data)).abi_encode_params(),
+        );
+        let hash = send_transaction(
+            &self.anvil.url,
+            DEPLOYER_ACCOUNT,
+            Some(wallet),
+            &execute,
+            500_000,
+        )
+        .await;
+        let receipt = receipt(&self.anvil.url, hash).await;
+        assert_eq!(receipt.get("status").and_then(Value::as_str), Some("0x1"));
+    }
+
+    async fn send_token_transaction(&self, token: Address, data: &[u8]) {
+        let hash = send_transaction(
+            &self.anvil.url,
+            DEPLOYER_ACCOUNT,
+            Some(token),
+            data,
+            300_000,
+        )
+        .await;
+        let receipt = receipt(&self.anvil.url, hash).await;
+        assert_eq!(receipt.get("status").and_then(Value::as_str), Some("0x1"));
+    }
+
+    async fn settle_once(&self, request: &PaymentRequest, deadline_secs: u64) -> SettleResponse {
+        settle(
+            request,
+            self.facilitator.as_ref(),
+            self.ledger.as_ref(),
+            self.clock.as_ref(),
+            self.sleeper.as_ref(),
+            self.clock
+                .now()
+                .saturating_add(Duration::from_secs(deadline_secs)),
+            Backoff {
+                initial: Duration::from_millis(50),
+                max: Duration::from_millis(200),
+            },
+        )
+        .await
+        .unwrap()
+    }
 }
 
 fn requirements(network: &Network, token: Address, amount: u64) -> PaymentRequirements {
@@ -457,6 +542,15 @@ fn requirements(network: &Network, token: Address, amount: u64) -> PaymentRequir
     }
 }
 
+fn permit2_requirements(network: &Network, token: Address, amount: u64) -> PaymentRequirements {
+    let mut requirements = requirements(network, token, amount);
+    requirements.extra.as_mut().unwrap().insert(
+        "assetTransferMethod".to_owned(),
+        Value::String("permit2".to_owned()),
+    );
+    requirements
+}
+
 fn make_request(requirements: &PaymentRequirements, payload: Object) -> PaymentRequest {
     PaymentRequest {
         x402_version: X402Version,
@@ -468,6 +562,153 @@ fn make_request(requirements: &PaymentRequirements, payload: Object) -> PaymentR
             extensions: None,
         },
         payment_requirements: requirements.clone(),
+    }
+}
+
+fn requirement_address(text: &str) -> Address {
+    text.parse().unwrap()
+}
+
+fn requirement_amount(requirements: &PaymentRequirements) -> U256 {
+    requirements.amount.as_str().parse().unwrap()
+}
+
+fn extra_string<'a>(requirements: &'a PaymentRequirements, key: &str) -> &'a str {
+    requirements
+        .extra
+        .as_ref()
+        .and_then(|extra| extra.get(key))
+        .and_then(Value::as_str)
+        .unwrap()
+}
+
+async fn eip3009_payload_custom(
+    signer: &LocalSigner,
+    payer: Address,
+    requirements: &PaymentRequirements,
+    entropy_byte: u8,
+    valid_after: U256,
+    valid_before: U256,
+    domain_version: &str,
+) -> Object {
+    let authorization = Eip3009Authorization {
+        from: payer,
+        to: requirement_address(&requirements.pay_to),
+        value: requirement_amount(requirements),
+        valid_after,
+        valid_before,
+        nonce: B256::from([entropy_byte; 32]),
+    };
+    let typed = TypedData::eip3009(
+        extra_string(requirements, "name").to_owned(),
+        domain_version.to_owned(),
+        CHAIN_ID,
+        requirement_address(&requirements.asset),
+        &authorization,
+    );
+    let signature = signer.sign_typed_data(&typed).await.unwrap();
+    let payload = r402_evm::wire::Eip3009Payload {
+        signature: Bytes::copy_from_slice(&signature),
+        authorization,
+    };
+    ExactEvmPayload::Eip3009(payload).to_object()
+}
+
+async fn eip3009_payload(
+    signer: &LocalSigner,
+    payer: Address,
+    requirements: &PaymentRequirements,
+    entropy_byte: u8,
+    now: UnixTime,
+) -> Object {
+    eip3009_payload_custom(
+        signer,
+        payer,
+        requirements,
+        entropy_byte,
+        U256::from(now.as_secs().saturating_sub(600)),
+        U256::from(now.as_secs() + requirements.max_timeout_seconds),
+        extra_string(requirements, "version"),
+    )
+    .await
+}
+
+async fn permit2_payload_custom(
+    signer: &LocalSigner,
+    payer: Address,
+    requirements: &PaymentRequirements,
+    nonce: u64,
+    valid_after: U256,
+    deadline: U256,
+) -> Object {
+    let authorization = Permit2Authorization {
+        permitted: TokenPermissions {
+            token: requirement_address(&requirements.asset),
+            amount: requirement_amount(requirements),
+        },
+        from: payer,
+        spender: EXACT_PERMIT2_PROXY,
+        nonce: U256::from(nonce),
+        deadline,
+        witness: Permit2Witness {
+            to: requirement_address(&requirements.pay_to),
+            valid_after,
+        },
+    };
+    let typed = TypedData::permit2(CHAIN_ID, &authorization);
+    let signature = signer.sign_typed_data(&typed).await.unwrap();
+    let payload = r402_evm::wire::Permit2Payload {
+        signature: Bytes::copy_from_slice(&signature),
+        permit2_authorization: authorization,
+    };
+    ExactEvmPayload::Permit2(payload).to_object()
+}
+
+async fn permit2_payload(
+    signer: &LocalSigner,
+    payer: Address,
+    requirements: &PaymentRequirements,
+    nonce: u64,
+    now: UnixTime,
+) -> Object {
+    permit2_payload_custom(
+        signer,
+        payer,
+        requirements,
+        nonce,
+        U256::from(now.as_secs().saturating_sub(600)),
+        U256::from(now.as_secs() + requirements.max_timeout_seconds),
+    )
+    .await
+}
+
+fn decode_payload(payload: &Object, method: AssetTransferMethod) -> ExactEvmPayload {
+    ExactEvmPayload::decode(payload, method).unwrap()
+}
+
+fn wallet_deploy_calldata(owner: Address, salt: B256) -> Vec<u8> {
+    call_data(
+        "deploy(address,bytes32)",
+        &(owner, salt).abi_encode_params(),
+    )
+}
+
+fn wrap_erc6492(factory: Address, factory_calldata: Vec<u8>, inner: Bytes) -> Bytes {
+    let mut encoded = (factory, Bytes::from(factory_calldata), inner).abi_encode_params();
+    encoded.extend_from_slice(ERC6492_MAGIC.as_slice());
+    Bytes::from(encoded)
+}
+
+fn replace_signature(payload: &Object, method: AssetTransferMethod, signature: Bytes) -> Object {
+    match decode_payload(payload, method) {
+        ExactEvmPayload::Eip3009(mut payload) => {
+            payload.signature = signature;
+            ExactEvmPayload::Eip3009(payload).to_object()
+        }
+        ExactEvmPayload::Permit2(mut payload) => {
+            payload.signature = signature;
+            ExactEvmPayload::Permit2(payload).to_object()
+        }
     }
 }
 
@@ -519,10 +760,140 @@ fn assert_transfer_event(
     assert!(found, "expected Transfer event in {receipt}");
 }
 
+async fn set_automine(url: &str, enabled: bool) {
+    rpc(url, "evm_setAutomine", json!([enabled])).await;
+}
+
+async fn mine_one(url: &str) {
+    rpc(url, "evm_mine", json!([])).await;
+}
+
+async fn transaction_count(url: &str, account: Address, pending: bool) -> u64 {
+    let tag = if pending { "pending" } else { "latest" };
+    let value = rpc(
+        url,
+        "eth_getTransactionCount",
+        json!([account.to_string(), tag]),
+    )
+    .await;
+    u64::from_str_radix(value.as_str().unwrap().trim_start_matches("0x"), 16).unwrap()
+}
+
+async fn transaction_nonce(url: &str, hash: B256) -> u64 {
+    let tx = rpc(url, "eth_getTransactionByHash", json!([hash.to_string()])).await;
+    let nonce = tx.get("nonce").and_then(Value::as_str).unwrap();
+    u64::from_str_radix(nonce.trim_start_matches("0x"), 16).unwrap()
+}
+
+async fn assert_settled_transfer(
+    harness: &ChainHarness,
+    request: &PaymentRequest,
+    token: Address,
+    payer: Address,
+    amount: U256,
+) -> SettleResponse {
+    let before_payer = balance(&harness.anvil.url, token, payer).await;
+    let before_pay_to = balance(&harness.anvil.url, token, PAY_TO).await;
+    let response = harness.settle_once(request, 20).await;
+    assert!(response.success, "settlement failed: {response:?}");
+    assert_eq!(response.payer.as_deref(), Some(payer.to_string().as_str()));
+    assert_eq!(
+        balance(&harness.anvil.url, token, payer).await,
+        before_payer - amount
+    );
+    assert_eq!(
+        balance(&harness.anvil.url, token, PAY_TO).await,
+        before_pay_to + amount
+    );
+    let hash: B256 = response.transaction.parse().unwrap();
+    let receipt = receipt(&harness.anvil.url, hash).await;
+    assert_eq!(receipt.get("status").and_then(Value::as_str), Some("0x1"));
+    assert_transfer_event(&receipt, token, payer, PAY_TO, amount);
+    response
+}
+
+fn spawn_settlement(
+    harness: &ChainHarness,
+    request: PaymentRequest,
+    deadline_secs: u64,
+) -> tokio::task::JoinHandle<SettleResponse> {
+    let facilitator = harness.facilitator.clone();
+    let ledger = harness.ledger.clone();
+    let clock = harness.clock.clone();
+    let sleeper = harness.sleeper.clone();
+    tokio::spawn(async move {
+        settle(
+            &request,
+            facilitator.as_ref(),
+            ledger.as_ref(),
+            clock.as_ref(),
+            sleeper.as_ref(),
+            clock
+                .now()
+                .saturating_add(Duration::from_secs(deadline_secs)),
+            Backoff {
+                initial: Duration::from_millis(50),
+                max: Duration::from_millis(200),
+            },
+        )
+        .await
+        .unwrap()
+    })
+}
+
+async fn erc6492_payload(
+    harness: &ChainHarness,
+    factory: Address,
+    owner: Address,
+    salt: B256,
+    requirements: &PaymentRequirements,
+    entropy_byte: u8,
+) -> (Address, Object) {
+    let wallet = harness.predict_wallet(factory, owner, salt).await;
+    let owner_signer = LocalSigner::from_hex(FACILITATOR_KEY).unwrap();
+    let payload = eip3009_payload(
+        &owner_signer,
+        wallet,
+        requirements,
+        entropy_byte,
+        harness.clock.now(),
+    )
+    .await;
+    let ExactEvmPayload::Eip3009(inner) = decode_payload(&payload, AssetTransferMethod::Eip3009)
+    else {
+        unreachable!()
+    };
+    let wrapped = wrap_erc6492(
+        factory,
+        wallet_deploy_calldata(owner, salt),
+        inner.signature,
+    );
+    (
+        wallet,
+        replace_signature(&payload, AssetTransferMethod::Eip3009, wrapped),
+    )
+}
+
+fn error_code(response: &SettleResponse) -> &str {
+    response.error_reason.as_deref().unwrap()
+}
+
+async fn assert_rejection(
+    harness: &ChainHarness,
+    request: &PaymentRequest,
+    expected: &str,
+) -> SettleResponse {
+    let response = harness.settle_once(request, 10).await;
+    assert!(!response.success, "unexpected success: {response:?}");
+    assert_eq!(error_code(&response), expected, "{response:?}");
+    response
+}
+
 fn skipped_or_required() -> bool {
-    if std::env::var("R402_REQUIRE_ANVIL").ok().as_deref() == Some("1") {
-        panic!("anvil not found on PATH; R402_REQUIRE_ANVIL=1");
-    }
+    assert!(
+        std::env::var("R402_REQUIRE_ANVIL").ok().as_deref() != Some("1"),
+        "anvil not found on PATH; R402_REQUIRE_ANVIL=1"
+    );
     eprintln!("SKIPPED: anvil not found on PATH; chain tests did not run");
     true
 }
@@ -566,21 +937,7 @@ fn eip3009_eoa_happy_path_settles_on_chain() {
             .unwrap()
             .payload;
         let request = make_request(&requirements, payload);
-        let deadline = harness.clock.now().saturating_add(Duration::from_secs(20));
-        let response = settle(
-            &request,
-            &harness.facilitator,
-            &harness.ledger,
-            harness.clock.as_ref(),
-            harness.sleeper.as_ref(),
-            deadline,
-            Backoff {
-                initial: Duration::from_millis(50),
-                max: Duration::from_millis(200),
-            },
-        )
-        .await
-        .unwrap();
+        let response = harness.settle_once(&request, 20).await;
         assert!(response.success, "settlement failed: {response:?}");
         assert_eq!(response.payer.as_deref(), Some(payer.to_string().as_str()));
         assert_eq!(balance(&harness.anvil.url, token, payer).await, U256::ZERO);
@@ -590,5 +947,670 @@ fn eip3009_eoa_happy_path_settles_on_chain() {
         let receipt = receipt(&harness.anvil.url, hash).await;
         assert_eq!(receipt.get("status").and_then(Value::as_str), Some("0x1"));
         assert_transfer_event(&receipt, token, payer, PAY_TO, amount);
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-013, CORE-128
+#[test]
+fn eip3009_erc1271_happy_path_settles_on_chain() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let owner = DEPLOYER_ACCOUNT;
+        let wallet = harness.deploy_wallet(owner).await;
+        let amount = U256::from(10_000_u64);
+        harness.mint(token, wallet, amount).await;
+        let requirements = requirements(&harness.network, token, 10_000);
+        let owner_signer = LocalSigner::from_hex(FACILITATOR_KEY).unwrap();
+        let payload = eip3009_payload(
+            &owner_signer,
+            wallet,
+            &requirements,
+            11,
+            harness.clock.now(),
+        )
+        .await;
+        let request = make_request(&requirements, payload);
+        assert_settled_transfer(&harness, &request, token, wallet, amount).await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-014, CORE-128
+#[test]
+fn eip3009_erc6492_counterfactual_happy_path_settles_on_chain() {
+    block_on(async {
+        let factory = DEPLOYER_ACCOUNT.create(2);
+        let Some(harness) = ChainHarness::start_with_factories(vec![factory]).await else {
+            skipped_or_required();
+            return;
+        };
+        assert_eq!(harness.deploy_factory().await, factory);
+        let token = harness.deploy_token().await;
+        let owner = DEPLOYER_ACCOUNT;
+        let salt = B256::from([42_u8; 32]);
+        let requirements = requirements(&harness.network, token, 10_000);
+        let (wallet, payload) =
+            erc6492_payload(&harness, factory, owner, salt, &requirements, 12).await;
+        assert!(code(&harness.anvil.url, wallet).await.is_empty());
+        let amount = U256::from(10_000_u64);
+        harness.mint(token, wallet, amount).await;
+        let request = make_request(&requirements, payload);
+        assert_settled_transfer(&harness, &request, token, wallet, amount).await;
+        assert!(!code(&harness.anvil.url, wallet).await.is_empty());
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-031, CORE-128
+#[test]
+fn permit2_eoa_happy_path_settles_on_chain() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let payer = DEPLOYER_ACCOUNT;
+        let amount = U256::from(10_000_u64);
+        harness.mint(token, payer, amount).await;
+        let approve = call_data(
+            "approve(address,uint256)",
+            &(PERMIT2, U256::MAX).abi_encode_params(),
+        );
+        harness.send_token_transaction(token, &approve).await;
+        let requirements = permit2_requirements(&harness.network, token, 10_000);
+        let signer = LocalSigner::from_hex(FACILITATOR_KEY).unwrap();
+        let payload = permit2_payload(&signer, payer, &requirements, 21, harness.clock.now()).await;
+        let request = make_request(&requirements, payload);
+        assert_settled_transfer(&harness, &request, token, payer, amount).await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-032, CORE-128
+#[test]
+fn permit2_erc1271_happy_path_settles_on_chain() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let owner = DEPLOYER_ACCOUNT;
+        let wallet = harness.deploy_wallet(owner).await;
+        let amount = U256::from(10_000_u64);
+        harness.mint(token, wallet, amount).await;
+        let approve = call_data(
+            "approve(address,uint256)",
+            &(PERMIT2, U256::MAX).abi_encode_params(),
+        );
+        harness.execute_wallet(wallet, token, &approve).await;
+        let requirements = permit2_requirements(&harness.network, token, 10_000);
+        let owner_signer = LocalSigner::from_hex(FACILITATOR_KEY).unwrap();
+        let payload = permit2_payload(
+            &owner_signer,
+            wallet,
+            &requirements,
+            22,
+            harness.clock.now(),
+        )
+        .await;
+        let request = make_request(&requirements, payload);
+        assert_settled_transfer(&harness, &request, token, wallet, amount).await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-033
+#[test]
+fn permit2_counterfactual_wallet_requires_allowance() {
+    block_on(async {
+        let factory = DEPLOYER_ACCOUNT.create(2);
+        let Some(harness) = ChainHarness::start_with_factories(vec![factory]).await else {
+            skipped_or_required();
+            return;
+        };
+        assert_eq!(harness.deploy_factory().await, factory);
+        let token = harness.deploy_token().await;
+        let owner = DEPLOYER_ACCOUNT;
+        let salt = B256::from([43_u8; 32]);
+        let wallet = harness.predict_wallet(factory, owner, salt).await;
+        let requirements = permit2_requirements(&harness.network, token, 10_000);
+        let owner_signer = LocalSigner::from_hex(FACILITATOR_KEY).unwrap();
+        let payload = permit2_payload(
+            &owner_signer,
+            wallet,
+            &requirements,
+            23,
+            harness.clock.now(),
+        )
+        .await;
+        let ExactEvmPayload::Permit2(inner) =
+            decode_payload(&payload, AssetTransferMethod::Permit2)
+        else {
+            unreachable!()
+        };
+        let wrapped = wrap_erc6492(
+            factory,
+            wallet_deploy_calldata(owner, salt),
+            inner.signature,
+        );
+        let payload = replace_signature(&payload, AssetTransferMethod::Permit2, wrapped);
+        let request = make_request(&requirements, payload);
+        assert_rejection(&harness, &request, "permit2_allowance_required").await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-015
+#[test]
+fn eip6492_non_allowlisted_factory_is_rejected() {
+    block_on(async {
+        let factory = DEPLOYER_ACCOUNT.create(2);
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        assert_eq!(harness.deploy_factory().await, factory);
+        let token = harness.deploy_token().await;
+        let owner = DEPLOYER_ACCOUNT;
+        let salt = B256::from([44_u8; 32]);
+        let requirements = requirements(&harness.network, token, 10_000);
+        let (_wallet, payload) =
+            erc6492_payload(&harness, factory, owner, salt, &requirements, 13).await;
+        let request = make_request(&requirements, payload);
+        assert_rejection(&harness, &request, "eip6492_factory_not_allowed").await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-016, CORE-126
+#[test]
+fn eip3009_replayed_nonce_replays_stored_outcome_then_chain_rejects_new_check() {
+    block_on(async {
+        let Some(mut harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let payer = signer.address();
+        let amount = U256::from(10_000_u64);
+        harness.mint(token, payer, amount + amount).await;
+        let requirements = requirements(&harness.network, token, 10_000);
+        let payload = eip3009_payload(&signer, payer, &requirements, 14, harness.clock.now()).await;
+        let request = make_request(&requirements, payload);
+        let first = assert_settled_transfer(&harness, &request, token, payer, amount).await;
+        let nonce_count = transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, false).await;
+
+        let second = harness.settle_once(&request, 10).await;
+        assert!(
+            second.success,
+            "stored outcome was not replayed: {second:?}"
+        );
+        assert_eq!(second.transaction, first.transaction);
+        assert_eq!(
+            transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, false).await,
+            nonce_count
+        );
+
+        harness.ledger = Arc::new(MemoryLedger::new(128, harness.clock.clone()));
+        let rechecked = harness.settle_once(&request, 10).await;
+        assert!(!rechecked.success);
+        assert_eq!(
+            error_code(&rechecked),
+            "invalid_exact_evm_nonce_already_used"
+        );
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-017
+#[test]
+fn wrong_eip712_domain_version_is_rejected_as_signature_invalid() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let payer = signer.address();
+        harness.mint(token, payer, U256::from(10_000_u64)).await;
+        let requirements = requirements(&harness.network, token, 10_000);
+        let now = harness.clock.now();
+        let payload = eip3009_payload_custom(
+            &signer,
+            payer,
+            &requirements,
+            15,
+            U256::from(now.as_secs().saturating_sub(600)),
+            U256::from(now.as_secs() + 300),
+            "wrong-version",
+        )
+        .await;
+        let request = make_request(&requirements, payload);
+        assert_rejection(&harness, &request, "invalid_exact_evm_payload_signature").await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-018
+#[test]
+fn insufficient_eip3009_balance_is_rejected() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let payer = signer.address();
+        harness.mint(token, payer, U256::from(9_999_u64)).await;
+        let requirements = requirements(&harness.network, token, 10_000);
+        let payload = eip3009_payload(&signer, payer, &requirements, 16, harness.clock.now()).await;
+        let request = make_request(&requirements, payload);
+        assert_rejection(&harness, &request, "insufficient_funds").await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-034
+#[test]
+fn missing_permit2_allowance_is_rejected() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let payer = DEPLOYER_ACCOUNT;
+        harness.mint(token, payer, U256::from(10_000_u64)).await;
+        let requirements = permit2_requirements(&harness.network, token, 10_000);
+        let signer = LocalSigner::from_hex(FACILITATOR_KEY).unwrap();
+        let payload = permit2_payload(&signer, payer, &requirements, 24, harness.clock.now()).await;
+        let request = make_request(&requirements, payload);
+        assert_rejection(&harness, &request, "permit2_allowance_required").await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-019, SCHEME-EXACT-EVM-035
+#[test]
+fn expired_windows_are_rejected_for_both_methods() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let now = harness.clock.now();
+        let valid_after = U256::from(now.as_secs().saturating_sub(600));
+        let expired = U256::from(now.as_secs() + 1);
+        let requirements = requirements(&harness.network, token, 10_000);
+        let payload = eip3009_payload_custom(
+            &signer,
+            signer.address(),
+            &requirements,
+            17,
+            valid_after,
+            expired,
+            "2",
+        )
+        .await;
+        let request = make_request(&requirements, payload);
+        assert_rejection(
+            &harness,
+            &request,
+            "invalid_exact_evm_payload_authorization_valid_before",
+        )
+        .await;
+        let requirements = permit2_requirements(&harness.network, token, 10_000);
+        let payload = permit2_payload_custom(
+            &signer,
+            signer.address(),
+            &requirements,
+            25,
+            valid_after,
+            expired,
+        )
+        .await;
+        let request = make_request(&requirements, payload);
+        assert_rejection(&harness, &request, "permit2_deadline_expired").await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-020, SCHEME-EXACT-EVM-036
+#[test]
+fn not_yet_valid_windows_are_rejected_for_both_methods() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let now = harness.clock.now();
+        let valid_after = U256::from(now.as_secs() + 100);
+        let valid_before = U256::from(now.as_secs() + 300);
+        let requirements = requirements(&harness.network, token, 10_000);
+        let payload = eip3009_payload_custom(
+            &signer,
+            signer.address(),
+            &requirements,
+            18,
+            valid_after,
+            valid_before,
+            "2",
+        )
+        .await;
+        let request = make_request(&requirements, payload);
+        assert_rejection(
+            &harness,
+            &request,
+            "invalid_exact_evm_payload_authorization_valid_after",
+        )
+        .await;
+        let requirements = permit2_requirements(&harness.network, token, 10_000);
+        let payload = permit2_payload_custom(
+            &signer,
+            signer.address(),
+            &requirements,
+            26,
+            valid_after,
+            valid_before,
+        )
+        .await;
+        let request = make_request(&requirements, payload);
+        assert_rejection(&harness, &request, "permit2_not_yet_valid").await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-021
+#[test]
+fn amount_mismatch_is_rejected() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let mut requirements = requirements(&harness.network, token, 10_000);
+        let payload = eip3009_payload(
+            &signer,
+            signer.address(),
+            &requirements,
+            19,
+            harness.clock.now(),
+        )
+        .await;
+        requirements.amount = 9_999_u64.into();
+        let request = make_request(&requirements, payload);
+        assert_rejection(
+            &harness,
+            &request,
+            "invalid_exact_evm_payload_authorization_value_mismatch",
+        )
+        .await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-022
+#[test]
+fn pay_to_mismatch_is_rejected() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let mut requirements = requirements(&harness.network, token, 10_000);
+        let payload = eip3009_payload(
+            &signer,
+            signer.address(),
+            &requirements,
+            20,
+            harness.clock.now(),
+        )
+        .await;
+        requirements.pay_to = DEPLOYER_ACCOUNT.to_string();
+        let request = make_request(&requirements, payload);
+        assert_rejection(
+            &harness,
+            &request,
+            "invalid_exact_evm_payload_recipient_mismatch",
+        )
+        .await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-037
+#[test]
+fn permit2_asset_mismatch_is_rejected() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let other = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(FACILITATOR_KEY).unwrap();
+        let mut requirements = permit2_requirements(&harness.network, token, 10_000);
+        let payload = permit2_payload(
+            &signer,
+            DEPLOYER_ACCOUNT,
+            &requirements,
+            27,
+            harness.clock.now(),
+        )
+        .await;
+        requirements.asset = other.to_string();
+        let request = make_request(&requirements, payload);
+        assert_rejection(&harness, &request, "permit2_token_mismatch").await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-041
+#[test]
+fn node_insufficient_funds_rejection_releases_key_and_retry_succeeds() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let payer = signer.address();
+        let amount = U256::from(10_000_u64);
+        harness.mint(token, payer, amount).await;
+        rpc(
+            &harness.anvil.url,
+            "anvil_setBalance",
+            json!([DEPLOYER_ACCOUNT.to_string(), "0x0"]),
+        )
+        .await;
+        let requirements = requirements(&harness.network, token, 10_000);
+        let payload = eip3009_payload(&signer, payer, &requirements, 28, harness.clock.now()).await;
+        let request = make_request(&requirements, payload);
+        let rejected = harness.settle_once(&request, 10).await;
+        assert!(!rejected.success, "unexpected success: {rejected:?}");
+        assert_eq!(error_code(&rejected), "unexpected_settle_error");
+        assert_eq!(
+            rejected.error_message.as_deref(),
+            Some("send rejected: insufficient funds")
+        );
+        assert!(rejected.transaction.is_empty());
+
+        rpc(
+            &harness.anvil.url,
+            "anvil_setBalance",
+            json!([DEPLOYER_ACCOUNT.to_string(), "0xde0b6b3a7640000"]),
+        )
+        .await;
+        assert_settled_transfer(&harness, &request, token, payer, amount).await;
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-042
+#[test]
+fn concurrent_settles_of_one_payment_send_exactly_one_transaction() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let payer = signer.address();
+        harness.mint(token, payer, U256::from(10_000_u64)).await;
+        let requirements = requirements(&harness.network, token, 10_000);
+        let payload = eip3009_payload(&signer, payer, &requirements, 29, harness.clock.now()).await;
+        let request = make_request(&requirements, payload);
+        let before = transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, false).await;
+        let first = spawn_settlement(&harness, request.clone(), 10);
+        let second = spawn_settlement(&harness, request, 10);
+        let first = first.await.unwrap();
+        let second = second.await.unwrap();
+        assert!(first.success || second.success, "{first:?} {second:?}");
+        assert!(
+            (!first.success && error_code(&first) == "duplicate_settlement")
+                || (!second.success && error_code(&second) == "duplicate_settlement")
+                || (first.success && second.success),
+            "{first:?} {second:?}"
+        );
+        if first.success && second.success {
+            assert_eq!(first.transaction, second.transaction);
+        }
+        assert_eq!(
+            transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, false).await,
+            before + 1
+        );
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-043
+#[test]
+fn twenty_concurrent_settles_use_consecutive_nonces_without_gaps() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let payer = signer.address();
+        harness.mint(token, payer, U256::from(200_000_u64)).await;
+        let before = transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, false).await;
+        let mut handles = Vec::new();
+        for index in 0..20_u8 {
+            let requirements = requirements(&harness.network, token, 10_000);
+            let payload = eip3009_payload(
+                &signer,
+                payer,
+                &requirements,
+                30 + index,
+                harness.clock.now(),
+            )
+            .await;
+            handles.push(spawn_settlement(
+                &harness,
+                make_request(&requirements, payload),
+                20,
+            ));
+        }
+        let mut hashes = Vec::new();
+        for handle in handles {
+            let response = handle.await.unwrap();
+            assert!(response.success, "settlement failed: {response:?}");
+            hashes.push(response.transaction.parse::<B256>().unwrap());
+        }
+        assert_eq!(
+            transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, false).await,
+            before + 20
+        );
+        let mut nonces = Vec::new();
+        for hash in hashes {
+            nonces.push(transaction_nonce(&harness.anvil.url, hash).await);
+        }
+        nonces.sort_unstable();
+        assert_eq!(
+            nonces,
+            (before..before + 20).collect::<Vec<_>>(),
+            "nonces are not consecutive"
+        );
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-044
+#[test]
+fn delayed_receipt_is_pending_then_reconciled_without_second_transaction() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let payer = signer.address();
+        harness.mint(token, payer, U256::from(10_000_u64)).await;
+        let requirements = requirements(&harness.network, token, 10_000);
+        let payload = eip3009_payload(&signer, payer, &requirements, 50, harness.clock.now()).await;
+        let request = make_request(&requirements, payload);
+        set_automine(&harness.anvil.url, false).await;
+        let before = transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, true).await;
+        let handle = spawn_settlement(&harness, request.clone(), 1);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let pending = handle.await.unwrap();
+        assert!(!pending.success, "unexpected success: {pending:?}");
+        assert_eq!(error_code(&pending), "settlement_pending");
+        assert!(!pending.transaction.is_empty());
+        mine_one(&harness.anvil.url).await;
+
+        let reconciled = harness.settle_once(&request, 10).await;
+        assert!(reconciled.success, "reconciliation failed: {reconciled:?}");
+        assert_eq!(reconciled.transaction, pending.transaction);
+        assert_eq!(
+            transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, true).await,
+            before + 1
+        );
+    });
+}
+
+/// req: SCHEME-EXACT-EVM-045
+#[test]
+fn front_run_balance_transfer_makes_mined_settlement_revert() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let payer = signer.address();
+        let amount = U256::from(10_000_u64);
+        harness.mint(token, payer, amount).await;
+        let requirements = requirements(&harness.network, token, 10_000);
+        let payload = eip3009_payload(&signer, payer, &requirements, 51, harness.clock.now()).await;
+        let request = make_request(&requirements, payload);
+        set_automine(&harness.anvil.url, false).await;
+        let handle = spawn_settlement(&harness, request, 10);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let transfer = call_data(
+            "transfer(address,uint256)",
+            &(DEPLOYER_ACCOUNT, amount).abi_encode_params(),
+        );
+        let tx = json!({
+            "from": payer.to_string(),
+            "to": token.to_string(),
+            "data": format!("0x{}", alloy_primitives::hex::encode(transfer)),
+            "gas": "0x30000",
+            "maxFeePerGas": "0x4a817c800",
+            "maxPriorityFeePerGas": "0x2540be400",
+        });
+        rpc(&harness.anvil.url, "eth_sendTransaction", json!([tx])).await;
+        mine_one(&harness.anvil.url).await;
+        let response = handle.await.unwrap();
+        assert!(!response.success, "unexpected success: {response:?}");
+        assert_eq!(error_code(&response), "invalid_transaction_state");
+        let hash: B256 = response.transaction.parse().unwrap();
+        let receipt = receipt(&harness.anvil.url, hash).await;
+        assert_eq!(receipt.get("status").and_then(Value::as_str), Some("0x0"));
     });
 }
