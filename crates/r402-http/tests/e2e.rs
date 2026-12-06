@@ -366,6 +366,7 @@ async fn happy_path(variant: Variant) {
 /// req: HTTP-001
 /// req: HTTP-004
 /// req: HTTP-006
+/// req: HTTP-037
 /// req: HTTP-038
 /// req: HTTP-042
 /// req: FAC-002
@@ -405,6 +406,7 @@ async fn happy_path_upfront_remote() {
     happy_upfront(Variant::Remote).await;
 }
 
+/// req: HTTP-037
 /// req: HTTP-039
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn audit_ra_10_malformed_header_is_400_with_payment_required() {
@@ -493,6 +495,7 @@ async fn audit_srv_1_handler_failure_never_settles_even_concurrently() {
     assert_eq!(prepared, 0);
 }
 
+/// req: HTTP-037
 /// req: HTTP-040
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn settlement_rejection_withholds_body_and_diagnostics() {
@@ -833,6 +836,7 @@ async fn streaming_upfront_route_returns_receipt_and_body() {
     assert_eq!(response.text().await.unwrap(), BODY);
 }
 
+/// req: HTTP-037
 /// req: HTTP-041
 /// req: CORE-013
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

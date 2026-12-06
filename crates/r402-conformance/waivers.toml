@@ -1,6 +1,37 @@
 # Requirements of the stage-0 scope that no test covers yet, each a real
 # ambiguity of the specification or an item of a later stage.
 
+
+[[waiver]]
+id      = "HTTP-021"
+reason  = "v1 header spellings (X-PAYMENT, X-PAYMENT-RESPONSE) only apply to servers that still serve v1; protocol v1 is a non-goal (ARCHITECTURE §1)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "HTTP-022"
+reason  = "v1 header spellings (X-PAYMENT, X-PAYMENT-RESPONSE) only apply to servers that still serve v1; protocol v1 is a non-goal (ARCHITECTURE §1)"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "HTTP-028"
+reason  = "informative rationale (diagnosability of CORS failures / why refusing browser origins is not a payment control); states no behaviour of any role to test"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "HTTP-033"
+reason  = "informative rationale (diagnosability of CORS failures / why refusing browser origins is not a payment control); states no behaviour of any role to test"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "HTTP-034"
+reason  = "informative rationale (diagnosability of CORS failures / why refusing browser origins is not a payment control); states no behaviour of any role to test"
+decided = "2026-12-06"
+
+[[waiver]]
+id      = "FAC-014"
+reason  = "obligation on scheme specification documents that define more than one settle; no stage-1 mechanism defines multiple settles (escrow flows arrive with upto SVM in stage 3)"
+decided = "2026-12-06"
+
 [[waiver]]
 id      = "CORE-052"
 reason  = "Exact EVM payload field table (signature); core carries payload verbatim, r402-evm parses and requires it (stage 1b)."
