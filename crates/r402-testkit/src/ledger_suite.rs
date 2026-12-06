@@ -73,7 +73,7 @@ fn broadcast(tx: &str) -> Broadcast {
 pub async fn ledger_suite<L, F>(make: F, capacity: usize) -> Result<(), SuiteFailure>
 where
     L: SettlementLedger,
-    F: Fn(Arc<dyn Clock>) -> L,
+    F: Fn(Arc<dyn Clock>) -> L + Send + Sync,
 {
     let case = |name| {
         let clock = Arc::new(ManualClock::new(UnixTime::from_secs(1_000)));
