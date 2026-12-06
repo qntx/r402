@@ -183,6 +183,7 @@ where
 
     fn call(&mut self, request: Request<B>) -> Self::Future {
         let mut inner = self.inner.clone();
+        std::mem::swap(&mut self.inner, &mut inner);
         let server = Arc::clone(&self.server);
         let routes = self.routes.clone();
         let config = self.config;
@@ -244,13 +245,13 @@ where
     RB::Error: Error + Send + Sync + 'static,
 {
     let method = request.method().clone();
+    if method == Method::OPTIONS {
+        return call_inner(inner, request).await;
+    }
     let path = request.uri().path().to_owned();
     let Some(binding) = routes.lookup(&method, &path).cloned() else {
         return call_inner(inner, request).await;
     };
-    if method == Method::OPTIONS {
-        return call_inner(inner, request).await;
-    }
 
     let presented = if method == Method::HEAD {
         Presented::Missing

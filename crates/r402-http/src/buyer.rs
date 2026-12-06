@@ -122,6 +122,7 @@ where
 
     fn call(&mut self, request: reqwest::Request) -> Self::Future {
         let mut inner = self.inner.clone();
+        std::mem::swap(&mut self.inner, &mut inner);
         let client = Arc::clone(&self.client);
         Box::pin(async move { handle(&mut inner, client, request).await })
     }

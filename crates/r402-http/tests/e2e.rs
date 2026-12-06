@@ -912,10 +912,23 @@ async fn audit_background_mode_body_is_never_released_before_settlement() {
     assert_eq!(response.text().await.unwrap(), BODY);
 }
 
+/// req: HTTP-011
+/// req: HTTP-012
 /// req: HTTP-013
 /// req: HTTP-014
 /// req: HTTP-015
+/// req: HTTP-016
+/// req: HTTP-017
+/// req: HTTP-018
+/// req: HTTP-019
+/// req: HTTP-020
+/// req: HTTP-023
+/// req: HTTP-024
 /// req: HTTP-025
+/// req: HTTP-026
+/// req: HTTP-027
+/// req: HTTP-035
+/// req: HTTP-036
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn cors_preflight_and_402_carry_explicit_cors_headers() {
     let (inner, _) = inprocess_port().await;
@@ -938,6 +951,12 @@ async fn cors_preflight_and_402_carry_explicit_cors_headers() {
         "https://buyer.example"
     );
     assert_eq!(response.headers()["cache-control"], "no-store");
+    let vary = response.headers()["vary"].to_str().unwrap().to_owned();
+    assert!(
+        vary.split(',')
+            .any(|item| item.trim().eq_ignore_ascii_case("origin")),
+        "{vary}"
+    );
     let expose = response.headers()["access-control-expose-headers"]
         .to_str()
         .unwrap()
@@ -946,6 +965,7 @@ async fn cors_preflight_and_402_carry_explicit_cors_headers() {
     assert!(expose.contains("payment-response"), "{expose}");
     assert!(expose.contains("x-app"), "{expose}");
     assert_ne!(expose.trim(), "*");
+    assert_eq!(response.text().await.unwrap(), "{}");
 
     let response = client
         .request(reqwest::Method::OPTIONS, format!("{url}/paid"))
@@ -1601,6 +1621,9 @@ async fn remote_facilitator_verify_reports_invalid_network_and_scheme() {
     assert_eq!(body["invalidReason"], Value::from("unsupported_scheme"));
 }
 
+/// req: HTTP-029
+/// req: HTTP-030
+/// req: HTTP-031
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn buyer_paid_retry_adds_exactly_payment_signature() {
     use std::collections::BTreeSet;
