@@ -946,15 +946,27 @@ fn assert_duplicate(response: &SettleResponse, transaction: &str) {
     assert!(!response.success, "{response:?}");
     assert_eq!(
         response.error_reason.as_deref(),
-        Some(ErrorCode::DuplicateSettlement.as_str())
+        Some(ErrorCode::DuplicateSettlement.as_str()),
+        "the refusal is the duplicate code"
     );
-    assert_eq!(response.error_message, None);
-    assert_eq!(response.transaction, transaction);
-    assert_eq!(response.payer.as_deref(), Some(PAYER));
-    assert_eq!(response.network.as_str(), "fake:1");
-    assert_eq!(response.amount, None);
-    assert_eq!(response.extensions, None);
-    assert_eq!(response.extra, None);
+    assert_eq!(response.error_message, None, "diagnostics stay internal");
+    assert_eq!(
+        response.transaction, transaction,
+        "the landed transaction is proof"
+    );
+    assert_eq!(
+        response.payer.as_deref(),
+        Some(PAYER),
+        "the payer is replayed"
+    );
+    assert_eq!(
+        response.network.as_str(),
+        "fake:1",
+        "the network is replayed"
+    );
+    assert_eq!(response.amount, None, "the fake mechanism has no amount");
+    assert_eq!(response.extensions, None, "no extension data is present");
+    assert_eq!(response.extra, None, "no mechanism extra is present");
 }
 
 fn unconfirmed_script(not_yet: usize) -> ChainScript {
