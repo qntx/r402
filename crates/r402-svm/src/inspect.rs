@@ -18,12 +18,15 @@ use crate::wire::{Leg, MAX_LEGACY_V0_BYTES};
 
 /// One instruction identity in a preflight or postflight tuple.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TupleInstruction {
+pub struct InstructionIdentity {
     /// Program id.
     pub program: Address,
-    /// Exact instruction data.
-    pub data: Vec<u8>,
+    /// Instruction-data discriminator prefix.
+    pub discriminator: Vec<u8>,
 }
+
+/// One ordered tuple of instruction identities.
+pub type InstructionTuple = Vec<InstructionIdentity>;
 
 /// Static facilitation terms against which a transaction is inspected.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,9 +54,9 @@ pub struct Terms {
     /// Whether the sponsor funds recipient ATA creation.
     pub ata_creation_sponsored: bool,
     /// Optional preflight instruction tuple.
-    pub preflight: Vec<TupleInstruction>,
+    pub preflight: Vec<InstructionTuple>,
     /// Optional postflight instruction tuple.
-    pub postflight: Vec<TupleInstruction>,
+    pub postflight: Vec<InstructionTuple>,
 }
 
 /// The facts learned by successful static inspection.
@@ -84,6 +87,15 @@ struct Ix<'a> {
     program: &'a Address,
     accounts: Vec<&'a Address>,
     data: &'a [u8],
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Phase {
+    Start,
+    Price,
+    Creates,
+    Transfers,
+    Memos,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -126,36 +138,57 @@ fn role(ix: &Ix<'_>) -> Result<Option<Role>, Rejection> {
     Err(reject(SvmErrorCode::UnknownInstruction))
 }
 
-fn tuple_match(ix: &Ix<'_>, expected: &TupleInstruction) -> bool {
-    ix.program == &expected.program && ix.data == expected.data
+fn tuple_match(ix: &Ix<'_>, expected: &InstructionIdentity) -> bool {
+    !expected.discriminator.is_empty()
+        && ix.program == &expected.program
+        && ix.data.starts_with(&expected.discriminator)
+}
+
+fn matching_tuple<'a>(
+    middle: &[&'a Ix<'a>],
+    tuples: &[InstructionTuple],
+    prefix: bool,
+) -> Option<(usize, Vec<&'a Ix<'a>>)> {
+    for (tuple_index, tuple) in tuples.iter().enumerate() {
+        if tuple.is_empty()
+            || tuple
+                .iter()
+                .any(|identity| identity.discriminator.is_empty())
+            || middle.len() < tuple.len()
+        {
+            continue;
+        }
+        let window: Vec<&Ix<'a>> = if prefix {
+            middle.iter().take(tuple.len()).copied().collect()
+        } else {
+            middle
+                .iter()
+                .skip(middle.len().saturating_sub(tuple.len()))
+                .copied()
+                .collect()
+        };
+        if window
+            .iter()
+            .zip(tuple)
+            .all(|(ix, want)| tuple_match(ix, want))
+        {
+            return Some((tuple_index, window));
+        }
+    }
+    None
 }
 
 fn strip_tuple<'a>(
     mut middle: Vec<&'a Ix<'a>>,
-    tuple: &[TupleInstruction],
+    tuples: &[InstructionTuple],
     prefix: bool,
     all: &[Ix<'a>],
     fee_payer: &Address,
 ) -> Result<Vec<&'a Ix<'a>>, Rejection> {
-    if tuple.is_empty() || middle.len() < tuple.len() {
+    let Some((_tuple_index, window)) = matching_tuple(&middle, tuples, prefix) else {
         return Ok(middle);
-    }
-    let window: Vec<&Ix<'a>> = if prefix {
-        middle.iter().take(tuple.len()).copied().collect()
-    } else {
-        middle
-            .iter()
-            .skip(middle.len().saturating_sub(tuple.len()))
-            .copied()
-            .collect()
     };
-    if !window
-        .iter()
-        .zip(tuple)
-        .all(|(ix, want)| tuple_match(ix, want))
-    {
-        return Ok(middle);
-    }
+    let tuple_len = window.len();
     if let (Some(first), Some(last)) = (window.first(), window.last()) {
         for ix in all
             .iter()
@@ -176,9 +209,9 @@ fn strip_tuple<'a>(
         }
     }
     if prefix {
-        middle.drain(..tuple.len());
+        middle.drain(..tuple_len);
     } else {
-        let keep = middle.len().saturating_sub(tuple.len());
+        let keep = middle.len().saturating_sub(tuple_len);
         middle.truncate(keep);
     }
     Ok(middle)
@@ -186,27 +219,11 @@ fn strip_tuple<'a>(
 
 fn tuple_positions(
     middle: &[&Ix<'_>],
-    tuple: &[TupleInstruction],
+    tuples: &[InstructionTuple],
     prefix: bool,
 ) -> BTreeSet<usize> {
     let mut out = BTreeSet::new();
-    if tuple.is_empty() || middle.len() < tuple.len() {
-        return out;
-    }
-    let window: Vec<&Ix<'_>> = if prefix {
-        middle.iter().take(tuple.len()).copied().collect()
-    } else {
-        middle
-            .iter()
-            .skip(middle.len().saturating_sub(tuple.len()))
-            .copied()
-            .collect()
-    };
-    if window
-        .iter()
-        .zip(tuple)
-        .all(|(ix, want)| tuple_match(ix, want))
-    {
+    if let Some((_tuple_index, window)) = matching_tuple(middle, tuples, prefix) {
         out.extend(window.iter().map(|ix| ix.original));
     }
     out
@@ -248,6 +265,20 @@ pub fn inspect(tx: &DecodedTransaction, terms: &Terms) -> Result<Inspection, Rej
     let header = tx.transaction().message.header();
     if header.num_required_signatures > terms.max_required_signatures {
         return Err(reject(SvmErrorCode::ExcessiveSigners));
+    }
+
+    let signatures = &tx.transaction().signatures;
+    if signatures.len() != usize::from(header.num_required_signatures) {
+        return Err(reject(SvmErrorCode::SignatureInvalid));
+    }
+    for (index, signature) in signatures.iter().enumerate().skip(1) {
+        let Some(key) = keys.get(index) else {
+            return Err(reject(SvmErrorCode::SignatureInvalid));
+        };
+        if signature == &Signature::default() || !signature.verify(key.as_ref(), tx.message_bytes())
+        {
+            return Err(reject(SvmErrorCode::SignatureInvalid));
+        }
     }
 
     let compiled = tx.transaction().message.instructions();
@@ -323,47 +354,36 @@ pub fn inspect(tx: &DecodedTransaction, terms: &Terms) -> Result<Inspection, Rej
         &terms.fee_payer,
     )?;
 
-    if middle.is_empty() {
-        return Err(reject(SvmErrorCode::NoTransferInstruction));
-    }
-    let first_role = role(
-        middle
-            .first()
-            .ok_or_else(|| reject(SvmErrorCode::NoTransferInstruction))?,
-    )?;
-    if first_role != Some(Role::Limit) {
-        return Err(reject(SvmErrorCode::ComputeLimitInstruction));
-    }
-
+    let mut phase = Phase::Start;
     let mut roles = Vec::with_capacity(middle.len());
-    let mut last = Role::Limit;
-    let mut first = true;
-    let mut seen_limit = false;
-    let mut seen_price = false;
-    let mut seen_transfer = false;
     for ix in middle {
         let next = role(ix)?.ok_or_else(|| reject(SvmErrorCode::UnknownInstruction))?;
-        if next == Role::Memo && !seen_transfer {
+        let valid = match (phase, next) {
+            (Phase::Start, Role::Limit) => {
+                phase = Phase::Price;
+                true
+            }
+            (Phase::Price, Role::Price) => {
+                phase = Phase::Creates;
+                true
+            }
+            (Phase::Creates, Role::Create)
+            | (Phase::Transfers, Role::Transfer)
+            | (Phase::Memos, Role::Memo) => true,
+            (Phase::Creates, Role::Transfer) => {
+                phase = Phase::Transfers;
+                true
+            }
+            (Phase::Transfers, Role::Memo) => {
+                phase = Phase::Memos;
+                true
+            }
+            _ => false,
+        };
+        if !valid {
             return Err(reject(SvmErrorCode::InstructionsOrder));
         }
-        if (next == Role::Limit && seen_limit) || (next == Role::Price && seen_price) {
-            return Err(reject(SvmErrorCode::InstructionsOrder));
-        }
-        if !first && next < last {
-            return Err(reject(SvmErrorCode::InstructionsOrder));
-        }
-        seen_limit |= next == Role::Limit;
-        seen_price |= next == Role::Price;
-        seen_transfer |= next == Role::Transfer;
-        last = next;
-        first = false;
         roles.push((ix, next));
-    }
-    if !seen_limit {
-        return Err(reject(SvmErrorCode::ComputeLimitInstruction));
-    }
-    if !seen_price {
-        return Err(reject(SvmErrorCode::ComputePriceInstruction));
     }
 
     let mut compute_units = None;
@@ -391,16 +411,15 @@ pub fn inspect(tx: &DecodedTransaction, terms: &Terms) -> Result<Inspection, Rej
             Role::Memo => memos.push(ix),
         }
     }
-    let units = compute_units.ok_or_else(|| reject(SvmErrorCode::ComputeLimitInstruction))?;
-    let price = unit_price.ok_or_else(|| reject(SvmErrorCode::ComputePriceInstruction))?;
-    if u128::from(price).saturating_mul(1_000_000)
-        > u128::from(terms.max_priority_fee_micro_lamports).saturating_mul(u128::from(units))
-    {
-        return Err(reject(SvmErrorCode::ComputePriceInstructionTooHigh));
-    }
-
     if transfers.is_empty() {
         return Err(reject(SvmErrorCode::NoTransferInstruction));
+    }
+    if compute_units.is_none() {
+        return Err(reject(SvmErrorCode::ComputeLimitInstruction));
+    }
+    let price = unit_price.ok_or_else(|| reject(SvmErrorCode::ComputePriceInstruction))?;
+    if price > terms.max_priority_fee_micro_lamports {
+        return Err(reject(SvmErrorCode::ComputePriceInstructionTooHigh));
     }
     if transfers.len() < terms.legs.len() {
         return Err(reject(SvmErrorCode::SplitLegUnmatched));
@@ -542,20 +561,6 @@ pub fn inspect(tx: &DecodedTransaction, terms: &Terms) -> Result<Inspection, Rej
             .ok_or_else(|| reject(SvmErrorCode::MemoCount))?;
         if memo.data != want.as_slice() {
             return Err(reject(SvmErrorCode::MemoMismatch));
-        }
-    }
-
-    let signatures = &tx.transaction().signatures;
-    if signatures.len() != usize::from(header.num_required_signatures) {
-        return Err(reject(SvmErrorCode::SignatureInvalid));
-    }
-    for (index, signature) in signatures.iter().enumerate().skip(1) {
-        let Some(key) = keys.get(index) else {
-            return Err(reject(SvmErrorCode::SignatureInvalid));
-        };
-        if signature == &Signature::default() || !signature.verify(key.as_ref(), tx.message_bytes())
-        {
-            return Err(reject(SvmErrorCode::SignatureInvalid));
         }
     }
 

@@ -7,6 +7,7 @@
 #![allow(clippy::tests_outside_test_module, reason = "single test file")]
 #![allow(
     clippy::unwrap_used,
+    clippy::unwrap_in_result,
     clippy::missing_assert_message,
     clippy::shadow_unrelated,
     clippy::expect_used,
@@ -401,7 +402,7 @@ fn signer_ceiling_bad_signature_and_fee_payer_mismatch_are_rejected() {
 }
 
 #[test]
-fn missing_price_is_rejected() {
+fn missing_price_is_an_order_failure() {
     let ctx = Ctx::new();
     let ixs = vec![
         limit(100),
@@ -410,7 +411,7 @@ fn missing_price_is_rejected() {
     ];
     assert_rejection(
         run(&ctx, &ixs, &ctx.terms()),
-        SvmErrorCode::ComputePriceInstruction,
+        SvmErrorCode::InstructionsOrder,
     );
 }
 
@@ -561,14 +562,14 @@ fn unauthorized_ata_creation_is_rejected() {
 
 #[test]
 fn matched_tuple_transfer_is_rejected() {
-    use r402_svm::inspect::TupleInstruction;
+    use r402_svm::inspect::InstructionIdentity;
     let ctx = Ctx::new();
     let transfer = ctx.transfer(ctx.amount, ctx.decimals);
     let mut terms = ctx.terms();
-    terms.preflight = vec![TupleInstruction {
+    terms.preflight = vec![vec![InstructionIdentity {
         program: TOKEN_PROGRAM,
-        data: transfer.data.clone(),
-    }];
+        discriminator: transfer.data.clone(),
+    }]];
     let ixs = vec![transfer, limit(100), price(1), ctx.memo()];
     assert_rejection(
         run(&ctx, &ixs, &terms),
@@ -578,7 +579,7 @@ fn matched_tuple_transfer_is_rejected() {
 
 #[test]
 fn matched_tuple_fee_payer_is_rejected_with_tuple_code() {
-    use r402_svm::inspect::TupleInstruction;
+    use r402_svm::inspect::InstructionIdentity;
     let ctx = Ctx::new();
     let hook = Instruction {
         program_id: MEMO_PROGRAM,
@@ -586,10 +587,10 @@ fn matched_tuple_fee_payer_is_rejected_with_tuple_code() {
         data: b"hook".to_vec(),
     };
     let mut terms = ctx.terms();
-    terms.postflight = vec![TupleInstruction {
+    terms.postflight = vec![vec![InstructionIdentity {
         program: MEMO_PROGRAM,
-        data: b"hook".to_vec(),
-    }];
+        discriminator: b"hook".to_vec(),
+    }]];
     let ixs = vec![
         limit(100),
         price(1),
@@ -622,4 +623,314 @@ fn positive_payment_allows_interspersed_valid_guards() {
         guard(),
     ];
     run(&ctx, &ixs, &ctx.terms()).unwrap();
+}
+
+fn assemble_fee_only(
+    ctx: &Ctx,
+    instructions: &[Instruction],
+) -> solana_transaction::versioned::VersionedTransaction {
+    let message = solana_message::VersionedMessage::V0(
+        solana_message::v0::Message::try_compile(
+            &ctx.fee_address(),
+            instructions,
+            &[],
+            ctx.hash.clone(),
+        )
+        .unwrap(),
+    );
+    solana_transaction::versioned::VersionedTransaction::try_new(message, &[&ctx.fee]).unwrap()
+}
+
+fn inspect_fee_only(
+    ctx: &Ctx,
+    instructions: &[Instruction],
+    terms: &r402_svm::inspect::Terms,
+) -> Result<r402_svm::inspect::Inspection, r402_core::error::Rejection> {
+    let encoded = base64::engine::general_purpose::STANDARD
+        .encode(wincode::serialize(&assemble_fee_only(ctx, instructions)).unwrap());
+    inspect(&decode(&encoded).unwrap(), terms)
+}
+
+#[test]
+fn compute_unit_price_boundary_is_micro_lamports() {
+    let ctx = Ctx::new();
+    let mut terms = ctx.terms();
+    terms.max_priority_fee_micro_lamports = 5_000_000;
+    let mut ixs = good_instructions(&ctx);
+    ixs[1] = price(5_000_000);
+    run(&ctx, &ixs, &terms).unwrap();
+    ixs[1] = price(5_000_001);
+    assert_rejection(
+        run(&ctx, &ixs, &terms),
+        SvmErrorCode::ComputePriceInstructionTooHigh,
+    );
+}
+
+#[test]
+fn reordered_compute_budget_is_an_order_failure() {
+    let ctx = Ctx::new();
+    let mut ixs = good_instructions(&ctx);
+    ixs.swap(0, 1);
+    assert_rejection(
+        run(&ctx, &ixs, &ctx.terms()),
+        SvmErrorCode::InstructionsOrder,
+    );
+}
+
+#[test]
+fn transfer_before_compute_budget_is_an_order_failure() {
+    let ctx = Ctx::new();
+    let ixs = vec![
+        ctx.transfer(ctx.amount, ctx.decimals),
+        limit(100),
+        price(1),
+        ctx.memo(),
+    ];
+    assert_rejection(
+        run(&ctx, &ixs, &ctx.terms()),
+        SvmErrorCode::InstructionsOrder,
+    );
+}
+
+#[test]
+fn ordered_prefix_without_transfer_is_no_transfer() {
+    let ctx = Ctx::new();
+    for ixs in [vec![limit(100), price(1)], vec![limit(100)], vec![]] {
+        assert_rejection(
+            inspect_fee_only(&ctx, &ixs, &ctx.terms()),
+            SvmErrorCode::NoTransferInstruction,
+        );
+    }
+}
+
+#[test]
+fn fee_payer_as_transfer_authority_is_rejected() {
+    let ctx = Ctx::new();
+    let transfer = ctx.transfer_to(
+        ctx.merchant_ata(),
+        ctx.amount,
+        ctx.decimals,
+        ctx.fee_address(),
+        ctx.mint,
+        TOKEN_PROGRAM,
+    );
+    let ixs = vec![limit(100), price(1), transfer, ctx.memo()];
+    assert_rejection(
+        inspect_fee_only(&ctx, &ixs, &ctx.terms()),
+        SvmErrorCode::FeePayerTransferringFunds,
+    );
+}
+
+#[test]
+fn fee_payer_as_foreign_destination_owner_is_recipient_mismatch() {
+    let ctx = Ctx::new();
+    let fee_ata =
+        r402_svm::programs::associated_token_address(&ctx.fee_address(), &ctx.mint, &TOKEN_PROGRAM)
+            .unwrap();
+    let transfer = ctx.transfer_to(
+        fee_ata,
+        ctx.amount,
+        ctx.decimals,
+        ctx.payer_address(),
+        ctx.mint,
+        TOKEN_PROGRAM,
+    );
+    let ixs = vec![limit(100), price(1), transfer, ctx.memo()];
+    assert_rejection(
+        run(&ctx, &ixs, &ctx.terms()),
+        SvmErrorCode::RecipientMismatch,
+    );
+}
+
+#[test]
+fn fee_payer_can_receive_when_it_is_pay_to() {
+    let ctx = Ctx::new();
+    let mut terms = ctx.terms();
+    terms.legs[0].owner = ctx.fee_address();
+    let fee_ata =
+        r402_svm::programs::associated_token_address(&ctx.fee_address(), &ctx.mint, &TOKEN_PROGRAM)
+            .unwrap();
+    let transfer = ctx.transfer_to(
+        fee_ata,
+        ctx.amount,
+        ctx.decimals,
+        ctx.payer_address(),
+        ctx.mint,
+        TOKEN_PROGRAM,
+    );
+    let ixs = vec![limit(100), price(1), transfer, ctx.memo()];
+    run(&ctx, &ixs, &terms).unwrap();
+}
+
+#[test]
+fn token_2022_transfer_is_accepted_at_inspection() {
+    use r402_svm::programs::TOKEN_2022_PROGRAM;
+    let ctx = Ctx::new();
+    let destination =
+        r402_svm::programs::associated_token_address(&ctx.merchant, &ctx.mint, &TOKEN_2022_PROGRAM)
+            .unwrap();
+    let transfer = ctx.transfer_to(
+        destination,
+        ctx.amount,
+        ctx.decimals,
+        ctx.payer_address(),
+        ctx.mint,
+        TOKEN_2022_PROGRAM,
+    );
+    let ixs = vec![limit(100), price(1), transfer, ctx.memo()];
+    let inspection = run(&ctx, &ixs, &ctx.terms()).unwrap();
+    assert_eq!(inspection.token_program, TOKEN_2022_PROGRAM);
+}
+
+#[test]
+fn transfer_hook_shaped_transfer_is_not_a_transfer() {
+    let ctx = Ctx::new();
+    let mut transfer = ctx.transfer(ctx.amount, ctx.decimals);
+    transfer
+        .accounts
+        .push(AccountMeta::new_readonly(unique(88), false));
+    let ixs = vec![limit(100), price(1), transfer, ctx.memo()];
+    assert_rejection(
+        run(&ctx, &ixs, &ctx.terms()),
+        SvmErrorCode::NoTransferInstruction,
+    );
+}
+
+#[test]
+fn oversized_v0_transaction_is_rejected() {
+    let ctx = Ctx::new();
+    let mut memo = ctx.memo();
+    memo.data = vec![b'x'; 1_300];
+    let ixs = vec![
+        limit(100),
+        price(1),
+        ctx.transfer(ctx.amount, ctx.decimals),
+        memo,
+    ];
+    let encoded = encoded(&ctx, &ixs, true);
+    let err = inspect(&decode(&encoded).unwrap(), &ctx.terms()).unwrap_err();
+    assert!(err.is(&SvmErrorCode::TransactionSizeExceeded));
+}
+
+#[test]
+fn truncated_wire_bytes_are_rejected() {
+    let ctx = Ctx::new();
+    let tx = assemble(&ctx, &good_instructions(&ctx), true);
+    let mut wire = wincode::serialize(&tx).unwrap();
+    wire.truncate(wire.len() - 2);
+    let encoded = base64::engine::general_purpose::STANDARD.encode(wire);
+    let err = decode(&encoded).unwrap_err();
+    assert!(err.is(&SvmErrorCode::TransactionCouldNotBeDecoded));
+}
+
+#[test]
+fn non_canonical_compact_u16_is_rejected() {
+    let ctx = Ctx::new();
+    let tx = assemble(&ctx, &good_instructions(&ctx), true);
+    let mut wire = wincode::serialize(&tx).unwrap();
+    assert_eq!(wire[0], 2);
+    wire.splice(0..1, [0x82, 0x00]);
+    let encoded = base64::engine::general_purpose::STANDARD.encode(wire);
+    let err = decode(&encoded).unwrap_err();
+    assert!(err.is(&SvmErrorCode::TransactionCouldNotBeDecoded));
+}
+
+#[test]
+fn durable_nonce_first_instruction_is_unknown() {
+    let ctx = Ctx::new();
+    let nonce = Instruction {
+        program_id: system_program_address(),
+        accounts: vec![],
+        data: vec![4, 0, 0, 0],
+    };
+    let mut ixs = vec![nonce];
+    ixs.extend(good_instructions(&ctx));
+    assert_rejection(
+        run(&ctx, &ixs, &ctx.terms()),
+        SvmErrorCode::UnknownInstruction,
+    );
+}
+
+#[test]
+fn tuple_configuration_order_prefix_and_empty_discriminator() {
+    use r402_svm::inspect::InstructionIdentity;
+    let ctx = Ctx::new();
+    let hook = Instruction {
+        program_id: unique(66),
+        accounts: vec![],
+        data: b"hook-extra".to_vec(),
+    };
+    let mut terms = ctx.terms();
+    terms.preflight = vec![
+        vec![InstructionIdentity {
+            program: unique(66),
+            discriminator: b"no-match".to_vec(),
+        }],
+        vec![InstructionIdentity {
+            program: unique(66),
+            discriminator: b"hook".to_vec(),
+        }],
+    ];
+    let mut ixs = vec![hook];
+    ixs.extend(good_instructions(&ctx));
+    run(&ctx, &ixs, &terms).unwrap();
+
+    terms.preflight = vec![vec![InstructionIdentity {
+        program: unique(66),
+        discriminator: Vec::new(),
+    }]];
+    assert_rejection(run(&ctx, &ixs, &terms), SvmErrorCode::UnknownInstruction);
+
+    terms.preflight = Vec::new();
+    run(&ctx, &good_instructions(&ctx), &terms).unwrap();
+}
+
+#[test]
+fn postflight_tuple_match_is_stripped() {
+    use r402_svm::inspect::InstructionIdentity;
+    let ctx = Ctx::new();
+    let hook = Instruction {
+        program_id: MEMO_PROGRAM,
+        accounts: vec![],
+        data: b"postflight-data".to_vec(),
+    };
+    let mut terms = ctx.terms();
+    terms.postflight = vec![vec![InstructionIdentity {
+        program: MEMO_PROGRAM,
+        discriminator: b"postflight".to_vec(),
+    }]];
+    let mut ixs = good_instructions(&ctx);
+    ixs.push(hook);
+    run(&ctx, &ixs, &terms).unwrap();
+}
+
+#[test]
+fn create_after_transfer_is_an_order_failure() {
+    let ctx = Ctx::new();
+    let mut terms = ctx.terms();
+    terms.ata_creation_sponsored = true;
+    terms.legs[0].ata_creation_required = true;
+    let ixs = vec![
+        limit(100),
+        price(1),
+        ctx.transfer(ctx.amount, ctx.decimals),
+        create_ix(&ctx, ctx.merchant),
+        ctx.memo(),
+    ];
+    assert_rejection(run(&ctx, &ixs, &terms), SvmErrorCode::InstructionsOrder);
+}
+
+#[test]
+fn repeated_memos_are_accepted_without_required_memo() {
+    let ctx = Ctx::new();
+    let mut terms = ctx.terms();
+    terms.memo = None;
+    let ixs = vec![
+        limit(100),
+        price(1),
+        ctx.transfer(ctx.amount, ctx.decimals),
+        ctx.memo(),
+        ctx.memo(),
+    ];
+    run(&ctx, &ixs, &terms).unwrap();
 }

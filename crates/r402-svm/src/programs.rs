@@ -177,6 +177,8 @@ mod tests {
         assert_eq!(parse_mint(&data), None);
     }
 
+    /// Independent vectors generated with:
+    /// `node --input-type=module -e 'import {findAssociatedTokenPda} from "@solana-program/token"; const owner="2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4",mint="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"; console.log((await findAssociatedTokenPda({owner,mint,tokenProgram:"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"}))[0]); console.log((await findAssociatedTokenPda({owner,mint,tokenProgram:"TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"}))[0]);'`
     #[test]
     fn usdc_ata_matches_known_vector() {
         let owner = Address::from_str_const("2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4");
@@ -185,6 +187,11 @@ mod tests {
         assert_eq!(
             ata.to_string(),
             "3XZXfFJHF5ox3yPop16oqYfSWxLpkjsEuvTe2S67G2rj"
+        );
+        let ata2022 = associated_token_address(&owner, &mint, &TOKEN_2022_PROGRAM).unwrap();
+        assert_eq!(
+            ata2022.to_string(),
+            "H7BrdQ48x8XkXh3UXs7pvPxxF8Z5Ej1WyBwU2ZryzTBL"
         );
     }
 }
