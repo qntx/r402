@@ -1,9 +1,3 @@
-#![allow(
-    clippy::excessive_nesting,
-    clippy::too_many_lines,
-    reason = "verification is one ordered fail-fast pipeline"
-)]
-
 //! Read-only payment verification.
 
 use std::str::FromStr;
@@ -102,8 +96,8 @@ impl Verifier {
     pub fn terms(
         &self,
         requirements: &r402_core::wire::PaymentRequirements,
-    ) -> Result<(Terms, ExactSvmExtra), Rejection> {
-        let extra = ExactSvmExtra::parse(requirements.extra.as_ref())?;
+        extra: &ExactSvmExtra,
+    ) -> Result<Terms, Rejection> {
         if extra.splits.len() > usize::from(self.policy.max_splits) {
             return Err(SvmErrorCode::SplitCountExceeded.rejection());
         }
@@ -124,25 +118,22 @@ impl Verifier {
             .map_err(|_| Rejection::new(&ErrorCode::InvalidPaymentRequirements))?;
         let fee_payer = Address::from_str(&extra.fee_payer)
             .map_err(|_| Rejection::new(&ErrorCode::InvalidPaymentRequirements))?;
-        let legs = legs(&pay_to, amount, &extra)?;
-        Ok((
-            Terms {
-                amount,
-                legs,
-                asset,
-                memo: extra.memo.as_deref().map(|text| text.as_bytes().to_vec()),
-                fee_payer,
-                signers: self.fee_payers.clone(),
-                max_priority_fee_micro_lamports: self.policy.max_compute_unit_price,
-                max_compute_units: self.policy.max_compute_units,
-                max_required_signatures: self.policy.max_signers,
-                max_splits: self.policy.max_splits,
-                ata_creation_sponsored: self.policy.ata_creation_sponsored,
-                preflight: self.policy.preflight.clone(),
-                postflight: self.policy.postflight.clone(),
-            },
-            extra,
-        ))
+        let legs = legs(&pay_to, amount, extra)?;
+        Ok(Terms {
+            amount,
+            legs,
+            asset,
+            memo: extra.memo.as_deref().map(|text| text.as_bytes().to_vec()),
+            fee_payer,
+            signers: self.fee_payers.clone(),
+            max_priority_fee_micro_lamports: self.policy.max_compute_unit_price,
+            max_compute_units: self.policy.max_compute_units,
+            max_required_signatures: self.policy.max_signers,
+            max_splits: self.policy.max_splits,
+            ata_creation_sponsored: self.policy.ata_creation_sponsored,
+            preflight: self.policy.preflight.clone(),
+            postflight: self.policy.postflight.clone(),
+        })
     }
 
     /// Verifies one payment without signing, sending or writing state.
@@ -177,15 +168,11 @@ impl Verifier {
                 SvmErrorCode::FeePayerNotManagedByFacilitator.rejection()
             ));
         }
-        let (terms, _extra) = match self.terms(requirements) {
+        let terms = match self.terms(requirements, &extra) {
             Ok(terms) => terms,
             Err(rejection) => return Ok(Err(rejection)),
         };
-        let wire_payload = match ExactSvmPayload::from_object(&payload.payload) {
-            Ok(payload) => payload,
-            Err(rejection) => return Ok(Err(rejection)),
-        };
-        let decoded = match decode(&wire_payload.transaction) {
+        let decoded = match decode_request(payload) {
             Ok(decoded) => decoded,
             Err(rejection) => return Ok(Err(rejection)),
         };
@@ -193,12 +180,18 @@ impl Verifier {
             Ok(inspection) => inspection,
             Err(rejection) => return Ok(Err(rejection)),
         };
+        self.chain_check(decoded, inspection, terms.asset).await
+    }
+
+    async fn chain_check(
+        &self,
+        decoded: DecodedTransaction,
+        inspection: Inspection,
+        asset: Address,
+    ) -> Result<Result<Checked, Rejection>, Fault> {
         let payer = inspection.payer.to_string();
-        let payered = |mut rejection: Rejection| {
-            rejection = rejection.with_payer(payer.clone());
-            rejection
-        };
-        let mint = self.provider.account(&terms.asset).await?;
+        let payered = |rejection: Rejection| rejection.with_payer(payer.clone());
+        let mint = self.provider.account(&asset).await?;
         let mint_error = match mint {
             None => Some("mint account is missing"),
             Some(account) if account.owner != inspection.token_program => {
@@ -215,55 +208,69 @@ impl Verifier {
         }
         let simulation = self.provider.simulate(decoded.wire(), false).await?;
         if let Some(error) = simulation.error {
-            if error
-                == (ChainError::InstructionError {
-                    index: inspection.transfer_index,
-                    custom: Some(1),
-                })
+            let base = simulation_rejection(error, inspection.transfer_index);
+            if base.is(&ErrorCode::InsufficientFunds) {
+                return Ok(Err(payered(base)));
+            }
+            if let Some(rejection) = self
+                .destination_error(&inspection, inspection.token_program)
+                .await?
             {
-                return Ok(Err(payered(Rejection::new(&ErrorCode::InsufficientFunds))));
+                return Ok(Err(payered(rejection)));
             }
-            for destination in &inspection.destination_atas {
-                if inspection.created_atas.contains(destination) {
-                    continue;
-                }
-                match self.provider.account(destination).await? {
-                    None => {
-                        return Ok(Err(payered(SvmErrorCode::RecipientAtaMissing.rejection())));
-                    }
-                    Some(account) if account.owner != inspection.token_program => {
-                        return Ok(Err(payered(
-                            SvmErrorCode::RecipientAtaWrongProgramOwner.rejection(),
-                        )));
-                    }
-                    Some(_) => {}
-                }
-            }
-            return Ok(Err(payered(
-                SvmErrorCode::TransactionSimulationFailed
-                    .rejection()
-                    .with_message(chain_error_name(error)),
-            )));
-        }
-        for destination in &inspection.destination_atas {
-            if inspection.created_atas.contains(destination) {
-                continue;
-            }
-            match self.provider.account(destination).await? {
-                None => return Ok(Err(payered(SvmErrorCode::RecipientAtaMissing.rejection()))),
-                Some(account) if account.owner != inspection.token_program => {
-                    return Ok(Err(payered(
-                        SvmErrorCode::RecipientAtaWrongProgramOwner.rejection(),
-                    )));
-                }
-                Some(_) => {}
-            }
+            return Ok(Err(payered(base)));
         }
         Ok(Ok(Checked {
             payer: inspection.payer,
             inspection,
             decoded,
         }))
+    }
+
+    async fn destination_error(
+        &self,
+        inspection: &Inspection,
+        token_program: Address,
+    ) -> Result<Option<Rejection>, Fault> {
+        for destination in &inspection.destination_atas {
+            if inspection.created_atas.contains(destination) {
+                continue;
+            }
+            let account = self.provider.account(destination).await?;
+            if account.is_none() {
+                return Ok(Some(SvmErrorCode::RecipientAtaMissing.rejection()));
+            }
+            if account.is_some_and(|account| account.owner != token_program) {
+                return Ok(Some(
+                    SvmErrorCode::RecipientAtaWrongProgramOwner.rejection(),
+                ));
+            }
+        }
+        Ok(None)
+    }
+}
+
+fn decode_request(
+    payload: &r402_core::wire::PaymentPayload,
+) -> Result<DecodedTransaction, Rejection> {
+    let wire_payload = ExactSvmPayload::from_object(&payload.payload)?;
+    decode(&wire_payload.transaction)
+}
+
+/// Maps one simulation failure to the fixed verify/prepare rejection.
+#[must_use]
+pub fn simulation_rejection(error: ChainError, transfer_index: u8) -> Rejection {
+    if error
+        == (ChainError::InstructionError {
+            index: transfer_index,
+            custom: Some(1),
+        })
+    {
+        Rejection::new(&ErrorCode::InsufficientFunds)
+    } else {
+        SvmErrorCode::TransactionSimulationFailed
+            .rejection()
+            .with_message(chain_error_name(error))
     }
 }
 
