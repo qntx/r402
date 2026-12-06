@@ -25,7 +25,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
-# Stage-1a scope: every CORE, HTTP transport and facilitator API entry.
+# Stage-1a scope: every CORE, HTTP transport and facilitator API entry
+# (see vendor_requirements).
+
 # Codes outside core section 9 that core must know by name, with the entry
 # that defines each.
 EXTRA_CODES = {

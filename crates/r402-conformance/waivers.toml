@@ -1,6 +1,5 @@
-# Requirements of the stage-0 scope that no test covers yet, each a real
-# ambiguity of the specification or an item of a later stage.
-
+# In-scope requirements that no test covers, each a real ambiguity of
+# the specification, an informative sentence, or an item of a later stage.
 
 [[waiver]]
 id      = "HTTP-021"
