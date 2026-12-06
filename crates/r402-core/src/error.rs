@@ -197,6 +197,8 @@ pub enum FaultKind {
     Timeout,
     /// A spawned task ended without producing its result.
     Task,
+    /// The randomness source a claimant key is drawn from failed.
+    Randomness,
 }
 
 impl fmt::Display for FaultKind {
@@ -207,6 +209,7 @@ impl fmt::Display for FaultKind {
             Self::LedgerFull => "ledger full: no new settlement until reservations expire",
             Self::Timeout => "timeout fault",
             Self::Task => "task fault",
+            Self::Randomness => "randomness fault",
         })
     }
 }

@@ -38,14 +38,22 @@ fuzz_target!(|data: &[u8]| {
     .expect("facilitator");
 
     let operation = data.first().copied().unwrap_or(0) % 3;
-    let body = data.get(1..).unwrap_or(&[]).to_vec();
+    let key_count = usize::from(data.first().copied().unwrap_or(0) / 3) % 3;
+    let key_len = usize::from(data.get(1).copied().unwrap_or(0));
+    let key_end = 2usize.saturating_add(key_len).min(data.len());
+    let key = data.get(2..key_end).unwrap_or(&[]).to_vec();
+    let keys: Vec<Vec<u8>> = (0..key_count).map(|_| key.clone()).collect();
+    let body = data.get(key_end..).unwrap_or(&[]).to_vec();
     executor.block_on(async move {
         match operation {
             0 => {
                 let _ = facilitator.handle_verify(Ok(body.as_slice())).await;
             }
             1 => {
-                let _ = facilitator.handle_settle(Ok(body.as_slice())).await;
+                let key_refs: Vec<&[u8]> = keys.iter().map(Vec::as_slice).collect();
+                let _ = facilitator
+                    .handle_settle(Ok(body.as_slice()), &key_refs)
+                    .await;
             }
             _ => {
                 let _ = facilitator.handle_supported();

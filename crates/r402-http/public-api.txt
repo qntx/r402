@@ -24,4 +24,5 @@ method Routes::streaming_route — Binds `path` to an upfront route whose respon
 function receipt — Reads the settlement receipt stored by [`PayService`].
 module runtime — Tokio and system-time adapters for the runtime-free engines.
 struct runtime::SystemClock — A clock backed by `SystemTime`; a pre-epoch clock reads as zero.
+struct runtime::SystemRandom — Cryptographically secure system randomness for settlement claimant keys.
 struct runtime::TokioRuntime — A task runtime backed by `tokio::spawn`.

@@ -91,7 +91,9 @@ inputs as seeds.
 - A mechanism crate plugs into the differential driver by implementing
   `r402_testkit::differential::ScriptedChain` for its scripted chain and
   calling `differential::run` with the `scenarios()`/`schedules()`
-  strategies; a ledger backend runs `ledger_suite::ledger_suite`.
+  strategies. Custom drivers built with `differential::run_with` receive
+  each `PaymentRequest` together with the optional `ClaimantKey` chosen for
+  that call; a ledger backend runs `ledger_suite::ledger_suite`.
 
 ## How to add a requirement-linked test
 

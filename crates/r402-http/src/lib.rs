@@ -9,6 +9,23 @@
 //! trait is async-trait based, while this workspace forbids async-trait and
 //! `reqwest::Client` already implements `tower::Service`. A tower layer
 //! therefore composes without another abstraction or dependency.
+//!
+//! ## Duplicate settlements
+//!
+//! A payment is delivery authority exactly once. When a buyer repeats the
+//! same payment signature after it confirmed, the seller answers `402`
+//! without delivering the body again. Upfront settlement happens before the
+//! handler, so the handler never runs; responses carry `PAYMENT-REQUIRED`
+//! with `error` equal to `duplicate_settlement` and `PAYMENT-RESPONSE` with
+//! `success:false`, the same reason, the transaction, network, and payer. In
+//! the authorization flow the handler runs while settlement is decided, but
+//! its body is withheld; the response carries that `PAYMENT-RESPONSE`
+//! without `PAYMENT-REQUIRED`. If a real mechanism
+//! already rejects the consumed authorization during verify, the buyer
+//! instead receives that verify refusal. The `PAYMENT-RESPONSE` of that 402
+//! carries the transaction reference — the receipt a seller can match to
+//! honour a purchase whose delivery was lost; the protocol does not give
+//! at-least-once delivery.
 #![forbid(unsafe_code)]
 #![cfg_attr(
     test,

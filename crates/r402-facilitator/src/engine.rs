@@ -15,7 +15,7 @@ use r402_core::mechanism::{FacilitatorMechanism, VerifyContext};
 use r402_core::network::{Network, NetworkPattern};
 use r402_core::scheme::Scheme;
 use r402_core::settle::{Backoff, SettleJob, Spawn, spawn_settle};
-use r402_core::settlement::{SettlementKey, SettlementLedger};
+use r402_core::settlement::{ClaimantKey, SettlementKey, SettlementLedger};
 use r402_core::time::{Clock, Sleeper};
 use r402_core::version::X402Version;
 use r402_core::wire::{
@@ -357,11 +357,19 @@ impl Facilitator {
 
     /// Handles one serialized `/settle` body.
     ///
+    /// `idempotency_keys` are the raw values of every `Idempotency-Key`
+    /// header of the request: none means no claimant, exactly one is
+    /// decoded, and a malformed or repeated key is a malformed request.
+    ///
     /// The engine does not verify first: settlement itself establishes
     /// validity in the mechanism's `prepare` step.
-    pub async fn handle_settle(&self, body: Result<&[u8], TooLarge>) -> Reply<SettleResponse> {
+    pub async fn handle_settle(
+        &self,
+        body: Result<&[u8], TooLarge>,
+        idempotency_keys: &[&[u8]],
+    ) -> Reply<SettleResponse> {
         let start = self.start(Operation::Settle);
-        let reply = self.handle_settle_inner(body).await;
+        let reply = self.handle_settle_inner(body, idempotency_keys).await;
         self.finish(Operation::Settle, start, reply)
     }
 
@@ -409,11 +417,16 @@ impl Facilitator {
         self.finish(Operation::Verify, start, reply)
     }
 
-    /// Settles one decoded payment request. The returned future may be
-    /// dropped; the settlement itself is detached and runs to completion.
-    pub async fn settle(&self, request: PaymentRequest) -> Reply<SettleResponse> {
+    /// Settles one decoded payment request for `claimant`. The returned
+    /// future may be dropped; the settlement itself is detached and runs to
+    /// completion.
+    pub async fn settle(
+        &self,
+        request: PaymentRequest,
+        claimant: Option<ClaimantKey>,
+    ) -> Reply<SettleResponse> {
         let start = self.start(Operation::Settle);
-        let reply = self.settle_inner(request).await;
+        let reply = self.settle_inner(request, claimant).await;
         self.finish(Operation::Settle, start, reply)
     }
 
@@ -487,7 +500,11 @@ impl Facilitator {
         }
     }
 
-    async fn handle_settle_inner(&self, body: Result<&[u8], TooLarge>) -> Reply<SettleResponse> {
+    async fn handle_settle_inner(
+        &self,
+        body: Result<&[u8], TooLarge>,
+        idempotency_keys: &[&[u8]],
+    ) -> Reply<SettleResponse> {
         let bytes = match body {
             Err(_) => {
                 return malformed_settle(
@@ -505,8 +522,28 @@ impl Facilitator {
             }
             Ok(bytes) => bytes,
         };
+        let claimant = match idempotency_keys {
+            [] => None,
+            [value] => match ClaimantKey::from_header(value) {
+                Ok(key) => Some(key),
+                Err(_) => {
+                    return malformed_settle(
+                        self.network_hint(Some(bytes)),
+                        Status::BadRequest,
+                        ErrorCode::InvalidPayload,
+                    );
+                }
+            },
+            _ => {
+                return malformed_settle(
+                    self.network_hint(Some(bytes)),
+                    Status::BadRequest,
+                    ErrorCode::InvalidPayload,
+                );
+            }
+        };
         match PaymentRequest::from_json(bytes) {
-            Ok(request) => self.settle_inner(request).await,
+            Ok(request) => self.settle_inner(request, claimant).await,
             Err(error) => {
                 let status = match error.code() {
                     ErrorCode::InvalidX402Version => Status::Ok,
@@ -566,7 +603,11 @@ impl Facilitator {
         }
     }
 
-    async fn settle_inner(&self, request: PaymentRequest) -> Reply<SettleResponse> {
+    async fn settle_inner(
+        &self,
+        request: PaymentRequest,
+        claimant: Option<ClaimantKey>,
+    ) -> Reply<SettleResponse> {
         if !self.is_accepting() {
             return settle_unavailable(
                 request.payment_requirements.network.clone(),
@@ -598,6 +639,7 @@ impl Facilitator {
         let network = request.payment_requirements.network.clone();
         let job = SettleJob {
             request,
+            claimant,
             mechanism,
             ledger: Arc::clone(&self.inner.ledger),
             clock: Arc::clone(&self.inner.runtime.clock),

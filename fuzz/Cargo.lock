@@ -892,6 +892,7 @@ name = "r402-http"
 version = "1.0.0-alpha.0"
 dependencies = [
  "bytes",
+ "getrandom 0.4.3",
  "http",
  "http-body",
  "http-body-util",

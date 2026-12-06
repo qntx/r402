@@ -1,0 +1,1 @@
+seed-key{"x402Version":2,"paymentPayload":{"x402Version":2,"accepted":{"scheme":"fake","network":"fake:1","amount":"1000","asset":"FAKE","payTo":"merchant","maxTimeoutSeconds":60},"payload":{"nonce":"seed-2","validBefore":"1800000062"}},"paymentRequirements":{"scheme":"fake","network":"fake:1","amount":"1000","asset":"FAKE","payTo":"merchant","maxTimeoutSeconds":60}}

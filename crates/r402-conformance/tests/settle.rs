@@ -26,8 +26,8 @@ use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::FacilitatorMechanism;
 use r402_core::settle::{Backoff, SettleJob, settle, spawn_settle};
 use r402_core::settlement::{
-    Observation, Prepared, Reservation, SettleContext, Settlement, SettlementKey, SettlementLedger,
-    TxRef,
+    ClaimantKey, Completion, Observation, Prepared, Reservation, SettleContext, Settlement,
+    SettlementKey, SettlementLedger, TxRef,
 };
 use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::{PaymentRequest, SettleResponse};
@@ -94,9 +94,15 @@ impl World {
         }
     }
 
-    fn settle(&self, request: &PaymentRequest, deadline_in: u64) -> Result<SettleResponse, Fault> {
-        let (request, settlement, ledger, clock) = (
+    fn settle(
+        &self,
+        request: &PaymentRequest,
+        claimant: Option<&ClaimantKey>,
+        deadline_in: u64,
+    ) -> Result<SettleResponse, Fault> {
+        let (request, claimant, settlement, ledger, clock) = (
             request.clone(),
+            claimant.cloned(),
             Arc::clone(&self.settlement),
             Arc::clone(&self.ledger),
             Arc::clone(&self.clock),
@@ -108,6 +114,7 @@ impl World {
         self.runtime.block_on(async move {
             settle(
                 &request,
+                claimant.as_ref(),
                 settlement.as_ref(),
                 ledger.as_ref(),
                 clock.as_ref(),
@@ -120,12 +127,21 @@ impl World {
     }
 
     fn reserve(&self, key: &str) -> Reservation {
-        let (ledger, key) = (
+        self.reserve_claimed(key, None)
+    }
+
+    fn reserve_claimed(&self, key: &str, claimant: Option<&ClaimantKey>) -> Reservation {
+        let (ledger, key, claimant) = (
             Arc::clone(&self.ledger),
             SettlementKey::new(format!("fake:{key}")),
+            claimant.cloned(),
         );
         self.runtime
-            .block_on(async move { ledger.reserve(&key, Duration::from_secs(60)).await })
+            .block_on(async move {
+                ledger
+                    .reserve(&key, claimant.as_ref(), Duration::from_secs(60))
+                    .await
+            })
             .unwrap()
     }
 
@@ -150,6 +166,7 @@ impl World {
     fn driver(
         &self,
         request: &PaymentRequest,
+        claimant: Option<ClaimantKey>,
         deadline: UnixTime,
     ) -> impl Future<Output = Result<SettleResponse, Fault>> + use<> {
         let (request, settlement, ledger, clock) = (
@@ -161,6 +178,7 @@ impl World {
         async move {
             settle(
                 &request,
+                claimant.as_ref(),
                 settlement.as_ref(),
                 ledger.as_ref(),
                 clock.as_ref(),
@@ -240,6 +258,10 @@ impl tracing::Subscriber for EventCapture {
     fn exit(&self, _span: &span::Id) {}
 }
 
+fn key(value: &str) -> ClaimantKey {
+    ClaimantKey::new(value).unwrap()
+}
+
 const fn valid(secs: u64) -> UnixTime {
     T0.saturating_add(Duration::from_secs(secs))
 }
@@ -261,8 +283,9 @@ fn script(prepare: PrepareStep, submit: &[SubmitStep], observe: &[ObserveStep]) 
 fn rule_1_a_settled_payment_is_replayed() {
     let world = World::new(&[], &[]);
     let paid = request("a", valid(60)).unwrap();
-    let first = world.settle(&paid, 10).unwrap();
-    let second = world.settle(&paid, 10).unwrap();
+    let claimant = key("A");
+    let first = world.settle(&paid, Some(&claimant), 10).unwrap();
+    let second = world.settle(&paid, Some(&claimant), 10).unwrap();
     assert!(first.success);
     assert_eq!(first, second, "the stored outcome is replayed");
     assert_eq!(world.landed("a"), 1, "never sent twice");
@@ -275,7 +298,9 @@ fn rule_1_a_settle_in_flight_gets_duplicate_settlement() {
         matches!(world.reserve("a"), Reservation::Acquired(_)),
         "another process holds the key"
     );
-    let response = world.settle(&request("a", valid(60)).unwrap(), 10).unwrap();
+    let response = world
+        .settle(&request("a", valid(60)).unwrap(), None, 10)
+        .unwrap();
     assert_eq!(
         response.error_reason.as_deref(),
         Some(ErrorCode::DuplicateSettlement.as_str())
@@ -316,7 +341,7 @@ fn rule_1_a_pending_payment_is_reconciled_not_rebroadcast() {
         .runtime
         .block_on(async move { ledger.record_broadcast(&lease, prepared.broadcast()).await })
         .unwrap();
-    let response = world.settle(&paid, 10).unwrap();
+    let response = world.settle(&paid, None, 10).unwrap();
     assert!(response.success, "{response:?}");
     assert_eq!(response.transaction, "tx-a-1");
     assert_eq!(
@@ -330,7 +355,7 @@ fn rule_1_a_pending_payment_is_reconciled_not_rebroadcast() {
 fn rule_1_the_ledger_fails_closed() {
     let world = World::new(&[], &[0]);
     let fault = world
-        .settle(&request("a", valid(60)).unwrap(), 10)
+        .settle(&request("a", valid(60)).unwrap(), None, 10)
         .unwrap_err();
     assert_eq!(fault.kind(), FaultKind::Ledger);
     assert_eq!(
@@ -343,9 +368,11 @@ fn rule_1_the_ledger_fails_closed() {
 #[test]
 fn rule_1_a_full_ledger_is_a_distinct_fault() {
     let world = World::with_capacity(&[], &[], 1);
-    world.settle(&request("a", valid(60)).unwrap(), 10).unwrap();
+    world
+        .settle(&request("a", valid(60)).unwrap(), None, 10)
+        .unwrap();
     let fault = world
-        .settle(&request("b", valid(60)).unwrap(), 10)
+        .settle(&request("b", valid(60)).unwrap(), None, 10)
         .unwrap_err();
     assert_eq!(fault.kind(), FaultKind::LedgerFull);
     assert_eq!(
@@ -360,10 +387,10 @@ fn rule_1_a_full_ledger_is_a_distinct_fault() {
 fn rule_2_the_reservation_lives_as_long_as_the_payment() {
     let world = World::new(&[], &[]);
     world
-        .settle(&request("long", valid(300)).unwrap(), 10)
+        .settle(&request("long", valid(300)).unwrap(), None, 10)
         .unwrap();
     world
-        .settle(&request("short", valid(5)).unwrap(), 10)
+        .settle(&request("short", valid(5)).unwrap(), None, 10)
         .unwrap();
     let ttls: Vec<Duration> = world
         .events(|e| matches!(e, Event::Reserve { .. }))
@@ -383,7 +410,9 @@ fn rule_2_the_reservation_lives_as_long_as_the_payment() {
 #[test]
 fn rule_3_the_deadline_bounds_a_hanging_observation() {
     let world = World::new(&[("a", send(&[ObserveStep::Hang]))], &[]);
-    let response = world.settle(&request("a", valid(60)).unwrap(), 10).unwrap();
+    let response = world
+        .settle(&request("a", valid(60)).unwrap(), None, 10)
+        .unwrap();
     assert_eq!(
         response.error_reason.as_deref(),
         Some(ErrorCode::SettlementPending.as_str())
@@ -414,6 +443,7 @@ fn rule_3_dropping_the_caller_never_cancels_between_record_and_submit() {
             Arc::<InstrumentedSettlement<FakeMechanism>>::clone(&world.settlement);
         let job = SettleJob {
             request: request("a", valid(60)).unwrap(),
+            claimant: None,
             mechanism,
             ledger: Arc::clone(&world.ledger),
             clock: Arc::<ManualClock>::clone(&world.clock),
@@ -446,7 +476,7 @@ fn rule_3_dropping_the_caller_never_cancels_between_record_and_submit() {
             "drop after {drop_after}: the transaction was recorded before the send"
         );
         assert!(
-            matches!(world.reserve("a"), Reservation::Settled(_)),
+            matches!(world.reserve("a"), Reservation::Settled { .. }),
             "drop after {drop_after}: the outcome was stored"
         );
         checked += usize::from(!finished);
@@ -463,7 +493,7 @@ fn rule_3_why_settlement_is_spawned_dropping_the_driver_itself_strands_the_key()
     let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[]);
     let paid = request("a", valid(60)).unwrap();
     {
-        let mut driver = pin!(world.driver(&paid, valid(10)));
+        let mut driver = pin!(world.driver(&paid, None, valid(10)));
         while world
             .events(|e| matches!(e, Event::Prepare { .. }))
             .is_empty()
@@ -549,6 +579,7 @@ fn rule_3_a_ready_timer_is_not_starved_by_a_busy_observation() {
     let response = world.runtime.block_on(async move {
         settle(
             &paid,
+            None,
             &busy,
             ledger.as_ref(),
             clock.as_ref(),
@@ -584,7 +615,7 @@ fn rule_4_observes_with_bounded_backoff_then_answers_pending() {
     ];
     let world = World::new(&[("a", send(&steps))], &[]);
     let paid = request("a", valid(60)).unwrap();
-    let pending = world.settle(&paid, 10).unwrap();
+    let pending = world.settle(&paid, None, 10).unwrap();
     assert!(!pending.success);
     assert_eq!(pending.error_reason.as_deref(), Some("settlement_pending"));
     assert_eq!(
@@ -606,7 +637,7 @@ fn rule_4_observes_with_bounded_backoff_then_answers_pending() {
         matches!(world.reserve("a"), Reservation::Pending { .. }),
         "the pending record is kept"
     );
-    let reconciled = world.settle(&paid, 10).unwrap();
+    let reconciled = world.settle(&paid, None, 10).unwrap();
     assert!(reconciled.success);
     assert_eq!(reconciled.transaction, "tx-a-1");
     assert_eq!(world.prepared("a"), 1);
@@ -616,7 +647,7 @@ fn rule_4_observes_with_bounded_backoff_then_answers_pending() {
 fn rule_4_a_failed_transaction_is_final() {
     let world = World::new(&[("a", send(&[ObserveStep::Failed]))], &[]);
     let paid = request("a", valid(60)).unwrap();
-    let failed = world.settle(&paid, 10).unwrap();
+    let failed = world.settle(&paid, None, 10).unwrap();
     assert_eq!(
         failed.error_reason.as_deref(),
         Some("invalid_transaction_state")
@@ -627,7 +658,7 @@ fn rule_4_a_failed_transaction_is_final() {
     );
     assert_eq!(failed.payer.as_deref(), Some(PAYER));
     assert_eq!(
-        world.settle(&paid, 10).unwrap(),
+        world.settle(&paid, None, 10).unwrap(),
         failed,
         "the failure is replayed"
     );
@@ -636,7 +667,9 @@ fn rule_4_a_failed_transaction_is_final() {
 #[test]
 fn rule_5_a_prepare_rejection_releases_the_key() {
     let world = World::new(&[("a", script(PrepareStep::Reject, &[], &[]))], &[]);
-    let response = world.settle(&request("a", valid(60)).unwrap(), 10).unwrap();
+    let response = world
+        .settle(&request("a", valid(60)).unwrap(), None, 10)
+        .unwrap();
     assert_eq!(response.error_reason.as_deref(), Some("insufficient_funds"));
     assert_eq!(response.transaction, "");
     assert!(
@@ -656,7 +689,7 @@ fn rule_5_a_prepare_rejection_releases_the_key() {
 fn rule_5_a_prepare_fault_releases_the_key() {
     let world = World::new(&[("a", script(PrepareStep::Fault, &[], &[]))], &[]);
     let fault = world
-        .settle(&request("a", valid(60)).unwrap(), 10)
+        .settle(&request("a", valid(60)).unwrap(), None, 10)
         .unwrap_err();
     assert_eq!(fault.kind(), FaultKind::Network);
     let releases = world.events(|e| matches!(e, Event::Release { result: Ok(()), .. }));
@@ -671,7 +704,7 @@ fn rule_5_a_prepare_fault_releases_the_key() {
 fn rule_5_a_failed_record_sends_nothing() {
     let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[1]);
     let fault = world
-        .settle(&request("a", valid(60)).unwrap(), 10)
+        .settle(&request("a", valid(60)).unwrap(), None, 10)
         .unwrap_err();
     assert_eq!(fault.kind(), FaultKind::Ledger);
     assert!(
@@ -703,7 +736,7 @@ fn rule_5_a_submit_rejection_releases_the_record_for_a_retry() {
         &[],
     );
     let paid = request("a", valid(60)).unwrap();
-    let rejected = world.settle(&paid, 10).unwrap();
+    let rejected = world.settle(&paid, None, 10).unwrap();
     assert_eq!(
         rejected.error_reason.as_deref(),
         Some("unexpected_settle_error")
@@ -728,7 +761,7 @@ fn rule_5_a_submit_rejection_releases_the_record_for_a_retry() {
         })
         .collect();
     assert_eq!(order, ["record", "release"]);
-    let settled = world.settle(&paid, 10).unwrap();
+    let settled = world.settle(&paid, None, 10).unwrap();
     assert!(settled.success, "{settled:?}");
     assert_eq!(settled.transaction, "tx-a-2", "the retry prepared anew");
     assert_eq!(world.landed("a"), 1, "only the retry landed");
@@ -740,31 +773,41 @@ fn ledger_write_failures_are_logged_without_changing_the_answer() {
     tracing::subscriber::set_global_default(capture.clone())
         .unwrap_or_else(|_| panic!("a global tracing subscriber is already installed"));
 
-    let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[2]);
-    let response = world.settle(&request("a", valid(60)).unwrap(), 10).unwrap();
+    let world = World::new(&[("log", send(&[ObserveStep::Confirmed]))], &[2]);
+    let claimant = key("A");
+    let response = world
+        .settle(&request("log", valid(60)).unwrap(), Some(&claimant), 10)
+        .unwrap();
     assert!(response.success, "{response:?}");
-    assert_eq!(response.transaction, "tx-a-1");
+    assert_eq!(response.transaction, "tx-log-1");
 
     let release_world = World::new(
-        &[("a", script(PrepareStep::Sign, &[SubmitStep::Reject], &[]))],
+        &[("log", script(PrepareStep::Sign, &[SubmitStep::Reject], &[]))],
         &[2],
     );
     let rejected = release_world
-        .settle(&request("a", valid(60)).unwrap(), 10)
+        .settle(&request("log", valid(60)).unwrap(), None, 10)
         .unwrap();
     assert_eq!(
         rejected.error_reason.as_deref(),
         Some("unexpected_settle_error")
     );
 
-    let events = capture.events();
+    let events = capture
+        .events()
+        .into_iter()
+        .filter(|event| event.fields.get("key").map(String::as_str) == Some("fake:log"))
+        .collect::<Vec<_>>();
     assert_eq!(events.len(), 2, "{events:?}");
     for event in &events {
         assert_eq!(event.level, Level::ERROR);
-        assert_eq!(event.fields.get("key").map(String::as_str), Some("fake:a"));
+        assert_eq!(
+            event.fields.get("key").map(String::as_str),
+            Some("fake:log")
+        );
         assert_eq!(
             event.fields.get("transaction").map(String::as_str),
-            Some("tx-a-1")
+            Some("tx-log-1")
         );
         assert_eq!(
             event.fields.get("error").map(String::as_str),
@@ -800,7 +843,9 @@ fn rule_5_a_submit_fault_that_landed_is_observed() {
         )],
         &[],
     );
-    let response = world.settle(&request("a", valid(60)).unwrap(), 10).unwrap();
+    let response = world
+        .settle(&request("a", valid(60)).unwrap(), None, 10)
+        .unwrap();
     assert!(response.success, "{response:?}");
     assert_eq!(response.transaction, "tx-a-1");
     assert!(
@@ -821,10 +866,10 @@ fn rule_5_a_submit_fault_that_did_not_land_stays_pending_until_expiry() {
         &[],
     );
     let paid = request("a", valid(60)).unwrap();
-    let pending = world.settle(&paid, 10).unwrap();
+    let pending = world.settle(&paid, None, 10).unwrap();
     assert_eq!(pending.error_reason.as_deref(), Some("settlement_pending"));
     assert_eq!(pending.transaction, "tx-a-1");
-    let retry = world.settle(&paid, 10).unwrap();
+    let retry = world.settle(&paid, None, 10).unwrap();
     assert_eq!(retry.error_reason.as_deref(), Some("settlement_pending"));
     assert_eq!(retry.transaction, "tx-a-1");
     assert_eq!(
@@ -833,7 +878,7 @@ fn rule_5_a_submit_fault_that_did_not_land_stays_pending_until_expiry() {
         "the lost transaction is never repeated"
     );
     world.clock.advance(Duration::from_secs(61));
-    let late = world.settle(&paid, 10).unwrap();
+    let late = world.settle(&paid, None, 10).unwrap();
     assert_eq!(
         late.error_reason.as_deref(),
         Some("invalid_exact_evm_payload_authorization_valid_before"),
@@ -854,7 +899,7 @@ fn write_ahead_a_process_killed_after_sending_still_settles() {
     let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[]);
     let paid = request("a", valid(60)).unwrap();
     {
-        let mut driver = pin!(world.driver(&paid, valid(10)));
+        let mut driver = pin!(world.driver(&paid, None, valid(10)));
         while world
             .events(|e| matches!(e, Event::Submit { .. }))
             .is_empty()
@@ -867,7 +912,7 @@ fn write_ahead_a_process_killed_after_sending_still_settles() {
         matches!(world.reserve("a"), Reservation::Pending { .. }),
         "the write-ahead record survives the kill"
     );
-    let response = world.settle(&paid, 10).unwrap();
+    let response = world.settle(&paid, None, 10).unwrap();
     assert!(response.success, "{response:?}");
     assert_eq!(response.transaction, "tx-a-1");
     assert_eq!(world.prepared("a"), 1);
@@ -879,7 +924,7 @@ fn write_ahead_a_crash_between_record_and_submit_answers_pending_until_expiry() 
     let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[]);
     let paid = request("a", valid(60)).unwrap();
     {
-        let mut driver = pin!(world.driver(&paid, valid(10)));
+        let mut driver = pin!(world.driver(&paid, None, valid(10)));
         while world
             .events(|e| matches!(e, Event::RecordBroadcast { result: Ok(()), .. }))
             .is_empty()
@@ -888,7 +933,7 @@ fn write_ahead_a_crash_between_record_and_submit_answers_pending_until_expiry() 
         }
     }
     assert_eq!(world.landed("a"), 0, "the transaction was never sent");
-    let pending = world.settle(&paid, 10).unwrap();
+    let pending = world.settle(&paid, None, 10).unwrap();
     assert_eq!(pending.error_reason.as_deref(), Some("settlement_pending"));
     assert_eq!(
         pending.transaction, "tx-a-1",
@@ -896,10 +941,348 @@ fn write_ahead_a_crash_between_record_and_submit_answers_pending_until_expiry() 
     );
     assert_eq!(world.landed("a"), 0);
     world.clock.advance(Duration::from_secs(61));
-    let late = world.settle(&paid, 10).unwrap();
+    let late = world.settle(&paid, None, 10).unwrap();
     assert_eq!(
         late.error_reason.as_deref(),
         Some("invalid_exact_evm_payload_authorization_valid_before"),
         "after the window the chain refuses"
     );
+}
+
+fn assert_duplicate(response: &SettleResponse, transaction: &str) {
+    assert!(!response.success, "{response:?}");
+    assert_eq!(
+        response.error_reason.as_deref(),
+        Some(ErrorCode::DuplicateSettlement.as_str()),
+        "the refusal is the duplicate code"
+    );
+    assert_eq!(response.error_message, None, "diagnostics stay internal");
+    assert_eq!(
+        response.transaction, transaction,
+        "the landed transaction is proof"
+    );
+    assert_eq!(
+        response.payer.as_deref(),
+        Some(PAYER),
+        "the payer is replayed"
+    );
+    assert_eq!(
+        response.network.as_str(),
+        "fake:1",
+        "the network is replayed"
+    );
+    assert_eq!(response.amount, None, "the fake mechanism has no amount");
+    assert_eq!(response.extensions, None, "no extension data is present");
+    assert_eq!(response.extra, None, "no mechanism extra is present");
+}
+
+fn unconfirmed_script(not_yet: usize) -> ChainScript {
+    let mut observe = vec![ObserveStep::NotYet; not_yet];
+    observe.push(ObserveStep::Confirmed);
+    send(&observe)
+}
+
+/// req: SCHEME-EXACT-025
+#[test]
+fn claimant_rule_1_a_claimant_key_is_bounded_visible_ascii() {
+    assert!(ClaimantKey::new("").is_err());
+    assert!(ClaimantKey::new("a".repeat(128)).is_ok());
+    assert!(ClaimantKey::new("a".repeat(129)).is_err());
+    assert!(ClaimantKey::from_header(b"a b").is_err());
+    assert!(ClaimantKey::from_header(b"a\x7f").is_err());
+    assert!(ClaimantKey::from_header(b"\x80").is_err());
+    assert!(ClaimantKey::from_header(b"\x21").is_ok());
+    assert!(ClaimantKey::from_header(b"~").is_ok());
+}
+
+/// req: SCHEME-EXACT-025
+#[test]
+fn claimant_rule_2_the_first_reservation_keeps_its_claimant() {
+    let world = World::new(&[("a", unconfirmed_script(4))], &[]);
+    let paid = request("a", valid(60)).unwrap();
+    let a = key("A");
+    let b = key("B");
+    let pending = world.settle(&paid, Some(&a), 2).unwrap();
+    assert_eq!(
+        pending.error_reason.as_deref(),
+        Some(ErrorCode::SettlementPending.as_str())
+    );
+    let foreign = world.settle(&paid, Some(&b), 10).unwrap();
+    assert_duplicate(&foreign, "tx-a-1");
+    let replay = world.settle(&paid, Some(&a), 10).unwrap();
+    assert!(replay.success, "{replay:?}");
+    assert_eq!(replay.transaction, "tx-a-1");
+    assert!(
+        matches!(
+            world.reserve("a"),
+            Reservation::Settled {
+                claimant: Some(stored),
+                ..
+            } if stored == a
+        ),
+        "the ledger still reports the first claimant"
+    );
+    assert_eq!(world.landed("a"), 1);
+}
+
+/// req: SCHEME-EXACT-023
+/// req: SCHEME-EXACT-024
+/// req: SCHEME-EXACT-025
+#[test]
+fn claimant_rule_3_only_the_claimant_receives_success() {
+    let world = World::new(&[], &[]);
+    let paid = request("a", valid(60)).unwrap();
+    let a = key("A");
+    let b = key("B");
+    let first = world.settle(&paid, Some(&a), 10).unwrap();
+    assert!(first.success, "{first:?}");
+    let again = world.settle(&paid, Some(&a), 10).unwrap();
+    assert_eq!(again, first, "the claimant's stored success is replayed");
+    let foreign = world.settle(&paid, Some(&b), 10).unwrap();
+    assert_duplicate(&foreign, "tx-a-1");
+    let keyless = world.settle(&paid, None, 10).unwrap();
+    assert_duplicate(&keyless, "tx-a-1");
+    assert_eq!(world.landed("a"), 1);
+}
+
+/// req: SCHEME-EXACT-025
+#[test]
+fn claimant_rule_3_a_non_claimant_sees_duplicate_while_pending() {
+    let world = World::new(&[("a", unconfirmed_script(4))], &[]);
+    let paid = request("a", valid(60)).unwrap();
+    let a = key("A");
+    let b = key("B");
+    let pending = world.settle(&paid, Some(&a), 2).unwrap();
+    assert_eq!(
+        pending.error_reason.as_deref(),
+        Some(ErrorCode::SettlementPending.as_str())
+    );
+    let unknown = world.settle(&paid, Some(&b), 2).unwrap();
+    assert_duplicate(&unknown, "tx-a-1");
+    let reconciled = world.settle(&paid, Some(&b), 10).unwrap();
+    assert_duplicate(&reconciled, "tx-a-1");
+    assert!(
+        matches!(world.reserve("a"), Reservation::Settled { .. }),
+        "the foreign reconcile completed the record"
+    );
+    let replay = world.settle(&paid, Some(&a), 10).unwrap();
+    assert!(replay.success, "{replay:?}");
+    assert_eq!(replay.transaction, "tx-a-1");
+}
+
+/// req: SCHEME-EXACT-025
+#[test]
+fn claimant_rule_3_the_claimant_reconciles_after_a_crash() {
+    let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[]);
+    let paid = request("a", valid(60)).unwrap();
+    let claimant = key("A");
+    {
+        let mut driver = pin!(world.driver(&paid, Some(claimant.clone()), valid(10)));
+        while world
+            .events(|e| matches!(e, Event::Submit { .. }))
+            .is_empty()
+        {
+            assert!(poll_once(driver.as_mut()).is_pending());
+        }
+    }
+    assert!(
+        matches!(world.reserve("a"), Reservation::Pending { .. }),
+        "the crash left the recorded transaction pending"
+    );
+    let response = world.settle(&paid, Some(&claimant), 10).unwrap();
+    assert!(response.success, "{response:?}");
+    assert_eq!(response.transaction, "tx-a-1");
+    assert_eq!(world.prepared("a"), 1);
+}
+
+/// req: SCHEME-EXACT-025
+#[test]
+fn claimant_rule_4_a_keyless_payment_succeeds_exactly_once() {
+    let world = World::new(&[], &[]);
+    let paid = request("a", valid(60)).unwrap();
+    let first = world.settle(&paid, None, 10).unwrap();
+    assert!(first.success, "{first:?}");
+    let keyless = world.settle(&paid, None, 10).unwrap();
+    assert_duplicate(&keyless, "tx-a-1");
+    let keyed = world.settle(&paid, Some(&key("A")), 10).unwrap();
+    assert_duplicate(&keyed, "tx-a-1");
+    assert_eq!(world.landed("a"), 1);
+}
+
+/// req: SCHEME-EXACT-025
+#[test]
+fn claimant_rule_4_the_transition_maker_wins_a_keyless_reconcile() {
+    let world = World::new(&[("a", unconfirmed_script(2))], &[]);
+    let paid = request("a", valid(60)).unwrap();
+    let pending = world.settle(&paid, None, 2).unwrap();
+    assert_eq!(
+        pending.error_reason.as_deref(),
+        Some(ErrorCode::SettlementPending.as_str())
+    );
+    let winner = world.settle(&paid, None, 10).unwrap();
+    assert!(winner.success, "{winner:?}");
+    let loser = world.settle(&paid, None, 10).unwrap();
+    assert_duplicate(&loser, "tx-a-1");
+}
+
+/// req: SCHEME-EXACT-025
+#[test]
+fn claimant_rule_4_a_keyless_holder_that_loses_the_transition_gets_duplicate() {
+    let world = World::new(
+        &[(
+            "a",
+            send(&[
+                ObserveStep::NotYet,
+                ObserveStep::Confirmed,
+                ObserveStep::Confirmed,
+            ]),
+        )],
+        &[],
+    );
+    let paid = request("a", valid(60)).unwrap();
+    let mechanism: Arc<dyn FacilitatorMechanism> =
+        Arc::<InstrumentedSettlement<FakeMechanism>>::clone(&world.settlement);
+    let job = SettleJob {
+        request: paid.clone(),
+        claimant: None,
+        mechanism,
+        ledger: Arc::clone(&world.ledger),
+        clock: Arc::<ManualClock>::clone(&world.clock),
+        sleeper: Arc::<ManualClock>::clone(&world.clock),
+        deadline: valid(30),
+        backoff: BACKOFF,
+    };
+    let mut holder = pin!(spawn_settle(world.runtime.as_ref(), job));
+    for _ in 0..20 {
+        world.runtime.step();
+        if world
+            .events(|e| {
+                matches!(
+                    e,
+                    Event::Observe {
+                        result: Ok(Observation::NotYet),
+                        ..
+                    }
+                )
+            })
+            .len()
+            == 1
+        {
+            break;
+        }
+    }
+    assert_eq!(
+        world.events(|e| matches!(e, Event::Observe { .. })).len(),
+        1,
+        "the holder is asleep after its first NotYet observation"
+    );
+
+    let winner = world.settle(&paid, None, 10).unwrap();
+    assert!(winner.success, "{winner:?}");
+
+    let mut holder_answer = None;
+    for _ in 0..40 {
+        if let Poll::Ready(answer) = poll_once(holder.as_mut()) {
+            holder_answer = Some(answer.unwrap());
+            break;
+        }
+        if !world.runtime.step() {
+            world.clock.advance(Duration::from_secs(1));
+        }
+    }
+    let holder_answer = holder_answer.expect("the holder finishes");
+    assert_duplicate(&holder_answer, "tx-a-1");
+    assert_eq!(holder_answer.payer.as_deref(), Some(PAYER));
+    assert_eq!(
+        usize::from(winner.success) + usize::from(holder_answer.success),
+        1,
+        "exactly one keyless caller receives success"
+    );
+    assert_eq!(world.landed("a"), 1);
+
+    let completions = world.events(|e| matches!(e, Event::Complete { .. }));
+    assert_eq!(completions.len(), 2, "{completions:?}");
+    assert!(matches!(
+        completions.first().map(|(_, event)| event),
+        Some(Event::Complete {
+            result: Ok(Completion::Stored),
+            ..
+        })
+    ));
+    assert!(
+        matches!(
+            completions.get(1).map(|(_, event)| event),
+            Some(Event::Complete {
+                result: Ok(Completion::AlreadyStored),
+                ..
+            })
+        ),
+        "the holder completed second: {completions:?}"
+    );
+}
+
+/// req: SCHEME-EXACT-025
+#[test]
+fn claimant_rule_4_a_lost_keyless_outcome_write_answers_pending() {
+    let world = World::new(&[("a", send(&[ObserveStep::Confirmed]))], &[2]);
+    let paid = request("a", valid(60)).unwrap();
+    let pending = world.settle(&paid, None, 10).unwrap();
+    assert_eq!(
+        pending.error_reason.as_deref(),
+        Some(ErrorCode::SettlementPending.as_str())
+    );
+    assert_eq!(pending.transaction, "tx-a-1");
+    let winner = world.settle(&paid, None, 10).unwrap();
+    assert!(winner.success, "{winner:?}");
+    let loser = world.settle(&paid, None, 10).unwrap();
+    assert_duplicate(&loser, "tx-a-1");
+}
+
+/// req: SCHEME-EXACT-025
+#[test]
+fn claimant_rule_5_a_failed_outcome_is_replayed_to_every_caller() {
+    let world = World::new(&[("a", send(&[ObserveStep::Failed]))], &[]);
+    let paid = request("a", valid(60)).unwrap();
+    let first = world.settle(&paid, Some(&key("A")), 10).unwrap();
+    assert_eq!(
+        first.error_reason.as_deref(),
+        Some(ErrorCode::InvalidTransactionState.as_str())
+    );
+    let foreign = world.settle(&paid, Some(&key("B")), 10).unwrap();
+    let keyless = world.settle(&paid, None, 10).unwrap();
+    assert_eq!(foreign, first);
+    assert_eq!(keyless, first);
+}
+
+/// req: SCHEME-EXACT-025
+#[test]
+fn claimant_rule_5_rejections_before_any_record_are_unchanged() {
+    let world = World::new(&[("a", script(PrepareStep::Reject, &[], &[]))], &[]);
+    let paid = request("a", valid(60)).unwrap();
+    let keyed = world.settle(&paid, Some(&key("A")), 10).unwrap();
+    let keyless = world.settle(&paid, None, 10).unwrap();
+    assert_eq!(keyed, keyless);
+    assert_eq!(
+        keyed.error_reason.as_deref(),
+        Some(ErrorCode::InsufficientFunds.as_str())
+    );
+    assert_eq!(keyed.transaction, "");
+
+    let held = World::new(&[], &[]);
+    let claimant = key("A");
+    assert!(
+        matches!(
+            held.reserve_claimed("a", Some(&claimant)),
+            Reservation::Acquired(_)
+        ),
+        "the claimant's own reservation is in flight"
+    );
+    let response = held
+        .settle(&request("a", valid(60)).unwrap(), Some(&claimant), 10)
+        .unwrap();
+    assert_eq!(
+        response.error_reason.as_deref(),
+        Some(ErrorCode::DuplicateSettlement.as_str())
+    );
+    assert_eq!(response.transaction, "");
 }

@@ -6,11 +6,13 @@ enum Begin — The start of a resource request.
 enum BuildError — Why a resource server cannot be built.
 struct CacheConfig — `/supported` cache timing.
 trait FacilitatorPort — The facilitator access a resource server needs.
-trait method FacilitatorPort::settle — Settles one payment.
+trait method FacilitatorPort::settle — Settles one payment under `claimant`.
 trait method FacilitatorPort::supported — Fetches the facilitator's supported kinds.
 trait method FacilitatorPort::verify — Verifies one payment.
 struct Offer — One acceptable payment offered by a route.
 enum Presented — The payment presented with one resource request.
+trait Randomness — The randomness claimant keys are drawn from: 128 bits per paid request.
+trait method Randomness::random_128 — Sixteen bytes from a cryptographically secure source.
 struct ResourceServer — An x402 resource server with an immutable route and mechanism table.
 method ResourceServer::begin — Starts one resource request.
 method ResourceServer::builder — Starts building a resource server.

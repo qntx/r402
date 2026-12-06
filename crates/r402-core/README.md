@@ -9,7 +9,10 @@ the extension merge rule, the three mechanism traits and the settlement
 state machine with its ledger trait and an in-memory ledger. The state
 machine records the transaction reference in the ledger before anything
 is sent (write-ahead), so a crash after the send never loses a payment
-and no payment is ever sent twice.
+and no payment is ever sent twice. Optional claimant keys make a
+confirmed outcome available only to the request that owns the settlement,
+while every other caller receives `duplicate_settlement` with its
+transaction reference.
 
 No async runtime, no HTTP, no system clock and no randomness: time
 arrives through `time::Clock` and `time::Sleeper`, tasks are spawned

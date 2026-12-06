@@ -106,7 +106,7 @@ fn upstream_verify_and_settle_request_vectors_follow_the_status_table() {
                 let reply = facilitator.handle_verify(Ok(&body)).await;
                 (reply.status, reply.body.invalid_reason)
             } else {
-                let reply = facilitator.handle_settle(Ok(&body)).await;
+                let reply = facilitator.handle_settle(Ok(&body), &[]).await;
                 (reply.status, reply.body.error_reason)
             }
         });

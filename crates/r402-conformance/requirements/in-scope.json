@@ -5,7 +5,7 @@
  },
  "source": "x402-research/dossier/requirements.json",
  "generated_by": "crates/r402-conformance/vendor.py",
- "scope": "CORE-*; HTTP-*; FAC-*",
+ "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication)",
  "requirements": [
   {
    "id": "CORE-001",
@@ -4594,6 +4594,66 @@
    },
    "section": "Transport: HTTP > Error Handling",
    "kind": "table",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-023",
+   "area": "SCHEME-EXACT",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Duplicate delivery**: the network primitive prevents double-spend, not double-delivery.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     42,
+     42
+    ]
+   },
+   "section": "Scheme: `exact` > Asset Transfer Method Families > Facilitator-submitted",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-024",
+   "area": "SCHEME-EXACT",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Where a resubmission is indistinguishable from the original, submission returns success to every caller and one payment yields several resources.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     42,
+     42
+    ]
+   },
+   "section": "Scheme: `exact` > Asset Transfer Method Families > Facilitator-submitted",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-025",
+   "area": "SCHEME-EXACT",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Such methods MUST deduplicate settlements atomically across every process serving `/settle`, retaining each key until its payment can no longer land.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     42,
+     42
+    ]
+   },
+   "section": "Scheme: `exact` > Asset Transfer Method Families > Facilitator-submitted",
+   "kind": "list",
    "test": "onchain-simulated"
   }
  ],

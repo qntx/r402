@@ -6,7 +6,7 @@ method Facilitator::handle_supported — Handles `GET /supported`.
 method Facilitator::handle_verify — Handles one serialized `/verify` body.
 method Facilitator::is_accepting — Whether new verify and settle calls are accepted.
 method Facilitator::runtime — The runtime services, used by transports for request timeouts.
-method Facilitator::settle — Settles one decoded payment request. The returned future may be
+method Facilitator::settle — Settles one decoded payment request for `claimant`. The returned
 method Facilitator::shutdown — Stops accepting work and waits for settlements to finish or
 method Facilitator::verify — Verifies one decoded payment request.
 struct FacilitatorBuilder — Builds an immutable facilitator registry.

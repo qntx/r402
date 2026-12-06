@@ -31,7 +31,7 @@ use r402_core::mechanism::{FacilitatorMechanism, Verified, VerifyContext};
 use r402_core::network::{Network, NetworkPattern};
 use r402_core::scheme::Scheme;
 use r402_core::settle::{Backoff, Spawn};
-use r402_core::settlement::{Reservation, SettlementKey, SettlementLedger};
+use r402_core::settlement::{ClaimantKey, Reservation, SettlementKey, SettlementLedger};
 use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::{Object, PaymentRequest};
 use r402_facilitator::{
@@ -118,7 +118,7 @@ fn settle_bytes(
     let facilitator = fixture.facilitator.clone();
     fixture
         .executor
-        .block_on(async move { facilitator.handle_settle(Ok(&body)).await })
+        .block_on(async move { facilitator.handle_settle(Ok(&body), &[]).await })
 }
 
 fn verify(
@@ -138,7 +138,18 @@ fn settle(
     let facilitator = fixture.facilitator.clone();
     fixture
         .executor
-        .block_on(async move { facilitator.settle(request).await })
+        .block_on(async move { facilitator.settle(request, None).await })
+}
+
+fn settle_with(
+    fixture: &Fixture,
+    request: PaymentRequest,
+    claimant: Option<ClaimantKey>,
+) -> r402_facilitator::Reply<r402_core::wire::SettleResponse> {
+    let facilitator = fixture.facilitator.clone();
+    fixture
+        .executor
+        .block_on(async move { facilitator.settle(request, claimant).await })
 }
 
 #[derive(Clone, Copy)]
@@ -394,7 +405,7 @@ fn transport_too_large_is_413() {
     let (verify, settle) = fixture.executor.block_on(async move {
         (
             facilitator.handle_verify(Err(TooLarge)).await,
-            facilitator.handle_settle(Err(TooLarge)).await,
+            facilitator.handle_settle(Err(TooLarge), &[]).await,
         )
     });
     assert_eq!(verify.status, Status::PayloadTooLarge);
@@ -637,9 +648,100 @@ fn verify_never_prepares_submits_or_touches_the_ledger() {
     let ledger = fixture.ledger.clone();
     fixture.executor.block_on(async move {
         let key = SettlementKey::new("fake:readonly");
-        let reservation = ledger.reserve(&key, Duration::from_secs(60)).await.unwrap();
+        let reservation = ledger
+            .reserve(&key, None, Duration::from_secs(60))
+            .await
+            .unwrap();
         assert!(matches!(reservation, Reservation::Acquired(_)));
     });
+}
+
+#[test]
+fn handle_settle_accepts_none_or_one_valid_claimant_key() {
+    let fixture = fixture(&[]);
+    let request = payment("valid-key");
+    let body = bytes(&request);
+    let key = ClaimantKey::new("caller-a").unwrap();
+    let facilitator = fixture.facilitator.clone();
+    let reply = fixture.executor.block_on(async move {
+        facilitator
+            .handle_settle(Ok(&body), &[key.as_str().as_bytes()])
+            .await
+    });
+    assert_eq!(reply.status, Status::Ok);
+    assert!(reply.body.success);
+
+    let reply = settle(&fixture, payment("keyless"));
+    assert_eq!(reply.status, Status::Ok);
+    assert!(reply.body.success);
+}
+
+#[test]
+fn handle_settle_rejects_a_malformed_key_before_reserving() {
+    let fixture = fixture(&[]);
+    let body = bytes(&payment("malformed-key"));
+    let facilitator = fixture.facilitator.clone();
+    let reply = fixture.executor.block_on(async move {
+        facilitator
+            .handle_settle(Ok(&body), &[b"not visible ascii"])
+            .await
+    });
+    assert_eq!(reply.status, Status::BadRequest);
+    assert_eq!(reply.outcome, Outcome::Malformed);
+    assert_eq!(reply.body.error_reason.as_deref(), Some("invalid_payload"));
+    let ledger = fixture.ledger.clone();
+    fixture.executor.block_on(async move {
+        let key = SettlementKey::new("fake:malformed-key");
+        let reservation = ledger
+            .reserve(&key, None, Duration::from_secs(60))
+            .await
+            .unwrap();
+        assert!(matches!(reservation, Reservation::Acquired(_)));
+    });
+}
+
+#[test]
+fn handle_settle_rejects_repeated_keys_before_reserving() {
+    let fixture = fixture(&[]);
+    let body = bytes(&payment("repeated-key"));
+    let facilitator = fixture.facilitator.clone();
+    let reply = fixture.executor.block_on(async move {
+        facilitator
+            .handle_settle(Ok(&body), &[b"one", b"two"])
+            .await
+    });
+    assert_eq!(reply.status, Status::BadRequest);
+    assert_eq!(reply.outcome, Outcome::Malformed);
+    assert_eq!(reply.body.error_reason.as_deref(), Some("invalid_payload"));
+    let ledger = fixture.ledger.clone();
+    fixture.executor.block_on(async move {
+        let key = SettlementKey::new("fake:repeated-key");
+        let reservation = ledger
+            .reserve(&key, None, Duration::from_secs(60))
+            .await
+            .unwrap();
+        assert!(matches!(reservation, Reservation::Acquired(_)));
+    });
+}
+
+/// req: SCHEME-EXACT-025
+#[test]
+fn typed_settle_passes_the_claimant_to_the_engine() {
+    let fixture = fixture(&[]);
+    let claimant = ClaimantKey::new("caller-a").unwrap();
+    let other = ClaimantKey::new("caller-b").unwrap();
+    let first = settle_with(&fixture, payment("claimed"), Some(claimant.clone()));
+    assert!(first.body.success);
+    let claimant = settle_with(&fixture, payment("claimed"), Some(claimant));
+    assert!(claimant.body.success);
+    let foreign = settle_with(&fixture, payment("claimed"), Some(other));
+    assert!(!foreign.body.success);
+    assert_eq!(
+        foreign.body.error_reason.as_deref(),
+        Some("duplicate_settlement")
+    );
+    assert_eq!(foreign.body.transaction, first.body.transaction);
+    assert_eq!(fixture.mechanism.landed("claimed"), 1);
 }
 
 #[test]
@@ -726,7 +828,7 @@ fn overload_is_503_and_nothing_is_reserved_for_the_rejected_call() {
     );
     let facilitator = fixture.facilitator.clone();
     fixture.executor.spawn(Box::pin(async move {
-        let _ = facilitator.settle(payment("0")).await;
+        let _ = facilitator.settle(payment("0"), None).await;
     }));
     for _ in 0..5 {
         fixture.executor.step();
@@ -746,7 +848,10 @@ fn overload_is_503_and_nothing_is_reserved_for_the_rejected_call() {
     let ledger = fixture.ledger.clone();
     fixture.executor.block_on(async move {
         let key = SettlementKey::new("fake:other");
-        let reservation = ledger.reserve(&key, Duration::from_secs(60)).await.unwrap();
+        let reservation = ledger
+            .reserve(&key, None, Duration::from_secs(60))
+            .await
+            .unwrap();
         assert!(matches!(reservation, Reservation::Acquired(_)));
     });
 }
@@ -759,7 +864,7 @@ fn shutdown_waits_for_a_finishing_settlement_and_reports_empty() {
     ])]);
     let facilitator = fixture.facilitator.clone();
     fixture.executor.spawn(Box::pin(async move {
-        let _ = facilitator.settle(payment("0")).await;
+        let _ = facilitator.settle(payment("0"), None).await;
     }));
     let report = fixture
         .executor
@@ -772,7 +877,7 @@ fn shutdown_reports_a_still_running_settlement_key_after_grace() {
     let fixture = fixture(&[ChainScript::send(&[ObserveStep::Hang])]);
     let facilitator = fixture.facilitator.clone();
     fixture.executor.spawn(Box::pin(async move {
-        let _ = facilitator.settle(payment("0")).await;
+        let _ = facilitator.settle(payment("0"), None).await;
     }));
     for _ in 0..5 {
         fixture.executor.step();
@@ -814,7 +919,7 @@ fn observer_is_called_once_per_call_with_the_right_outcome() {
         facilitator.verify(&good).await;
         facilitator.handle_verify(Ok(&body)).await;
         assert_eq!(facilitator.handle_supported().outcome, Outcome::Accepted);
-        facilitator.handle_settle(Ok(b"{")).await;
+        facilitator.handle_settle(Ok(b"{"), &[]).await;
     });
     assert_eq!(
         *events.started.lock().unwrap(),
@@ -847,7 +952,7 @@ fn audit_fac_1_a_dropped_settle_request_never_cancels_the_settlement() {
         ObserveStep::Confirmed,
     ])]);
     let facilitator = fixture.facilitator.clone();
-    let mut future = Box::pin(async move { facilitator.settle(payment("0")).await });
+    let mut future = Box::pin(async move { facilitator.settle(payment("0"), None).await });
     let waker = Waker::noop().clone();
     let mut cx = Context::from_waker(&waker);
     assert!(matches!(future.as_mut().poll(&mut cx), Poll::Pending));
@@ -867,9 +972,12 @@ fn audit_fac_1_a_dropped_settle_request_never_cancels_the_settlement() {
     let ledger = fixture.ledger.clone();
     fixture.executor.block_on(async move {
         let key = SettlementKey::new("fake:0");
-        let reservation = ledger.reserve(&key, Duration::from_secs(60)).await.unwrap();
+        let reservation = ledger
+            .reserve(&key, None, Duration::from_secs(60))
+            .await
+            .unwrap();
         assert!(
-            matches!(reservation, Reservation::Settled(_)),
+            matches!(reservation, Reservation::Settled { .. }),
             "ledger must end settled"
         );
     });

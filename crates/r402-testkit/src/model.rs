@@ -14,7 +14,8 @@ use std::collections::BTreeMap;
 use r402_core::error::{ErrorCode, FaultKind, Rejection};
 use r402_core::network::Network;
 use r402_core::settlement::{
-    Broadcast, Lease, LedgerError, Observation, Reservation, SettledOutcome, SettlementKey,
+    Broadcast, ClaimantKey, Completion, Lease, LedgerError, Observation, Reservation,
+    SettledOutcome, SettlementKey,
 };
 use r402_core::time::UnixTime;
 use r402_core::wire::SettleResponse;
@@ -58,6 +59,7 @@ struct Entry {
     id: u64,
     reconcile: Option<u64>,
     expires: UnixTime,
+    claimant: Option<ClaimantKey>,
     state: State,
 }
 
@@ -96,25 +98,42 @@ impl ModelLedger {
         &mut self,
         record: &Record,
         key: &SettlementKey,
+        caller: Option<&ClaimantKey>,
+        ttl: std::time::Duration,
         actual: &Reservation,
     ) -> Result<(), Violation> {
         let at = record.at;
-        let mismatch = || {
-            Violation::at(
+        let live = self.live(at).find(|(k, _)| *k == key).map(|(_, entry)| {
+            (
+                entry.id,
+                entry.reconcile,
+                entry.claimant.clone(),
+                entry.state.clone(),
+            )
+        });
+        if let Some((id, reconcile, stored, state)) = live {
+            let consistent =
+                self.reserve_existing(record, key, id, reconcile, stored.as_ref(), &state, actual)?;
+            return if consistent {
+                Ok(())
+            } else {
+                Err(Violation::at(
+                    "ledger: reserve answered differently from the model",
+                    record,
+                ))
+            };
+        }
+        if !matches!(actual, Reservation::Acquired(_)) {
+            return Err(Violation::at(
                 "ledger: reserve answered differently from the model",
                 record,
-            )
-        };
-        let live = self
-            .live(at)
-            .find(|(k, _)| *k == key)
-            .map(|(_, entry)| (entry.id, entry.reconcile, entry.state.clone()));
-        if let Some((id, reconcile, state)) = live {
-            let consistent = self.reserve_existing(record, key, id, reconcile, &state, actual)?;
-            return if consistent { Ok(()) } else { Err(mismatch()) };
+            ));
         }
         let Reservation::Acquired(lease) = actual else {
-            return Err(mismatch());
+            return Err(Violation::at(
+                "ledger: reserve answered differently from the model",
+                record,
+            ));
         };
         if lease.key() != key || self.lease_role(lease).is_some() {
             return Err(Violation::at("ledger: lease token reused", record));
@@ -127,27 +146,45 @@ impl ModelLedger {
         self.next_id += 1;
         self.leases
             .insert((key.clone(), lease.token()), (id, Role::Holder));
+        self.insert_reserved(key, lease, at.saturating_add(ttl), caller.cloned());
         Ok(())
     }
 
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "each value is one ledger dimension"
+    )]
     fn reserve_existing(
         &mut self,
         record: &Record,
         key: &SettlementKey,
         id: u64,
         reconcile: Option<u64>,
+        stored_claimant: Option<&ClaimantKey>,
         state: &State,
         actual: &Reservation,
     ) -> Result<bool, Violation> {
         match (state, actual) {
             (State::Reserved, Reservation::InFlight) => Ok(true),
-            (State::Pending(expected), Reservation::Pending { lease, broadcast }) => {
-                if expected != broadcast || lease.key() != key {
+            (
+                State::Pending(expected),
+                Reservation::Pending {
+                    lease,
+                    broadcast,
+                    claimant,
+                },
+            ) => {
+                if expected != broadcast
+                    || lease.key() != key
+                    || claimant.as_ref() != stored_claimant
+                {
                     return Ok(false);
                 }
                 self.consistent_reconcile(record, key, lease, id, reconcile)
             }
-            (State::Settled(expected), Reservation::Settled(outcome)) => Ok(expected == outcome),
+            (State::Settled(expected), Reservation::Settled { outcome, claimant }) => {
+                Ok(expected == outcome && claimant.as_ref() == stored_claimant)
+            }
             _ => Ok(false),
         }
     }
@@ -186,7 +223,13 @@ impl ModelLedger {
         Ok(true)
     }
 
-    fn insert_reserved(&mut self, key: &SettlementKey, lease: &Lease, expires: UnixTime) {
+    fn insert_reserved(
+        &mut self,
+        key: &SettlementKey,
+        lease: &Lease,
+        expires: UnixTime,
+        claimant: Option<ClaimantKey>,
+    ) {
         if let Some((id, Role::Holder)) = self.lease_role(lease) {
             self.entries.insert(
                 key.clone(),
@@ -194,6 +237,7 @@ impl ModelLedger {
                     id,
                     reconcile: None,
                     expires,
+                    claimant,
                     state: State::Reserved,
                 },
             );
@@ -227,15 +271,13 @@ impl ModelLedger {
             | Event::Done(_)
             | Event::Crashed => Ok(()),
             Event::Reserve {
-                key, ttl, result, ..
+                key,
+                claimant,
+                ttl,
+                result,
+                ..
             } => match result {
-                Ok(actual) => {
-                    self.reserve(record, key, actual)?;
-                    if let Reservation::Acquired(lease) = actual {
-                        self.insert_reserved(key, lease, at.saturating_add(*ttl));
-                    }
-                    Ok(())
-                }
+                Ok(actual) => self.reserve(record, key, claimant.as_ref(), *ttl, actual),
                 Err(LedgerError::Full) => {
                     let free = self.live(at).all(|(k, _)| k != key);
                     let full = self.live(at).filter(|(k, _)| *k != key).count() >= self.capacity;
@@ -278,9 +320,11 @@ impl ModelLedger {
                     Some((entry, _)) => match &entry.state {
                         State::Reserved | State::Pending(_) => {
                             entry.state = State::Settled(outcome.clone());
-                            Ok(())
+                            Ok(Completion::Stored)
                         }
-                        State::Settled(recorded) if recorded == outcome => Ok(()),
+                        State::Settled(recorded) if recorded == outcome => {
+                            Ok(Completion::AlreadyStored)
+                        }
                         State::Settled(_) => Err(LedgerError::Conflict),
                     },
                 };
@@ -305,10 +349,10 @@ impl ModelLedger {
         }
     }
 
-    fn same(
+    fn same<T: PartialEq>(
         record: &Record,
-        actual: &Result<(), LedgerError>,
-        expected: &Result<(), LedgerError>,
+        actual: &Result<T, LedgerError>,
+        expected: &Result<T, LedgerError>,
     ) -> Result<(), Violation> {
         if actual == expected {
             Ok(())
@@ -363,25 +407,55 @@ fn failure(network: &Network, rejection: &Rejection, transaction: &str) -> Settl
     }
 }
 
+fn rejection_with_tx(network: &Network, code: ErrorCode, broadcast: &Broadcast) -> SettleResponse {
+    let mut rejection = Rejection::new(&code);
+    if let Some(payer) = &broadcast.payer {
+        rejection = rejection.with_payer(payer.clone());
+    }
+    failure(network, &rejection, broadcast.tx.as_str())
+}
+
 fn pending(network: &Network, broadcast: &Broadcast) -> SettleResponse {
-    SettleResponse {
-        payer: broadcast.payer.clone(),
-        ..failure(
-            network,
-            &Rejection::new(&ErrorCode::SettlementPending),
-            broadcast.tx.as_str(),
-        )
+    rejection_with_tx(network, ErrorCode::SettlementPending, broadcast)
+}
+
+/// The response a non-winning caller must receive for a confirmed settlement.
+#[must_use]
+pub fn duplicate_response(network: &Network, broadcast: &Broadcast) -> SettleResponse {
+    rejection_with_tx(network, ErrorCode::DuplicateSettlement, broadcast)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Claim {
+    Own,
+    Foreign,
+    Open,
+}
+
+fn claim_of(stored: Option<&ClaimantKey>, caller: Option<&ClaimantKey>) -> Claim {
+    match stored {
+        Some(key) if Some(key) == caller => Claim::Own,
+        Some(_) => Claim::Foreign,
+        None => Claim::Open,
+    }
+}
+
+const fn acquired_claim(caller: Option<&ClaimantKey>) -> Claim {
+    if caller.is_some() {
+        Claim::Own
+    } else {
+        Claim::Open
     }
 }
 
 enum Step {
     Start,
-    Preparing(Lease),
-    Recording(Lease, Broadcast),
-    Submitting(Lease, Broadcast),
+    Preparing(Lease, Claim),
+    Recording(Lease, Broadcast, Claim),
+    Submitting(Lease, Broadcast, Claim),
     Releasing(Lease, Result<SettleResponse, FaultKind>),
-    Observing(Lease, Broadcast),
-    Completing(Lease, SettledOutcome),
+    Observing(Lease, Broadcast, Claim),
+    Completing(Lease, SettledOutcome, Claim),
     Finished(Result<SettleResponse, FaultKind>),
 }
 
@@ -402,8 +476,8 @@ pub fn check_task(
         if let Event::Done(actual) = &record.event {
             let expected = match step {
                 Step::Finished(expected) => expected,
-                Step::Observing(_, broadcast) if record.at >= deadline => {
-                    Ok(pending(network, &broadcast))
+                Step::Observing(_, broadcast, claim) if record.at >= deadline => {
+                    Ok(unknown_response(network, &broadcast, claim))
                 }
                 Step::Observing(..) => {
                     return Err(Violation::at("rule 4: pending before the deadline", record));
@@ -433,34 +507,94 @@ const fn ledger_fault_kind(error: &LedgerError) -> FaultKind {
     }
 }
 
-fn reserved(result: &Result<Reservation, LedgerError>, network: &Network) -> Step {
+fn settled_answer(network: &Network, outcome: &SettledOutcome, claim: Claim) -> SettleResponse {
+    match outcome {
+        SettledOutcome::Failed { .. } => outcome_response(network, outcome),
+        SettledOutcome::Confirmed { .. } if claim == Claim::Own => {
+            outcome_response(network, outcome)
+        }
+        SettledOutcome::Confirmed { broadcast, .. } => duplicate_response(network, broadcast),
+    }
+}
+
+fn completed_answer(
+    network: &Network,
+    outcome: &SettledOutcome,
+    result: &Result<Completion, LedgerError>,
+    claim: Claim,
+) -> SettleResponse {
+    let SettledOutcome::Confirmed { broadcast, .. } = outcome else {
+        return outcome_response(network, outcome);
+    };
+    match (claim, result) {
+        (Claim::Own, _) | (Claim::Open, Ok(Completion::Stored)) => {
+            outcome_response(network, outcome)
+        }
+        (Claim::Foreign, _) | (Claim::Open, Ok(Completion::AlreadyStored)) => {
+            duplicate_response(network, broadcast)
+        }
+        (Claim::Open, Err(_)) => pending(network, broadcast),
+    }
+}
+
+fn unknown_response(network: &Network, broadcast: &Broadcast, claim: Claim) -> SettleResponse {
+    if claim == Claim::Foreign {
+        duplicate_response(network, broadcast)
+    } else {
+        pending(network, broadcast)
+    }
+}
+
+fn reserved(
+    result: &Result<Reservation, LedgerError>,
+    caller: Option<&ClaimantKey>,
+    network: &Network,
+) -> Step {
     match result {
         Err(LedgerError::Full) => Step::Finished(Err(FaultKind::LedgerFull)),
         Err(_) => Step::Finished(Err(FaultKind::Ledger)),
-        Ok(Reservation::Settled(outcome)) => Step::Finished(Ok(outcome_response(network, outcome))),
+        Ok(Reservation::Settled {
+            outcome,
+            claimant: stored,
+        }) => Step::Finished(Ok(settled_answer(
+            network,
+            outcome,
+            claim_of(stored.as_ref(), caller),
+        ))),
         Ok(Reservation::InFlight) => Step::Finished(Ok(failure(
             network,
             &Rejection::new(&ErrorCode::DuplicateSettlement),
             "",
         ))),
-        Ok(Reservation::Pending { lease, broadcast }) => {
-            Step::Observing(lease.clone(), broadcast.clone())
-        }
-        Ok(Reservation::Acquired(lease)) => Step::Preparing(lease.clone()),
+        Ok(Reservation::Pending {
+            lease,
+            broadcast,
+            claimant: stored,
+        }) => Step::Observing(
+            lease.clone(),
+            broadcast.clone(),
+            claim_of(stored.as_ref(), caller),
+        ),
+        Ok(Reservation::Acquired(lease)) => Step::Preparing(lease.clone(), acquired_claim(caller)),
     }
 }
 
 fn advance(step: Step, record: &Record, network: &Network) -> Result<Step, Violation> {
     let unexpected = |rule| Err(Violation::at(rule, record));
     match (step, &record.event) {
-        (Step::Start, Event::Reserve { result, .. }) => Ok(reserved(result, network)),
-        (Step::Preparing(lease), Event::Prepare { result, .. }) => Ok(match result {
+        (
+            Step::Start,
+            Event::Reserve {
+                result, claimant, ..
+            },
+        ) => Ok(reserved(result, claimant.as_ref(), network)),
+        (Step::Preparing(lease, claim), Event::Prepare { result, .. }) => Ok(match result {
             Err(kind) => Step::Releasing(lease, Err(*kind)),
             Ok(Err(rejection)) => Step::Releasing(lease, Ok(failure(network, rejection, ""))),
-            Ok(Ok(broadcast)) => Step::Recording(lease, broadcast.clone()),
+            Ok(Ok(broadcast)) => Step::Recording(lease, broadcast.clone(), claim),
         }),
         (
-            Step::Recording(lease, broadcast),
+            Step::Recording(lease, broadcast, claim),
             Event::RecordBroadcast {
                 lease: used,
                 broadcast: recorded,
@@ -472,17 +606,17 @@ fn advance(step: Step, record: &Record, network: &Network) -> Result<Step, Viola
                 return unexpected("rule 4: recorded a different lease or broadcast");
             }
             Ok(match result {
-                Ok(()) => Step::Submitting(lease, broadcast),
+                Ok(()) => Step::Submitting(lease, broadcast, claim),
                 Err(error) => Step::Releasing(lease, Err(ledger_fault_kind(error))),
             })
         }
-        (Step::Submitting(lease, broadcast), Event::Submit { tx, result, .. }) => {
+        (Step::Submitting(lease, broadcast, claim), Event::Submit { tx, result, .. }) => {
             if *tx != broadcast.tx {
                 return unexpected("write-ahead: submitted a different transaction than recorded");
             }
             Ok(match result {
                 Ok(Err(rejection)) => Step::Releasing(lease, Ok(failure(network, rejection, ""))),
-                Ok(Ok(())) | Err(_) => Step::Observing(lease, broadcast),
+                Ok(Ok(())) | Err(_) => Step::Observing(lease, broadcast, claim),
             })
         }
         (Step::Releasing(lease, answer), Event::Release { lease: used, .. }) => {
@@ -492,7 +626,7 @@ fn advance(step: Step, record: &Record, network: &Network) -> Result<Step, Viola
                 unexpected("rule 5: released a different lease")
             }
         }
-        (Step::Observing(lease, broadcast), Event::Observe { tx, result }) => {
+        (Step::Observing(lease, broadcast, claim), Event::Observe { tx, result }) => {
             if *tx != broadcast.tx {
                 return unexpected("rule 4: observed a different transaction");
             }
@@ -503,6 +637,7 @@ fn advance(step: Step, record: &Record, network: &Network) -> Result<Step, Viola
                         broadcast,
                         amount: amount.clone(),
                     },
+                    claim,
                 ),
                 Ok(Observation::Failed(rejection)) => Step::Completing(
                     lease,
@@ -510,20 +645,24 @@ fn advance(step: Step, record: &Record, network: &Network) -> Result<Step, Viola
                         broadcast,
                         rejection: rejection.clone(),
                     },
+                    claim,
                 ),
-                Ok(Observation::NotYet) | Err(_) => Step::Observing(lease, broadcast),
+                Ok(Observation::NotYet) | Err(_) => Step::Observing(lease, broadcast, claim),
             })
         }
         (
-            Step::Completing(lease, outcome),
+            Step::Completing(lease, outcome, claim),
             Event::Complete {
                 lease: used,
                 outcome: stored,
+                result,
                 ..
             },
         ) => {
             if *used == lease && *stored == outcome {
-                Ok(Step::Finished(Ok(outcome_response(network, &outcome))))
+                Ok(Step::Finished(Ok(completed_answer(
+                    network, &outcome, result, claim,
+                ))))
             } else {
                 unexpected("rule 1: completed a different lease or outcome")
             }

@@ -16,7 +16,7 @@ use axum::routing::{get, post};
 use r402_core::amount::Amount;
 use r402_core::price::{AssetAmount, Price};
 use r402_core::wire::ResourceInfo;
-use r402_http::runtime::{SystemClock, TokioRuntime};
+use r402_http::runtime::{SystemClock, SystemRandom, TokioRuntime};
 use r402_http::{LayerConfig, PaymentLayer, RemoteConfig, RemoteFacilitator, Routes};
 use r402_server::{FacilitatorPort, Offer, ResourceServer, Route, ServerConfig};
 use r402_testkit::fake::FakeServer;
@@ -87,13 +87,17 @@ async fn main() -> ExitCode {
         extensions: None,
         streaming: false,
     };
-    let server =
-        ResourceServer::builder(port_adapter, Arc::new(SystemClock), Arc::new(TokioRuntime))
-            .config(ServerConfig::default())
-            .mechanism(Arc::new(FakeServer::new().expect("fake server mechanism")))
-            .route("protected", route)
-            .build()
-            .expect("resource server");
+    let server = ResourceServer::builder(
+        port_adapter,
+        Arc::new(SystemClock),
+        Arc::new(TokioRuntime),
+        Arc::new(SystemRandom),
+    )
+    .config(ServerConfig::default())
+    .mechanism(Arc::new(FakeServer::new().expect("fake server mechanism")))
+    .route("protected", route)
+    .build()
+    .expect("resource server");
     let layer = PaymentLayer::new(
         Arc::new(server),
         Routes::new().route(axum::http::Method::GET, path.clone(), "protected"),

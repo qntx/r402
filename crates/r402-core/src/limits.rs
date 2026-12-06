@@ -50,6 +50,13 @@ pub const MAX_EXTENSIONS: usize = 64;
 /// accounts, Hedera transaction ids) stay well below 512 bytes.
 pub const MAX_ID_BYTES: usize = 512;
 
+/// Longest claimant key (`Idempotency-Key` on `/settle`).
+///
+/// The key is chosen by the resource server (r402-server sends 32 hexadecimal
+/// characters for 128 random bits); 128 bytes leave room for UUIDs and
+/// prefixed schemes while bounding what the ledger stores per key.
+pub const MAX_CLAIMANT_KEY_BYTES: usize = 128;
+
 /// Longest URL (`resource.url`, `resource.iconUrl`) accepted at decode.
 ///
 /// 8 KiB is the request-line limit of common HTTP servers and proxies; a

@@ -8,10 +8,17 @@
 //! record fails, nothing is sent, the reservation is released if possible
 //! and the ledger's [`Fault`] is returned.
 //!
-//! 1. It reserves the payment's key. A settled key replays the stored
-//!    outcome, a pending key is reconciled by observing its transaction, a
-//!    key in flight answers `duplicate_settlement`, and a ledger failure is
-//!    a [`Fault`]: settlement never proceeds without the ledger.
+//! 1. It reserves the payment's key with the caller's optional claimant.
+//!    The first reservation stores that claimant. A settled confirmed
+//!    outcome is success only for its claimant; every other caller gets
+//!    `duplicate_settlement` with the transaction. A keyless outcome is
+//!    success only for the call that verifiably stores it; its later calls
+//!    get `duplicate_settlement`. A failed outcome is replayed to every
+//!    caller. A pending key is reconciled by observing its transaction,
+//!    with foreign callers receiving `duplicate_settlement` even when
+//!    their reconciliation stores the outcome. A key in flight answers
+//!    `duplicate_settlement`, and a ledger failure is a [`Fault`]:
+//!    settlement never proceeds without the ledger.
 //! 2. The reservation lives until the payment's validity window ends (or
 //!    the deadline, whichever is later), never for a fixed time.
 //! 3. The deadline is enforced here, on the observation phase. A
@@ -21,7 +28,8 @@
 //!    between the record and the send, or before the outcome is stored.
 //! 4. After the send it observes with bounded exponential backoff until
 //!    the deadline, then answers `settlement_pending` with the transaction
-//!    and leaves the pending record for a later call to reconcile.
+//!    (or `duplicate_settlement` for a foreign claimant) and leaves the
+//!    pending record for a later call to reconcile.
 //! 5. A reservation is released only when nothing can land: after a
 //!    rejected or failed `prepare` and after a failed record (nothing was
 //!    sent), and after a rejected `submit` (the transaction was certainly
@@ -53,8 +61,8 @@ use crate::error::{ErrorCode, Fault, FaultKind, Rejection};
 use crate::mechanism::FacilitatorMechanism;
 use crate::network::Network;
 use crate::settlement::{
-    Broadcast, Lease, Observation, Reservation, SettleContext, SettledOutcome, Settlement,
-    SettlementLedger, TxRef,
+    Broadcast, ClaimantKey, Completion, Lease, Observation, Reservation, SettleContext,
+    SettledOutcome, Settlement, SettlementLedger, TxRef,
 };
 use crate::time::{Clock, Sleeper, UnixTime};
 use crate::wire::{PaymentRequest, SettleResponse};
@@ -74,6 +82,29 @@ impl Backoff {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Claim {
+    Own,
+    Foreign,
+    Open,
+}
+
+fn claim_of(stored: Option<&ClaimantKey>, caller: Option<&ClaimantKey>) -> Claim {
+    match stored {
+        Some(key) if Some(key) == caller => Claim::Own,
+        Some(_) => Claim::Foreign,
+        None => Claim::Open,
+    }
+}
+
+const fn acquired_claim(caller: Option<&ClaimantKey>) -> Claim {
+    if caller.is_some() {
+        Claim::Own
+    } else {
+        Claim::Open
+    }
+}
+
 /// Settles `request` through `settlement` and `ledger` (rules 1–5 of the
 /// module documentation).
 ///
@@ -85,8 +116,13 @@ impl Backoff {
 /// A [`Fault`] when the ledger cannot reserve the key or record the
 /// transaction, or when the mechanism's `prepare` failed. Nothing was
 /// sent in any of these cases.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "each argument is an independent seam of the state machine"
+)]
 pub async fn settle(
     request: &PaymentRequest,
+    claimant: Option<&ClaimantKey>,
     settlement: &dyn Settlement,
     ledger: &dyn SettlementLedger,
     clock: &dyn Clock,
@@ -103,48 +139,38 @@ pub async fn settle(
         Err(rejection) => return Ok(SettleResponse::failure(network.clone(), &rejection, None)),
     };
     let ttl = valid_until.max(deadline).saturating_since(clock.now());
-    let (lease, broadcast) = match ledger.reserve(&key, ttl).await? {
-        Reservation::Settled(outcome) => return Ok(outcome_response(network, &outcome)),
+    let (lease, broadcast, claim) = match ledger.reserve(&key, claimant, ttl).await? {
+        Reservation::Settled {
+            outcome,
+            claimant: stored,
+        } => {
+            return Ok(settled_response(
+                network,
+                &outcome,
+                claim_of(stored.as_ref(), claimant),
+            ));
+        }
         Reservation::InFlight => {
             let duplicate = Rejection::new(&ErrorCode::DuplicateSettlement);
             return Ok(SettleResponse::failure(network.clone(), &duplicate, None));
         }
-        Reservation::Pending { lease, broadcast } => (lease, broadcast),
+        Reservation::Pending {
+            lease,
+            broadcast,
+            claimant: stored,
+        } => (lease, broadcast, claim_of(stored.as_ref(), claimant)),
         Reservation::Acquired(lease) => {
-            let ctx = SettleContext {
-                now: clock.now(),
-                deadline,
-            };
-            let prepared = match settlement.prepare(request, &ctx).await {
-                Ok(Ok(prepared)) => prepared,
-                Ok(Err(rejection)) => {
-                    release(ledger, &lease, None).await;
-                    return Ok(SettleResponse::failure(network.clone(), &rejection, None));
-                }
-                Err(fault) => {
-                    release(ledger, &lease, None).await;
-                    return Err(fault);
-                }
-            };
-            if let Err(error) = ledger.record_broadcast(&lease, prepared.broadcast()).await {
-                release(ledger, &lease, Some(&prepared.broadcast().tx)).await;
-                return Err(error.into());
+            let claim = acquired_claim(claimant);
+            match acquire_broadcast(request, settlement, ledger, &lease, clock, deadline).await? {
+                Acquire::Broadcast(broadcast) => (lease, broadcast, claim),
+                Acquire::Answer(answer) => return Ok(answer),
             }
-            let submit_ctx = SettleContext {
-                now: clock.now(),
-                deadline,
-            };
-            if let Ok(Err(rejection)) = settlement.submit(&prepared, &submit_ctx).await {
-                release(ledger, &lease, Some(&prepared.broadcast().tx)).await;
-                return Ok(SettleResponse::failure(network.clone(), &rejection, None));
-            }
-            (lease, prepared.broadcast().clone())
         }
     };
     let Some(observation) =
         observe_until(settlement, &broadcast.tx, clock, sleeper, deadline, backoff).await
     else {
-        return Ok(pending_response(network, &broadcast));
+        return Ok(unknown_response(network, &broadcast, claim));
     };
     let outcome = match observation {
         Final::Confirmed(amount) => SettledOutcome::Confirmed { broadcast, amount },
@@ -153,18 +179,67 @@ pub async fn settle(
             rejection,
         },
     };
-    // The chain outcome is the answer even if storing it fails; a later
-    // call then reconciles from the pending record or gets
-    // `duplicate_settlement` until the TTL ends.
-    if let Err(error) = ledger.complete(&lease, &outcome).await {
+    let completion = ledger.complete(&lease, &outcome).await.map_err(|error| {
         tracing::error!(
             key = lease.key().as_str(),
             transaction = transaction_of(&outcome).as_str(),
             error = %error,
             "ledger failed to store a settlement outcome"
         );
+    });
+    Ok(completed_response(network, &outcome, completion, claim))
+}
+
+enum Acquire {
+    Broadcast(Broadcast),
+    Answer(SettleResponse),
+}
+
+async fn acquire_broadcast(
+    request: &PaymentRequest,
+    settlement: &dyn Settlement,
+    ledger: &dyn SettlementLedger,
+    lease: &Lease,
+    clock: &dyn Clock,
+    deadline: UnixTime,
+) -> Result<Acquire, Fault> {
+    let network = &request.payment_requirements.network;
+    let ctx = SettleContext {
+        now: clock.now(),
+        deadline,
+    };
+    let prepared = match settlement.prepare(request, &ctx).await {
+        Ok(Ok(prepared)) => prepared,
+        Ok(Err(rejection)) => {
+            release(ledger, lease, None).await;
+            return Ok(Acquire::Answer(SettleResponse::failure(
+                network.clone(),
+                &rejection,
+                None,
+            )));
+        }
+        Err(fault) => {
+            release(ledger, lease, None).await;
+            return Err(fault);
+        }
+    };
+    if let Err(error) = ledger.record_broadcast(lease, prepared.broadcast()).await {
+        release(ledger, lease, Some(&prepared.broadcast().tx)).await;
+        return Err(error.into());
     }
-    Ok(outcome_response(network, &outcome))
+    let submit_ctx = SettleContext {
+        now: clock.now(),
+        deadline,
+    };
+    if let Ok(Err(rejection)) = settlement.submit(&prepared, &submit_ctx).await {
+        release(ledger, lease, Some(&prepared.broadcast().tx)).await;
+        return Ok(Acquire::Answer(SettleResponse::failure(
+            network.clone(),
+            &rejection,
+            None,
+        )));
+    }
+    Ok(Acquire::Broadcast(prepared.broadcast().clone()))
 }
 
 const fn transaction_of(outcome: &SettledOutcome) -> &TxRef {
@@ -245,6 +320,44 @@ async fn first<L: Future, R: Future>(left: L, right: R) -> Either<L::Output, R::
     .await
 }
 
+fn settled_response(network: &Network, outcome: &SettledOutcome, claim: Claim) -> SettleResponse {
+    match outcome {
+        SettledOutcome::Failed { .. } => outcome_response(network, outcome),
+        SettledOutcome::Confirmed { .. } if claim == Claim::Own => {
+            outcome_response(network, outcome)
+        }
+        SettledOutcome::Confirmed { broadcast, .. } => duplicate_response(network, broadcast),
+    }
+}
+
+fn completed_response(
+    network: &Network,
+    outcome: &SettledOutcome,
+    completion: Result<Completion, ()>,
+    claim: Claim,
+) -> SettleResponse {
+    let SettledOutcome::Confirmed { broadcast, .. } = outcome else {
+        return outcome_response(network, outcome);
+    };
+    match (claim, completion) {
+        (Claim::Own, _) | (Claim::Open, Ok(Completion::Stored)) => {
+            outcome_response(network, outcome)
+        }
+        (Claim::Foreign, _) | (Claim::Open, Ok(Completion::AlreadyStored)) => {
+            duplicate_response(network, broadcast)
+        }
+        (Claim::Open, Err(())) => pending_response(network, broadcast),
+    }
+}
+
+fn unknown_response(network: &Network, broadcast: &Broadcast, claim: Claim) -> SettleResponse {
+    if claim == Claim::Foreign {
+        duplicate_response(network, broadcast)
+    } else {
+        pending_response(network, broadcast)
+    }
+}
+
 fn outcome_response(network: &Network, outcome: &SettledOutcome) -> SettleResponse {
     match outcome {
         SettledOutcome::Confirmed { broadcast, amount } => SettleResponse {
@@ -270,12 +383,20 @@ fn outcome_response(network: &Network, outcome: &SettledOutcome) -> SettleRespon
     }
 }
 
-fn pending_response(network: &Network, broadcast: &Broadcast) -> SettleResponse {
-    let mut pending = Rejection::new(&ErrorCode::SettlementPending);
+fn rejection_with_tx(network: &Network, code: ErrorCode, broadcast: &Broadcast) -> SettleResponse {
+    let mut rejection = Rejection::new(&code);
     if let Some(payer) = &broadcast.payer {
-        pending = pending.with_payer(payer.clone());
+        rejection = rejection.with_payer(payer.clone());
     }
-    SettleResponse::failure(network.clone(), &pending, Some(broadcast.tx.as_str()))
+    SettleResponse::failure(network.clone(), &rejection, Some(broadcast.tx.as_str()))
+}
+
+fn pending_response(network: &Network, broadcast: &Broadcast) -> SettleResponse {
+    rejection_with_tx(network, ErrorCode::SettlementPending, broadcast)
+}
+
+fn duplicate_response(network: &Network, broadcast: &Broadcast) -> SettleResponse {
+    rejection_with_tx(network, ErrorCode::DuplicateSettlement, broadcast)
 }
 
 /// Runs detached tasks; the engine's runtime (`tokio::spawn` in
@@ -290,6 +411,8 @@ pub trait Spawn: Send + Sync {
 pub struct SettleJob {
     /// The request to settle.
     pub request: PaymentRequest,
+    /// The claimant of this settle call.
+    pub claimant: Option<ClaimantKey>,
     /// The mechanism whose [`FacilitatorMechanism::settlement`] steps run.
     pub mechanism: Arc<dyn FacilitatorMechanism>,
     /// The idempotency ledger.
@@ -323,6 +446,7 @@ pub fn spawn_settle(spawner: &dyn Spawn, job: SettleJob) -> SettleHandle {
     spawner.spawn(Box::pin(async move {
         let result = settle(
             &job.request,
+            job.claimant.as_ref(),
             job.mechanism.settlement(),
             job.ledger.as_ref(),
             job.clock.as_ref(),

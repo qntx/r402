@@ -31,7 +31,9 @@ use r402_core::error::Fault;
 use r402_core::mechanism::FacilitatorMechanism;
 use r402_core::network::Network;
 use r402_core::settle::{Backoff, settle};
-use r402_core::settlement::{Reservation, SettlementKey, SettlementLedger, TxRef};
+use r402_core::settlement::{
+    ClaimantKey, Reservation, SettledOutcome, SettlementKey, SettlementLedger, TxRef,
+};
 use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::{DecodeError, PaymentRequest, SettleResponse};
 
@@ -88,13 +90,22 @@ pub struct Payment {
     pub script: ChainScript,
 }
 
+/// One settle call of a scenario.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Call {
+    /// The payment it settles (an index into `payments`).
+    pub payment: usize,
+    /// The claimant key it carries.
+    pub claimant: Option<ClaimantKey>,
+}
+
 /// The fixed part of a run.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Scenario {
     /// The payments.
     pub payments: Vec<Payment>,
-    /// The payment each settlement settles (indices into `payments`).
-    pub settles: Vec<usize>,
+    /// The settlement calls.
+    pub settles: Vec<Call>,
     /// Seconds from a settlement's start to its deadline.
     pub deadline: u64,
     /// Zero-based indices of the ledger calls that fail.
@@ -147,6 +158,18 @@ pub enum Class {
     CrashAfterSubmit,
     /// Crashed with an observation as its last event.
     CrashWhileObserving,
+    /// A claimant replayed its settled success.
+    ClaimantReplay,
+    /// A claimant reconciled its own pending record after a crash.
+    ClaimantReconcileAfterCrash,
+    /// A foreign caller received duplicate for a pending record.
+    ForeignDuplicatePending,
+    /// A foreign caller received duplicate for a settled record.
+    ForeignDuplicateSettled,
+    /// A keyless call received the single success.
+    KeylessWinner,
+    /// A keyless call lost to the transition maker.
+    KeylessLoser,
 }
 
 impl Class {
@@ -172,6 +195,12 @@ impl Class {
         Self::CrashAfterRecord,
         Self::CrashAfterSubmit,
         Self::CrashWhileObserving,
+        Self::ClaimantReplay,
+        Self::ClaimantReconcileAfterCrash,
+        Self::ForeignDuplicatePending,
+        Self::ForeignDuplicateSettled,
+        Self::KeylessWinner,
+        Self::KeylessLoser,
     ];
 
     /// The coverage-reporting name.
@@ -198,6 +227,12 @@ impl Class {
             Self::CrashAfterRecord => "crash_after_record",
             Self::CrashAfterSubmit => "crash_after_submit",
             Self::CrashWhileObserving => "crash_while_observing",
+            Self::ClaimantReplay => "claimant_replay",
+            Self::ClaimantReconcileAfterCrash => "claimant_reconcile_after_crash",
+            Self::ForeignDuplicatePending => "foreign_duplicate_pending",
+            Self::ForeignDuplicateSettled => "foreign_duplicate_settled",
+            Self::KeylessWinner => "keyless_winner",
+            Self::KeylessLoser => "keyless_loser",
         }
     }
 }
@@ -267,10 +302,20 @@ pub enum RunError {
 
 struct Running {
     id: usize,
+    payment: usize,
+    claimant: Option<ClaimantKey>,
     deadline: UnixTime,
     network: Network,
     task: Task<Result<SettleResponse, Fault>>,
 }
+
+/// The settlement driver a differential run starts for every call.
+pub type Driver = Box<
+    dyn Fn(
+        PaymentRequest,
+        Option<ClaimantKey>,
+    ) -> BoxFuture<'static, Result<SettleResponse, Fault>>,
+>;
 
 /// The inputs a settlement driver of [`run_with`] receives.
 pub struct Inputs {
@@ -310,10 +355,8 @@ where
     run_with(scenario, schedule, make_ledger, make_chain, core_driver)
 }
 
-fn core_driver(
-    inputs: Inputs,
-) -> Box<dyn Fn(PaymentRequest) -> BoxFuture<'static, Result<SettleResponse, Fault>>> {
-    Box::new(move |request| {
+fn core_driver(inputs: Inputs) -> Driver {
+    Box::new(move |request, claimant| {
         let (mechanism, ledger, clock) = (
             Arc::clone(&inputs.mechanism),
             Arc::clone(&inputs.ledger),
@@ -327,6 +370,7 @@ fn core_driver(
         Box::pin(async move {
             settle(
                 &request,
+                claimant.as_ref(),
                 mechanism.settlement(),
                 ledger.as_ref(),
                 clock.as_ref(),
@@ -355,11 +399,7 @@ pub fn run_with<L, C>(
     schedule: &[u8],
     make_ledger: impl Fn(Arc<dyn Clock>) -> L,
     make_chain: impl Fn(&[ChainScript]) -> Result<C, DecodeError>,
-    make_driver: impl FnOnce(
-        Inputs,
-    ) -> Box<
-        dyn Fn(PaymentRequest) -> BoxFuture<'static, Result<SettleResponse, Fault>>,
-    >,
+    make_driver: impl FnOnce(Inputs) -> Driver,
 ) -> Result<Summary, RunError>
 where
     L: SettlementLedger + 'static,
@@ -400,15 +440,17 @@ where
         .collect::<Result<Vec<_>, _>>()?;
 
     let start = |id: usize| -> Option<Running> {
-        let payment = *scenario.settles.get(id)?;
-        let request = requests.get(payment)?.clone();
+        let call = scenario.settles.get(id)?;
+        let request = requests.get(call.payment)?.clone();
         let deadline = clock
             .now()
             .saturating_add(Duration::from_secs(scenario.deadline));
         let network = request.payment_requirements.network.clone();
-        let task = Task::new(driver(request));
+        let task = Task::new(driver(request, call.claimant.clone()));
         Some(Running {
             id,
+            payment: call.payment,
+            claimant: call.claimant.clone(),
             deadline,
             network,
             task,
@@ -432,13 +474,21 @@ where
     check(&trace.records(), &scheduler.deadlines).map_err(RunError::Violation)
 }
 
+#[derive(Clone, Debug)]
+struct TaskMeta {
+    deadline: UnixTime,
+    network: Network,
+    payment: usize,
+    claimant: Option<ClaimantKey>,
+}
+
 /// The interleaving state of a run: the live settlements, how many were
 /// started, how many crashes remain, and each settlement's deadline.
 struct Scheduler<'a> {
     live: Vec<Running>,
     started: usize,
     crashes: usize,
-    deadlines: BTreeMap<usize, (UnixTime, Network)>,
+    deadlines: BTreeMap<usize, TaskMeta>,
     trace: &'a Trace,
     clock: &'a ManualClock,
     start: Box<dyn Fn(usize) -> Option<Running> + 'a>,
@@ -466,8 +516,15 @@ impl Scheduler<'_> {
     /// Starts the next settlement, returning whether one was started.
     fn begin(&mut self) -> bool {
         if let Some(running) = (self.start)(self.started) {
-            self.deadlines
-                .insert(running.id, (running.deadline, running.network.clone()));
+            self.deadlines.insert(
+                running.id,
+                TaskMeta {
+                    deadline: running.deadline,
+                    network: running.network.clone(),
+                    payment: running.payment,
+                    claimant: running.claimant.clone(),
+                },
+            );
             self.live.push(running);
             self.started += 1;
             true
@@ -674,7 +731,7 @@ fn behavior(summary: &mut Summary, own: &[Record]) {
         matches!(
             &r.event,
             Event::Reserve {
-                result: Ok(Reservation::Pending { .. } | Reservation::Settled(_)),
+                result: Ok(Reservation::Pending { .. } | Reservation::Settled { .. }),
                 ..
             }
         )
@@ -741,10 +798,171 @@ fn outcome_class(summary: &mut Summary, response: &SettleResponse, scan: &Scan) 
     }
 }
 
-fn check(
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Claim {
+    Own,
+    Foreign,
+    Open,
+}
+
+fn claim_of(stored: Option<&ClaimantKey>, caller: Option<&ClaimantKey>) -> Claim {
+    match stored {
+        Some(key) if Some(key) == caller => Claim::Own,
+        Some(_) => Claim::Foreign,
+        None => Claim::Open,
+    }
+}
+
+fn task_claim(own: &[Record]) -> Option<Claim> {
+    let record = own
+        .iter()
+        .find(|record| matches!(record.event, Event::Reserve { .. }))?;
+    let Event::Reserve {
+        claimant, result, ..
+    } = &record.event
+    else {
+        return None;
+    };
+    match result {
+        Ok(Reservation::Acquired(_)) => Some(if claimant.is_some() {
+            Claim::Own
+        } else {
+            Claim::Open
+        }),
+        Ok(
+            Reservation::Pending {
+                claimant: stored, ..
+            }
+            | Reservation::Settled {
+                claimant: stored, ..
+            },
+        ) => Some(claim_of(stored.as_ref(), claimant.as_ref())),
+        _ => None,
+    }
+}
+
+fn acquirer_crashed(records: &[Record], reserve: &Record, key: &SettlementKey) -> bool {
+    let Some(position) = records.iter().position(|record| record == reserve) else {
+        return false;
+    };
+    let acquirer = records
+        .get(..position)
+        .unwrap_or_default()
+        .iter()
+        .rev()
+        .find_map(|record| {
+            if let Event::Reserve {
+                result: Ok(Reservation::Acquired(lease)),
+                ..
+            } = &record.event
+                && lease.key() == key
+            {
+                return Some(record.task);
+            }
+            None
+        });
+    acquirer.is_some_and(|task| {
+        records
+            .iter()
+            .any(|record| record.task == task && record.event == Event::Crashed)
+    })
+}
+
+fn claimant_coverage(
+    summary: &mut Summary,
     records: &[Record],
-    deadlines: &BTreeMap<usize, (UnixTime, Network)>,
-) -> Result<Summary, Violation> {
+    own: &[Record],
+    response: &SettleResponse,
+) {
+    let Some(reserve) = own
+        .iter()
+        .find(|record| matches!(record.event, Event::Reserve { .. }))
+    else {
+        return;
+    };
+    let Some(claim) = task_claim(own) else {
+        return;
+    };
+    let Event::Reserve { result, .. } = &reserve.event else {
+        return;
+    };
+    if response.success {
+        if claim == Claim::Open {
+            summary.bump(Class::KeylessWinner);
+        }
+        match result {
+            Ok(Reservation::Settled { .. }) if claim == Claim::Own => {
+                summary.bump(Class::ClaimantReplay);
+            }
+            Ok(Reservation::Pending { .. })
+                if claim == Claim::Own && pending_after_crash(records, reserve, result) =>
+            {
+                summary.bump(Class::ClaimantReconcileAfterCrash);
+            }
+            _ => {}
+        }
+        return;
+    }
+    if response.error_reason.as_deref() != Some("duplicate_settlement") {
+        return;
+    }
+    if claim == Claim::Open && !response.transaction.is_empty() {
+        summary.bump(Class::KeylessLoser);
+    }
+    match (result, claim) {
+        (Ok(Reservation::Pending { .. }), Claim::Foreign) => {
+            summary.bump(Class::ForeignDuplicatePending);
+        }
+        (
+            Ok(Reservation::Settled {
+                outcome: SettledOutcome::Confirmed { .. },
+                ..
+            }),
+            Claim::Foreign,
+        ) => {
+            summary.bump(Class::ForeignDuplicateSettled);
+        }
+        _ => {}
+    }
+}
+
+fn pending_after_crash(
+    records: &[Record],
+    reserve: &Record,
+    result: &Result<Reservation, r402_core::settlement::LedgerError>,
+) -> bool {
+    match result {
+        Ok(Reservation::Pending { lease, .. }) => acquirer_crashed(records, reserve, lease.key()),
+        _ => false,
+    }
+}
+
+/// Checks the payment-level success invariant: one payment's success may
+/// reach at most one claimant, however many times that claimant retries.
+///
+/// # Errors
+///
+/// A [`Violation`] when distinct claimants (or distinct keyless winners)
+/// received success for one payment.
+pub fn check_success_reach(
+    successes: &BTreeMap<usize, Vec<Option<ClaimantKey>>>,
+) -> Result<(), Violation> {
+    for claimants in successes.values() {
+        let unique = claimants.len() <= 1;
+        let same_keyed = claimants
+            .first()
+            .is_some_and(|first| first.is_some() && claimants.iter().all(|key| key == first));
+        if !unique && !same_keyed {
+            return Err(Violation {
+                rule: "a payment's success reached more than one claimant",
+                record: None,
+            });
+        }
+    }
+    Ok(())
+}
+
+fn check(records: &[Record], deadlines: &BTreeMap<usize, TaskMeta>) -> Result<Summary, Violation> {
     let mut model = ModelLedger::new(usize::MAX);
     records.iter().try_for_each(|record| model.apply(record))?;
 
@@ -752,18 +970,29 @@ fn check(
     let retried = retried_after_submit_rejection(records, &scan);
 
     let mut summary = Summary::default();
-    for (&task, (deadline, network)) in deadlines {
+    let mut successes: BTreeMap<usize, Vec<Option<ClaimantKey>>> = BTreeMap::new();
+    for (&task, meta) in deadlines {
         let own: Vec<Record> = records.iter().filter(|r| r.task == task).cloned().collect();
         behavior(&mut summary, &own);
         if retried.contains(&task) {
             summary.bump(Class::RetriedAfterSubmitRejection);
         }
-        match check_task(&own, network, *deadline)? {
+        match check_task(&own, &meta.network, meta.deadline)? {
             None => summary.bump(crash_class(&own)),
             Some(Err(_)) => summary.bump(Class::Fault),
-            Some(Ok(response)) => outcome_class(&mut summary, &response, &scan),
+            Some(Ok(response)) => {
+                if response.success {
+                    successes
+                        .entry(meta.payment)
+                        .or_default()
+                        .push(meta.claimant.clone());
+                }
+                claimant_coverage(&mut summary, records, &own, &response);
+                outcome_class(&mut summary, &response, &scan);
+            }
         }
     }
+    check_success_reach(&successes)?;
     Ok(summary)
 }
 
@@ -801,6 +1030,22 @@ fn chain_script() -> impl Strategy<Value = ChainScript> {
         })
 }
 
+fn claimant_key(value: &'static str) -> impl Strategy<Value = ClaimantKey> {
+    Just(value).prop_filter_map("a valid claimant key", |value| ClaimantKey::new(value).ok())
+}
+
+fn claimant_strategy() -> impl Strategy<Value = Option<ClaimantKey>> {
+    prop_oneof![
+        1 => Just(None),
+        2 => claimant_key("A").prop_map(Some),
+        1 => claimant_key("B").prop_map(Some),
+    ]
+}
+
+fn call_strategy(payments: usize) -> impl Strategy<Value = Call> {
+    (0..payments, claimant_strategy()).prop_map(|(payment, claimant)| Call { payment, claimant })
+}
+
 /// The scenario strategy of the differential test.
 pub fn scenarios() -> impl Strategy<Value = Scenario> {
     proptest::collection::vec((2_u64..25, chain_script()), 1..4)
@@ -808,7 +1053,7 @@ pub fn scenarios() -> impl Strategy<Value = Scenario> {
             let n = payments.len();
             (
                 Just(payments),
-                proptest::collection::vec(0..n, 1..7),
+                proptest::collection::vec(call_strategy(n), 1..7),
                 3_u64..12,
                 proptest::collection::btree_set(0_usize..30, 0..4),
                 0_usize..3,

@@ -178,7 +178,25 @@ def main():
         )
         add("facilitator_bodies", f"fixed-verify-valid-{index}", b"\0" + compact(request))
         add("facilitator_bodies", f"fixed-settle-valid-{index}", b"\1" + compact(request))
+    key = b"seed-key"
+    keyed = bytes([4, len(key)]) + key + compact(request)
+    repeated = bytes([7, len(key)]) + key + compact(request)
+    add("facilitator_bodies", "fixed-settle-valid-one-key", keyed)
+    add("facilitator_bodies", "fixed-settle-valid-two-keys", repeated)
     add("facilitator_bodies", "fixed-supported", b"\2")
+
+    idempotency_seeds = {
+        "hex-32": b"0123456789abcdef0123456789abcdef",
+        "uuid": b"550e8400-e29b-41d4-a716-446655440000",
+        "longest-valid": b"a" * 128,
+        "too-long": b"a" * 129,
+        "empty": b"",
+        "space": b"a b",
+        "delete": b"\x7f",
+        "non-ascii": b"\x80",
+    }
+    for seed_id, data in idempotency_seeds.items():
+        add("idempotency_key", f"fixed-{seed_id}", data)
 
     counts = {}
     for target, entries in sorted(seeds.items()):
