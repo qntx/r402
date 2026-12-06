@@ -19,8 +19,8 @@ default     = []
 client      = ["dep:getrandom"]
 server      = []
 facilitator = []
-rpc         = ["dep:reqwest"]
-keypair     = ["dep:solana-keypair"]
+rpc         = ["dep:reqwest", "dep:tokio"]
+keypair     = ["dep:solana-keypair", "dep:zeroize"]
 
 [dependencies]
 r402-core.workspace  = true
@@ -38,6 +38,8 @@ wincode.workspace            = true
 getrandom      = { workspace = true, optional = true }
 reqwest        = { workspace = true, optional = true }
 solana-keypair = { workspace = true, optional = true }
+tokio          = { workspace = true, optional = true, features = ["io-util", "macros", "net", "rt", "time"] }
+zeroize        = { workspace = true, optional = true }
 
 [dev-dependencies]
 proptest.workspace       = true
