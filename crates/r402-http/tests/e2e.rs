@@ -551,10 +551,10 @@ impl FacilitatorPort for LoseFirstSettle {
     ) -> BoxFuture<'a, Result<SettleResponse, Fault>> {
         Box::pin(async move {
             let answer = self.inner.settle(request, claimant).await;
-            if !self.lost.swap(true, std::sync::atomic::Ordering::SeqCst) {
-                Err(Fault::bare(FaultKind::Network))
-            } else {
+            if self.lost.swap(true, std::sync::atomic::Ordering::SeqCst) {
                 answer
+            } else {
+                Err(Fault::bare(FaultKind::Network))
             }
         })
     }
@@ -860,7 +860,7 @@ async fn restart_harness(
             let swap = Arc::new(SwapPort::new(arc_port(InProcess(engine1.clone()))));
             (
                 {
-                    let port: Arc<dyn FacilitatorPort> = Arc::clone(&swap);
+                    let port: Arc<dyn FacilitatorPort> = swap.clone();
                     port
                 },
                 RestartControl::InProcess(swap),
