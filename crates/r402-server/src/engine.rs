@@ -12,6 +12,7 @@ use r402_core::mechanism::ServerMechanism;
 use r402_core::network::Network;
 use r402_core::price::{Price, PriceError};
 use r402_core::scheme::Scheme;
+use r402_core::settlement::ClaimantKey;
 use r402_core::time::{Clock, Sleeper};
 use r402_core::version::X402Version;
 use r402_core::wire::{
@@ -21,6 +22,18 @@ use r402_core::wire::{
 
 use crate::cache::{Snapshot, SupportedCache};
 
+/// The randomness claimant keys are drawn from: 128 bits per paid request.
+///
+/// The engine has no generator of its own; the transport injects one.
+pub trait Randomness: Send + Sync {
+    /// Sixteen bytes from a cryptographically secure source.
+    ///
+    /// # Errors
+    ///
+    /// A [`Fault`] of kind [`FaultKind::Randomness`] when the source failed.
+    fn random_128(&self) -> Result<[u8; 16], Fault>;
+}
+
 /// The facilitator access a resource server needs.
 pub trait FacilitatorPort: Send + Sync {
     /// Verifies one payment.
@@ -29,10 +42,11 @@ pub trait FacilitatorPort: Send + Sync {
         request: &'a PaymentRequest,
     ) -> BoxFuture<'a, Result<VerifyResponse, Fault>>;
 
-    /// Settles one payment.
+    /// Settles one payment under `claimant`.
     fn settle<'a>(
         &'a self,
         request: &'a PaymentRequest,
+        claimant: &'a ClaimantKey,
     ) -> BoxFuture<'a, Result<SettleResponse, Fault>>;
 
     /// Fetches the facilitator's supported kinds.
@@ -253,6 +267,7 @@ pub struct Authorized {
     server: ResourceServer,
     request: PaymentRequest,
     requirements: PaymentRequirements,
+    claimant: ClaimantKey,
 }
 
 impl std::fmt::Debug for Authorized {
@@ -267,7 +282,7 @@ impl std::fmt::Debug for Authorized {
 impl Authorized {
     /// Settles the authorized payment once.
     pub async fn settle(self) -> Settlement {
-        self.server.settle_rule(&self.request).await
+        self.server.settle_rule(&self.request, &self.claimant).await
     }
 
     /// Abandons the authorization without settling.
@@ -347,6 +362,7 @@ impl std::fmt::Debug for PreparedRoute {
 struct Inner {
     port: Arc<dyn FacilitatorPort>,
     sleeper: Arc<dyn Sleeper>,
+    randomness: Arc<dyn Randomness>,
     config: ServerConfig,
     cache: SupportedCache,
     routes: BTreeMap<String, PreparedRoute>,
@@ -373,8 +389,9 @@ impl ResourceServer {
         port: Arc<dyn FacilitatorPort>,
         clock: Arc<dyn Clock>,
         sleeper: Arc<dyn Sleeper>,
+        randomness: Arc<dyn Randomness>,
     ) -> ResourceServerBuilder {
-        ResourceServerBuilder::new(port, clock, sleeper)
+        ResourceServerBuilder::new(port, clock, sleeper, randomness)
     }
 
     /// Returns the current payment requirements of `route`.
@@ -443,13 +460,28 @@ impl ResourceServer {
             payment_payload: payload,
             payment_requirements: requirements.clone(),
         };
+        let claimant = match self.claimant_key() {
+            Ok(claimant) => claimant,
+            Err(fault) => return Begin::Fault(fault),
+        };
         match flow {
             Some(PaymentFlow::Authorization) => {
-                self.begin_authorized(base, request, requirements).await
+                self.begin_authorized(base, request, requirements, claimant)
+                    .await
             }
-            Some(PaymentFlow::Upfront) => self.begin_upfront(base, request).await,
+            Some(PaymentFlow::Upfront) => self.begin_upfront(base, request, claimant).await,
             Some(PaymentFlow::Escrow) | None => Begin::Fault(Fault::bare(FaultKind::Network)),
         }
+    }
+
+    fn claimant_key(&self) -> Result<ClaimantKey, Fault> {
+        let bytes = self.inner.randomness.random_128()?;
+        let mut encoded = String::with_capacity(32);
+        for byte in bytes {
+            encoded.push(hex_digit(byte >> 4));
+            encoded.push(hex_digit(byte & 0x0f));
+        }
+        ClaimantKey::new(encoded).map_err(|_| Fault::bare(FaultKind::Randomness))
     }
 
     async fn begin_authorized(
@@ -457,6 +489,7 @@ impl ResourceServer {
         base: PaymentRequired,
         request: PaymentRequest,
         requirements: PaymentRequirements,
+        claimant: ClaimantKey,
     ) -> Begin {
         match self.inner.port.verify(&request).await {
             Ok(response) => {
@@ -466,6 +499,7 @@ impl ResourceServer {
                         server: self.clone(),
                         request,
                         requirements,
+                        claimant,
                     })
                 } else {
                     let code = response
@@ -482,8 +516,13 @@ impl ResourceServer {
         }
     }
 
-    async fn begin_upfront(&self, base: PaymentRequired, request: PaymentRequest) -> Begin {
-        match self.settle_rule(&request).await {
+    async fn begin_upfront(
+        &self,
+        base: PaymentRequired,
+        request: PaymentRequest,
+        claimant: ClaimantKey,
+    ) -> Begin {
+        match self.settle_rule(&request, &claimant).await {
             Settlement::Settled(receipt) => Begin::Settled(Settled { receipt }),
             Settlement::Refused(settlement) | Settlement::Pending(settlement) => {
                 let code = settlement
@@ -500,8 +539,8 @@ impl ResourceServer {
         }
     }
 
-    async fn settle_rule(&self, request: &PaymentRequest) -> Settlement {
-        let first = self.inner.port.settle(request).await;
+    async fn settle_rule(&self, request: &PaymentRequest, claimant: &ClaimantKey) -> Settlement {
+        let first = self.inner.port.settle(request, claimant).await;
         let reconcile = first.as_ref().map_or(true, |response| {
             response.error_reason.as_deref() == Some(ErrorCode::SettlementPending.as_str())
         });
@@ -510,7 +549,7 @@ impl ResourceServer {
                 .sleeper
                 .sleep(self.inner.config.reconcile_delay)
                 .await;
-            self.inner.port.settle(request).await
+            self.inner.port.settle(request, claimant).await
         } else {
             first
         };
@@ -580,6 +619,14 @@ impl ResourceServer {
         };
         store_required(route, snapshot.generation, &built);
         Ok(built)
+    }
+}
+
+fn hex_digit(value: u8) -> char {
+    if value < 10 {
+        char::from(b'0' + value)
+    } else {
+        char::from(b'a' + value - 10)
     }
 }
 
@@ -655,6 +702,7 @@ pub struct ResourceServerBuilder {
     port: Arc<dyn FacilitatorPort>,
     clock: Arc<dyn Clock>,
     sleeper: Arc<dyn Sleeper>,
+    randomness: Arc<dyn Randomness>,
     config: ServerConfig,
     mechanisms: BTreeMap<Scheme, Arc<dyn ServerMechanism>>,
     duplicate_mechanism: Option<Scheme>,
@@ -675,11 +723,13 @@ impl ResourceServerBuilder {
         port: Arc<dyn FacilitatorPort>,
         clock: Arc<dyn Clock>,
         sleeper: Arc<dyn Sleeper>,
+        randomness: Arc<dyn Randomness>,
     ) -> Self {
         Self {
             port,
             clock,
             sleeper,
+            randomness,
             config: ServerConfig::default(),
             mechanisms: BTreeMap::new(),
             duplicate_mechanism: None,
@@ -743,6 +793,7 @@ impl ResourceServerBuilder {
             inner: Arc::new(Inner {
                 port: self.port,
                 sleeper: self.sleeper,
+                randomness: self.randomness,
                 config: self.config,
                 cache,
                 routes,

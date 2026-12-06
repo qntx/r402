@@ -5,7 +5,8 @@
 //! `/supported` snapshot, matches presented payments without a facilitator
 //! call, and drives the authorization and upfront payment flows through a
 //! small [`FacilitatorPort`]. Time comes from injected `Clock` and
-//! `Sleeper` traits; the only runtime dependency is tokio's runtime-free
+//! `Sleeper` traits, and settlement claimant keys from injected
+//! [`Randomness`]; the only runtime dependency is tokio's runtime-free
 //! `Notify` used for single-flight cache coordination.
 //!
 //! The engine is transport-free: it does not parse HTTP, execute the
@@ -31,6 +32,6 @@ mod cache;
 mod engine;
 
 pub use engine::{
-    Authorized, Begin, BuildError, CacheConfig, FacilitatorPort, Offer, Presented, ResourceServer,
-    ResourceServerBuilder, Route, ServerConfig, Settled, Settlement,
+    Authorized, Begin, BuildError, CacheConfig, FacilitatorPort, Offer, Presented, Randomness,
+    ResourceServer, ResourceServerBuilder, Route, ServerConfig, Settled, Settlement,
 };
