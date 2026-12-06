@@ -1,0 +1,9 @@
+/target
+**/target/
+**/*.rs.bk
+fuzz/artifacts/
+fuzz/coverage/
+fuzz/corpus/*/*
+!fuzz/corpus/*/seed-*
+.DS_Store
+docs/
