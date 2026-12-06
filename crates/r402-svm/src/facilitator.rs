@@ -19,39 +19,19 @@ use crate::wire::{KindExtra, TransactionVersions};
 /// Facilitator policy and chain-observation configuration.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FacilitatorConfig {
-    /// Maximum compute units.
-    pub max_compute_units: u32,
-    /// Maximum micro-lamports per compute unit.
-    pub max_compute_unit_price: u64,
-    /// Maximum required signatures.
-    pub max_signers: u8,
-    /// Maximum split count.
-    pub max_splits: u8,
-    /// Whether recipient ATA creation is sponsor-funded.
-    pub ata_creation_sponsored: bool,
-    /// Optional preflight tuples.
-    pub preflight: Vec<crate::inspect::InstructionTuple>,
-    /// Optional postflight tuples.
-    pub postflight: Vec<crate::inspect::InstructionTuple>,
+    /// Static sponsor policy.
+    pub policy: Policy,
     /// Commitment required for a successful status.
     pub commitment: Commitment,
 }
-
 impl Default for FacilitatorConfig {
     fn default() -> Self {
         Self {
-            max_compute_units: 400_000,
-            max_compute_unit_price: 5_000_000,
-            max_signers: 2,
-            max_splits: 0,
-            ata_creation_sponsored: false,
-            preflight: Vec::new(),
-            postflight: Vec::new(),
+            policy: Policy::default(),
             commitment: Commitment::Confirmed,
         }
     }
 }
-
 /// Invalid facilitator configuration.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ConfigError {
@@ -98,10 +78,10 @@ impl ExactSvmFacilitator {
         if network.namespace() != "solana" {
             return Err(ConfigError::NotSolana);
         }
-        if config.max_splits > 8 {
+        if config.policy.max_splits > 8 {
             return Err(ConfigError::MaxSplits);
         }
-        for tuple in config.preflight.iter().chain(&config.postflight) {
+        for tuple in config.policy.preflight.iter().chain(&config.policy.postflight) {
             if tuple.is_empty() {
                 return Err(ConfigError::EmptyTuple);
             }
@@ -116,15 +96,9 @@ impl ExactSvmFacilitator {
         if fee_payers.is_empty() {
             return Err(ConfigError::NoFeePayers);
         }
-        let policy = Policy {
-            max_compute_units: config.max_compute_units,
-            max_compute_unit_price: config.max_compute_unit_price,
-            max_signers: config.max_signers,
-            max_splits: config.max_splits,
-            ata_creation_sponsored: config.ata_creation_sponsored,
-            preflight: config.preflight,
-            postflight: config.postflight,
-        };
+        let max_splits = config.policy.max_splits;
+        let ata_creation_sponsored = config.policy.ata_creation_sponsored;
+        let policy = config.policy;
         let verifier = Arc::new(Verifier::new(
             network.clone(),
             Arc::clone(&provider),
@@ -144,8 +118,8 @@ impl ExactSvmFacilitator {
             network,
             verifier,
             settlement,
-            max_splits: config.max_splits,
-            ata_creation_sponsored: config.ata_creation_sponsored,
+            max_splits,
+            ata_creation_sponsored,
         })
     }
 }
