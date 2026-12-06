@@ -191,7 +191,16 @@ impl RpcProvider {
                     &result,
                     Err(RpcError::ErrorResp(payload)) if revert(payload).is_some()
                 );
-            if attempt >= self.config.retries || result.is_ok() || terminal_revert {
+            let terminal_missing_method = method == "eth_maxPriorityFeePerGas"
+                && matches!(
+                    &result,
+                    Err(RpcError::ErrorResp(payload)) if payload.code == -32601
+                );
+            if attempt >= self.config.retries
+                || result.is_ok()
+                || terminal_revert
+                || terminal_missing_method
+            {
                 return result;
             }
             let delay = self.jitter(attempt);
@@ -262,6 +271,15 @@ fn topic(v: &Value) -> Result<B256, Fault> {
     v.as_str()
         .and_then(|s| s.parse().ok())
         .ok_or_else(|| Fault::new(FaultKind::Network, RpcFault::Decode))
+}
+fn call_tx(request: &CallRequest) -> Value {
+    let mut tx = serde_json::Map::new();
+    tx.insert("to".to_owned(), json!(request.to));
+    tx.insert("data".to_owned(), json!(request.data));
+    if let Some(from) = request.from {
+        tx.insert("from".to_owned(), json!(from));
+    }
+    Value::Object(tx)
 }
 fn revert(
     payload: &alloy_json_rpc::ErrorPayload<Box<serde_json::value::RawValue>>,
@@ -341,7 +359,7 @@ impl Provider for RpcProvider {
     }
     fn call<'a>(&'a self, request: &'a CallRequest) -> BoxFuture<'a, Result<CallOutcome, Fault>> {
         Box::pin(async move {
-            let tx = json!({"to":request.to,"data":request.data,"from":request.from});
+            let tx = call_tx(request);
             match self.read("eth_call", json!([tx, "latest"])).await {
                 Ok(v) => hex_bytes(&v).map(CallOutcome::Success),
                 Err(e) => match &e {
@@ -358,7 +376,7 @@ impl Provider for RpcProvider {
         request: &'a CallRequest,
     ) -> BoxFuture<'a, Result<Result<u64, Bytes>, Fault>> {
         Box::pin(async move {
-            let tx = json!({"to":request.to,"data":request.data,"from":request.from});
+            let tx = call_tx(request);
             match self.read("eth_estimateGas", json!([tx])).await {
                 Ok(v) => hex_u64(&v).map(Ok),
                 Err(e) => match &e {
@@ -757,6 +775,8 @@ mod tests {
             CallOutcome::Reverted(Bytes::from_static(&[0x12, 0x34]))
         );
         assert_eq!(stub.request_count(), 1, "a revert is terminal, not retried");
+        let sent = stub.requests.lock().expect("requests")[0].clone();
+        assert!(sent["params"][0].get("from").is_none());
 
         let stub = Stub::start(vec![revert_error(None)]);
         let sleeper = Arc::new(RecordingSleeper {
@@ -791,6 +811,28 @@ mod tests {
         let sleeps = sleeper.sleeps.lock().expect("sleeps");
         assert_eq!(sleeps.len(), 2);
         assert!(sleeps.iter().all(|sleep| *sleep == Duration::from_nanos(7)));
+    }
+
+    #[test]
+    fn missing_priority_fee_method_is_terminal_legacy_zero() {
+        let stub = Stub::start(vec![
+            result(json!({"number": "0x1"})),
+            error(-32601, "the method eth_maxPriorityFeePerGas does not exist"),
+            result(json!("0x10")),
+        ]);
+        let sleeper = Arc::new(RecordingSleeper {
+            sleeps: Mutex::new(Vec::new()),
+        });
+        let provider = make_provider(&[&stub], config(3, sleeper));
+        assert_eq!(
+            run(provider.fees()).expect("fees"),
+            FeeData {
+                base_fee: None,
+                priority_fee: 0,
+                gas_price: 16,
+            }
+        );
+        assert_eq!(stub.request_count(), 3);
     }
 
     #[test]
