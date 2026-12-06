@@ -115,6 +115,7 @@ fn a_scheme_builds_validates_and_settles_without_a_transport() {
             let deadline = clock.now().saturating_add(Duration::from_secs(10));
             settle(
                 &paid,
+                None,
                 facilitator.settlement(),
                 &ledger,
                 clock.as_ref(),
