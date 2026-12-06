@@ -17,6 +17,7 @@ use std::str::FromStr;
 
 use common::{bytes, payment_payload, payment_required, settle_success, with};
 use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
+use r402_core::settlement::LedgerError;
 use r402_core::wire::{Message, PaymentPayload, PaymentRequired, SettleResponse, VerifyResponse};
 use serde::Deserialize;
 use serde_json::json;
@@ -151,5 +152,18 @@ fn each_response_type_has_a_core_representation() {
         fault.to_string(),
         "network fault",
         "Server Error: no diagnostics leak"
+    );
+}
+
+#[test]
+fn a_full_ledger_is_a_distinct_fault() {
+    let full = Fault::from(LedgerError::Full);
+    assert_eq!(full.kind(), FaultKind::LedgerFull);
+    let unavailable = Fault::from(LedgerError::Unavailable("down".to_owned()));
+    assert_eq!(unavailable.kind(), FaultKind::Ledger);
+    assert_ne!(full.to_string(), unavailable.to_string());
+    assert!(
+        full.to_string().contains("full"),
+        "the display names the capacity fault: {full}"
     );
 }

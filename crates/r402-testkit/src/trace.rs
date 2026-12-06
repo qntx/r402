@@ -57,12 +57,23 @@ pub enum Event {
         /// The result.
         result: Result<(), LedgerError>,
     },
-    /// `Settlement::broadcast` returned.
-    Broadcast {
+    /// `Settlement::prepare` returned.
+    Prepare {
         /// The settlement key of the request.
         key: SettlementKey,
         /// The result.
         result: Result<Result<Broadcast, Rejection>, FaultKind>,
+    },
+    /// `Settlement::submit` returned.
+    Submit {
+        /// The transaction submitted.
+        tx: TxRef,
+        /// Whether the chain accepted the transaction, so that it can
+        /// land: the fake chain's ground truth right after submit
+        /// returned.
+        landed: bool,
+        /// The result.
+        result: Result<Result<(), Rejection>, FaultKind>,
     },
     /// `Settlement::observe` returned.
     Observe {

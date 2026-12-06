@@ -1,11 +1,16 @@
-//! A scripted facilitator mechanism and an instrumented ledger wrapper.
+//! A scripted facilitator mechanism, an instrumented settlement wrapper
+//! and an instrumented ledger wrapper.
 //!
 //! [`FakeMechanism`] settles requests built by [`request`] according to a
-//! per-payment [`ChainScript`]: reject, fault, or broadcast followed by a
-//! sequence of observations (not yet, fault, confirmed, failed, hang). Its
-//! chain refuses a broadcast once the payment's validity window has ended,
-//! like a real chain refuses an expired authorization. Every step yields
-//! once to the executor and is written to a [`Trace`].
+//! per-payment [`ChainScript`]: a prepare step (sign, reject, fault), a
+//! sequence of submit answers indexed by submit attempt (accept, reject,
+//! fault after landing, fault without landing) and a sequence of
+//! observation answers per transaction. Its chain refuses a transaction
+//! once the payment's validity window has ended, like a real chain
+//! refuses an expired authorization, and a transaction it never accepted
+//! is never observed. The mechanism itself neither yields nor writes a
+//! [`Trace`]: [`InstrumentedSettlement`] does both, so the same fake can
+//! serve the conformance tests uninstrumented.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
@@ -17,8 +22,8 @@ use r402_core::mechanism::{FacilitatorMechanism, Verified, VerifyContext};
 use r402_core::network::{Network, NetworkPattern};
 use r402_core::scheme::Scheme;
 use r402_core::settlement::{
-    Broadcast, Lease, LedgerError, Observation, Reservation, SettleContext, SettledOutcome,
-    Settlement, SettlementKey, SettlementLedger, TxRef,
+    Broadcast, Lease, LedgerError, Observation, Prepared, Reservation, SettleContext,
+    SettledOutcome, Settlement, SettlementKey, SettlementLedger, TxRef,
 };
 use r402_core::time::UnixTime;
 use r402_core::wire::{
@@ -26,6 +31,7 @@ use r402_core::wire::{
 };
 use serde_json::{Value, json};
 
+use crate::differential::ScriptedChain;
 use crate::runtime::yield_now;
 use crate::trace::{Event, Trace};
 
@@ -50,16 +56,60 @@ pub enum ObserveStep {
     Hang,
 }
 
+/// What the fake chain does with a payment in `prepare`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PrepareStep {
+    /// Builds and signs the transaction; sends nothing.
+    Sign,
+    /// Refuses with `insufficient_funds`.
+    Reject,
+    /// Fails in an unknown state.
+    Fault,
+}
+
+/// What the fake chain does with one `submit` attempt.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SubmitStep {
+    /// Accepts the transaction; it can land.
+    Accept,
+    /// Refuses it with `unexpected_settle_error`; nothing was accepted.
+    Reject,
+    /// Accepts it but reports an unknown outcome; the transaction landed.
+    FaultLanded,
+    /// Reports an unknown outcome; the transaction never left the chain's
+    /// edge and cannot land.
+    FaultLost,
+}
+
 /// How the fake chain treats one payment.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ChainScript {
-    /// The broadcast is refused with `insufficient_funds`; nothing is sent.
-    Reject,
-    /// The broadcast fails in an unknown state.
-    Fault,
-    /// The transaction is sent, then observed with these answers in
-    /// order; the last answer repeats.
-    Send(Vec<ObserveStep>),
+pub struct ChainScript {
+    /// The prepare step.
+    pub prepare: PrepareStep,
+    /// The submit answers in attempt order; the last repeats and an
+    /// empty list accepts.
+    pub submit: Vec<SubmitStep>,
+    /// The observation answers of a landed transaction in order; the
+    /// last repeats and an empty list confirms.
+    pub observe: Vec<ObserveStep>,
+}
+
+impl ChainScript {
+    /// Signs, accepts and observes with `observe`.
+    #[must_use]
+    pub fn send(observe: &[ObserveStep]) -> Self {
+        Self {
+            prepare: PrepareStep::Sign,
+            submit: vec![SubmitStep::Accept],
+            observe: observe.to_vec(),
+        }
+    }
+
+    /// Signs, accepts and confirms on the first observation.
+    #[must_use]
+    pub fn confirmed() -> Self {
+        Self::send(&[ObserveStep::Confirmed])
+    }
 }
 
 /// A payment request for the fake mechanism, identified by `nonce` and
@@ -86,18 +136,26 @@ fn field<'a>(payload: &'a PaymentPayload, name: &str) -> Option<&'a str> {
     payload.payload.get(name).and_then(Value::as_str)
 }
 
+/// The payload of a prepared fake transaction, read back in `submit`.
+struct FakeTx {
+    nonce: String,
+    valid_until: UnixTime,
+}
+
 #[derive(Debug, Default)]
 struct ChainState {
-    broadcasts: BTreeMap<String, u32>,
+    prepared: BTreeMap<String, u32>,
+    submits: BTreeMap<String, usize>,
+    landed: BTreeMap<String, String>,
     observed: BTreeMap<String, usize>,
 }
 
-/// A scripted [`FacilitatorMechanism`] and [`Settlement`].
+/// A scripted [`FacilitatorMechanism`] and [`Settlement`]; see the module
+/// documentation for the chain contract.
 pub struct FakeMechanism {
     scheme: Scheme,
     family: NetworkPattern,
     scripts: BTreeMap<String, ChainScript>,
-    trace: Arc<Trace>,
     state: Mutex<ChainState>,
 }
 
@@ -116,18 +174,29 @@ impl FakeMechanism {
     /// # Errors
     ///
     /// Never in practice; see [`requirements`].
-    pub fn new(
-        scripts: BTreeMap<String, ChainScript>,
-        trace: Arc<Trace>,
-    ) -> Result<Self, DecodeError> {
+    pub fn new(scripts: BTreeMap<String, ChainScript>) -> Result<Self, DecodeError> {
         let requirements = requirements()?;
         Ok(Self {
             family: NetworkPattern::from(requirements.network),
             scheme: requirements.scheme,
             scripts,
-            trace,
             state: Mutex::new(ChainState::default()),
         })
+    }
+
+    /// A mechanism whose payment `i` follows `scripts[i]`; out-of-range
+    /// payments are confirmed on the first observation.
+    ///
+    /// # Errors
+    ///
+    /// Never in practice; see [`requirements`].
+    pub fn scripted(scripts: &[ChainScript]) -> Result<Self, DecodeError> {
+        let scripts = scripts
+            .iter()
+            .enumerate()
+            .map(|(i, script)| (i.to_string(), script.clone()))
+            .collect();
+        Self::new(scripts)
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, ChainState> {
@@ -136,14 +205,23 @@ impl FakeMechanism {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// How many transactions were sent for `nonce`.
+    /// How many transactions were prepared for `nonce`.
     #[must_use]
-    pub fn sent(&self, nonce: &str) -> u32 {
-        self.lock()
-            .broadcasts
-            .get(nonce)
-            .copied()
-            .unwrap_or_default()
+    pub fn prepared(&self, nonce: &str) -> u32 {
+        self.lock().prepared.get(nonce).copied().unwrap_or_default()
+    }
+
+    /// How many transactions of `nonce` the chain accepted.
+    #[must_use]
+    pub fn landed(&self, nonce: &str) -> u32 {
+        let prefix = format!("tx-{nonce}-");
+        let count = self
+            .lock()
+            .landed
+            .keys()
+            .filter(|tx| tx.starts_with(&prefix))
+            .count();
+        u32::try_from(count).unwrap_or(u32::MAX)
     }
 
     fn nonce(request: &PaymentRequest) -> Result<&str, Rejection> {
@@ -155,14 +233,14 @@ impl FakeMechanism {
         self.scripts
             .get(nonce)
             .cloned()
-            .unwrap_or_else(|| ChainScript::Send(vec![ObserveStep::Confirmed]))
+            .unwrap_or_else(ChainScript::confirmed)
     }
 
-    fn do_broadcast(
+    fn do_prepare(
         &self,
         request: &PaymentRequest,
         now: UnixTime,
-    ) -> Result<Result<Broadcast, Rejection>, Fault> {
+    ) -> Result<Result<Prepared, Rejection>, Fault> {
         let nonce = Self::nonce(request).map_err(|_| Fault::bare(FaultKind::Network))?;
         let valid_until = self
             .valid_until(request)
@@ -172,35 +250,87 @@ impl FakeMechanism {
                 &ErrorCode::InvalidExactEvmPayloadAuthorizationValidBefore,
             )));
         }
-        match self.script(nonce) {
-            ChainScript::Reject => Ok(Err(
+        match self.script(nonce).prepare {
+            PrepareStep::Reject => Ok(Err(
                 Rejection::new(&ErrorCode::InsufficientFunds).with_payer(PAYER)
             )),
-            ChainScript::Fault => Err(Fault::bare(FaultKind::Network)),
-            ChainScript::Send(_) => {
+            PrepareStep::Fault => Err(Fault::bare(FaultKind::Network)),
+            PrepareStep::Sign => {
                 let count = {
                     let mut state = self.lock();
-                    let count = state.broadcasts.entry(nonce.to_owned()).or_default();
+                    let count = state.prepared.entry(nonce.to_owned()).or_default();
                     *count += 1;
                     let count = *count;
                     drop(state);
                     count
                 };
-                let tx = TxRef::new(format!("tx-{nonce}-{count}"));
-                Ok(Ok(Broadcast {
-                    tx,
-                    payer: Some(PAYER.to_owned()),
-                }))
+                let Ok(tx) = TxRef::new(format!("tx-{nonce}-{count}")) else {
+                    return Ok(Err(Rejection::new(&ErrorCode::InvalidPayload)));
+                };
+                let payload = FakeTx {
+                    nonce: nonce.to_owned(),
+                    valid_until,
+                };
+                Ok(Ok(Prepared::new(
+                    Broadcast {
+                        tx,
+                        payer: Some(PAYER.to_owned()),
+                    },
+                    payload,
+                )))
             }
         }
     }
 
-    fn step(&self, tx: &TxRef) -> ObserveStep {
-        let nonce = tx.as_str().split('-').nth(1).unwrap_or_default().to_owned();
-        let ChainScript::Send(steps) = self.script(&nonce) else {
-            return ObserveStep::Fault;
+    fn do_submit(
+        &self,
+        prepared: &Prepared,
+        now: UnixTime,
+    ) -> Result<Result<(), Rejection>, Fault> {
+        let Some(fake) = prepared.payload::<FakeTx>() else {
+            return Ok(Err(Rejection::new(&ErrorCode::UnexpectedSettleError)));
         };
+        if now >= fake.valid_until {
+            return Ok(Err(Rejection::new(
+                &ErrorCode::InvalidExactEvmPayloadAuthorizationValidBefore,
+            )));
+        }
+        let step = {
+            let mut state = self.lock();
+            let index = state.submits.entry(fake.nonce.clone()).or_default();
+            let steps = &self.script(&fake.nonce).submit;
+            let step = steps
+                .get(*index)
+                .or_else(|| steps.last())
+                .copied()
+                .unwrap_or(SubmitStep::Accept);
+            *index += 1;
+            drop(state);
+            step
+        };
+        let tx = prepared.broadcast().tx.as_str().to_owned();
+        match step {
+            SubmitStep::Accept => {
+                self.lock().landed.insert(tx, fake.nonce.clone());
+                Ok(Ok(()))
+            }
+            SubmitStep::Reject => Ok(Err(Rejection::new(&ErrorCode::UnexpectedSettleError)
+                .with_message("fee payer out of gas"))),
+            SubmitStep::FaultLanded => {
+                self.lock().landed.insert(tx, fake.nonce.clone());
+                Err(Fault::bare(FaultKind::Network))
+            }
+            SubmitStep::FaultLost => Err(Fault::bare(FaultKind::Network)),
+        }
+    }
+
+    fn step(&self, tx: &TxRef) -> ObserveStep {
         let mut state = self.lock();
+        let Some(nonce) = state.landed.get(tx.as_str()).cloned() else {
+            drop(state);
+            return ObserveStep::NotYet;
+        };
+        let steps = self.script(&nonce).observe;
         let index = state.observed.entry(tx.as_str().to_owned()).or_default();
         let step = steps
             .get(*index)
@@ -225,25 +355,20 @@ impl Settlement for FakeMechanism {
             .ok_or_else(|| Rejection::new(&ErrorCode::InvalidPayload))
     }
 
-    fn broadcast<'a>(
+    fn prepare<'a>(
         &'a self,
         request: &'a PaymentRequest,
         ctx: &'a SettleContext,
-    ) -> BoxFuture<'a, Result<Result<Broadcast, Rejection>, Fault>> {
-        Box::pin(async move {
-            yield_now().await;
-            let result = self.do_broadcast(request, ctx.now);
-            let key = self.key(request).unwrap_or_else(|_| SettlementKey::new(""));
-            let traced = match &result {
-                Ok(outcome) => Ok(outcome.clone()),
-                Err(fault) => Err(fault.kind()),
-            };
-            self.trace.record(Event::Broadcast {
-                key,
-                result: traced,
-            });
-            result
-        })
+    ) -> BoxFuture<'a, Result<Result<Prepared, Rejection>, Fault>> {
+        Box::pin(std::future::ready(self.do_prepare(request, ctx.now)))
+    }
+
+    fn submit<'a>(
+        &'a self,
+        prepared: &'a Prepared,
+        ctx: &'a SettleContext,
+    ) -> BoxFuture<'a, Result<Result<(), Rejection>, Fault>> {
+        Box::pin(std::future::ready(self.do_submit(prepared, ctx.now)))
     }
 
     fn observe<'a>(
@@ -252,21 +377,15 @@ impl Settlement for FakeMechanism {
         _ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Observation, Fault>> {
         Box::pin(async move {
-            yield_now().await;
-            let result = match self.step(tx) {
+            match self.step(tx) {
                 ObserveStep::NotYet => Ok(Observation::NotYet),
-                ObserveStep::Fault => Err(FaultKind::Network),
+                ObserveStep::Fault => Err(Fault::bare(FaultKind::Network)),
                 ObserveStep::Confirmed => Ok(Observation::Confirmed { amount: None }),
                 ObserveStep::Failed => Ok(Observation::Failed(Rejection::new(
                     &ErrorCode::InvalidTransactionState,
                 ))),
                 ObserveStep::Hang => std::future::pending().await,
-            };
-            self.trace.record(Event::Observe {
-                tx: tx.clone(),
-                result: result.clone(),
-            });
-            result.map_err(Fault::bare)
+            }
         })
     }
 }
@@ -297,6 +416,163 @@ impl FacilitatorMechanism for FakeMechanism {
             payer: Some(PAYER.to_owned()),
         });
         Box::pin(std::future::ready(Ok(verified)))
+    }
+
+    fn settlement(&self) -> &dyn Settlement {
+        self
+    }
+}
+
+impl ScriptedChain for FakeMechanism {
+    fn mechanism(&self) -> &dyn FacilitatorMechanism {
+        self
+    }
+
+    fn request(&self, index: usize, valid_until: UnixTime) -> Result<PaymentRequest, DecodeError> {
+        request(&index.to_string(), valid_until)
+    }
+
+    fn landed(&self, tx: &TxRef) -> bool {
+        self.lock().landed.contains_key(tx.as_str())
+    }
+}
+
+/// A [`Settlement`] and [`FacilitatorMechanism`] wrapper over a
+/// [`ScriptedChain`]'s mechanism.
+///
+/// It yields once before every chain step and records every `prepare`,
+/// `submit` and `observe` in a [`Trace`], including whether the chain
+/// accepted each submitted transaction.
+pub struct InstrumentedSettlement<C> {
+    chain: Arc<C>,
+    trace: Arc<Trace>,
+}
+
+impl<C> std::fmt::Debug for InstrumentedSettlement<C> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InstrumentedSettlement")
+            .finish_non_exhaustive()
+    }
+}
+
+impl<C: ScriptedChain> InstrumentedSettlement<C> {
+    /// Wraps `chain`, writing events to `trace`.
+    #[must_use]
+    pub const fn new(chain: Arc<C>, trace: Arc<Trace>) -> Self {
+        Self { chain, trace }
+    }
+
+    /// The wrapped chain.
+    #[must_use]
+    pub const fn chain(&self) -> &Arc<C> {
+        &self.chain
+    }
+
+    fn settlement(&self) -> &dyn Settlement {
+        self.chain.mechanism().settlement()
+    }
+}
+
+impl<C: ScriptedChain> Settlement for InstrumentedSettlement<C> {
+    fn key(&self, request: &PaymentRequest) -> Result<SettlementKey, Rejection> {
+        self.settlement().key(request)
+    }
+
+    fn valid_until(&self, request: &PaymentRequest) -> Result<UnixTime, Rejection> {
+        self.settlement().valid_until(request)
+    }
+
+    fn prepare<'a>(
+        &'a self,
+        request: &'a PaymentRequest,
+        ctx: &'a SettleContext,
+    ) -> BoxFuture<'a, Result<Result<Prepared, Rejection>, Fault>> {
+        Box::pin(async move {
+            yield_now().await;
+            let result = self.settlement().prepare(request, ctx).await;
+            let key = self
+                .settlement()
+                .key(request)
+                .unwrap_or_else(|_| SettlementKey::new(""));
+            let traced = match &result {
+                Ok(Ok(prepared)) => Ok(Ok(prepared.broadcast().clone())),
+                Ok(Err(rejection)) => Ok(Err(rejection.clone())),
+                Err(fault) => Err(fault.kind()),
+            };
+            self.trace.record(Event::Prepare {
+                key,
+                result: traced,
+            });
+            result
+        })
+    }
+
+    fn submit<'a>(
+        &'a self,
+        prepared: &'a Prepared,
+        ctx: &'a SettleContext,
+    ) -> BoxFuture<'a, Result<Result<(), Rejection>, Fault>> {
+        Box::pin(async move {
+            yield_now().await;
+            let result = self.settlement().submit(prepared, ctx).await;
+            let tx = prepared.broadcast().tx.clone();
+            let traced = match &result {
+                Ok(outcome) => Ok(outcome.clone()),
+                Err(fault) => Err(fault.kind()),
+            };
+            self.trace.record(Event::Submit {
+                landed: self.chain.landed(&tx),
+                tx,
+                result: traced,
+            });
+            result
+        })
+    }
+
+    fn observe<'a>(
+        &'a self,
+        tx: &'a TxRef,
+        ctx: &'a SettleContext,
+    ) -> BoxFuture<'a, Result<Observation, Fault>> {
+        Box::pin(async move {
+            yield_now().await;
+            let result = self.settlement().observe(tx, ctx).await;
+            let traced = match &result {
+                Ok(observation) => Ok(observation.clone()),
+                Err(fault) => Err(fault.kind()),
+            };
+            self.trace.record(Event::Observe {
+                tx: tx.clone(),
+                result: traced,
+            });
+            result
+        })
+    }
+}
+
+impl<C: ScriptedChain> FacilitatorMechanism for InstrumentedSettlement<C> {
+    fn scheme(&self) -> &Scheme {
+        self.chain.mechanism().scheme()
+    }
+
+    fn family(&self) -> &NetworkPattern {
+        self.chain.mechanism().family()
+    }
+
+    fn kind_extra(&self, network: &Network) -> Option<Object> {
+        self.chain.mechanism().kind_extra(network)
+    }
+
+    fn signers(&self, network: &Network) -> Vec<String> {
+        self.chain.mechanism().signers(network)
+    }
+
+    fn verify<'a>(
+        &'a self,
+        request: &'a PaymentRequest,
+        ctx: &'a VerifyContext,
+    ) -> BoxFuture<'a, Result<Result<Verified, Rejection>, Fault>> {
+        self.chain.mechanism().verify(request, ctx)
     }
 
     fn settlement(&self) -> &dyn Settlement {
