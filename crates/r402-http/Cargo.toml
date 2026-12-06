@@ -13,7 +13,7 @@ categories.workspace   = true
 
 [features]
 default    = []
-server     = ["dep:r402-server", "dep:http", "dep:http-body", "dep:http-body-util", "dep:bytes", "dep:reqwest", "dep:tower"]
+server     = ["dep:r402-server", "dep:http", "dep:http-body", "dep:http-body-util", "dep:bytes", "dep:reqwest", "dep:tower", "dep:getrandom"]
 client     = ["dep:r402-client", "dep:reqwest", "dep:tower"]
 in-process = ["server", "dep:r402-facilitator"]
 
@@ -22,6 +22,7 @@ r402-core.workspace = true
 tokio               = { workspace = true, features = ["rt", "time"] }
 
 bytes            = { workspace = true, optional = true }
+getrandom        = { workspace = true, optional = true }
 http             = { workspace = true, optional = true }
 http-body        = { workspace = true, optional = true }
 http-body-util   = { workspace = true, optional = true }
