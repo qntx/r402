@@ -2,7 +2,8 @@
 //! throughput with `synchronous = FULL`, and the raw cost of a SQLite
 //! commit at each durability level on this machine.
 //!
-//! `cargo test --release -p r402-ledger-sqlite --test bench -- --ignored --nocapture`
+//! `cargo test -p r402-ledger-sqlite --test bench -- --ignored --nocapture --test-threads=1`
+//! (the test profile is optimised).
 
 #![allow(
     unused_crate_dependencies,
