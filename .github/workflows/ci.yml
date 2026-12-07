@@ -150,6 +150,8 @@ jobs:
         env:
           R402_REQUIRE_ANVIL: "1"
         run: cargo test -p r402-evm --all-features --test chain -- --nocapture
+      - name: Run the EVM e2e smoke
+        run: R402_E2E_MECHANISM=evm bash e2e/smoke.sh
 
   svm-chain:
     name: SVM validator chain tests
@@ -177,7 +179,7 @@ jobs:
       - name: Run the SVM e2e smoke
         env:
           R402_SOLANA_TEST_VALIDATOR: /tmp/agave/solana-release/bin/solana-test-validator
-        run: bash e2e/svm-smoke.sh
+        run: R402_E2E_MECHANISM=svm bash e2e/smoke.sh
 
   gate:
     if: always()
