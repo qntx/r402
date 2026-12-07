@@ -13,7 +13,8 @@ and writes seeds into fuzz/corpus/<target>/seed-<name>:
 - price: a fixed list of decimal edge cases;
 - wire_extension_responses: a few hand-written extension objects;
 - http_seller_headers / http_buyer_headers / facilitator_bodies: valid fake-mechanism
-  header and endpoint bodies.
+  header and endpoint bodies;
+- ledger_sqlite_row: the golden rows of every state of the SQLite ledger.
 
 At most 60 seeds per target, chosen deterministically (sorted by id).
 """
@@ -230,6 +231,28 @@ def main():
     }
     for seed_id, data in idempotency_seeds.items():
         add("idempotency_key", f"fixed-{seed_id}", data)
+
+    t0 = 1_700_000_000 * 10**9
+    confirmed = '{"v":1,"result":"confirmed","amount":"1000"}'
+    failed = (
+        '{"v":1,"result":"failed","code":"invalid_transaction_state",'
+        '"message":"execution reverted","payer":"0xpayer"}'
+    )
+    ledger_rows = {
+        "reserved": (0, 1, t0, 0, ["golden/reserved", "A"], 1),
+        "pending": (2, 3, t0, 1, ["golden/pending", "0xpending", "0xpayer"], 6),
+        "confirmed": (4, 5, t0, 2, ["golden/confirmed", "request-1", "0xconfirmed", "0xpayer", confirmed], 15),
+        "failed": (6, 7, t0, 2, ["golden/failed", "0xfailed", failed], 10),
+    }
+    for seed_id, (holder, reconcile, expires, state, texts, present) in ledger_rows.items():
+        data = (
+            holder.to_bytes(8, "little", signed=True)
+            + reconcile.to_bytes(8, "little", signed=True)
+            + expires.to_bytes(8, "little", signed=True)
+            + bytes([state, present])
+            + "\0".join(texts).encode()
+        )
+        add("ledger_sqlite_row", f"fixed-{seed_id}", data)
 
     counts = {}
     for target, entries in sorted(seeds.items()):
