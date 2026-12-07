@@ -23,6 +23,7 @@ CRATES = [
     "r402-evm",
     "r402-facilitator",
     "r402-http",
+    "r402-ledger-sqlite",
     "r402-server",
     "r402-svm",
     "r402-testkit",
