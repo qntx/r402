@@ -12,14 +12,25 @@ keywords.workspace     = true
 categories.workspace   = true
 
 [features]
-default     = []
-client      = ["dep:r402-client"]
-server      = ["dep:r402-server"]
-facilitator = ["dep:r402-facilitator"]
-axum        = ["facilitator", "r402-facilitator/axum"]
-http-client = ["client", "dep:r402-http", "r402-http/client"]
-http-server = ["server", "dep:r402-http", "r402-http/server"]
-in-process  = ["http-server", "facilitator", "r402-http/in-process"]
+default          = []
+client           = ["dep:r402-client"]
+server           = ["dep:r402-server"]
+facilitator      = ["dep:r402-facilitator"]
+axum             = ["facilitator", "r402-facilitator/axum"]
+http-client      = ["client", "dep:r402-http", "r402-http/client"]
+http-server      = ["server", "dep:r402-http", "r402-http/server"]
+in-process       = ["http-server", "facilitator", "r402-http/in-process"]
+evm              = ["dep:r402-evm"]
+evm-client       = ["evm", "r402-evm/client"]
+evm-server       = ["evm", "r402-evm/server"]
+evm-facilitator  = ["evm", "r402-evm/facilitator"]
+evm-local-signer = ["evm", "r402-evm/local-signer"]
+svm              = ["dep:r402-svm"]
+svm-client       = ["svm", "r402-svm/client"]
+svm-server       = ["svm", "r402-svm/server"]
+svm-facilitator  = ["svm", "r402-svm/facilitator"]
+svm-rpc          = ["svm", "r402-svm/rpc"]
+svm-keypair      = ["svm", "r402-svm/keypair"]
 
 [dependencies]
 r402-core.workspace = true
@@ -27,6 +38,8 @@ r402-client         = { workspace = true, optional = true }
 r402-server         = { workspace = true, optional = true }
 r402-facilitator    = { workspace = true, optional = true }
 r402-http           = { workspace = true, optional = true }
+r402-evm            = { workspace = true, optional = true }
+r402-svm            = { workspace = true, optional = true }
 
 [lints]
 workspace = true

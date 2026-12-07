@@ -3,8 +3,8 @@
 `r402` — facade crate for the x402 protocol SDK.
 
 The core protocol is always available as `core`. Buyer, server,
-facilitator and HTTP transport crates are re-exported only behind their
-features; the facade adds no behavior of its own.
+facilitator, HTTP transport and mechanism crates are re-exported only
+behind their features; the facade adds no behavior of its own.
 
 ## License
 
