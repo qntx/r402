@@ -14,6 +14,8 @@ pub use r402_evm as evm;
 pub use r402_facilitator as facilitator;
 #[cfg(any(feature = "http-client", feature = "http-server"))]
 pub use r402_http as http;
+#[cfg(feature = "ledger-sqlite")]
+pub use r402_ledger_sqlite as ledger_sqlite;
 #[cfg(feature = "server")]
 pub use r402_server as server;
 #[cfg(feature = "svm")]

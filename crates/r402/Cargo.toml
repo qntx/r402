@@ -20,6 +20,7 @@ axum             = ["facilitator", "r402-facilitator/axum"]
 http-client      = ["client", "dep:r402-http", "r402-http/client"]
 http-server      = ["server", "dep:r402-http", "r402-http/server"]
 in-process       = ["http-server", "facilitator", "r402-http/in-process"]
+ledger-sqlite    = ["dep:r402-ledger-sqlite"]
 evm              = ["dep:r402-evm"]
 evm-client       = ["evm", "r402-evm/client"]
 evm-server       = ["evm", "r402-evm/server"]
@@ -38,6 +39,7 @@ r402-client         = { workspace = true, optional = true }
 r402-server         = { workspace = true, optional = true }
 r402-facilitator    = { workspace = true, optional = true }
 r402-http           = { workspace = true, optional = true }
+r402-ledger-sqlite  = { workspace = true, optional = true }
 r402-evm            = { workspace = true, optional = true }
 r402-svm            = { workspace = true, optional = true }
 

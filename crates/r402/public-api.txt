@@ -3,5 +3,6 @@ module core
 module evm
 module facilitator
 module http
+module ledger_sqlite
 module server
 module svm

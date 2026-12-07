@@ -15,8 +15,10 @@ method error::Fault::bare — A fault of `kind` without a source.
 method error::Fault::kind — What failed.
 method error::Fault::new — A fault of `kind` caused by `source`.
 enum error::FaultKind — What kind of infrastructure failed.
+struct error::MalformedErrorCode — The string is not a well-formed wire error code: empty, longer than
 struct error::Rejection — A business refusal: the payment is invalid or cannot settle.
 method error::Rejection::code — The wire code.
+method error::Rejection::from_code — Rebuilds a rejection from a code string read back from storage, e.g.
 method error::Rejection::is — Whether the code is `code`.
 method error::Rejection::message — The diagnostic, if any.
 method error::Rejection::new — A rejection with the given code and no message or payer.

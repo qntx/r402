@@ -174,7 +174,7 @@ Rules, each a test in the testkit model that every ledger backend and every mech
 6. The resource server treats `settlement_pending` as indeterminate: it withholds the paid response, surfaces the
    transaction reference, and performs at most one reconcile call after a delay; it never re-broadcasts.
 
-In-memory ledger ships in core (explicitly single-process). Durable backends live in the facilitator repository.
+In-memory ledger ships in core (explicitly single-process). Durable backends are crates of this workspace (`r402-ledger-sqlite` today), proven by the testkit ledger suite, the differential driver and the multi-process linearizability check.
 
 ### 4.7 Extensions
 

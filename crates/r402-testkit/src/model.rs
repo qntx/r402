@@ -64,7 +64,7 @@ struct Entry {
 }
 
 /// The sequential specification of a settlement ledger.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct ModelLedger {
     capacity: usize,
     entries: BTreeMap<SettlementKey, Entry>,
@@ -346,6 +346,78 @@ impl ModelLedger {
                 };
                 Self::same(record, result, &expected)
             }
+        }
+    }
+
+    /// Applies the effect a ledger call may have had when its answer is
+    /// unknown: the caller's process died before the call returned. A
+    /// reservation it may have acquired is held under a lease nobody knows
+    /// (the dead process never uses it); a reconcile lease it may have been
+    /// handed is registered by the next caller that observes it. Injected
+    /// and non-ledger events have no effect.
+    pub fn apply_unanswered(&mut self, record: &Record) {
+        let at = record.at;
+        match &record.event {
+            Event::Reserve {
+                key,
+                claimant,
+                ttl,
+                injected: false,
+                ..
+            } => {
+                let free = self.live(at).all(|(k, _)| k != key);
+                let full = self.live(at).filter(|(k, _)| *k != key).count() >= self.capacity;
+                if free && !full {
+                    let id = self.next_id;
+                    self.next_id += 1;
+                    self.entries.insert(
+                        key.clone(),
+                        Entry {
+                            id,
+                            reconcile: None,
+                            expires: at.saturating_add(*ttl),
+                            claimant: claimant.clone(),
+                            state: State::Reserved,
+                        },
+                    );
+                }
+            }
+            Event::RecordBroadcast {
+                lease,
+                broadcast,
+                injected: false,
+                ..
+            } => {
+                if let Some((entry, Role::Holder)) = self.lookup(lease, at)
+                    && matches!(entry.state, State::Reserved)
+                {
+                    entry.state = State::Pending(broadcast.clone());
+                }
+            }
+            Event::Complete {
+                lease,
+                outcome,
+                injected: false,
+                ..
+            } => {
+                if let Some((entry, _)) = self.lookup(lease, at)
+                    && matches!(entry.state, State::Reserved | State::Pending(_))
+                {
+                    entry.state = State::Settled(outcome.clone());
+                }
+            }
+            Event::Release {
+                lease,
+                injected: false,
+                ..
+            } => {
+                if let Some((entry, Role::Holder)) = self.lookup(lease, at)
+                    && matches!(entry.state, State::Reserved | State::Pending(_))
+                {
+                    self.entries.remove(lease.key());
+                }
+            }
+            _ => {}
         }
     }
 

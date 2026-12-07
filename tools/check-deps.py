@@ -33,6 +33,7 @@ ALLOWED = {
     "r402-extensions": {"r402-core"},
     "r402-evm": {"r402-core"},
     "r402-svm": {"r402-core"},
+    "r402-ledger-sqlite": {"r402-core"},
     "r402-testkit": {"r402-core"},
     "r402-conformance": None,  # any workspace crate
 }

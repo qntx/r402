@@ -86,3 +86,22 @@ the key reserved with nothing recorded receives `duplicate_settlement`
 even when it carries the reservation's own key; that narrow window is
 accepted. A keyless call whose outcome write fails answers
 `settlement_pending`.
+
+## Durable settlement ledger
+
+`r402-ledger-sqlite` keeps reservations, recorded transactions and outcomes
+in one SQLite file so a facilitator stays correct across restarts and
+across processes on one host. The file holds settlement keys, lease
+tokens, claimant keys, transaction references, payers and outcomes; never
+payloads, signatures or signed transactions. Every row is strictly
+decoded and a malformed row fails closed for its key, but a well-formed
+row is trusted: whoever can write the file can make the facilitator refuse
+payments, replay a forged outcome, or forget a recorded transaction and
+settle that payment again. Give the file and its directory to the
+facilitator's user only. Every storage failure (lock held
+past the busy timeout, read-only, full or corrupt file, a full queue, a
+stopped writer thread) answers `LedgerError::Unavailable` and the
+settlement driver refuses to proceed. Durability relies on `fsync`: on
+macOS it does not flush the drive cache, so power-loss durability holds on
+Linux deployments. Several hosts must not share the file (network file
+systems break SQLite's locking).

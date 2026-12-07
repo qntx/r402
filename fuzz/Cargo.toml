@@ -40,6 +40,9 @@ path = "../crates/r402-core"
 [dependencies.r402-evm]
 path = "../crates/r402-evm"
 
+[dependencies.r402-ledger-sqlite]
+path = "../crates/r402-ledger-sqlite"
+
 [dependencies.alloy-primitives]
 version          = "1.7.3"
 default-features = false
@@ -189,6 +192,13 @@ bench = false
 [[bin]]
 name  = "svm_wire"
 path  = "fuzz_targets/svm_wire.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "ledger_sqlite_row"
+path  = "fuzz_targets/ledger_sqlite_row.rs"
 test  = false
 doc   = false
 bench = false
