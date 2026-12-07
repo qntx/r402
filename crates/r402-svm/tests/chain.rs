@@ -38,7 +38,7 @@ use r402_core::mechanism::{
     ClientMechanism, FacilitatorMechanism, PayloadContext, ServerMechanism, Verified, VerifyContext,
 };
 use r402_core::settle::{self, Backoff, SettleJob, spawn_settle};
-use r402_core::settlement::{Reservation, SettleContext, SettlementLedger};
+use r402_core::settlement::{ClaimantKey, Reservation, SettleContext, SettlementLedger};
 use r402_core::time::{Clock, Sleeper};
 use r402_core::version::X402Version;
 use r402_core::wire::{
@@ -211,8 +211,10 @@ async fn settle_on_ledger_with_deadline(
     deadline: r402_core::time::UnixTime,
 ) -> SettleResponse {
     let ledger_trait: Arc<dyn SettlementLedger> = Arc::<MemoryLedger>::clone(ledger);
+    let claimant = ClaimantKey::new("svm-chain-settle").unwrap();
     settle::settle(
         request,
+        Some(&claimant),
         mechanism.settlement(),
         ledger_trait.as_ref(),
         clock.as_ref(),
@@ -664,8 +666,9 @@ async fn concurrent_spawn_settles() {
     let ledger_trait: Arc<dyn SettlementLedger> = ledger;
     let sleeper: Arc<dyn Sleeper> = Arc::new(chain::TokioSleeper);
     let deadline = actors.clock.now().saturating_add(Duration::from_secs(20));
-    let job = || SettleJob {
+    let job = |claimant: &'static str| SettleJob {
         request: request.clone(),
+        claimant: Some(ClaimantKey::new(claimant).unwrap()),
         mechanism: Arc::<dyn FacilitatorMechanism>::clone(&actors.mechanism),
         ledger: Arc::<dyn SettlementLedger>::clone(&ledger_trait),
         clock: Arc::<dyn Clock>::clone(&clock_trait),
@@ -676,8 +679,8 @@ async fn concurrent_spawn_settles() {
             max: Duration::from_secs(1),
         },
     };
-    let first_handle = spawn_settle(&chain::TokioSpawn, job());
-    let second_handle = spawn_settle(&chain::TokioSpawn, job());
+    let first_handle = spawn_settle(&chain::TokioSpawn, job("svm-chain-settle-first"));
+    let second_handle = spawn_settle(&chain::TokioSpawn, job("svm-chain-settle-second"));
     let (first, second) = tokio::join!(first_handle, second_handle);
     let first = first.unwrap();
     let second = second.unwrap();
@@ -688,12 +691,8 @@ async fn concurrent_spawn_settles() {
     let duplicate = [&first, &second].into_iter().any(|response| {
         response.error_reason.as_deref() == Some(ErrorCode::DuplicateSettlement.as_str())
     });
-    if successes == 2 {
-        assert_eq!(first.transaction, second.transaction);
-    } else {
-        assert_eq!(successes, 1, "first={first:?} second={second:?}");
-        assert!(duplicate, "first={first:?} second={second:?}");
-    }
+    assert_eq!(successes, 1, "first={first:?} second={second:?}");
+    assert!(duplicate, "first={first:?} second={second:?}");
     let buyer_after = rpc.token_balance(&token.buyer_ata).await;
     assert_eq!(buyer_before - buyer_after, AMOUNT);
     println!(
@@ -742,7 +741,7 @@ async fn crash_record_before_submit_expiry() {
     let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&actors.clock);
     let ledger = Arc::new(MemoryLedger::new(8, clock_trait));
     let ledger_trait: Arc<dyn SettlementLedger> = Arc::<MemoryLedger>::clone(&ledger);
-    let Reservation::Acquired(lease) = ledger_trait.reserve(&key, ttl).await.unwrap() else {
+    let Reservation::Acquired(lease) = ledger_trait.reserve(&key, None, ttl).await.unwrap() else {
         panic!("fresh crash ledger was not acquired");
     };
     let prepared = settlement
@@ -797,7 +796,7 @@ async fn crash_record_before_submit_expiry() {
     let fresh_ledger = Arc::new(MemoryLedger::new(8, fresh_clock_trait));
     let fresh_ledger_trait: Arc<dyn SettlementLedger> = Arc::<MemoryLedger>::clone(&fresh_ledger);
     let Reservation::Acquired(fresh_lease) = fresh_ledger_trait
-        .reserve(&fresh_key, fresh_ttl)
+        .reserve(&fresh_key, None, fresh_ttl)
         .await
         .unwrap()
     else {

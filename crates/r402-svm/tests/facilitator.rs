@@ -25,7 +25,7 @@ use r402_core::mechanism::{
     ClientMechanism, FacilitatorMechanism, PayloadContext, ServerMechanism,
 };
 use r402_core::settle::{self, Backoff};
-use r402_core::settlement::SettlementLedger;
+use r402_core::settlement::{ClaimantKey, SettlementLedger};
 use r402_core::time::{Clock, UnixTime};
 use r402_core::version::X402Version;
 use r402_core::wire::{PaymentPayload, PaymentRequest, SupportedKind};
@@ -298,8 +298,10 @@ async fn end_to_end_client_server_verify_and_settle_succeeds() {
         let mechanism = Arc::<dyn FacilitatorMechanism>::clone(&mechanism);
         let clock = Arc::<ManualClock>::clone(&end.clock);
         async move {
+            let claimant = ClaimantKey::new("svm-facilitator-e2e").unwrap();
             settle::settle(
                 &request,
+                Some(&claimant),
                 mechanism.settlement(),
                 ledger_trait.as_ref(),
                 clock.as_ref(),

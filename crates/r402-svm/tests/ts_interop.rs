@@ -36,7 +36,7 @@ use r402_core::mechanism::{
     ClientMechanism, FacilitatorMechanism, PayloadContext, ServerMechanism, VerifyContext,
 };
 use r402_core::settle::{self, Backoff};
-use r402_core::settlement::SettlementLedger;
+use r402_core::settlement::{ClaimantKey, SettlementLedger};
 use r402_core::time::Clock;
 use r402_core::version::X402Version;
 use r402_core::wire::{PaymentPayload, PaymentRequest, PaymentRequirements, SupportedKind};
@@ -325,8 +325,10 @@ async fn typescript_exact_svm_interop() {
             let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&actors.clock);
             let ledger = Arc::new(MemoryLedger::new(8, clock_trait));
             let ledger_trait: Arc<dyn SettlementLedger> = ledger;
+            let claimant = ClaimantKey::new("svm-ts-interop").unwrap();
             let settled = settle::settle(
                 &request,
+                Some(&claimant),
                 actors.mechanism.settlement(),
                 ledger_trait.as_ref(),
                 actors.clock.as_ref(),

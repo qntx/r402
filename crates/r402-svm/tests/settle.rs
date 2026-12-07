@@ -416,7 +416,7 @@ async fn the_mechanism_has_no_confirmation_loop() {
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::FacilitatorMechanism;
 use r402_core::settle::{self, Backoff, SettleJob};
-use r402_core::settlement::{Reservation, SettlementLedger};
+use r402_core::settlement::{ClaimantKey, Reservation, SettlementLedger};
 use r402_core::wire::SettleResponse;
 use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
 use r402_testkit::runtime::ManualRuntime;
@@ -438,8 +438,10 @@ fn run_core_settle(
     let settlement = Arc::clone(&fixture.settlement);
     let clock = Arc::<ManualClock>::clone(&fixture.clock);
     runtime.block_on(async move {
+        let claimant = ClaimantKey::new("svm-core-settle").unwrap();
         settle::settle(
             &request,
+            Some(&claimant),
             settlement.as_ref(),
             ledger.as_ref(),
             clock.as_ref(),
@@ -487,7 +489,12 @@ fn core_settle_duplicate_settlement_for_a_key_in_flight() {
     let runtime = ManualRuntime::new(Arc::<ManualClock>::clone(&fixture.clock));
     let lease = runtime.block_on({
         let ledger = Arc::<MemoryLedger>::clone(&ledger);
-        async move { ledger.reserve(&key, Duration::from_secs(60)).await.unwrap() }
+        async move {
+            ledger
+                .reserve(&key, None, Duration::from_secs(60))
+                .await
+                .unwrap()
+        }
     });
     let Reservation::Acquired(_lease) = lease else {
         panic!("expected a fresh reservation");
@@ -556,6 +563,7 @@ fn fac_1_detached_settle_survives_caller_drop() {
         runtime.as_ref(),
         SettleJob {
             request: fixture.request.clone(),
+            claimant: Some(ClaimantKey::new("svm-detached-settle").unwrap()),
             mechanism,
             ledger: ledger_trait,
             clock,
@@ -569,10 +577,14 @@ fn fac_1_detached_settle_survives_caller_drop() {
     assert_eq!(fixture.submitter.send_calls(), 1);
 
     let key = fixture.settlement.key(&fixture.request).unwrap();
-    let reservation = runtime
-        .block_on(async move { ledger.reserve(&key, Duration::from_secs(1)).await.unwrap() });
+    let reservation = runtime.block_on(async move {
+        ledger
+            .reserve(&key, None, Duration::from_secs(1))
+            .await
+            .unwrap()
+    });
     assert!(
-        matches!(reservation, Reservation::Settled(_)),
+        matches!(reservation, Reservation::Settled { .. }),
         "ledger did not store the outcome: {reservation:?}"
     );
 }
@@ -656,8 +668,9 @@ fn concurrent_second_settle_is_duplicate_settlement() {
     let clock: Arc<dyn Clock> = Arc::<ManualClock>::clone(&fixture.clock);
     let sleeper: Arc<dyn r402_core::time::Sleeper> = Arc::<ManualClock>::clone(&fixture.clock);
     let runtime = ManualRuntime::new(Arc::<ManualClock>::clone(&fixture.clock));
-    let job = |ledger: Arc<dyn SettlementLedger>| SettleJob {
+    let job = |ledger: Arc<dyn SettlementLedger>, claimant: &'static str| SettleJob {
         request: fixture.request.clone(),
+        claimant: Some(ClaimantKey::new(claimant).unwrap()),
         mechanism: Arc::clone(&mechanism),
         ledger,
         clock: Arc::<dyn Clock>::clone(&clock),
@@ -667,9 +680,15 @@ fn concurrent_second_settle_is_duplicate_settlement() {
     };
     let first = settle::spawn_settle(
         runtime.as_ref(),
-        job(Arc::<dyn SettlementLedger>::clone(&ledger_trait)),
+        job(
+            Arc::<dyn SettlementLedger>::clone(&ledger_trait),
+            "svm-concurrent-settle-first",
+        ),
     );
-    let second = settle::spawn_settle(runtime.as_ref(), job(ledger_trait));
+    let second = settle::spawn_settle(
+        runtime.as_ref(),
+        job(ledger_trait, "svm-concurrent-settle-second"),
+    );
     let (first, second) =
         runtime.block_on(async move { (first.await.unwrap(), second.await.unwrap()) });
     let responses: [_; 2] = (first, second).into();
