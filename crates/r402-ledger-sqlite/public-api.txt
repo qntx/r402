@@ -1,0 +1,19 @@
+enum OpenError — Why [`SqliteLedger::open`](crate::SqliteLedger::open) failed. Every
+struct Options — How a [`SqliteLedger`] is sized and how long it waits for the file.
+constant Options::DEFAULT_BUSY_TIMEOUT — The default busy timeout.
+constant Options::DEFAULT_QUEUE — The default queue length.
+method Options::new — Options for at most `capacity` rows, with the default queue length
+struct SqliteLedger — A settlement ledger in one SQLite file, shared by every process that
+method SqliteLedger::open — Opens the ledger at `path`, creating the file and its schema when
+method SqliteLedger::sweep — Deletes at most `max_rows` expired rows and returns how many it
+enum StorageFault — A storage failure: why a ledger call answered
+module format — The stored format: schema version 1.
+struct format::Columns — The column values of one `settlements` row, as stored.
+enum format::FormatError — Why columns do not decode, or a row does not encode.
+constant format::MAX_OUTCOME_BYTES — Longest outcome text decoded. A stored outcome is a code, an amount
+constant format::OUTCOME_VERSION — The version of the outcome JSON (its `v` field).
+struct format::Row — A decoded `settlements` row.
+method format::Row::decode — Decodes stored columns.
+method format::Row::encode — Encodes the row as stored columns.
+enum format::RowState — Where a stored settlement stands.
+constant format::SCHEMA_VERSION — The schema version this crate reads and writes (`PRAGMA user_version`).
