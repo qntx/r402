@@ -27,3 +27,9 @@ The format is based on [Keep a Changelog]; this project follows
 - Add settlement claimant keys so a confirmed payment delivers only to the
   claimant (or, keyless, to the call that stores its outcome); other callers
   receive `duplicate_settlement` with the transaction reference.
+- Add `r402-ledger-sqlite`, a durable `SettlementLedger` on one SQLite file
+  (WAL, `synchronous = FULL`, one `BEGIN IMMEDIATE` transaction per call,
+  a writer thread behind a bounded queue), correct across restarts and
+  across processes on one host; `Rejection::from_code` restores stored
+  rejections; the testkit checks multi-process ledger histories for
+  linearizability.
