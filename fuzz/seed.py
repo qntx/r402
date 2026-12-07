@@ -59,6 +59,23 @@ PRICE_SEEDS = [
 
 EXTENSION_SEEDS = ["{}", '{"bazaar":{"status":"ok"}}', '{"unknown":{"nested":[1,2,{"x":null}]}}']
 
+EVM_EXTRA_SEEDS = [
+    '{"name":"USDC","version":"2"}',
+    '{"assetTransferMethod":"permit2"}',
+    '{"assetTransferMethod":"unknown","name":"USDC","version":"2"}',
+]
+
+EVM_PAYLOAD_SEEDS = [
+    '{"signature":"0x000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000011b","authorization":{"from":"0x0000000000000000000000000000000000000000","to":"0x0000000000000000000000000000000000000000","value":"1","validAfter":"0","validBefore":"1","nonce":"0x0000000000000000000000000000000000000000000000000000000000000000"}}',
+    '{"signature":"0x1234","permit2Authorization":{"permitted":{"token":"0x0000000000000000000000000000000000000000","amount":"1"},"from":"0x0000000000000000000000000000000000000000","spender":"0x0000000000000000000000000000000000000000","nonce":"0","deadline":"1","witness":{"to":"0x0000000000000000000000000000000000000000","validAfter":"0"}}}',
+]
+
+EVM_SIGNATURE_SEEDS = [
+    bytes([1]) * 64 + bytes([27]),
+    bytes([7]) * 64,
+    bytes.fromhex("00" * 32) + bytes.fromhex("6492649264926492649264926492649264926492649264926492649264926492"),
+]
+
 VECTOR_FILES = [
     "spec-examples.json",
     "sdk-tests-go.json",
@@ -123,6 +140,12 @@ def main():
         add("price", f"fixed-{i:02d}", value.encode())
     for i, value in enumerate(EXTENSION_SEEDS):
         add("wire_extension_responses", f"fixed-{i:02d}", value.encode())
+    for i, value in enumerate(EVM_EXTRA_SEEDS):
+        add("evm_extra", f"fixed-{i:02d}", value.encode())
+    for i, value in enumerate(EVM_PAYLOAD_SEEDS):
+        add("evm_payload", f"fixed-{i:02d}", value.encode())
+    for i, value in enumerate(EVM_SIGNATURE_SEEDS):
+        add("evm_signature", f"fixed-{i:02d}", value)
 
     requirements = {
         "scheme": "fake",

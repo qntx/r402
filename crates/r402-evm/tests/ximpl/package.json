@@ -1,0 +1,9 @@
+{
+  "name": "r402-evm-ximpl-vectors",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Offline cross-implementation vector driver for upstream x402 exact EVM payloads",
+  "scripts": {
+    "generate": "node ximpl.cjs"
+  }
+}

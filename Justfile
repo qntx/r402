@@ -59,15 +59,15 @@ census:
 readme:
     python3 tools/readme.py --check
 
-# Print the public API listing of r402-core
+# Print the public API listing of every crate with a public-api.txt
 api:
     python3 tools/public-api.py
 
-# Regenerate the frozen public API listing crates/r402-core/public-api.txt
+# Regenerate the frozen public API listing of every crate with a public-api.txt
 api-write:
     python3 tools/public-api.py --write
 
-# Check the public API of r402-core against its frozen listing
+# Check every crate public API against its frozen listing
 api-check:
     python3 tools/public-api.py --check
 

@@ -1,0 +1,24 @@
+{
+  "metadata": {
+    "upstreamCommit": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+    "verificationPath": "@x402/evm ExactEvmScheme.verify with a deterministic offline FacilitatorEvmSigner stub",
+    "node": "v22.23.5",
+    "fixedClockSeconds": 10000
+  },
+  "results": [
+    {
+      "id": "rust-eip3009",
+      "valid": true,
+      "invalidReason": null,
+      "invalidMessage": null,
+      "payer": "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF"
+    },
+    {
+      "id": "rust-permit2",
+      "valid": true,
+      "invalidReason": null,
+      "invalidMessage": null,
+      "payer": "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF"
+    }
+  ]
+}

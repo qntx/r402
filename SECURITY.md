@@ -49,6 +49,20 @@ fixed release is out.
   expires, because the chain cannot tell it apart from one still
   propagating.
 
+## EVM settlement trade-offs
+
+- Stage 1 EVM settlement never rebroadcasts or fee-bumps. If the chain's
+  base fee rises beyond a signed transaction's cap, that transaction can be
+  stuck until the payment expires, and later transactions of the same
+  facilitator account can queue behind it. Operators should configure
+  several settlement accounts and conservative fee caps.
+- Nonce recovery reuses a nonce only when the node certainly rejected its
+  transaction or after the signed-never-sent reclaim delay. Reuse makes the
+  older signed bytes impossible to mine; the old ledger record can still
+  answer `settlement_pending` until the payment validity window ends. This
+  is deliberate: it prevents permanent account nonce gaps without allowing
+  two different transactions for one payment to land.
+
 ## Settlement de-duplication
 
 A confirmed payment delivers once. Success goes to its claimant only — the

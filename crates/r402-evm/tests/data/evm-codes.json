@@ -1,0 +1,328 @@
+{
+ "upstream": {
+  "repo": "github.com/x402-foundation/x402",
+  "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+ },
+ "generated_by": "crates/r402-conformance/vendor.py",
+ "spec_source": "specs/x402-specification-v2.md and specs/schemes/exact/scheme_exact_evm.md",
+ "reference_source": {
+  "path": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+  "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+ },
+ "spec_codes": [
+  {
+   "code": "invalid_exact_evm_payload_authorization_valid_after",
+   "requirement": "CORE-107",
+   "quote": "**`invalid_exact_evm_payload_authorization_valid_after`**: Payment authorization is not yet valid (before validAfter timestamp)",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     598,
+     598
+    ]
+   }
+  },
+  {
+   "code": "invalid_exact_evm_payload_authorization_valid_before",
+   "requirement": "CORE-108",
+   "quote": "**`invalid_exact_evm_payload_authorization_valid_before`**: Payment authorization has expired (after validBefore timestamp)",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     599,
+     599
+    ]
+   }
+  },
+  {
+   "code": "invalid_exact_evm_payload_authorization_value_mismatch",
+   "requirement": "CORE-109",
+   "quote": "**`invalid_exact_evm_payload_authorization_value_mismatch`**: Payment amount does not exactly match the required amount",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     600,
+     600
+    ]
+   }
+  },
+  {
+   "code": "invalid_exact_evm_payload_signature",
+   "requirement": "CORE-110",
+   "quote": "**`invalid_exact_evm_payload_signature`**: Payment authorization signature is invalid or improperly signed",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     601,
+     601
+    ]
+   }
+  },
+  {
+   "code": "invalid_exact_evm_payload_recipient_mismatch",
+   "requirement": "CORE-111",
+   "quote": "**`invalid_exact_evm_payload_recipient_mismatch`**: Recipient address does not match payment requirements",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     602,
+     602
+    ]
+   }
+  }
+ ],
+ "reference_codes": [
+  {
+   "constant": "ErrAssetNotDeployedContract",
+   "code": "asset_not_deployed_contract"
+  },
+  {
+   "constant": "ErrInvalidPayload",
+   "code": "invalid_exact_evm_payload"
+  },
+  {
+   "constant": "ErrInvalidScheme",
+   "code": "invalid_exact_evm_scheme"
+  },
+  {
+   "constant": "ErrNetworkMismatch",
+   "code": "invalid_exact_evm_network_mismatch"
+  },
+  {
+   "constant": "ErrMissingEip712Domain",
+   "code": "invalid_exact_evm_missing_eip712_domain"
+  },
+  {
+   "constant": "ErrRecipientMismatch",
+   "code": "invalid_exact_evm_payload_recipient_mismatch"
+  },
+  {
+   "constant": "ErrInvalidSignature",
+   "code": "invalid_exact_evm_signature"
+  },
+  {
+   "constant": "ErrInvalidSignatureS",
+   "code": "invalid_exact_evm_non_canonical_signature"
+  },
+  {
+   "constant": "ErrFailedToVerifySignature",
+   "code": "invalid_exact_evm_failed_to_verify_signature"
+  },
+  {
+   "constant": "ErrValidBeforeExpired",
+   "code": "invalid_exact_evm_payload_authorization_valid_before"
+  },
+  {
+   "constant": "ErrValidAfterInFuture",
+   "code": "invalid_exact_evm_payload_authorization_valid_after"
+  },
+  {
+   "constant": "ErrInvalidAuthorizationValue",
+   "code": "invalid_exact_evm_authorization_value"
+  },
+  {
+   "constant": "ErrInvalidRequiredAmount",
+   "code": "invalid_exact_evm_required_amount"
+  },
+  {
+   "constant": "ErrUndeployedSmartWallet",
+   "code": "invalid_exact_evm_payload_undeployed_smart_wallet"
+  },
+  {
+   "constant": "ErrTransactionFailed",
+   "code": "invalid_exact_evm_transaction_failed"
+  },
+  {
+   "constant": "ErrTransferEventMismatch",
+   "code": "invalid_exact_evm_transfer_event_mismatch"
+  },
+  {
+   "constant": "ErrEip3009TokenNameMismatch",
+   "code": "invalid_exact_evm_token_name_mismatch"
+  },
+  {
+   "constant": "ErrEip3009TokenVersionMismatch",
+   "code": "invalid_exact_evm_token_version_mismatch"
+  },
+  {
+   "constant": "ErrEip3009NotSupported",
+   "code": "invalid_exact_evm_eip3009_not_supported"
+  },
+  {
+   "constant": "ErrEip3009NonceAlreadyUsed",
+   "code": "invalid_exact_evm_nonce_already_used"
+  },
+  {
+   "constant": "ErrEip3009InsufficientBalance",
+   "code": "invalid_exact_evm_insufficient_balance"
+  },
+  {
+   "constant": "ErrEip3009SimulationFailed",
+   "code": "invalid_exact_evm_transaction_simulation_failed"
+  },
+  {
+   "constant": "ErrPermit2InvalidSpender",
+   "code": "invalid_permit2_spender"
+  },
+  {
+   "constant": "ErrPermit2RecipientMismatch",
+   "code": "invalid_permit2_recipient_mismatch"
+  },
+  {
+   "constant": "ErrPermit2DeadlineExpired",
+   "code": "permit2_deadline_expired"
+  },
+  {
+   "constant": "ErrPermit2NotYetValid",
+   "code": "permit2_not_yet_valid"
+  },
+  {
+   "constant": "ErrPermit2AmountMismatch",
+   "code": "permit2_amount_mismatch"
+  },
+  {
+   "constant": "ErrPermit2TokenMismatch",
+   "code": "permit2_token_mismatch"
+  },
+  {
+   "constant": "ErrPermit2InvalidSignature",
+   "code": "invalid_permit2_signature"
+  },
+  {
+   "constant": "ErrPermit2AllowanceRequired",
+   "code": "permit2_allowance_required"
+  },
+  {
+   "constant": "ErrPermit2SimulationFailed",
+   "code": "permit2_simulation_failed"
+  },
+  {
+   "constant": "ErrPermit2InsufficientBalance",
+   "code": "permit2_insufficient_balance"
+  },
+  {
+   "constant": "ErrPermit2ProxyNotDeployed",
+   "code": "permit2_proxy_not_deployed"
+  },
+  {
+   "constant": "ErrPermit2InvalidAmount",
+   "code": "permit2_invalid_amount"
+  },
+  {
+   "constant": "ErrPermit2InvalidDestination",
+   "code": "permit2_invalid_destination"
+  },
+  {
+   "constant": "ErrPermit2InvalidOwner",
+   "code": "permit2_invalid_owner"
+  },
+  {
+   "constant": "ErrPermit2PaymentTooEarly",
+   "code": "permit2_payment_too_early"
+  },
+  {
+   "constant": "ErrPermit2InvalidNonce",
+   "code": "permit2_invalid_nonce"
+  },
+  {
+   "constant": "ErrPermit2612AmountMismatch",
+   "code": "permit2_2612_amount_mismatch"
+  },
+  {
+   "constant": "ErrErc20ApprovalInvalidFormat",
+   "code": "invalid_erc20_approval_extension_format"
+  },
+  {
+   "constant": "ErrErc20ApprovalFromMismatch",
+   "code": "erc20_approval_from_mismatch"
+  },
+  {
+   "constant": "ErrErc20ApprovalAssetMismatch",
+   "code": "erc20_approval_asset_mismatch"
+  },
+  {
+   "constant": "ErrErc20ApprovalSpenderNotPermit2",
+   "code": "erc20_approval_spender_not_permit2"
+  },
+  {
+   "constant": "ErrErc20ApprovalTxWrongTarget",
+   "code": "erc20_approval_tx_wrong_target"
+  },
+  {
+   "constant": "ErrErc20ApprovalTxWrongSelector",
+   "code": "erc20_approval_tx_wrong_selector"
+  },
+  {
+   "constant": "ErrErc20ApprovalTxWrongSpender",
+   "code": "erc20_approval_tx_wrong_spender"
+  },
+  {
+   "constant": "ErrErc20ApprovalTxInvalidCalldata",
+   "code": "erc20_approval_tx_invalid_calldata"
+  },
+  {
+   "constant": "ErrErc20ApprovalTxSignerMismatch",
+   "code": "erc20_approval_tx_signer_mismatch"
+  },
+  {
+   "constant": "ErrErc20ApprovalTxInvalidSignature",
+   "code": "erc20_approval_tx_invalid_signature"
+  },
+  {
+   "constant": "ErrErc20ApprovalTxParseFailed",
+   "code": "erc20_approval_tx_parse_failed"
+  },
+  {
+   "constant": "ErrErc20ApprovalTxFailed",
+   "code": "erc20_approval_tx_failed"
+  },
+  {
+   "constant": "ErrErc20ApprovalBroadcastFailed",
+   "code": "erc20_approval_broadcast_failed"
+  },
+  {
+   "constant": "ErrInvalidEip2612ExtensionFormat",
+   "code": "invalid_eip2612_extension_format"
+  },
+  {
+   "constant": "ErrEip2612FromMismatch",
+   "code": "eip2612_from_mismatch"
+  },
+  {
+   "constant": "ErrEip2612AssetMismatch",
+   "code": "eip2612_asset_mismatch"
+  },
+  {
+   "constant": "ErrEip2612SpenderNotPermit2",
+   "code": "eip2612_spender_not_permit2"
+  },
+  {
+   "constant": "ErrEip2612DeadlineExpired",
+   "code": "eip2612_deadline_expired"
+  },
+  {
+   "constant": "ErrFailedToParseSignature",
+   "code": "invalid_exact_evm_failed_to_parse_signature"
+  },
+  {
+   "constant": "ErrUnsupportedPayloadType",
+   "code": "unsupported_payload_type"
+  },
+  {
+   "constant": "ErrInvalidTransactionState",
+   "code": "invalid_transaction_state"
+  },
+  {
+   "constant": "ErrFactoryNotAllowed",
+   "code": "eip6492_factory_not_allowed"
+  },
+  {
+   "constant": "ErrSmartWalletDeploymentFailed",
+   "code": "smart_wallet_deployment_failed"
+  },
+  {
+   "constant": "ErrSettlementPending",
+   "code": "settlement_pending"
+  }
+ ]
+}

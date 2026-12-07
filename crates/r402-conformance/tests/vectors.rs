@@ -12,6 +12,7 @@
     clippy::panic_in_result_fn,
     clippy::expect_used,
     clippy::panic,
+    clippy::missing_assert_message,
     reason = "vector fixtures may panic on failure"
 )]
 
@@ -24,6 +25,8 @@ use r402_core::wire::{
     DecodeError, ExtensionResponses, Extensions, Message, PaymentPayload, PaymentRequest,
     PaymentRequired, SettleResponse, SupportedResponse, VerifyResponse,
 };
+use r402_evm::error::ExactEvmError;
+use r402_evm::wire::{AssetTransferMethod, ExactEvmPayload};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -267,6 +270,113 @@ fn every_vector_is_replayed_or_listed() {
     );
 }
 
+fn replay_exact_evm_payload(verdict: &Verdict, vector: &Value) {
+    assert_eq!(
+        verdict.expect.as_deref(),
+        Some("accept"),
+        "{}: exact-EVM payload verdict",
+        verdict.id
+    );
+    let json = &vector["json"];
+    let method = json["accepted"]
+        .get("extra")
+        .and_then(|extra| extra.get("assetTransferMethod"))
+        .and_then(Value::as_str)
+        .map_or(AssetTransferMethod::Eip3009, |method| {
+            AssetTransferMethod::parse(method).unwrap()
+        });
+    let payload_object = json["payload"].as_object().unwrap();
+    let decoded = ExactEvmPayload::decode(payload_object, method)
+        .unwrap_or_else(|error| panic!("{}: exact-EVM payload rejected: {error:?}", verdict.id));
+    let ExactEvmPayload::Eip3009(payload) = decoded else {
+        panic!("{}: SPEC-SCHEME-EXACT-EVM-001 is not EIP-3009", verdict.id)
+    };
+    assert_eq!(
+        payload.signature.len(),
+        65,
+        "{}: signature length",
+        verdict.id
+    );
+    assert_eq!(
+        payload.authorization.from.to_string(),
+        "0x857b06519E91e3A54538791bDbb0E22373e36b66"
+    );
+    assert_eq!(
+        payload.authorization.to.to_string(),
+        "0x209693Bc6afc0C5328bA36FaF03C514EF312287C"
+    );
+    assert_eq!(payload.authorization.value.to_string(), "10000");
+    assert_eq!(payload.authorization.valid_after.to_string(), "1740672089");
+    assert_eq!(payload.authorization.valid_before.to_string(), "1740672154");
+    assert_eq!(
+        payload.authorization.nonce.to_string(),
+        "0xf3746613c2d920b5fdabc0856f2aeb2d4f88ee6037b8cc5d04a71a4462f13480"
+    );
+}
+
+fn reference_evm_codes() -> BTreeSet<String> {
+    #[derive(Deserialize)]
+    struct Codes {
+        reference_codes: Vec<ReferenceCode>,
+    }
+    #[derive(Deserialize)]
+    struct ReferenceCode {
+        code: String,
+    }
+    let codes: Codes =
+        serde_json::from_str(include_str!("../requirements/evm-codes.json")).unwrap();
+    codes
+        .reference_codes
+        .into_iter()
+        .map(|code| code.code)
+        .collect()
+}
+
+fn replay_exact_evm_outcome(verdict: &Verdict, vector: &Value) {
+    let json = &vector["json"];
+    let (flag, reason_field) = if json.get("isValid").is_some() {
+        ("isValid", "invalidReason")
+    } else {
+        ("success", "errorReason")
+    };
+    assert_eq!(
+        json[flag].as_bool(),
+        verdict.outcome,
+        "{}: exact-EVM outcome flag",
+        verdict.id
+    );
+    let Some(code) = &verdict.scheme_code else {
+        assert!(
+            verdict.outcome == Some(true),
+            "{}: negative outcome without a code",
+            verdict.id
+        );
+        return;
+    };
+    assert_eq!(
+        json[reason_field].as_str(),
+        Some(code.as_str()),
+        "{}: exact-EVM outcome reason",
+        verdict.id
+    );
+    if ExactEvmError::parse(code).is_ok() || ErrorCode::from_str(code).is_ok() {
+        return;
+    }
+    assert!(
+        reference_evm_codes().contains(code),
+        "{}: {code} is neither an r402-evm code nor a vendored reference code",
+        verdict.id
+    );
+    assert!(
+        verdict
+            .differs
+            .as_deref()
+            .is_some_and(|reason| !reason.is_empty()),
+        "{}: reference-only code {code} has no named divergence",
+        verdict.id
+    );
+}
+
 fn replay(verdict: &Verdict, vector: &Value) {
     match verdict.kind.as_str() {
         "excluded" => assert!(
@@ -301,6 +411,8 @@ fn replay(verdict: &Verdict, vector: &Value) {
             }
         }
         "code" => check_outcome(verdict, &vector["json"]),
+        "evm_payload" => replay_exact_evm_payload(verdict, vector),
+        "evm_outcome" => replay_exact_evm_outcome(verdict, vector),
         "extensions" => {
             let parsed = parse::<Extensions>(&vector["json"]);
             assert!(parsed.is_ok(), "{}: {parsed:?}", verdict.id);

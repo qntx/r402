@@ -130,9 +130,30 @@ jobs:
       - run: python3 tools/census.py
       - run: python3 tools/public-api.py --check
 
+  evm-chain:
+    name: EVM anvil chain tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.8.6
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: evm-chain
+      - name: Run the EVM chain tests
+        env:
+          R402_REQUIRE_ANVIL: "1"
+        run: cargo test -p r402-evm --all-features --test chain -- --nocapture
+
   gate:
     if: always()
-    needs: [taplo, ci, toolchain, nightly-lint, wasm32, fuzz, conformance]
+    needs: [taplo, ci, toolchain, nightly-lint, wasm32, fuzz, conformance, evm-chain]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

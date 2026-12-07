@@ -5,7 +5,7 @@
  },
  "source": "x402-research/dossier/requirements.json",
  "generated_by": "crates/r402-conformance/vendor.py",
- "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication)",
+ "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-*",
  "requirements": [
   {
    "id": "CORE-001",
@@ -4655,6 +4655,1623 @@
    "section": "Scheme: `exact` > Asset Transfer Method Families > Facilitator-submitted",
    "kind": "list",
    "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-001",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "should",
+   "roles": [
+    "client"
+   ],
+   "quote": "If no `assetTransferMethod` is specified in `PaymentRequired.extra`, clients should default to `\"eip3009\"`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     15,
+     15
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > Summary",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-002",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "should",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Payment payloads that use a non-default transfer method should echo the selected `assetTransferMethod` in `accepted.extra`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     15,
+     15
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > Summary",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-003",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "In all cases, the Facilitator cannot modify the amount or destination.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     17,
+     17
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > Summary",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-004",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client"
+   ],
+   "quote": "The `payload` field must contain:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     27,
+     27
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-005",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`signature`: The 65-byte signature of the `transferWithAuthorization` operation.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     29,
+     29
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-006",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`authorization`: The parameters required to reconstruct the signed message.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     30,
+     30
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-007",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "`extra.assetTransferMethod` (optional in `PaymentRequired`, default `\"eip3009\"`): if present, MUST be `\"eip3009\"`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     71,
+     71
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-008",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`extra.name` (required): The EIP-712 domain name of the token contract.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     72,
+     72
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-009",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Used for `transferWithAuthorization` signature construction.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     72,
+     72
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-010",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`extra.version` (required): The EIP-712 domain version of the token contract.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     73,
+     73
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-011",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Used for `transferWithAuthorization` signature construction.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     73,
+     73
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-012",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** the signature is valid and recovers to the `authorization.from` address.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     77,
+     77
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-013",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Verify** the `client` has sufficient balance of the `asset`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     78,
+     78
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-014",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** the authorization parameters (Amount, Validity Window) meet the `PaymentRequirements`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     79,
+     79
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-015",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** the Token and Network match the requirement.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     80,
+     80
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-016",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Simulate** `token.transferWithAuthorization(...)` to ensure success.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     81,
+     81
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-017",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "If the transaction broadcasts successfully but its confirmation cannot be established (e.g. a node/RPC error or timeout while waiting for the receipt), the facilitator MAY return `settlement_pending` (see [§9 Error Handling](../../x402-specification-v2.md#9-error-handling)) with the broadcast transaction hash in `transaction`, so the caller can reconcile on chain before retrying.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     87,
+     87
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-018",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "_Prerequisite:_ User must have Native Gas currency.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     103,
+     103
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option A: Direct User Approval (Standard)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-019",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "_Prerequisite:_ Server supports this extension.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     109,
+     109
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option B: Sponsored ERC20 Approval (Extension: [`erc20ApprovalGasSponsoring`](../../extensions/erc20_gas_sponsoring.md))",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-020",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "_Flow:_ Facilitator batches the following transactions: `from.transfer(gas_amount)` -> `ERC20.approve(Permit2)` -> `settle`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     110,
+     110
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option B: Sponsored ERC20 Approval (Extension: [`erc20ApprovalGasSponsoring`](../../extensions/erc20_gas_sponsoring.md))",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-021",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "_Prerequisite:_ Token supports EIP-2612.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     116,
+     116
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option C: EIP2612 Permit (Extension: [`eip2612GasSponsoring`](../../extensions/eip2612_gas_sponsoring.md))",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-022",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "_Flow:_ Facilitator calls `x402ExactPermit2Proxy.settleWithPermit()`",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     117,
+     117
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option C: EIP2612 Permit (Extension: [`eip2612GasSponsoring`](../../extensions/eip2612_gas_sponsoring.md))",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-023",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client"
+   ],
+   "quote": "The `payload` field must contain:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     121,
+     121
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-024",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`signature`: The signature for `permitWitnessTransferFrom`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     123,
+     123
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-025",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`permit2Authorization`: Parameters to reconstruct the message.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     124,
+     124
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-026",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "`extra.assetTransferMethod` (required): MUST be `\"permit2\"`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     170,
+     170
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-027",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`extra.name` (conditional): The EIP-712 domain name of the token contract.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     171,
+     171
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-028",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Required when the token supports EIP-2612 for gasless Permit2 approval.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     171,
+     171
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-029",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`extra.version` (conditional): The EIP-712 domain version of the token contract.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     172,
+     172
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-030",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Required when the token supports EIP-2612 for gasless Permit2 approval.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     172,
+     172
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-031",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The verifier must execute these checks in order:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     176,
+     176
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-032",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** `payload.signature` is valid and recovers to the `permit2Authorization.from`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     178,
+     178
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-033",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Verify** that the `client` has enabled the Permit2 approval.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     180,
+     180
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-034",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Check for **Sponsored ERC20 Approval** (Extension): Refers to [`erc20ApprovalGasSponsoring`](../../extensions/erc20_gas_sponsoring.md).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     183,
+     183
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-035",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Check for **EIP2612 Permit** (Extension): Refers to [`eip2612GasSponsoring`](../../extensions/eip2612_gas_sponsoring.md).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     184,
+     184
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-036",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**If neither exists:** Return `412 Precondition Failed` (Error Code: `PERMIT2_ALLOWANCE_REQUIRED`).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     185,
+     185
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-037",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "is required",
+   "roles": [
+    "client"
+   ],
+   "quote": "This signals the client that a one-time Direct Approval transaction is required before retrying.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     185,
+     185
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-038",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Verify** the `client` has sufficient balance of the `asset`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     187,
+     187
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-039",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** the `permit2Authorization.amount` covers the payment.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     189,
+     189
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-040",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** the `deadline` (not expired) and `witness.validAfter` (active).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     191,
+     191
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-041",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** the Token and Network match the requirement.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     193,
+     193
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-042",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "_Standard:_ Simulate `x402ExactPermit2Proxy.settle`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     199,
+     199
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-043",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "_With \"Sponsored ERC20 Approval\" (Extension):_ Simulate batch `transfer` -> `approve` -> `settle`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     200,
+     200
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-044",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "_With \"EIP2612 Permit\" (Extension):_ Simulate `x402ExactPermit2Proxy.settleWithPermit`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     201,
+     201
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-045",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Standard Settlement:** If the user has a sufficient direct allowance, call `x402ExactPermit2Proxy.settle`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     207,
+     208
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-046",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**With Sponsored ERC20 Approval (Extension):** If `erc20ApprovalGasSponsoring` is used, the facilitator must construct a batched transaction that executes the sponsored `ERC20.approve` call strictly before the `x402ExactPermit2Proxy.settle` call.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     210,
+     211
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-047",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**With EIP-2612 Permit (Extension):** If `eip2612GasSponsoring` is used, call `x402ExactPermit2Proxy.settleWithPermit`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     213,
+     214
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-048",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "If the settlement transaction broadcasts successfully but its confirmation cannot be established (e.g. a node/RPC error or timeout while waiting for the receipt), the facilitator MAY return `settlement_pending` (see [§9 Error Handling](../../x402-specification-v2.md#9-error-handling)) with the broadcast transaction hash in `transaction`, so the caller can reconcile on chain before retrying.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     216,
+     216
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-049",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "For ERC-7710 to work, the following must be true:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     226,
+     226
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Prerequisites",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-050",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client"
+   ],
+   "quote": "**Delegator Account**: The payer's account must be a smart contract that supports ERC-7710 delegation (e.g., a modular smart account with delegation capabilities).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     228,
+     228
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Prerequisites",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-051",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**Delegation Manager**: A `DelegationManager` contract implementing the `ERC7710Manager` interface must be deployed on the network.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     229,
+     229
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Prerequisites",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-052",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client"
+   ],
+   "quote": "**Active Delegation**: The payer must have created a delegation authorizing the delegate to execute token transfers on their behalf, with appropriate caveats (amount limits, recipient restrictions, etc.).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     230,
+     230
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Prerequisites",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-053",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "[ERC-7715](https://eips.ethereum.org/EIPS/eip-7715) permission requests",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     236,
+     236
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 1: Obtaining a Delegation",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-054",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Direct wallet interactions",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     237,
+     237
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 1: Obtaining a Delegation",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-055",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Pre-configured session keys",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     238,
+     238
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 1: Obtaining a Delegation",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-056",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Other delegation protocols",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     239,
+     239
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 1: Obtaining a Delegation",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-057",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client"
+   ],
+   "quote": "The `payload` field must contain:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     245,
+     245
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-058",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`delegationManager`: The address of the ERC-7710 Delegation Manager contract.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     247,
+     247
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-059",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`permissionContext`: The delegation proof/context required by the specific Delegation Manager implementation.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     248,
+     248
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-060",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`delegator`: The address of the account that created the delegation.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     249,
+     249
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-061",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "`extra.assetTransferMethod` (required): MUST be `\"erc7710\"`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     284,
+     284
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-062",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`extra.name` (optional): The EIP-712 domain name of the token contract.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     285,
+     285
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-063",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Not required for ERC-7710 delegation-based transfers.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     285,
+     285
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-064",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`extra.version` (optional): The EIP-712 domain version of the token contract.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     286,
+     286
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-065",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Not required for ERC-7710 delegation-based transfers.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     286,
+     286
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-066",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Constructs** the `executionCallData` encoding an ERC-20 `transfer(payTo, amount)` call for the required payment.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     296,
+     296
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-067",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Constructs** the `mode` appropriate for the execution (typically `0x00...` for single call mode per ERC-7579).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     298,
+     298
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-068",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Simulates** `delegationManager.redeemDelegations([permissionContext], [mode], [executionCallData])` to verify:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     300,
+     300
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-069",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The delegation is valid and authorizes the intended transfer.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     301,
+     301
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-070",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The delegator has sufficient balance of the asset.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     302,
+     302
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-071",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The transaction will succeed when executed.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     303,
+     303
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-072",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "is required",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The simulation serves as the sole verification mechanism—no trusted list of Delegation Manager implementations is required.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     305,
+     305
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-073",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "facilitator"
+   ],
+   "quote": "**Race Condition Risk**: A facilitator may be vulnerable to a race condition where the client invalidates their delegation between simulation and transaction execution, causing the facilitator to pay gas for a failed transaction.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     309,
+     309
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-074",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Submitting transactions via a private mempool to reduce the window for front-running.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     310,
+     310
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-075",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Building trust signals for client accounts (e.g., reputation systems) that can be used to flag or ban abusive behavior.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     311,
+     311
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-076",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Malicious Delegation Manager Gas Consumption**: A malicious or poorly implemented Delegation Manager could attempt to consume excessive gas during execution.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     313,
+     313
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-077",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "should",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Facilitators should always set an explicit gas limit on their `redeemDelegations` call, as is standard practice for all Ethereum transactions.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     314,
+     314
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-078",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Pre-execution simulation helps identify whether a transaction is likely to use a reasonable amount of gas.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     315,
+     315
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-079",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "should",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "If simulation reveals unexpectedly high gas consumption, this may indicate a \"trap door\" implementation designed to drain facilitator funds, and the transaction should be rejected.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     316,
+     316
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-080",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "It validates the Witness data to ensure the destination cannot be altered by the Facilitator.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     356,
+     356
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > Annex > Reference Implementation: `x402ExactPermit2Proxy`",
+   "kind": "para",
+   "test": "facilitator-api"
   }
  ],
  "error_codes": [

@@ -1,0 +1,87 @@
+//! `r402-evm` — the x402 `exact` scheme on EVM networks.
+//!
+//! This crate implements the strict scheme wire shapes, the network and
+//! default-asset table, EIP-712 typed-data hashing, signature parsing and
+//! classification, and read-only verification over a narrow chain-provider
+//! trait. EIP-3009 and Permit2 are supported. ERC-7710, gas-sponsoring
+//! extensions, the `upto` scheme and transaction fee bumping are explicit
+//! non-goals. Verification of a counterfactual ERC-6492 wallet is fail-closed:
+//! the factory allowlist is empty unless the facilitator configures it. A
+//! counterfactual Permit2 payment is rejected as `permit2_allowance_required`:
+//! without the later gas-sponsoring extensions, an undeployed wallet cannot
+//! have approved Permit2.
+//!
+//! The crate is feature-split by role: `client` for payload creation,
+//! `server` for pricing and requirement finishing, `facilitator` for
+//! verification and settlement, and `local-signer` for a local secp256k1
+//! signer. [`entropy::OsEntropy`] is available to both client and facilitator
+//! builds for operating-system randomness. Settlement uses a write-ahead
+//! transaction model: signing never sends, the ledger records the hash before
+//! submission, and unknown send outcomes remain pending rather than being
+//! retried blindly.
+//!
+//! With `facilitator`, [`rpc::RpcProvider`] implements the chain-provider
+//! trait over alloy JSON-RPC transports. Endpoint display redacts credentials,
+//! paths and query strings; requests use a per-call timeout, HTTP/1.1 and no
+//! system proxy. Reads have bounded jittered retries with ordered endpoint
+//! failover. Raw sends are never retried on one endpoint; if no endpoint can
+//! be connected, the outcome is certainly-unsent and retryable by the driver.
+//!
+//! Stage 1 deliberately does not rebroadcast or fee-bump. If the base fee
+//! rises above a signed transaction's fee cap, that transaction can remain
+//! stuck: its settlement reports `settlement_pending` until the payment
+//! validity window ends, and later transactions of the same facilitator
+//! account queue behind it. Multiple accounts bound the blast radius. Nonce
+//! gap recovery reuses only nonces whose transactions certainly were not
+//! accepted or whose signed-never-sent reservation is older than
+//! [`submitter::RECLAIM_AFTER`]; once reused, the old signed transaction can
+//! never land, while its old ledger record observes `NotYet` until expiry.
+//! This trades a temporary pending record for freedom from permanent nonce
+//! gaps without making double settlement possible.
+#![forbid(unsafe_code)]
+#![cfg_attr(
+    test,
+    allow(
+        unused_crate_dependencies,
+        clippy::panic,
+        clippy::unwrap_used,
+        clippy::unwrap_in_result,
+        clippy::expect_used,
+        clippy::indexing_slicing,
+        clippy::shadow_unrelated,
+        clippy::clone_on_ref_ptr,
+        clippy::redundant_clone,
+        clippy::assert_is_empty,
+        clippy::type_complexity,
+        clippy::default_trait_access,
+        clippy::needless_pass_by_value,
+        clippy::missing_assert_message,
+        clippy::too_many_lines,
+        clippy::excessive_nesting,
+        clippy::significant_drop_tightening,
+        reason = "unit tests use concise panic-driven fixtures, exhaustive tables and explicitly shadowed independent cases"
+    )
+)]
+
+pub mod eip712;
+pub mod entropy;
+pub mod error;
+pub mod networks;
+pub mod provider;
+pub mod signature;
+pub mod wire;
+
+#[cfg(feature = "client")]
+pub mod client;
+#[cfg(feature = "facilitator")]
+mod facilitator;
+#[cfg(feature = "facilitator")]
+pub mod rpc;
+#[cfg(feature = "server")]
+pub mod server;
+#[cfg(feature = "facilitator")]
+pub(crate) mod settle;
+#[cfg(feature = "facilitator")]
+pub mod submitter;
+#[cfg(feature = "facilitator")]
+pub mod verify;

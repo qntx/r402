@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CRATES = [
     "r402-core",
     "r402-client",
+    "r402-evm",
     "r402-facilitator",
     "r402-http",
     "r402-server",

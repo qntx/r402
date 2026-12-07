@@ -79,7 +79,7 @@ def vendor_requirements(dossier):
     scope = [
         r
         for r in reqs
-        if r["id"].startswith(("CORE-", "HTTP-", "FAC-")) or r["id"] in DEDUP_IDS
+        if r["id"].startswith(("CORE-", "HTTP-", "FAC-")) or r["id"] in DEDUP_IDS or r["id"].startswith("SCHEME-EXACT-EVM-")
     ]
     codes = [{"code": c, "requirement": r["id"], "quote": r["quote"]} for c, r in section9_codes(reqs)]
     for code, rid in EXTRA_CODES.items():
@@ -89,7 +89,7 @@ def vendor_requirements(dossier):
         "upstream": data["upstream"],
         "source": "x402-research/dossier/requirements.json",
         "generated_by": "crates/r402-conformance/vendor.py",
-        "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication)",
+        "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-*",
         "requirements": scope,
         "error_codes": codes,
     }
@@ -97,6 +97,100 @@ def vendor_requirements(dossier):
     global CORE_CODES
     CORE_CODES = {c["code"] for c in codes} | {"invalid_scheme"}
     return out
+
+
+def upstream_tree(dossier):
+    """The pinned upstream checkout beside the dossier, verified by commit."""
+    data = json.loads((dossier / "requirements.json").read_text())
+    expected = data["upstream"]["commit"]
+    tree = dossier.parent / "x402"
+    import subprocess
+    actual = subprocess.run(
+        ["git", "-C", str(tree), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    if actual != expected:
+        raise SystemExit(f"upstream checkout is {actual}, dossier requires {expected}")
+    return tree, actual, data
+
+
+def vendor_evm_codes(dossier):
+    tree, commit, data = upstream_tree(dossier)
+    spec = []
+    for r in data["requirements"]:
+        for code in re.findall(r"`(invalid_exact_evm_[a-z0-9_]+)`", r["quote"]):
+            spec.append({
+                "code": code,
+                "requirement": r["id"],
+                "quote": r["quote"],
+                "source": r["source"],
+            })
+    rel = "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts"
+    text = (tree / rel).read_text()
+    reference = [
+        {"constant": name, "code": code}
+        for name, code in re.findall(r"export const (\w+) = \"([^\"]+)\";", text)
+    ]
+    out = {
+        "upstream": {"repo": data["upstream"]["repo"], "commit": commit},
+        "generated_by": "crates/r402-conformance/vendor.py",
+        "spec_source": "specs/x402-specification-v2.md and specs/schemes/exact/scheme_exact_evm.md",
+        "reference_source": {"path": rel, "commit": commit},
+        "spec_codes": spec,
+        "reference_codes": reference,
+    }
+    write_json(HERE / "requirements" / "evm-codes.json", out)
+    write_json(HERE.parent / "r402-evm" / "tests" / "data" / "evm-codes.json", out)
+
+
+def vendor_evm_default_assets(dossier):
+    tree, commit, data = upstream_tree(dossier)
+    rel = "typescript/packages/mechanisms/evm/src/defaultAssets.ts"
+    text = (tree / rel).read_text()
+    entries = []
+    network_re = re.compile(r'"(eip155:(\d+))":\s*\[\s*\{(.*?)\}', re.DOTALL)
+    field_re = {
+        "asset": re.compile(r'asset:\s*"([^"]+)"'),
+        "name": re.compile(r'name:\s*"([^"]+)"'),
+        "version": re.compile(r'version:\s*"([^"]+)"'),
+        "decimals": re.compile(r'decimals:\s*(\d+)'),
+        "symbol": re.compile(r'symbol:\s*"([^"]+)"'),
+        "assetTransferMethod": re.compile(r'assetTransferMethod:\s*"([^"]+)"'),
+        "supportsEip2612": re.compile(r'supportsEip2612:\s*(true|false)'),
+    }
+    for match in network_re.finditer(text):
+        network, chain, body = match.groups()
+        fields = {}
+        for key, pattern in field_re.items():
+            found = pattern.search(body)
+            if found:
+                raw = found.group(1)
+                if key in {"asset", "name", "version", "symbol", "assetTransferMethod"}:
+                    raw = json.loads("\"" + raw + "\"")
+                fields[key] = raw
+        required = ["asset", "name", "version", "decimals", "symbol"]
+        if any(key not in fields for key in required):
+            raise SystemExit(f"could not parse index-0 default asset for {network}")
+        entries.append({
+            "network": network,
+            "chainId": int(chain),
+            "asset": fields["asset"],
+            "name": fields["name"],
+            "version": fields["version"],
+            "decimals": int(fields["decimals"]),
+            "symbol": fields["symbol"],
+            "assetTransferMethod": fields.get("assetTransferMethod", "eip3009"),
+            "supportsEip2612": fields.get("supportsEip2612") == "true",
+        })
+    if not entries:
+        raise SystemExit("parsed no default-asset networks")
+    out = {
+        "upstream": {"repo": data["upstream"]["repo"], "commit": commit},
+        "generated_by": "crates/r402-conformance/vendor.py",
+        "source": {"path": rel, "commit": commit, "selection": "index-0 entry per network"},
+        "networks": entries,
+    }
+    write_json(HERE.parent / "r402-evm" / "tests" / "data" / "default-assets.json", out)
 
 
 def write_json(path, value):
@@ -145,6 +239,14 @@ def classify(v, origin):
     vid, vtype = v["id"], v["type"]
     base, _, header = vtype.partition(":")
     entry = {"id": vid, "file": origin}
+    if vid == "SPEC-SCHEME-EXACT-EVM-001":
+        return {**entry, "kind": "evm_payload", "expect": "accept", "upstream": v["valid"]}
+    if vid == "SPEC-SCHEME-EXACT-EVM-002":
+        return {**entry, "kind": "excluded",
+                "reason": "invalid JSON in the spec block: an inline `//` comment inside permit2Authorization and a missing comma after the accepted object; the hand-repaired copy is replayed in r402-evm"}
+    if vid == "SPEC-SCHEME-EXACT-EVM-003":
+        return {**entry, "kind": "excluded",
+                "reason": "ERC-7710 exact-EVM example; ERC-7710 is not shipped in the reference facilitator (dossier Q20) and the payload contains elided placeholder values"}
     notes = v.get("notes")
     notes = "; ".join(notes) if isinstance(notes, list) else (notes or "")
     if base in EXCLUDED_TYPES:
@@ -258,6 +360,34 @@ def outcome(entry, base, obj, v):
     reason_field = "invalidReason" if base == "VerifyResponse" else "errorReason"
     complete = base == "VerifyResponse" or ("transaction" in obj and "network" in obj)
     code = v.get("expected_error")
+    provenance_file = v.get("provenance", {}).get("file", "")
+    exact_evm = ("/mechanisms/evm/exact/" in provenance_file
+                 or "/mechanisms/evm/test/unit/exact/" in provenance_file
+                 or provenance_file == "python/x402/tests/unit/mechanisms/evm/test_facilitator.py")
+    if exact_evm and isinstance(code, str) and (code.startswith("eip2612_") or code.startswith("erc20_")):
+        return {**entry, "kind": "excluded",
+                "reason": f"gas-sponsoring extension code `{code}`; extensions are replayed by r402-extensions (stage 3)"}
+    if exact_evm:
+        out = {**entry, "kind": "evm_outcome", "type": base, "outcome": v["valid"],
+               "upstream": v["valid"], "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment"}
+        if code is not None:
+            if obj.get(reason_field) != code:
+                return {**entry, "kind": "excluded", "reason": "assertion fragment whose reason field differs from expected_error"}
+            out["scheme_code"] = code
+            divergences = {
+                "invalid_exact_evm_signature": "TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature",
+                "invalid_exact_evm_required_amount": "reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch",
+                "invalid_exact_evm_transaction_failed": "reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast",
+                "invalid_exact_evm_scheme": "reference-only code; r402-evm uses the core unsupported_scheme rejection",
+                "invalid_exact_evm_network_mismatch": "reference-only code; r402-evm uses the core invalid_network rejection",
+                "invalid_exact_evm_payload": "reference-only malformed-payload spelling; r402-evm uses the core invalid_payload rejection",
+                "invalid_exact_evm_token_name_mismatch": "reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code",
+                "invalid_exact_evm_token_version_mismatch": "reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code",
+                "invalid_exact_evm_insufficient_balance": "reference-only simulation diagnostic; r402-evm uses the core insufficient_funds rejection",
+            }
+            if code in divergences:
+                out["differs"] = divergences[code]
+        return out
     out = {**entry, "kind": "code" if not complete else "decode", "type": base, "outcome": v["valid"],
            "upstream": v["valid"], "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed"}
     if complete:
@@ -303,7 +433,7 @@ def disputed_table(verdicts):
         why = v.get("disputed") or v.get("differs")
         if not why:
             continue
-        verdict = v["expect"] + (f" (`{v['code']}`)" if v.get("code") else "")
+        verdict = v.get("expect", v["kind"]) + (f" (`{v['code']}`)" if v.get("code") else "")
         flag = {True: "valid", False: "invalid", None: "inconsistent"}[v.get("upstream")]
         why = why.replace("|", "\\|").replace("\n", " ").replace("[", "\\[").replace("]", "\\]")
         rows.append(f"| `{v['id']}` | {flag} | {verdict} | {why} |")
@@ -327,6 +457,8 @@ def main():
     vendor_requirements(dossier)
     verdicts = vendor_vectors(dossier)
     write_table(verdicts)
+    vendor_evm_codes(dossier)
+    vendor_evm_default_assets(dossier)
     kinds = {}
     for v in verdicts:
         kinds[v["kind"]] = kinds.get(v["kind"], 0) + 1

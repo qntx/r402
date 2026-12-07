@@ -1,0 +1,112 @@
+{
+  "metadata": {
+    "upstreamCommit": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+    "upstreamPackages": {
+      "@x402/core": "2.33.0",
+      "@x402/evm": "2.33.0"
+    },
+    "node": "v22.23.5",
+    "fixedClockSeconds": 10000,
+    "fixedKey": "0x0000000000000000000000000000000000000000000000000000000000000002",
+    "deterministicRandomBytes": [
+      "0x70 repeated 32 times",
+      "0x71 repeated 32 times"
+    ]
+  },
+  "payloads": [
+    {
+      "id": "ts-eip3009",
+      "method": "eip3009",
+      "paymentPayload": {
+        "x402Version": 2,
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "10000",
+          "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+          "maxTimeoutSeconds": 60,
+          "extra": {
+            "assetTransferMethod": "eip3009",
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        "payload": {
+          "authorization": {
+            "from": "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF",
+            "to": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+            "value": "10000",
+            "validAfter": "0",
+            "validBefore": "10060",
+            "nonce": "0x7070707070707070707070707070707070707070707070707070707070707070"
+          },
+          "signature": "0x4669bfb47e9b64bd19fbe9978c9d1e36aa6ea04f0cc3edf4863a452ed10c9df62c2414a4ffed78e56b8dbdcab52029a8968bcc496545f4848484306df23f69031b"
+        }
+      },
+      "requirements": {
+        "scheme": "exact",
+        "network": "eip155:84532",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "amount": "10000",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "maxTimeoutSeconds": 60,
+        "extra": {
+          "assetTransferMethod": "eip3009",
+          "name": "USDC",
+          "version": "2"
+        }
+      }
+    },
+    {
+      "id": "ts-permit2",
+      "method": "permit2",
+      "paymentPayload": {
+        "x402Version": 2,
+        "accepted": {
+          "scheme": "exact",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "10000",
+          "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+          "maxTimeoutSeconds": 60,
+          "extra": {
+            "assetTransferMethod": "permit2",
+            "name": "USDC",
+            "version": "2"
+          }
+        },
+        "payload": {
+          "signature": "0xd61691411fb7e785e8c0286f2176eb07c96130bb48e76186e80d8481aa19756f09a2fc760f1d8da3e6c66d20a6a00d1182a6999027457713dafc92a6764f7c131c",
+          "permit2Authorization": {
+            "from": "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF",
+            "permitted": {
+              "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+              "amount": "10000"
+            },
+            "spender": "0x402085c248EeA27D92E8b30b2C58ed07f9E20001",
+            "nonce": "51311788563987176795543220807771504264390228498891700927289047030957582938481",
+            "deadline": "10060",
+            "witness": {
+              "to": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+              "validAfter": "0"
+            }
+          }
+        }
+      },
+      "requirements": {
+        "scheme": "exact",
+        "network": "eip155:84532",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "amount": "10000",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "maxTimeoutSeconds": 60,
+        "extra": {
+          "assetTransferMethod": "permit2",
+          "name": "USDC",
+          "version": "2"
+        }
+      }
+    }
+  ]
+}

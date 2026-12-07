@@ -119,63 +119,74 @@
  {
   "id": "GO-0014",
   "file": "sdk-tests-go.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "scheme_code": "invalid_exact_evm_required_amount"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_required_amount",
+  "differs": "reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch"
  },
  {
   "id": "GO-0015",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "scheme-defined code `invalid_exact_evm_required_amount` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_required_amount",
+  "differs": "reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch"
  },
  {
   "id": "GO-0016",
   "file": "sdk-tests-go.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "code": "invalid_exact_evm_payload_recipient_mismatch"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_payload_recipient_mismatch"
  },
  {
   "id": "GO-0017",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "scheme-defined code `invalid_exact_evm_signature` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_signature",
+  "differs": "TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature"
  },
  {
   "id": "GO-0018",
   "file": "sdk-tests-go.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
   "scheme_code": "eip6492_factory_not_allowed"
  },
  {
   "id": "GO-0019",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "scheme-defined code `invalid_exact_evm_transfer_event_mismatch` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_transfer_event_mismatch"
  },
  {
   "id": "GO-0020",
   "file": "sdk-tests-go.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
   "scheme_code": "invalid_exact_evm_non_canonical_signature"
  },
  {
@@ -384,8 +395,11 @@
  {
   "id": "GO-0043",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "assertion fragment without the required transaction and network; the full response is the mechanism's (stage 1)"
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": true,
+  "upstream": true,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment"
  },
  {
   "id": "GO-0044",
@@ -531,35 +545,33 @@
  {
   "id": "PY-0005",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
   "scheme_code": "invalid_exact_evm_non_canonical_signature"
  },
  {
   "id": "PY-0006",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "scheme_code": "invalid_exact_evm_required_amount"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_required_amount",
+  "differs": "reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch"
  },
  {
   "id": "PY-0007",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "SettleResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "code": "settlement_pending"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "settlement_pending"
  },
  {
   "id": "PY-0008",
@@ -605,134 +617,126 @@
  {
   "id": "PY-0014",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "code": "invalid_exact_evm_payload_authorization_value_mismatch"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_payload_authorization_value_mismatch"
  },
  {
   "id": "PY-0015",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "code": "invalid_exact_evm_payload_authorization_value_mismatch"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_payload_authorization_value_mismatch"
  },
  {
   "id": "PY-0016",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "scheme_code": "invalid_exact_evm_token_name_mismatch"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_token_name_mismatch",
+  "differs": "reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code"
  },
  {
   "id": "PY-0017",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "scheme_code": "invalid_exact_evm_token_version_mismatch"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_token_version_mismatch",
+  "differs": "reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code"
  },
  {
   "id": "PY-0018",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
   "scheme_code": "invalid_exact_evm_transaction_simulation_failed"
  },
  {
   "id": "PY-0019",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
   "scheme_code": "eip6492_factory_not_allowed"
  },
  {
   "id": "PY-0020",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
   "scheme_code": "invalid_exact_evm_payload_undeployed_smart_wallet"
  },
  {
   "id": "PY-0021",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
   "scheme_code": "invalid_exact_evm_nonce_already_used"
  },
  {
   "id": "PY-0022",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "scheme_code": "invalid_exact_evm_insufficient_balance"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_insufficient_balance",
+  "differs": "reference-only simulation diagnostic; r402-evm uses the core insufficient_funds rejection"
  },
  {
   "id": "PY-0023",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "code": "invalid_exact_evm_payload_signature"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_payload_signature"
  },
  {
   "id": "PY-0024",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
   "scheme_code": "asset_not_deployed_contract"
  },
  {
   "id": "PY-0025",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "scheme_code": "invalid_exact_evm_payload"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_payload",
+  "differs": "reference-only malformed-payload spelling; r402-evm uses the core invalid_payload rejection"
  },
  {
   "id": "PY-0026",
@@ -985,12 +989,11 @@
  {
   "id": "PY-0049",
   "file": "sdk-tests-py.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": true,
   "upstream": true,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment"
  },
  {
   "id": "PY-0050",
@@ -1662,166 +1665,162 @@
  {
   "id": "TS-0066",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
   "scheme_code": "invalid_exact_evm_missing_eip712_domain"
  },
  {
   "id": "TS-0067",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "scheme_code": "invalid_exact_evm_network_mismatch"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_network_mismatch",
+  "differs": "reference-only code; r402-evm uses the core invalid_network rejection"
  },
  {
   "id": "TS-0068",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "code": "invalid_exact_evm_payload_recipient_mismatch"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_payload_recipient_mismatch"
  },
  {
   "id": "TS-0069",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "code": "invalid_exact_evm_payload_authorization_value_mismatch"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_payload_authorization_value_mismatch"
  },
  {
   "id": "TS-0070",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
   "scheme_code": "permit2_deadline_expired"
  },
  {
   "id": "TS-0071",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
   "scheme_code": "invalid_permit2_spender"
  },
  {
   "id": "TS-0072",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
   "scheme_code": "invalid_permit2_recipient_mismatch"
  },
  {
   "id": "TS-0073",
   "file": "sdk-tests-ts.json",
-  "kind": "code",
+  "kind": "evm_outcome",
   "type": "SettleResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "code": "settlement_pending"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "settlement_pending"
  },
  {
   "id": "TS-0074",
   "file": "sdk-tests-ts.json",
-  "kind": "excluded",
-  "reason": "scheme-defined code `invalid_exact_evm_transaction_failed` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_transaction_failed",
+  "differs": "reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast"
  },
  {
   "id": "TS-0075",
   "file": "sdk-tests-ts.json",
-  "kind": "code",
+  "kind": "evm_outcome",
   "type": "SettleResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "code": "settlement_pending"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "settlement_pending"
  },
  {
   "id": "TS-0076",
   "file": "sdk-tests-ts.json",
-  "kind": "excluded",
-  "reason": "scheme-defined code `invalid_permit2_signature` in an assertion fragment; replayed by the mechanism crate (stage 1 and later)"
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_permit2_signature"
  },
  {
   "id": "TS-0077",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "scheme_code": "invalid_exact_evm_signature"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_signature",
+  "differs": "TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature"
  },
  {
   "id": "TS-0078",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "code": "permit2_allowance_required"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "permit2_allowance_required"
  },
  {
   "id": "TS-0079",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
-  "type": "VerifyResponse",
-  "outcome": false,
-  "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "scheme_code": "eip2612_spender_not_permit2"
+  "kind": "excluded",
+  "reason": "gas-sponsoring extension code `eip2612_spender_not_permit2`; extensions are replayed by r402-extensions (stage 3)"
  },
  {
   "id": "TS-0080",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
   "scheme_code": "eip6492_factory_not_allowed"
  },
  {
   "id": "TS-0081",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": false,
   "upstream": false,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept",
-  "scheme_code": "invalid_exact_evm_signature"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_signature",
+  "differs": "TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature"
  },
  {
   "id": "TS-0082",
@@ -2068,18 +2067,20 @@
  {
   "id": "TS-0104",
   "file": "sdk-tests-ts.json",
-  "kind": "decode",
+  "kind": "evm_outcome",
   "type": "VerifyResponse",
   "outcome": true,
   "upstream": true,
-  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
-  "expect": "accept"
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment"
  },
  {
   "id": "TS-0105",
   "file": "sdk-tests-ts.json",
-  "kind": "excluded",
-  "reason": "assertion fragment without the required transaction and network; the full response is the mechanism's (stage 1)"
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": true,
+  "upstream": true,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment"
  },
  {
   "id": "TS-0106",
@@ -3123,8 +3124,7 @@
  {
   "id": "SPEC-SCHEME-EXACT-EVM-001",
   "file": "spec-examples.json",
-  "kind": "decode",
-  "type": "PaymentPayload",
+  "kind": "evm_payload",
   "expect": "accept",
   "upstream": true
  },
@@ -3132,15 +3132,13 @@
   "id": "SPEC-SCHEME-EXACT-EVM-002",
   "file": "spec-examples.json",
   "kind": "excluded",
-  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+  "reason": "invalid JSON in the spec block: an inline `//` comment inside permit2Authorization and a missing comma after the accepted object; the hand-repaired copy is replayed in r402-evm"
  },
  {
   "id": "SPEC-SCHEME-EXACT-EVM-003",
   "file": "spec-examples.json",
-  "kind": "decode",
-  "type": "PaymentPayload",
-  "expect": "accept",
-  "upstream": true
+  "kind": "excluded",
+  "reason": "ERC-7710 exact-EVM example; ERC-7710 is not shipped in the reference facilitator (dossier Q20) and the payload contains elided placeholder values"
  },
  {
   "id": "SPEC-SCHEME-EXACT-HEDERA-001",

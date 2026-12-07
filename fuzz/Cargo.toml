@@ -35,6 +35,14 @@ path = "../crates/r402-testkit"
 [dependencies.r402-core]
 path = "../crates/r402-core"
 
+[dependencies.r402-evm]
+path = "../crates/r402-evm"
+
+[dependencies.alloy-primitives]
+version          = "1.7.3"
+default-features = false
+features         = ["std", "k256"]
+
 # Isolated from the parent workspace so the main gates never see libFuzzer.
 [workspace]
 members = ["."]
@@ -140,6 +148,27 @@ bench = false
 [[bin]]
 name  = "facilitator_bodies"
 path  = "fuzz_targets/facilitator_bodies.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "evm_payload"
+path  = "fuzz_targets/evm_payload.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "evm_extra"
+path  = "fuzz_targets/evm_extra.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "evm_signature"
+path  = "fuzz_targets/evm_signature.rs"
 test  = false
 doc   = false
 bench = false

@@ -16,6 +16,7 @@ db-urls      = ["https://github.com/RustSec/advisory-db"]
 yanked       = "deny"
 unmaintained = "all"
 unsound      = "all"
+ignore       = [{ id = "RUSTSEC-2026-0387", reason = "REACHABLE once phase 2 lands: facilitator transaction signing (AccountSubmitter) and LocalSigner run secret scalars through affected crypto-bigint 0.5 operations (via k256 0.13 <- alloy-primitives / alloy-signer(-local)); exploitation needs a local or co-resident timing channel on the signing host; signature recovery in verify processes only public inputs; no fix is compatible with alloy's k256 0.13 pin; review by 2027-03-06" }, { id = "RUSTSEC-2024-0436", reason = "paste is unmaintained but is a proc-macro executed at build time only, via alloy-primitives and syn-solidity/alloy-sol-macro; no paste code is linked into any binary; no safe upgrade is available in the alloy 1.7.3 dependency line; review by 2027-03-06" }]
 
 [licenses]
 unused-allowed-license = "warn"
