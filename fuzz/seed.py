@@ -207,6 +207,16 @@ def main():
     add("facilitator_bodies", "fixed-settle-valid-one-key", keyed)
     add("facilitator_bodies", "fixed-settle-valid-two-keys", repeated)
     add("facilitator_bodies", "fixed-supported", b"\2")
+    svm_wire = [
+        b"{}",
+        b'{"feePayer":"11111111111111111111111111111111"}',
+        b'{"transaction":""}',
+        b'{"feePayer":"11111111111111111111111111111111","transactionVersions":[0],"splits":[]}',
+    ]
+    for i, value in enumerate(svm_wire):
+        add("svm_wire", f"fixed-{i:02d}", value)
+    for i, value in enumerate([b"", b"AAAA", b"____", bytes(range(64))]):
+        add("svm_transaction", f"fixed-{i:02d}", value)
 
     idempotency_seeds = {
         "hex-32": b"0123456789abcdef0123456789abcdef",

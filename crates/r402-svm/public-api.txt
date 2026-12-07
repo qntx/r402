@@ -1,0 +1,140 @@
+module client — Buyer-side Solana `exact` payload construction.
+struct client::ClientConfig — Client transaction-cost configuration.
+enum client::ConfigError — Invalid client-mechanism configuration.
+struct client::ExactSvmClient — Solana exact client mechanism.
+method client::ExactSvmClient::new — Creates a client mechanism.
+module error — Solana `exact` mechanism wire error codes.
+enum error::SvmErrorCode — A wire error code emitted by the Solana `exact` mechanism.
+constant error::SvmErrorCode::ALL — Every code in the table, in table order.
+method error::SvmErrorCode::as_str — The code as written on the wire.
+method error::SvmErrorCode::is_spec — Whether the code is named by the SVM scheme specification.
+method error::SvmErrorCode::rejection — A rejection carrying this code.
+struct error::UnknownSvmErrorCode — The string is not a code of the [`SvmErrorCode`] table.
+module facilitator — Facilitator mechanism object for Solana `exact`.
+enum facilitator::ConfigError — Invalid facilitator configuration.
+struct facilitator::ExactSvmFacilitator — The Solana exact facilitator mechanism.
+method facilitator::ExactSvmFacilitator::new — Creates the facilitator mechanism.
+struct facilitator::FacilitatorConfig — Facilitator policy and chain-observation configuration.
+module inspect — Static Path 1 inspection of decoded standard-wallet transactions.
+struct inspect::Inspection — The facts learned by successful static inspection.
+struct inspect::InstructionIdentity — One instruction identity in a preflight or postflight tuple.
+type alias inspect::InstructionTuple — One ordered tuple of instruction identities.
+struct inspect::Terms — Static facilitation terms against which a transaction is inspected.
+function inspect::inspect — Statically inspects one canonical decoded transaction.
+module networks — Solana CAIP-2 network constants and default assets.
+constant networks::DEFAULT_ASSETS — USDC defaults for the three conventional Solana public clusters.
+struct networks::DefaultAsset — A default asset for one Solana network.
+constant networks::SOLANA_DEVNET — Solana devnet.
+constant networks::SOLANA_MAINNET — Solana mainnet-beta.
+constant networks::SOLANA_TESTNET — Solana testnet. This constant is not named by the specification text; it
+function networks::default_asset — Returns the default asset of `network`, when one is known.
+module programs — Fixed Solana program addresses and byte layouts used by Path 1.
+constant programs::ATA_PROGRAM — Associated Token Account program.
+constant programs::COMPUTE_BUDGET_PROGRAM — Compute Budget program.
+constant programs::COMPUTE_LIMIT_DISCRIMINATOR — `SetComputeUnitLimit` discriminator.
+constant programs::COMPUTE_PRICE_DISCRIMINATOR — `SetComputeUnitPrice` discriminator.
+constant programs::CREATE_IDEMPOTENT_DISCRIMINATOR — ATA `CreateIdempotent` discriminator.
+constant programs::LIGHTHOUSE_PROGRAM — Lighthouse assertion program.
+constant programs::MEMO_PROGRAM — SPL Memo program.
+struct programs::Mint — The parsed base fields of an SPL Token or Token-2022 mint account.
+constant programs::SYSTEM_PROGRAM — System program.
+constant programs::TOKEN_2022_PROGRAM — Token-2022 program.
+constant programs::TOKEN_PROGRAM — SPL Token program.
+constant programs::TRANSFER_CHECKED_DISCRIMINATOR — `TransferChecked` discriminator.
+struct programs::TransferCheckedData — A decoded `TransferChecked` instruction body.
+function programs::associated_token_address — Derives the associated token address of `owner` for `mint` under
+function programs::decode_compute_unit_limit — Decodes a `SetComputeUnitLimit` instruction body of exactly five bytes.
+function programs::decode_compute_unit_price — Decodes a `SetComputeUnitPrice` instruction body of exactly nine bytes.
+function programs::decode_transfer_checked — Decodes a `TransferChecked` instruction body of exactly ten bytes.
+function programs::encode_compute_unit_limit — Encodes a `SetComputeUnitLimit` instruction body.
+function programs::encode_compute_unit_price — Encodes a `SetComputeUnitPrice` instruction body.
+function programs::encode_transfer_checked — Encodes a `TransferChecked` instruction body.
+function programs::parse_mint — Parses the shared 82-byte base layout of SPL Token and Token-2022 mints.
+module provider — Chain provider and transaction submitter traits.
+struct provider::Account — A chain account relevant to verification.
+enum provider::ChainError — A typed chain failure, with upstream text deliberately removed.
+enum provider::Commitment — Commitment level of a chain answer.
+struct provider::LatestBlockhash — A recent blockhash and its last valid block height.
+trait provider::Provider — Read-only chain access used by verification and settlement.
+trait method provider::Provider::account — Fetches one account.
+trait method provider::Provider::block_height — Fetches the block height at `commitment`.
+trait method provider::Provider::latest_blockhash — Fetches the latest blockhash at processed commitment.
+trait method provider::Provider::signature_status — Fetches a signature status, searching transaction history.
+trait method provider::Provider::simulate — Simulates a wire transaction without replacing its blockhash.
+enum provider::Sent — The result of submitting a transaction.
+struct provider::SignatureStatus — The observed status of a transaction signature.
+struct provider::Simulation — A transaction simulation result.
+trait provider::Submitter — Signing and sending authority owned by the facilitator.
+trait method provider::Submitter::fee_payers — Every fee-payer address this submitter manages.
+trait method provider::Submitter::send — Sends a fully signed wire transaction with preflight skipped.
+trait method provider::Submitter::sign — Signs a raw message with `fee_payer`.
+module rpc — Hand-written Solana JSON-RPC client.
+struct rpc::RpcClient — A bounded JSON-RPC 2.0 client.
+method rpc::RpcClient::new — Creates a client. The endpoint is never shown in errors or debug output.
+method rpc::RpcClient::send_transaction — Sends a signed transaction without client-side retries.
+struct rpc::RpcConfig — RPC client behavior bounds.
+struct rpc::RpcError — RPC construction or transport failure with endpoint and bodies removed.
+struct rpc::RpcSubmitter — A submitter that signs with local signer objects and sends through RPC.
+method rpc::RpcSubmitter::new — Creates a submitter.
+module server — Resource-server side of Solana `exact`.
+enum server::ConfigError — Invalid server-mechanism configuration.
+struct server::ExactSvmServer — Solana exact server mechanism.
+method server::ExactSvmServer::new — Creates the server mechanism.
+module settle — The chain-specific settlement steps for Solana `exact`.
+struct settle::ExactSvmSettlement — Solana exact settlement steps driven by core's settlement machine.
+method settle::ExactSvmSettlement::new — Creates settlement steps from a verifier and chain authority.
+constant settle::LANDING_WINDOW — Conservative duration in which a currently valid blockhash can land.
+struct settle::SignedTx — A fully signed transaction carried from prepare to submit.
+module signer — Signing abstraction used by clients and facilitator submitters.
+struct signer::LocalSigner — A local Ed25519 keypair signer.
+method signer::LocalSigner::from_base58 — Creates a signer from a base58-encoded 64-byte keypair.
+method signer::LocalSigner::from_keypair_bytes — Creates a signer from 64 keypair bytes and zeroizes the caller's copy.
+trait signer::Signer — A message signer.
+trait method signer::Signer::address — The signer's public address.
+trait method signer::Signer::sign_message — Signs the exact raw message bytes.
+struct signer::SignerError — A signing failure that never carries key material.
+method signer::SignerError::message — The diagnostic text.
+method signer::SignerError::new — Creates an error from safe diagnostic text.
+module transaction — Canonical Solana transaction decoding and sanitisation.
+struct transaction::DecodedTransaction — A canonically encoded, sanitised versioned transaction.
+method transaction::DecodedTransaction::message_bytes — The exact raw message bytes covered by the signatures.
+method transaction::DecodedTransaction::message_hash — Solana's hash of the raw message bytes.
+method transaction::DecodedTransaction::transaction — The decoded transaction.
+method transaction::DecodedTransaction::version — The message format version.
+method transaction::DecodedTransaction::wire — The canonical serialized transaction bytes.
+enum transaction::MessageVersion — The message format version of a decoded transaction.
+function transaction::decode — Decodes standard-alphabet base64 into a sanitised canonical transaction.
+module verify — Read-only payment verification.
+struct verify::Checked — The result of successful read-only verification.
+struct verify::Policy — Static sponsor policy applied by verification and settlement.
+struct verify::Verifier — Read-only verifier. It has no signing or sending object by construction.
+method verify::Verifier::check — Verifies one payment without signing, sending or writing state.
+method verify::Verifier::new — Creates a verifier.
+method verify::Verifier::terms — Builds static inspection terms from authoritative requirements only.
+function verify::chain_error_name — The safe, fixed text naming a chain-error kind.
+function verify::simulation_rejection — Maps one simulation failure to the fixed verify/prepare rejection.
+module wire — Scheme-specific JSON wire types for Solana `exact`.
+struct wire::ExactSvmExtra — The requirements `extra` object owned by the exact SVM scheme.
+method wire::ExactSvmExtra::parse — Parses requirements `extra`, failing closed on malformed payment terms.
+method wire::ExactSvmExtra::to_object — Serializes the extra object without null fields.
+struct wire::ExactSvmPayload — The payload object of an exact SVM payment.
+method wire::ExactSvmPayload::from_object — Parses the buyer payload object. Unknown fields are ignored.
+method wire::ExactSvmPayload::to_object — Serializes the payload object.
+struct wire::KindExtra — Facilitator capability data advertised in `kinds[].extra`.
+method wire::KindExtra::parse — Parses capability data, failing closed for absent capabilities.
+method wire::KindExtra::to_object — Serializes capabilities, omitting false/zero fail-closed defaults.
+struct wire::Leg — One payment leg, primary first and then splits in requirements order.
+constant wire::MAX_LEGACY_V0_BYTES — Maximum serialized size of legacy and version-0 transactions.
+constant wire::MAX_MEMO_BYTES — Maximum byte length of a seller memo.
+constant wire::MAX_SPLITS — Maximum number of split recipients.
+constant wire::MAX_SPLIT_MEMO_BYTES — Maximum byte length of a split display memo.
+constant wire::MAX_TRANSACTION_BASE64 — Maximum base64 length accepted before version inspection.
+struct wire::Split — A declared split recipient.
+struct wire::SplitTerms — Split-related terms parsed without requiring a fee payer.
+struct wire::TransactionVersions — The set of transaction message versions advertised or accepted.
+constant wire::TransactionVersions::V0 — Version 0 only.
+method wire::TransactionVersions::contains — Whether the set contains `version`.
+method wire::TransactionVersions::parse — Parses a JSON array of integer versions 0 and 1.
+method wire::TransactionVersions::to_value — Serializes the set as a JSON array.
+function wire::legs — Computes the payment legs from the total amount and split terms.
+function wire::parse_split_terms — Parses split fields from one requirements-extra object.

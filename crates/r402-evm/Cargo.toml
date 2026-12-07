@@ -38,7 +38,7 @@ thiserror.workspace        = true
 futures-executor.workspace = true
 proptest.workspace         = true
 r402-testkit.workspace     = true
-tokio.workspace            = true
+tokio                      = { workspace = true, features = ["rt", "net", "time"] }
 
 [lints]
 workspace = true

@@ -24,6 +24,7 @@ CRATES = [
     "r402-facilitator",
     "r402-http",
     "r402-server",
+    "r402-svm",
     "r402-testkit",
     "r402",
     "r402-conformance",

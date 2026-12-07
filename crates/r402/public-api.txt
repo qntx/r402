@@ -1,5 +1,7 @@
 module client
 module core
+module evm
 module facilitator
 module http
 module server
+module svm

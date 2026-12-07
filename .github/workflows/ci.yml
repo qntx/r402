@@ -150,10 +150,40 @@ jobs:
         env:
           R402_REQUIRE_ANVIL: "1"
         run: cargo test -p r402-evm --all-features --test chain -- --nocapture
+      - name: Run the EVM e2e smoke
+        run: R402_E2E_MECHANISM=evm bash e2e/smoke.sh
+
+  svm-chain:
+    name: SVM validator chain tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: svm-chain
+      - name: Download and verify the pinned Agave release
+        run: |
+          curl -fL https://github.com/anza-xyz/agave/releases/download/v4.4.2/solana-release-x86_64-unknown-linux-gnu.tar.bz2 -o /tmp/solana-release.tar.bz2
+          echo "165d29fa81f8a0bce57c647124e38b3e0f1a03fedbb29c2d197df1a780467b1b  /tmp/solana-release.tar.bz2" | sha256sum -c -
+          mkdir -p /tmp/agave
+          tar -xjf /tmp/solana-release.tar.bz2 -C /tmp/agave
+      - name: Run the SVM chain tests
+        env:
+          R402_SOLANA_TEST_VALIDATOR: /tmp/agave/solana-release/bin/solana-test-validator
+        run: cargo test -p r402-svm --all-features --test chain -- --nocapture
+      - name: Run the SVM e2e smoke
+        env:
+          R402_SOLANA_TEST_VALIDATOR: /tmp/agave/solana-release/bin/solana-test-validator
+        run: R402_E2E_MECHANISM=svm bash e2e/smoke.sh
 
   gate:
     if: always()
-    needs: [taplo, ci, toolchain, nightly-lint, wasm32, fuzz, conformance, evm-chain]
+    needs: [taplo, ci, toolchain, nightly-lint, wasm32, fuzz, conformance, evm-chain, svm-chain]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

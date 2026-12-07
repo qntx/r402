@@ -1,28 +1,30 @@
-//! Upstream-e2e facilitator process backed by the fake test mechanism.
+//! Upstream-e2e facilitator process backed by a test, EVM or Solana mechanism.
 
 #![allow(
     clippy::print_stdout,
     clippy::print_stderr,
     clippy::unwrap_used,
     clippy::expect_used,
+    clippy::unwrap_in_result,
     reason = "process harness example"
 )]
 
-use std::collections::BTreeMap;
 use std::process::ExitCode;
 use std::sync::Arc;
 
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use r402_core::ledger::MemoryLedger;
-use r402_core::network::{Network, NetworkPattern};
+use r402_core::network::NetworkPattern;
 use r402_core::time::Clock;
 use r402_facilitator::{FacilitatorBuilder, RouterConfig, Runtime};
 use r402_http::runtime::{SystemClock, TokioRuntime};
-use r402_testkit::fake::FakeMechanism;
 use tokio::net::TcpListener;
 use tokio::sync::Notify;
 
+mod e2e;
+
+use e2e::Mechanism;
 fn json(body: &'static str) -> Response {
     (
         [(axum::http::header::CONTENT_TYPE, "application/json")],
@@ -31,19 +33,12 @@ fn json(body: &'static str) -> Response {
         .into_response()
 }
 
-fn mechanism_available() -> bool {
-    std::env::var("R402_E2E_MECHANISM")
-        .as_deref()
-        .unwrap_or("fake")
-        == "fake"
-}
-
 #[tokio::main]
 async fn main() -> ExitCode {
-    if !mechanism_available() {
-        eprintln!("mechanism family not available in this build (stage 1b/1c)");
-        return ExitCode::FAILURE;
-    }
+    let mechanism_kind = match Mechanism::from_env() {
+        Ok(kind) => kind,
+        Err(code) => return code,
+    };
     let port: u16 = std::env::var("PORT")
         .expect("PORT is required")
         .parse()
@@ -51,12 +46,14 @@ async fn main() -> ExitCode {
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let ledger = Arc::new(MemoryLedger::new(1024, Arc::clone(&clock)));
     let runtime = Runtime {
-        clock,
+        clock: Arc::clone(&clock),
         sleeper: Arc::new(TokioRuntime),
         spawn: Arc::new(TokioRuntime),
     };
-    let mechanism = Arc::new(FakeMechanism::new(BTreeMap::default()).expect("fake mechanism"));
-    let network: Network = "fake:1".parse().expect("fake network");
+    let (network, mechanism) = match mechanism_kind.facilitator(Arc::clone(&clock)) {
+        Ok(pair) => pair,
+        Err(code) => return code,
+    };
     let facilitator = FacilitatorBuilder::new(runtime, ledger)
         .register([NetworkPattern::Exact(network)], mechanism)
         .build()

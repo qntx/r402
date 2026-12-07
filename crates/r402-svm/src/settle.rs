@@ -1,0 +1,263 @@
+//! The chain-specific settlement steps for Solana `exact`.
+
+use std::collections::{BTreeMap, VecDeque};
+use std::str::FromStr;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
+use r402_core::settlement::{Broadcast, Observation, Prepared, Settlement, SettlementKey, TxRef};
+use r402_core::time::{Clock, UnixTime};
+use r402_core::wire::PaymentRequest;
+use solana_signature::Signature;
+
+use crate::error::SvmErrorCode;
+use crate::provider::{Commitment, Provider, Sent, Submitter};
+use crate::transaction::decode;
+use crate::verify::{Verifier, chain_error_name, simulation_rejection};
+use crate::wire::ExactSvmPayload;
+
+/// Conservative duration in which a currently valid blockhash can land.
+///
+/// A blockhash is valid for at most 151 blocks including its own. At four
+/// seconds per block this window is ten times Solana's slot target and
+/// covers skip rates up to 90%. Durable nonces are rejected by inspection,
+/// so the blockhash is always the transaction lifetime.
+pub const LANDING_WINDOW: Duration = Duration::from_secs(604);
+const EXPIRY_CAPACITY: usize = 16_384;
+
+/// A fully signed transaction carried from prepare to submit.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SignedTx {
+    /// Canonical signed transaction wire bytes.
+    pub wire: Vec<u8>,
+}
+
+#[derive(Debug)]
+struct ExpiryBook {
+    bounds: BTreeMap<Signature, u64>,
+    fifo: VecDeque<Signature>,
+}
+
+impl ExpiryBook {
+    fn insert(&mut self, signature: Signature, bound: u64) {
+        if self.bounds.insert(signature, bound).is_none() {
+            self.fifo.push_back(signature);
+        }
+        while self.fifo.len() > EXPIRY_CAPACITY {
+            if let Some(evicted) = self.fifo.pop_front() {
+                self.bounds.remove(&evicted);
+            }
+        }
+    }
+
+    fn bound(&self, signature: &Signature) -> Option<u64> {
+        self.bounds.get(signature).copied()
+    }
+
+    fn remove(&mut self, signature: &Signature) {
+        self.bounds.remove(signature);
+        self.fifo.retain(|known| known != signature);
+    }
+}
+
+/// Solana exact settlement steps driven by core's settlement machine.
+pub struct ExactSvmSettlement {
+    verifier: Arc<Verifier>,
+    provider: Arc<dyn Provider>,
+    submitter: Arc<dyn Submitter>,
+    clock: Arc<dyn Clock>,
+    commitment: Commitment,
+    expiries: Mutex<ExpiryBook>,
+}
+
+impl ExactSvmSettlement {
+    /// Creates settlement steps from a verifier and chain authority.
+    #[must_use]
+    pub fn new(
+        verifier: Arc<Verifier>,
+        provider: Arc<dyn Provider>,
+        submitter: Arc<dyn Submitter>,
+        clock: Arc<dyn Clock>,
+        commitment: Commitment,
+    ) -> Self {
+        Self {
+            verifier,
+            provider,
+            submitter,
+            clock,
+            commitment,
+            expiries: Mutex::new(ExpiryBook {
+                bounds: BTreeMap::new(),
+                fifo: VecDeque::new(),
+            }),
+        }
+    }
+
+    fn decoded(
+        request: &PaymentRequest,
+    ) -> Result<crate::transaction::DecodedTransaction, Rejection> {
+        let payload = ExactSvmPayload::from_object(&request.payment_payload.payload)?;
+        decode(&payload.transaction)
+    }
+
+    fn tx_ref(text: String) -> Result<TxRef, Fault> {
+        TxRef::new(text).map_err(|_| Fault::bare(FaultKind::Network))
+    }
+
+    fn failed(message: &'static str) -> Rejection {
+        SvmErrorCode::TransactionFailed
+            .rejection()
+            .with_message(message)
+    }
+
+    fn remove_expiry(&self, signature: &Signature) {
+        if let Ok(mut expiries) = self.expiries.lock() {
+            expiries.remove(signature);
+        }
+    }
+
+    fn status_observation(
+        &self,
+        signature: &Signature,
+        status: crate::provider::SignatureStatus,
+    ) -> Observation {
+        if status.commitment < self.commitment {
+            return Observation::NotYet;
+        }
+        self.remove_expiry(signature);
+        status
+            .error
+            .map_or(Observation::Confirmed { amount: None }, |error| {
+                Observation::Failed(Self::failed(chain_error_name(error)))
+            })
+    }
+}
+
+impl Settlement for ExactSvmSettlement {
+    fn key(&self, request: &PaymentRequest) -> Result<SettlementKey, Rejection> {
+        let decoded = Self::decoded(request)?;
+        Ok(SettlementKey::new(format!(
+            "exact:{}:{}",
+            self.verifier.network,
+            decoded.message_hash()
+        )))
+    }
+
+    fn valid_until(&self, request: &PaymentRequest) -> Result<UnixTime, Rejection> {
+        let _decoded = Self::decoded(request)?;
+        Ok(self.clock.now().saturating_add(LANDING_WINDOW))
+    }
+
+    fn prepare<'a>(
+        &'a self,
+        request: &'a PaymentRequest,
+        _ctx: &'a r402_core::settlement::SettleContext,
+    ) -> r402_core::BoxFuture<'a, Result<Result<Prepared, Rejection>, Fault>> {
+        Box::pin(async move {
+            let checked = match self.verifier.check(request).await? {
+                Ok(checked) => checked,
+                Err(rejection) => return Ok(Err(rejection)),
+            };
+            let fee_payer = checked
+                .decoded
+                .transaction()
+                .message
+                .static_account_keys()
+                .first()
+                .copied()
+                .ok_or_else(|| Fault::bare(FaultKind::Network))?;
+            let fee_signature = self
+                .submitter
+                .sign(&fee_payer, checked.decoded.message_bytes())
+                .await?;
+            let mut signed = checked.decoded.transaction().clone();
+            let first = signed
+                .signatures
+                .first_mut()
+                .ok_or_else(|| Fault::bare(FaultKind::Network))?;
+            *first = fee_signature;
+            let wire = wincode::serialize(&signed).map_err(|_| Fault::bare(FaultKind::Network))?;
+            let simulation = self.provider.simulate(&wire, true).await?;
+            if let Some(error) = simulation.error {
+                let rejection = simulation_rejection(error, checked.inspection.transfer_index);
+                return Ok(Err(rejection.with_payer(checked.payer.to_string())));
+            }
+            let latest = self.provider.latest_blockhash().await?;
+            let bound = latest.last_valid_block_height.saturating_add(150);
+            if let Ok(mut expiries) = self.expiries.lock() {
+                expiries.insert(fee_signature, bound);
+            }
+            let tx = Self::tx_ref(fee_signature.to_string())?;
+            let prepared = Prepared::new(
+                Broadcast {
+                    tx,
+                    payer: Some(checked.payer.to_string()),
+                },
+                SignedTx { wire },
+            );
+            Ok(Ok(prepared))
+        })
+    }
+
+    fn submit<'a>(
+        &'a self,
+        prepared: &'a Prepared,
+        _ctx: &'a r402_core::settlement::SettleContext,
+    ) -> r402_core::BoxFuture<'a, Result<Result<(), Rejection>, Fault>> {
+        Box::pin(async move {
+            let Some(payload) = prepared.payload::<SignedTx>() else {
+                return Ok(Err(Rejection::new(&ErrorCode::UnexpectedSettleError)));
+            };
+            match self.submitter.send(&payload.wire).await? {
+                Sent::Accepted => Ok(Ok(())),
+                Sent::Refused => Ok(Err(Self::failed(
+                    "node refused the transaction before accepting it",
+                ))),
+            }
+        })
+    }
+
+    fn observe<'a>(
+        &'a self,
+        tx: &'a TxRef,
+        _ctx: &'a r402_core::settlement::SettleContext,
+    ) -> r402_core::BoxFuture<'a, Result<Observation, Fault>> {
+        Box::pin(async move {
+            let Ok(signature) = Signature::from_str(tx.as_str()) else {
+                return Ok(Observation::NotYet);
+            };
+            let bound = self
+                .expiries
+                .lock()
+                .ok()
+                .and_then(|expiries| expiries.bound(&signature));
+            let height = if let Some(_bound) = bound {
+                Some(self.provider.block_height(Commitment::Finalized).await?)
+            } else {
+                None
+            };
+            let status = self.provider.signature_status(&signature).await?;
+            if let Some(status) = status {
+                return Ok(self.status_observation(&signature, status));
+            }
+            if let (Some(bound), Some(height)) = (bound, height)
+                && height > bound
+            {
+                self.remove_expiry(&signature);
+                return Ok(Observation::Failed(Self::failed(
+                    "blockhash expired before the transaction landed",
+                )));
+            }
+            Ok(Observation::NotYet)
+        })
+    }
+}
+
+impl std::fmt::Debug for ExactSvmSettlement {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ExactSvmSettlement")
+            .field("commitment", &self.commitment)
+            .finish_non_exhaustive()
+    }
+}

@@ -5,7 +5,7 @@
  },
  "source": "x402-research/dossier/requirements.json",
  "generated_by": "crates/r402-conformance/vendor.py",
- "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-*",
+ "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-*; SCHEME-EXACT-SVM-* (exact on Solana, r402-svm); SCHEME-EXACT-048..053 (SVM subsection of the exact scheme)",
  "requirements": [
   {
    "id": "CORE-001",
@@ -4657,6 +4657,128 @@
    "test": "onchain-simulated"
   },
   {
+   "id": "SCHEME-EXACT-048",
+   "area": "SCHEME-EXACT",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "Fee payer safety: the fee payer MUST NOT appear as an account in sensitive instructions or be the transfer authority/source.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     64,
+     64
+    ]
+   },
+   "section": "Scheme: `exact` > Critical Validation Requirements > SVM",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-049",
+   "area": "SCHEME-EXACT",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The sole bounded exception is fee-payer-funded ATA creation for recipients the Resource Server marks `ataCreationRequired`, and only when the facilitator advertises that it sponsors ATA creation, in the account positions listed in `scheme_exact_svm.md` §2.1.1 (see Multi-Payee Splits below).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     64,
+     64
+    ]
+   },
+   "section": "Scheme: `exact` > Critical Validation Requirements > SVM",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-050",
+   "area": "SCHEME-EXACT",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Destination correctness: the receiver MUST match the `payTo` derived destination for the specified `asset`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     65,
+     65
+    ]
+   },
+   "section": "Scheme: `exact` > Critical Validation Requirements > SVM",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-051",
+   "area": "SCHEME-EXACT",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "With splits, each leg's receiver MUST match the destination derived from that leg's `payTo`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     65,
+     65
+    ]
+   },
+   "section": "Scheme: `exact` > Critical Validation Requirements > SVM",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-052",
+   "area": "SCHEME-EXACT",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "Amount: the transfer to `payTo` MUST be at least `amount` (overpayment is tolerated for smart-wallet rounding, `scheme_exact_svm.md` §1.4).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     66,
+     66
+    ]
+   },
+   "section": "Scheme: `exact` > Critical Validation Requirements > SVM",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-053",
+   "area": "SCHEME-EXACT",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "With splits, `payTo` MUST receive at least the remainder and each split recipient exactly its declared amount (see Multi-Payee Splits below).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     66,
+     66
+    ]
+   },
+   "section": "Scheme: `exact` > Critical Validation Requirements > SVM",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
    "id": "SCHEME-EXACT-EVM-001",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
@@ -6272,6 +6394,4545 @@
    "section": "Scheme: `exact` on `EVM` > Annex > Reference Implementation: `x402ExactPermit2Proxy`",
    "kind": "para",
    "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-001",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "The `exact` scheme defines **outcome-based payment semantics**: a client MUST effect an on-chain payment of an exact amount of a specified asset to a specified recipient.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     5,
+     5
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`)",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-002",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The sponsor MAY be the merchant itself or a third-party facilitator.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     7,
+     7
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-003",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The sponsor MAY be:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     21,
+     21
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Terminology",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-004",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "Client makes a request to a Resource Server.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     35,
+     35
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-005",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Resource Server responds with a payment required signal containing `PaymentRequired`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     36,
+     36
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-006",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client"
+   ],
+   "quote": "The `extra` field contains a `feePayer`, identifying the sponsor, and MAY contain a `recentBlockhash` for the Client to build against.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     36,
+     36
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-007",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "Client creates a transaction that effects a payment of an asset to the merchant for a specified amount.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     37,
+     37
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-008",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "If a valid `extra.recentBlockhash` is present the Client uses it as the transaction lifetime; otherwise the Client fetches a recent blockhash itself.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     37,
+     37
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-009",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Client signs the transaction, producing a partially signed transaction (the sponsor's `feePayer` signature is still missing).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     38,
+     38
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-010",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Client serializes the partially signed transaction as Base64.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     39,
+     39
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-011",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "Client sends a request to the Resource Server, submitting the transaction via `PaymentPayload` alongside the `PaymentRequirements`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     40,
+     40
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-012",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Resource Server forwards the payload to the Sponsor's `/verify` endpoint.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     41,
+     41
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-013",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Sponsor inspects the transaction to confirm it produces the required payment outcome and satisfies the Sponsor Acceptance Policy.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     42,
+     42
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-014",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Sponsor returns a `VerifyResponse` to the Resource Server.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     43,
+     43
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-015",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Resource Server, upon successful verification, forwards the payload to the Sponsor's `/settle` endpoint.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     44,
+     44
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-016",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Sponsor provides its final signature as `feePayer` and submits the now fully-signed transaction to the network.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     45,
+     45
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-017",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Upon successful on-chain settlement, a `SettlementResponse` is returned from the Sponsor to the Resource Server.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     46,
+     46
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-018",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "Resource Server grants the Client access to the resource in its response.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     47,
+     47
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-019",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Resource servers with long-running handlers SHOULD use payment flow `upfront`, because under `authorization` the handler must complete before the signed transaction's blockhash expires (~60–90 seconds).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     49,
+     49
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Protocol Flow",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-020",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "`asset`: The public key of the token mint.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     74,
+     74
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-021",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "`payTo`: The merchant's public key.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     75,
+     75
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-022",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "`extra.feePayer`: The sponsor's public key.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     76,
+     76
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-023",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "This MAY equal `payTo` (merchant-sponsored fees) or be a distinct third party.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     76,
+     76
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-024",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "`extra.memo` (optional): A seller-defined UTF-8 string to include in the transaction's Memo instruction.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     77,
+     77
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-025",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "When present, the client MUST use this value as the Memo instruction data instead of a random nonce.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     77,
+     77
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-026",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Maximum 256 bytes.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     77,
+     77
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-027",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "This enables sellers to attach payment references (e.g., invoice IDs) to on-chain transactions for reconciliation without requiring unique deposit addresses.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     77,
+     77
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-028",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "`extra.recentBlockhash` (optional): A recent blockhash for the Client to use as the transaction's lifetime, supplied by the Resource Server.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     78,
+     78
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-029",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "client"
+   ],
+   "quote": "When present and valid, the Client SHOULD use it instead of fetching its own via `getLatestBlockhash`, saving an RPC round-trip and pinning the transaction to a blockhash the settling RPC has observed.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     78,
+     78
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-030",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "When absent or malformed, the Client MUST fetch a recent blockhash itself.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     78,
+     78
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-031",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "A Resource Server SHOULD only set this when it has an RPC endpoint whose view of recent blockhashes matches the settling Sponsor's; a stale or fork-divergent blockhash will cause the transaction to expire or fail to land.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     78,
+     78
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-032",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "`extra.lastValidBlockHeight` (optional): The last block height at which `extra.recentBlockhash` is valid, as a decimal string.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     79,
+     79
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-033",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client"
+   ],
+   "quote": "This informational hint is not serialized into the transaction and MAY be ignored by the Client or Sponsor.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     79,
+     79
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-034",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "It is ignored when `recentBlockhash` is absent.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     79,
+     79
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-035",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "`extra.splits` (optional): An array of additional payees that receive fixed carve-outs of `amount` in the same transaction.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     80,
+     80
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-036",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "When present, the merchant (`payTo`) receives the remainder rather than the full `amount`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     80,
+     80
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-037",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "When absent or empty, the scheme behaves exactly as specified in §1–§4 (a single transfer to `payTo`).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     80,
+     80
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-038",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "`extra.ataCreationRequired` (optional): Boolean, default `false`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     81,
+     81
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-039",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Marks the primary `payTo` as a recipient whose Associated Token Account for `asset` may not exist yet and may need to be created in the payment transaction.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     81,
+     81
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-040",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "When set, the `feePayer` funds the creation, so it MUST only be set when the Sponsor advertises `ataCreationSponsored` in `/supported`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     81,
+     81
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-041",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "`extra.transactionVersions` (optional): The transaction message versions the sponsor accepts, as an array of `0` and/or `1`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     82,
+     82
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-042",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Copied by the Resource Server from the facilitator's `/supported` `extra`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     82,
+     82
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-043",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "When absent, the accepted set is `[0]`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     82,
+     82
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > `PaymentRequirements` for `exact`",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-044",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "Its message version MUST be one the requirements advertise in `extra.transactionVersions`, or version `0` when that field is absent (see §1.5).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     96,
+     96
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > PaymentPayload `payload` Field",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-045",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "For a single-payee charge (no `extra.splits`), the transaction MUST result in:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     147,
+     147
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.1 Required Payment Outcome (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-046",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "The payment MUST be:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     156,
+     156
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.1 Required Payment Outcome (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-047",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "The transfer MAY appear either as a top-level instruction or as an inner instruction (CPI) emitted by another program.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     162,
+     162
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.1 Required Payment Outcome (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-048",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "A verifier MUST be able to deterministically identify the payment and confirm:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     168,
+     168
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.2 Payment Identification (MUST)",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-049",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Across all top-level instructions and the full CPI trace, **exactly one** transfer MUST match the requirements (correct mint, correct destination ATA, amount `>=` required).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     189,
+     189
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.4 Exactly One Matching Transfer (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-050",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "MUST reject if zero matching transfers are found.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     191,
+     191
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.4 Exactly One Matching Transfer (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-051",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "MUST reject if more than one matching transfer is found (ambiguous / potential double-payment).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     192,
+     192
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.4 Exactly One Matching Transfer (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-052",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "A matching transfer MAY exceed `PaymentRequirements.amount` (overpayment is tolerated to accommodate smart wallets with internal fee rounding); it MUST NOT be less.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     196,
+     196
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.4 Exactly One Matching Transfer (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-053",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Only the primary leg tolerates overpayment; split legs MUST match their declared amount exactly.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     198,
+     198
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.4 Exactly One Matching Transfer (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-054",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The facilitator advertises the versions it accepts as `extra.transactionVersions` in `/supported`, and the server MUST copy that value into `PaymentRequirements.extra.transactionVersions`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     206,
+     208
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-055",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Entries MUST be the JSON integers `0` and `1` only.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     209,
+     209
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-056",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": "never",
+   "roles": [
+    "client"
+   ],
+   "quote": "Unlike Wallet Standard `supportedTransactionVersions`, the field never contains `legacy`, and a string such as `\"1\"` is not a valid entry.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     209,
+     211
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-057",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "A client or server MUST treat a field containing any non-integer entry (a string, `null`, or `\"legacy\"`) or any integer other than `0` or `1` as invalid and fail closed with `unsupported_transaction_version`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     211,
+     214
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-058",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "They are never advertised in `extra.transactionVersions` and clients MUST NOT build them.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     217,
+     218
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-059",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "facilitator"
+   ],
+   "quote": "A facilitator MAY keep accepting legacy messages from existing clients for backward compatibility; that tolerance will be removed in a future revision of this scheme.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     218,
+     221
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-060",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "The client MUST intersect the advertised versions (`[0]` when the field is absent) with the versions it and its signer support, then build the highest version in that intersection.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     223,
+     225
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-061",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "It MUST fail with `unsupported_transaction_version` when the intersection is empty.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     225,
+     226
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-062",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A version-1 message MUST NOT use Address Lookup Tables because that message format does not support them.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     227,
+     228
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-063",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The sponsor MUST reject a message whose version is outside the set it accepts, before inspecting any instruction, with `unsupported_transaction_version`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     230,
+     232
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-064",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A legacy or version-0 transaction MUST NOT exceed 1232 serialized bytes; a version-1 transaction MUST NOT exceed 4096 serialized bytes.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     234,
+     235
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-065",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "A transaction that leaves bit 2 or bit 3 unset therefore cannot execute its instructions, so a client-built version-1 transaction MUST set both.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     252,
+     253
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-066",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "As an x402 sponsor rule, a client-built version-1 transaction MUST NOT contain them, and the sponsor MUST reject one that does.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     256,
+     257
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-067",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The sponsor MUST evaluate both sides of the inequality with arbitrary-precision integers (or at least 128-bit unsigned integers), so that an oversized `priorityFee` cannot wrap and pass the check.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     264,
+     266
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 1. Exact Payment Outcome Definition (Normative) > 1.5 Transaction Versions (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-068",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A sponsor MAY reject transactions that satisfy the `exact` scheme but violate its local policy.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     272,
+     272
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-069",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD NOT",
+   "keyword_as_written": "SHOULD NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients SHOULD NOT assume universal sponsorship for all valid `exact` transactions.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     272,
+     272
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-070",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A sponsor that signs a transaction as `feePayer` MUST enforce all of the following **before signing**.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     276,
+     276
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-071",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The sponsor's signature MUST be used only to authorize payment of transaction fees.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     280,
+     280
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.1 Fee Payer Isolation (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-072",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The `feePayer` MUST NOT appear in the `accounts` list of any instruction (top-level or, where resolvable, otherwise referenced), and MUST NOT be invoked as a program.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     282,
+     282
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.1 Fee Payer Isolation (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-073",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The `feePayer` MUST NOT be used as an authority, source, or delegate for any transfer.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     283,
+     283
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.1 Fee Payer Isolation (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-074",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": "never",
+   "roles": [
+    "client"
+   ],
+   "quote": "If the fee payer is never referenced by any instruction, the Solana runtime cannot authorize it for SOL transfers, token transfers, approvals, ATA creation, account closure, or any other drain vector.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     285,
+     285
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.1 Fee Payer Isolation (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-075",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client"
+   ],
+   "quote": "The `feePayer` MAY appear as the payment recipient when `feePayer == payTo`, since receiving funds does not require the fee payer to be a signer on a debiting instruction.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     287,
+     287
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.1 Fee Payer Isolation (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-076",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The `feePayer` MAY appear in a top-level `AssociatedTokenProgram: CreateIdempotent` instruction, and in that instruction's CPI trace, only in these positions:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     289,
+     289
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.1 Fee Payer Isolation (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-077",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "facilitator"
+   ],
+   "quote": "**Funding payer** (account 0, signer, writable): only when the Sponsor advertises `ataCreationSponsored` in `/supported` and the instruction creates the ATA, for `asset`, of a recipient marked `ataCreationRequired`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     291,
+     291
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.1 Fee Payer Isolation (MUST)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-078",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client"
+   ],
+   "quote": "In the resulting CPI trace, the fee payer MAY be the source of the System Program `CreateAccount` (or, when the ATA address already holds lamports, `Transfer`) to that ATA, for no more than the rent-exempt minimum of the token account.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     291,
+     291
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.1 Fee Payer Isolation (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-079",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Wallet owner** (account 2, read-only, not a signer): only when the fee payer is itself a declared recipient (`feePayer == payTo`, or a split `payTo` equal to `feePayer`) and the instruction creates that recipient's ATA.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     292,
+     292
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.1 Fee Payer Isolation (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-080",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The owner position grants no authority.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     292,
+     292
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.1 Fee Payer Isolation (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-081",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "The fee payer MUST NOT appear in any other account position, in any other instruction (including inside a smart-wallet wrapper), or as the source of any other System Program instruction in the CPI trace.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     294,
+     294
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.1 Fee Payer Isolation (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-082",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "If the transaction uses Address Lookup Tables (ALTs), the sponsor MUST resolve them so that every account the transaction can touch is visible before the isolation check in §2.1.1 runs.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     298,
+     298
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.2 Address Lookup Table Visibility (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-083",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A sponsor that cannot resolve a transaction's ALTs MUST reject it rather than verify against an incomplete account set (`smart_wallet_alt_resolution_not_available`).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     298,
+     298
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.2 Address Lookup Table Visibility (MUST)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-084",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A transient failure to resolve ALTs MUST fail closed (reject / retryable), never open.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     298,
+     298
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.2 Address Lookup Table Visibility (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-085",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The sponsor MUST reject any transaction in which the sponsor's funds could be debited beyond the network fee — including SOL transfers from sponsor-controlled accounts, token transfers for which the sponsor is the authority, or account closures/reallocations that move the sponsor's lamports.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     302,
+     302
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.3 Fee Payer Fund Safety (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-086",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": "never",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "This is bounded per transaction (≈0.002 SOL per created ATA, never for an ATA that already exists), opt-in on both sides, and forbidden for any owner outside the declared recipient set.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     304,
+     304
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.3 Fee Payer Fund Safety (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-087",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "The transaction MUST NOT require any signatures beyond the client and the sponsor (`feePayer`).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     308,
+     308
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.4 Signer Set Integrity (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-088",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "Additional signatures MAY be present but MUST NOT be required for transaction validity.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     308,
+     308
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.4 Signer Set Integrity (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-089",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The transaction MUST satisfy the **Exact Payment Outcome Definition** (§1), including the exactly-one-matching-transfer rule (§1.4).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     312,
+     312
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.1 Minimal Safety Baseline (Normative MUSTs) > 2.1.5 Exact Payment Verification (MUST)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-090",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Sponsors SHOULD bound their fee exposure by enforcing maximum compute unit limits and maximum compute unit (priority fee) price on any `ComputeBudgetProgram` instructions.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     320,
+     320
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.2 Cost and Griefing Controls (Recommended SHOULDs) > 2.2.1 Compute Budget Controls (SHOULD)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-091",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Only `SetComputeUnitLimit` (discriminator 2) and `SetComputeUnitPrice` (discriminator 3) SHOULD be accepted; other ComputeBudget instruction types expand execution surface without being necessary for payment verification and SHOULD be rejected.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     320,
+     320
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.2 Cost and Griefing Controls (Recommended SHOULDs) > 2.2.1 Compute Budget Controls (SHOULD)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-092",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "In a version-1 transaction the same caps apply to the message config values instead (§1.5): `computeUnitLimit` (bit 2) MUST be set and MUST NOT exceed the configured maximum, `loadedAccountsDataSizeLimit` (bit 3) MUST be set, and `priorityFee` (bits 0 and 1, total lamports) MUST satisfy `priorityFee * 1000000 <= capMicroLamports * computeUnitLimit`, where `capMicroLamports` is the price cap of the accepting path, evaluated without overflow as specified in §1.5.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     335,
+     341
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.2 Cost and Griefing Controls (Recommended SHOULDs) > 2.2.1 Compute Budget Controls (SHOULD)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-093",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A version-1 transaction that contains a Compute Budget instruction MUST be rejected (an x402 sponsor rule; the runtime treats such instructions as no-ops).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     341,
+     343
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.2 Cost and Griefing Controls (Recommended SHOULDs) > 2.2.1 Compute Budget Controls (SHOULD)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-094",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Sponsors SHOULD maintain an allowlist of programs permitted to reach simulation-based verification, so that arbitrary custom programs cannot exercise the simulation path.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     347,
+     347
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.2 Cost and Griefing Controls (Recommended SHOULDs) > 2.2.2 Program Allow/Deny Lists (SHOULD)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-095",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Any other top-level program not on the allowlist SHOULD be rejected (`smart_wallet_program_not_allowed`).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     359,
+     359
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.2 Cost and Griefing Controls (Recommended SHOULDs) > 2.2.2 Program Allow/Deny Lists (SHOULD)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-096",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Operators MAY override the allowlist.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     359,
+     359
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.2 Cost and Griefing Controls (Recommended SHOULDs) > 2.2.2 Program Allow/Deny Lists (SHOULD)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-097",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Sponsors SHOULD simulate the exact signed transaction and reject it if execution fails, compute usage exceeds configured limits, or unexpected behavior is observed.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     363,
+     363
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.2 Cost and Griefing Controls (Recommended SHOULDs) > 2.2.3 Simulation-Based Rejection (SHOULD)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-098",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A transaction MAY be valid under the `exact` scheme while being rejected by a sponsor's policy.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     367,
+     367
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.3 Policy Flexibility (Explicit)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-099",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Sponsors MAY introduce stricter limits but MUST NOT relax the §2.1 MUSTs.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     368,
+     368
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 2. Sponsor Acceptance Policy (Reference) > 2.3 Policy Flexibility (Explicit)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-100",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "When `enableSmartWalletVerification` is enabled, the signer MUST implement the simulation, ALT-resolution, and post-settlement methods; the constructor throws otherwise (no silent degradation).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     387,
+     387
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-101",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Protocol instructions** — for legacy and version-0 transactions, Compute Budget `SetComputeUnitLimit`, Compute Budget `SetComputeUnitPrice`, SPL Token/Token-2022 `TransferChecked`, and an optional SPL Memo (`MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr`) — MUST appear in that fixed **relative** order (interspersed guard instructions do not break the ordering).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     393,
+     393
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-102",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Version-1 transactions omit the Compute Budget instructions and use the message-header budget (§1.5).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     393,
+     393
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-103",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Encountering a `SetComputeUnitLimit`, `SetComputeUnitPrice`, or `TransferChecked` out of order, or more than once, MUST be rejected (`invalid_exact_svm_payload_transaction_instructions_order`), except for the additional payment legs and ATA creations defined in §5.7.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     393,
+     393
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-104",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Memo instructions after the transfer MAY repeat; their count is constrained only when `extra.memo` is present.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     393,
+     393
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-105",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "A `Memo` before the first `TransferChecked` MUST be rejected (`invalid_exact_svm_payload_transaction_instructions_order`).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     393,
+     393
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-106",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "A transaction without a `TransferChecked` is rejected (`invalid_exact_svm_payload_no_transfer_instruction`).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     393,
+     393
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-107",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Guard instructions** — only Lighthouse (`L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95`) assertion variants with a first data byte in `2..=17` — MAY appear anywhere in the instruction list: before, after, or interspersed among the protocol instructions, with no upper bound on their count.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     394,
+     394
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-108",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "Every guard MUST pass fee payer isolation (§2.1.1) before it is skipped.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     394,
+     394
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-109",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Lighthouse is not an assertion-only program: `MemoryWrite` (`0`) and `MemoryClose` (`1`) can mutate state.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     394,
+     394
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-110",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Those variants, empty data, and unknown variants MUST be rejected as non-recoverable failures (`invalid_exact_svm_payload_invalid_lighthouse_instruction`), including inside configured instruction tuples; they MUST NOT fall through to Path 2.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     394,
+     394
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-111",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The assertion discriminator range follows [Lighthouse's instruction enum](https://github.com/Jac0xb/lighthouse/blob/4c579479c98635e419b1b167f08be02a71604a71/programs/lighthouse/src/instruction.rs).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     394,
+     394
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-112",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Any other program**, anywhere in the sequence, MUST be rejected (`invalid_exact_svm_payload_unknown_instruction`).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     395,
+     395
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-113",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "This is what still makes an unrecognized wrapper (e.g. a smart wallet CPI) fail Path 1 and fall through to Path 2 when enabled (§3.3).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     395,
+     395
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-114",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The Memo instruction ensures transaction uniqueness across concurrent payments with identical parameters.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     396,
+     396
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-115",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients MUST include a Memo instruction containing either the value of `extra.memo` (when present) or a random nonce (at least 16 bytes, hex-encoded for UTF-8 compliance).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     396,
+     396
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-116",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "If `extra.memo` is present, the facilitator MUST verify that exactly one Memo instruction exists (`invalid_exact_svm_payload_memo_count` otherwise) and that its data matches `extra.memo` encoded as UTF-8.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     397,
+     397
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-117",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Fee payer isolation, destination ATA derivation, and exact amount match are enforced on both layouts.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     398,
+     399
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-118",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The legacy/version-0 Compute Budget price and the version-1 total priority fee MUST each be no greater than `maxPriorityFeeMicroLamports` (default 5 lamports/CU) on this path, using the normalization in §1.5 for version 1.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     399,
+     402
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-119",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "Split charges from standard wallets are expected to verify on Path 1 and MUST NOT be rejected, or sent to Path 2, solely because of their instruction count.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     404,
+     404
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-120",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Sponsors MAY configure an allowlist of **instruction tuples** — ordered sequences of instruction identities (program ID + discriminator) — that are permitted to appear as a contiguous block immediately **before** (`preflightInstructionAllowlist`) or **after** (`postflightInstructionAllowlist`) the required protocol instructions described above.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     412,
+     412
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-121",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Both allowlists default to **empty**, which is a strict no-op: with no tuples configured, Path 1 behaves exactly as described in §3.1, with no leading or trailing instructions tolerated beyond the existing guard-instruction allowance.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     414,
+     414
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-122",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "A leading/trailing block is matched against each configured tuple in turn, and both a leading and a trailing block MAY match in the same transaction; a match consumes the corresponding instructions (in order) from the front/back of the sequence before the §3.1 identity-based scan runs on what remains.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     415,
+     415
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-123",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Guard instructions MAY appear interspersed within a matched block**, consistent with their unconstrained placement elsewhere in the sequence (§3.1).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     415,
+     415
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-124",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "An instruction sequence at the front/back that does **not** fully match any configured tuple is not given special treatment — it falls through to the ordinary §3.1 scan and is rejected as `invalid_exact_svm_payload_unknown_instruction` exactly as it would be without this extension.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     416,
+     416
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-125",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "Because a configured tuple is sponsor-supplied and not part of the fixed, pre-audited protocol/guard instruction set, a matched block MUST be fee-payer-isolation-checked (§2.1.1 style: the fee payer MUST NOT appear in any of the block's instruction accounts or as a program ID) before being accepted; failure is rejected as `invalid_exact_svm_preflight_postflight_fee_payer_not_isolated`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     417,
+     417
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-126",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "A tuple MUST be non-empty and every identity MUST carry a non-empty discriminator.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     418,
+     418
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-127",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": "never",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "An empty tuple or an empty discriminator never matches (fail closed), so a whole program cannot be allowlisted by accident.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     418,
+     418
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-128",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The isolation check covers every instruction in the matched block, including any interspersed guard instructions.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     419,
+     419
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-129",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Matched blocks MUST NOT contain a top-level SPL Token/Token-2022 `TransferChecked`; a configured tuple MUST NOT hide an additional top-level transfer from the identity scan.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     420,
+     420
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-130",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "This is a non-recoverable policy failure (`invalid_exact_svm_preflight_postflight_transfer_not_allowed`).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     420,
+     420
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-131",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Configured programs are operator-trusted for their full CPI execution.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     421,
+     421
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-132",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Path 1 does not inspect their inner instructions or re-apply the §1.4 transfer-count check inside those CPIs.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     421,
+     421
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-133",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Operators MUST vet their effects, including preventing additional matching payments and sponsor spending; otherwise they MUST leave the allowlists empty.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     421,
+     421
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-134",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "This explicit trust boundary does not waive the fee payer isolation checks above.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     421,
+     421
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-135",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Tuple matching is first-match in configuration order; operators SHOULD list longer overlapping tuples before shorter prefixes.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     422,
+     422
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-136",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients MUST NOT assume custom instructions are accepted; operators and clients must coordinate out of band until a discovery extension is specified.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     423,
+     423
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-137",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The same allowlist-aware layout resolution is used to re-derive which path (Path 1 or Path 2) a pending settlement originally used, so a transaction that verified through an allowlisted block is reconciled as a Path 1 settlement.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     424,
+     424
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-138",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "This is a Path 1-only extension point.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     425,
+     425
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-139",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "It has no effect on Path 2 (§3.2), and the reference implementation does not ship with any concrete tuple configured — operators opt in explicitly.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     425,
+     425
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets) > 3.1.1 Preflight/Postflight Instruction-Tuple Allowlist (Extension Point)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-140",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "**Fee payer isolation** (§2.1.1): the fee payer MUST NOT appear in any instruction's accounts or as a program ID, after ALT resolution (§2.1.2).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     431,
+     431
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.2 Path 2 — Simulation-Based Smart Wallet Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-141",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "The only exception is the bounded `CreateIdempotent` one in §2.1.1 (funding payer or wallet owner of a top-level `CreateIdempotent` for a marked recipient, plus that instruction's rent CPI).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     431,
+     431
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.2 Path 2 — Simulation-Based Smart Wallet Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-142",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "The fee payer MUST NOT appear in any other instruction, including inside a smart-wallet wrapper.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     431,
+     431
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.2 Path 2 — Simulation-Based Smart Wallet Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-143",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Compute budget caps** (§2.2.1): operator-configurable CU cap and `smartWalletMaxPriorityFeeMicroLamports` (default 50,000 microlamports/CU), applied to `SetComputeUnitPrice` on legacy/version 0 and to the normalized `priorityFee` on version 1 (§1.5).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     432,
+     432
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.2 Path 2 — Simulation-Based Smart Wallet Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-144",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Program allowlist** (§2.2.2): the wrapping program MUST be on the allowlist.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     433,
+     433
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.2 Path 2 — Simulation-Based Smart Wallet Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-145",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "**Memo enforcement**: if `extra.memo` is present, exactly one top-level Memo instruction MUST match it (mirrors Path 1, so a seller-required memo cannot be bypassed by routing through a smart wallet).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     434,
+     434
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.2 Path 2 — Simulation-Based Smart Wallet Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-146",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Simulate with inner instructions**: `simulateTransaction` is called with `innerInstructions: true` to obtain the full CPI trace (no additional round-trip — simulation is already the final verification step).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     435,
+     435
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.2 Path 2 — Simulation-Based Smart Wallet Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-147",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The RPC may return inner instructions in either `jsonParsed` or compiled (base58) format; both are handled.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     435,
+     435
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.2 Path 2 — Simulation-Based Smart Wallet Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-148",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Match exactly one transfer** (§1.4): across top-level and inner instructions, exactly one `TransferChecked` MUST match the required mint, destination ATA (derived for both token programs), and amount (`>=` required).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     436,
+     436
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.2 Path 2 — Simulation-Based Smart Wallet Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-149",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "The fee payer / sponsor MUST NOT be the authority on any observed transfer (self-spend protection).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     436,
+     436
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.2 Path 2 — Simulation-Based Smart Wallet Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-150",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "When `extra.splits` is present, this generalizes to exactly one matching `TransferChecked` per payment leg (§5.3) — one for the primary remainder and one for each split — and no `asset` transfer to any account outside the declared recipient set (§5.5).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     436,
+     436
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.2 Path 2 — Simulation-Based Smart Wallet Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-151",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "Semantic failures — amount mismatch, mint mismatch, recipient mismatch, memo count/mismatch, self-spend, invalid Lighthouse variants, guard fee payer isolation, a top-level `TransferChecked` inside a matched extension tuple, or a failed Path 1 simulation — return their real reason and MUST NOT fall through to Path 2.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     442,
+     442
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.3 Path Selection (Path 1 → Path 2)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-152",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "For smart-wallet (Path 2) settlements, after the transaction confirms the sponsor MUST verify the transfer actually executed on-chain:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     448,
+     448
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.4 Post-Settlement Verification (TOCTOU defense)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-153",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Primary**: fetch the confirmed transaction's inner instructions (`getConfirmedTransactionInnerInstructions`, with bounded retry for RPC indexing lag) and confirm exactly one matching `TransferChecked` per payment leg.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     450,
+     450
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.4 Post-Settlement Verification (TOCTOU defense)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-154",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "A single-payee charge has one leg; a split charge has `N + 1`, matched to distinct transfers as in §3.2 step 6 and §5.3.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     450,
+     450
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.4 Post-Settlement Verification (TOCTOU defense)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-155",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Fallback**: if inner instructions are unavailable (indexing lag), check the balance delta of every leg's destination ATA, trying both SPL Token and Token-2022 programs.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     451,
+     451
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.4 Post-Settlement Verification (TOCTOU defense)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-156",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "The primary ATA's delta MUST be `>=` its required amount (`amount` for a single-payee charge, the remainder with splits) and each split ATA's delta MUST equal that split's `amount`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     451,
+     451
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.4 Post-Settlement Verification (TOCTOU defense)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-157",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Settlement success MUST reflect actual on-chain effects, not simulation alone.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     453,
+     453
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.4 Post-Settlement Verification (TOCTOU defense)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-158",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": "never",
+   "roles": [
+    "client"
+   ],
+   "quote": "| I1 | **No token loss** | Fee payer never used as authority/source/delegate on any token operation; enforced *before signing* (§2.1.1, §2.1.3). |",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     463,
+     463
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 4. Security Invariants",
+   "kind": "table",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-159",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "The `exact` scheme MAY distribute a single client payment across the merchant and up to eight additional recipients in one atomic transaction.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     475,
+     475
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-160",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "OPTIONAL",
+   "keyword_as_written": "OPTIONAL",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "| `splits` | array | OPTIONAL | 1–8 entries. Absent or empty ⇒ single-payee `exact`. |",
+   "statement": "`splits` (array) is OPTIONAL",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     508,
+     508
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.1 `extra.splits` Schema",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-161",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "REQUIRED",
+   "keyword_as_written": "REQUIRED",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `splits[].payTo` | string | REQUIRED | Base58-encoded recipient public key. |",
+   "statement": "`splits[].payTo` (string) is REQUIRED",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     509,
+     509
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.1 `extra.splits` Schema",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-162",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `splits[].amount` | string | REQUIRED | Decimal string in base units of `asset`. An **absolute** amount, not a percentage or basis points. MUST be a positive integer no greater than `2^64 − 1` (the SPL Token `u64` range), with no sign, decimal point, exponent, or leading zeros. |",
+   "statement": "`splits[].amount` (string) is REQUIRED",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     510,
+     510
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.1 `extra.splits` Schema",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-163",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `splits[].memo` | string | OPTIONAL | Human-readable label for this leg (e.g. `\"platform fee\"`, `\"referral\"`), ≤ 566 bytes. Applications displaying the label MUST show it with the leg's `payTo` address and `amount`, never instead of the address (§5.6). It is bound like every other requirements field through `PaymentPayload.accepted`; the label does not establish recipient identity. It is **not** emitted as an on-chain Memo instruction. Mirrors `splits[].memo` in the MPP Solana charge draft for wire parity. |",
+   "statement": "`splits[].memo` (string) is OPTIONAL",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     511,
+     511
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.1 `extra.splits` Schema",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-164",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `splits[].ataCreationRequired` | boolean | OPTIONAL | Default `false`. Marks this recipient's ATA as possibly needing creation in the payment transaction, funded by the `feePayer`. MUST only be set when the Sponsor advertises `ataCreationSponsored` (§5.4, §5.5). Meaningful only for SPL / Token-2022 assets. |",
+   "statement": "`splits[].ataCreationRequired` (boolean) is OPTIONAL",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     512,
+     512
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.1 `extra.splits` Schema",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-165",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": "never",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The single on-chain Memo remains governed by `extra.memo` (§3.1); per-split memos never reach the chain.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     514,
+     514
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.1 `extra.splits` Schema",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-166",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Every split shares the top-level `asset`; a split MUST NOT name a different mint.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     516,
+     516
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.1 `extra.splits` Schema",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-167",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Split `payTo` values MUST be distinct from one another and from the primary `payTo`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     516,
+     516
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.1 `extra.splits` Schema",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-168",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "The top-level `amount` is the total the client pays.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     520,
+     520
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.2 Amount Semantics (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-169",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Each `splits[].amount` is an absolute carve-out from that total.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     521,
+     521
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.2 Amount Semantics (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-170",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The **primary payment** to `payTo` is the remainder: `primary = amount − Σ splits[].amount`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     522,
+     522
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.2 Amount Semantics (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-171",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "`Σ splits[].amount` MUST be strictly less than `amount`; equivalently, the primary remainder MUST be greater than zero.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     523,
+     523
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.2 Amount Semantics (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-172",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "A Resource Server MUST NOT issue, and a Sponsor MUST reject, requirements in which splits consume the entire amount (`split_remainder_not_positive`).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     523,
+     523
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.2 Amount Semantics (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-173",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "All amounts are integers in base units.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     524,
+     524
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.2 Amount Semantics (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-174",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "No rounding or remainder redistribution is performed; the arithmetic MUST balance exactly.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     524,
+     524
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.2 Amount Semantics (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-175",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The practical maximum may be lower than eight splits: the transaction MUST still fit the size limit of its message version (§1.5: 1232 bytes for legacy and version 0, 4096 bytes for version 1), which additional `TransferChecked` and ATA-creation instructions consume.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     526,
+     526
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.2 Amount Semantics (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-176",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A version-0 transaction MAY use Address Lookup Tables to raise this ceiling (subject to §2.1.2); a version-1 transaction cannot use them, but its larger limit fits a full eight-split charge with room to spare.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     526,
+     526
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.2 Amount Semantics (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-177",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "When `extra.splits` is present, the transaction MUST produce, atomically:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     530,
+     530
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.3 Payment Outcome with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-178",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Each required payment leg MUST be matched to a **distinct** transfer instruction.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     535,
+     535
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.3 Payment Outcome with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-179",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A single transfer MUST NOT satisfy more than one leg.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     535,
+     535
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.3 Payment Outcome with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-180",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "This generalizes the exactly-one-matching-transfer rule (§1.4): the verifier requires exactly one matching transfer *per leg*, and MUST reject if any leg is unmatched (`split_leg_unmatched`) or if any `asset` transfer matches no declared leg (`split_unexpected_transfer`).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     535,
+     535
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.3 Payment Outcome with Splits (MUST)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-181",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Split legs MUST match their declared `amount` **exactly** (`==`).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     537,
+     537
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.3 Payment Outcome with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-182",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": "never",
+   "roles": [
+    "client"
+   ],
+   "quote": "The primary leg retains the base overpayment tolerance (`≥ primary`, §1.4) to accommodate smart-wallet fee rounding; any excess accrues to `payTo` and never to a split recipient.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     537,
+     537
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.3 Payment Outcome with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-183",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The transaction MAY therefore include an **idempotent** ATA-creation instruction (`AssociatedTokenProgram: CreateIdempotent`) for a recipient.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     541,
+     541
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.4 Recipient ATA Creation (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-184",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Setting a flag authorizes the `feePayer` to fund that creation, so the Resource Server MUST NOT set either flag when the selected Sponsor does not advertise `ataCreationSponsored` (§5.5).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     543,
+     543
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.4 Recipient ATA Creation (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-185",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "The funding payer of every `CreateIdempotent` in the transaction MUST be the `feePayer`, and the fee payer MAY fund it **only** for a recipient marked `ataCreationRequired: true`, and only by a Sponsor that advertises `ataCreationSponsored`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     544,
+     544
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.4 Recipient ATA Creation (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-186",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "A Sponsor MUST reject any transaction in which the fee payer funds ATA creation for an unmarked recipient, for an owner outside the declared recipient set (`payTo` and every `splits[].payTo`), or when it has not advertised ATA sponsorship (`split_ata_creation_not_authorized`).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     544,
+     544
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.4 Recipient ATA Creation (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-187",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "The client MUST include a `CreateIdempotent` instruction for each marked recipient whose ATA it has not confirmed to exist, and SHOULD omit it for recipients whose ATA already exists.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     545,
+     545
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.4 Recipient ATA Creation (MUST)",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-188",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "When included, the instruction MUST be `CreateIdempotent`, not `Create`: a non-idempotent `Create` fails if the ATA is created between transaction construction and settlement (for example by a concurrent charge to the same recipient), which would fail the whole payment.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     545,
+     545
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.4 Recipient ATA Creation (MUST)",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-189",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "ATA-creation instructions for unmarked recipients, or for any owner outside the declared recipient set, MUST NOT appear in the transaction regardless of who funds them.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     546,
+     546
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.4 Recipient ATA Creation (MUST)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-190",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "client",
+    "facilitator"
+   ],
+   "quote": "A client cannot see the Sponsor's `/supported` response, so the flag itself carries the funding decision: a marked recipient is always fee-payer funded.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     547,
+     547
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.4 Recipient ATA Creation (MUST)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-191",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The Sponsor MUST also check that the created account is the ATA derived from the marked owner, `asset`, and the instruction's token program.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     549,
+     549
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.4 Recipient ATA Creation (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-192",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": "never",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Per transaction, rent exposure is opt-in per Sponsor (advertised), opt-in per recipient (marked), and never charged for an ATA that already exists, since `CreateIdempotent` is then a no-op.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     551,
+     551
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.4 Recipient ATA Creation (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-193",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "A Sponsor that advertises `ataCreationSponsored` SHOULD bound this, for example by tracking sponsored creations per owner and mint and refusing or pricing repeats, by rate-limiting sponsored creations per Resource Server (§2.2), or by recovering the cost through a split to itself.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     551,
+     551
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.4 Recipient ATA Creation (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-194",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "This section defines no sponsorship-fee negotiation or dynamic rent quote; a Sponsor SHOULD apply its own out-of-band controls before advertising sponsored creation.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     553,
+     553
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.4 Recipient ATA Creation (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-195",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| `maxSplits` | number | Maximum number of `extra.splits` entries the Sponsor accepts, `0`–`8`. **Absent ⇒ `0`**: the Sponsor does not accept splits and MUST reject requirements carrying a non-empty `splits` array. |",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     574,
+     574
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.5 Capability Advertisement and Sponsor Acceptance with Splits (MUST)",
+   "kind": "table",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-196",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "`maxSplits` is a numeric bound and `ataCreationSponsored` is a commitment of the Sponsor's own funds, and both MUST fail closed: a Sponsor that predates this extension advertises neither key, and that MUST be read as no support.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     577,
+     577
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.5 Capability Advertisement and Sponsor Acceptance with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-197",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "A Resource Server MUST NOT issue requirements with more splits than the selected Sponsor advertises, and MUST NOT mark recipients `ataCreationRequired` for a Sponsor that does not advertise `ataCreationSponsored` (marking a recipient authorizes fee-payer funding, §5.4).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     579,
+     579
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.5 Capability Advertisement and Sponsor Acceptance with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-198",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients MUST NOT assume split support that the Sponsor has not advertised.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     579,
+     579
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.5 Capability Advertisement and Sponsor Acceptance with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-199",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A Sponsor that signs a split transaction as `feePayer` MUST, in addition to the baseline in §2.1:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     581,
+     581
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.5 Capability Advertisement and Sponsor Acceptance with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-200",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Malformed split schemas or field values without a more specific error code MUST be rejected with `invalid_exact_svm_splits_invalid`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     591,
+     591
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.5 Capability Advertisement and Sponsor Acceptance with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-201",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Transfer legs that use different authorities MUST be rejected with `invalid_exact_svm_payload_split_authority_mismatch`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     591,
+     591
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.5 Capability Advertisement and Sponsor Acceptance with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-202",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients MUST validate the split schema and amount semantics (§5.1–§5.2) before signing.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     595,
+     595
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.6 Client Validation and Recipient Policy",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-203",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients SHOULD accept valid split requirements without a separate split-specific approval step, as they do for the primary `payTo`.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     597,
+     597
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.6 Client Validation and Recipient Policy",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-204",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client"
+   ],
+   "quote": "Applications MAY apply recipient, amount, or label policies to any payment, including split payments, through their existing before-payment hooks.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     597,
+     597
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.6 Client Validation and Recipient Policy",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-205",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "Such a policy MUST be able to reject a payment before transaction construction and signing.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     597,
+     597
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.6 Client Validation and Recipient Policy",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-206",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "When displaying a split's `memo`, applications MUST show it alongside that leg's address and amount, never in place of the address.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     599,
+     599
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.6 Client Validation and Recipient Policy",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-207",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "With `N` splits and `K` `CreateIdempotent` instructions (`0 ≤ K ≤` the number of recipients marked `ataCreationRequired: true`), a legacy or version-0 transaction MUST contain the following protocol instructions in this relative order.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     603,
+     603
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.7 Static Layout with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-208",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Assertion guards satisfying §3.1 MAY appear anywhere, with no count cap:",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     603,
+     603
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.7 Static Layout with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-209",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A version-1 transaction carries its compute budget in the message header (§1.5), so it omits steps 1 and 2 and MUST contain the protocol instructions in the same relative order from step 3, with assertion guards permitted anywhere.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     612,
+     612
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.7 Static Layout with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-210",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "When `K > 0`, the transaction also invokes the Associated Token Account program, whose program data counts against `loadedAccountsDataSizeLimit`, so the client MUST size that limit to include it.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     612,
+     612
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.7 Static Layout with Splits (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-211",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A transaction that departs from this protocol layout is a recoverable layout failure (§3.3) and MAY still verify on Path 2; non-recoverable guard or extension policy failures remain non-recoverable.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     614,
+     614
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.7 Static Layout with Splits (MUST)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-212",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A charge that cannot execute within that budget needs fewer splits or ATA creations; simulation MUST reject it rather than silently increasing Sponsor exposure.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     614,
+     614
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.7 Static Layout with Splits (MUST)",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-213",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": "never",
+   "roles": [
+    "client"
+   ],
+   "quote": "| I9 | **Authorized, per-transaction-bounded rent** | Fee payer funds ATA creation only when it advertises `ataCreationSponsored`, only for recipients explicitly marked `ataCreationRequired`, never for an existing ATA, and only in the account positions of §2.1.1; creation for owners outside the declared recipient set forbidden. Repeat creation after an owner closes its ATA is bounded by Sponsor policy (§5.4, §5.5). |",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     625,
+     625
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 5. Multi-Payee Splits (Optional) > 5.8 Security Invariants (Splits)",
+   "kind": "table",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-214",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Merchants and/or Facilitators SHOULD maintain a short-term, in-memory cache of transaction payloads that are currently being settled.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     642,
+     642
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Duplicate Settlement Mitigation (RECOMMENDED) > Recommended Mitigation",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-215",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "After verification succeeds, derive a cache key from the transaction payload (e.g., the base64-encoded transaction string).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     644,
+     644
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Duplicate Settlement Mitigation (RECOMMENDED) > Recommended Mitigation",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-216",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "If the key is already present in the cache, reject the settlement with a `\"duplicate_settlement\"` error.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     645,
+     645
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Duplicate Settlement Mitigation (RECOMMENDED) > Recommended Mitigation",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-217",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "If the key is not present, insert it into the cache and proceed with signing and submission.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     646,
+     646
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Duplicate Settlement Mitigation (RECOMMENDED) > Recommended Mitigation",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-218",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Evict entries older than 120 seconds (approximately twice the Solana blockhash lifetime of ~60–90 seconds).",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     647,
+     647
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Duplicate Settlement Mitigation (RECOMMENDED) > Recommended Mitigation",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-219",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "After this window, the transaction's blockhash will have expired and it cannot land on-chain regardless.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     647,
+     647
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Duplicate Settlement Mitigation (RECOMMENDED) > Recommended Mitigation",
+   "kind": "list",
+   "test": "onchain-simulated"
   }
  ],
  "error_codes": [
@@ -6364,6 +11025,94 @@
    "code": "permit2_allowance_required",
    "requirement": "SCHEME-EXACT-EVM-036",
    "quote": "**If neither exists:** Return `412 Precondition Failed` (Error Code: `PERMIT2_ALLOWANCE_REQUIRED`)."
+  }
+ ],
+ "svm_error_codes": [
+  {
+   "code": "invalid_exact_svm_payload_invalid_lighthouse_instruction",
+   "requirement": "SCHEME-EXACT-SVM-110",
+   "quote": "Those variants, empty data, and unknown variants MUST be rejected as non-recoverable failures (`invalid_exact_svm_payload_invalid_lighthouse_instruction`), including inside configured instruction tuples; they MUST NOT fall through to Path 2."
+  },
+  {
+   "code": "invalid_exact_svm_payload_memo_count",
+   "requirement": "SCHEME-EXACT-SVM-116",
+   "quote": "If `extra.memo` is present, the facilitator MUST verify that exactly one Memo instruction exists (`invalid_exact_svm_payload_memo_count` otherwise) and that its data matches `extra.memo` encoded as UTF-8."
+  },
+  {
+   "code": "invalid_exact_svm_payload_no_transfer_instruction",
+   "requirement": "SCHEME-EXACT-SVM-106",
+   "quote": "A transaction without a `TransferChecked` is rejected (`invalid_exact_svm_payload_no_transfer_instruction`)."
+  },
+  {
+   "code": "invalid_exact_svm_payload_split_authority_mismatch",
+   "requirement": "SCHEME-EXACT-SVM-201",
+   "quote": "Transfer legs that use different authorities MUST be rejected with `invalid_exact_svm_payload_split_authority_mismatch`."
+  },
+  {
+   "code": "invalid_exact_svm_payload_transaction_instructions_order",
+   "requirement": "SCHEME-EXACT-SVM-103",
+   "quote": "Encountering a `SetComputeUnitLimit`, `SetComputeUnitPrice`, or `TransferChecked` out of order, or more than once, MUST be rejected (`invalid_exact_svm_payload_transaction_instructions_order`), except for the additional payment legs and ATA creations defined in §5.7."
+  },
+  {
+   "code": "invalid_exact_svm_payload_unknown_instruction",
+   "requirement": "SCHEME-EXACT-SVM-112",
+   "quote": "**Any other program**, anywhere in the sequence, MUST be rejected (`invalid_exact_svm_payload_unknown_instruction`)."
+  },
+  {
+   "code": "invalid_exact_svm_preflight_postflight_fee_payer_not_isolated",
+   "requirement": "SCHEME-EXACT-SVM-125",
+   "quote": "Because a configured tuple is sponsor-supplied and not part of the fixed, pre-audited protocol/guard instruction set, a matched block MUST be fee-payer-isolation-checked (§2.1.1 style: the fee payer MUST NOT appear in any of the block's instruction accounts or as a program ID) before being accepted; failure is rejected as `invalid_exact_svm_preflight_postflight_fee_payer_not_isolated`."
+  },
+  {
+   "code": "invalid_exact_svm_preflight_postflight_transfer_not_allowed",
+   "requirement": "SCHEME-EXACT-SVM-130",
+   "quote": "This is a non-recoverable policy failure (`invalid_exact_svm_preflight_postflight_transfer_not_allowed`)."
+  },
+  {
+   "code": "invalid_exact_svm_splits_invalid",
+   "requirement": "SCHEME-EXACT-SVM-200",
+   "quote": "Malformed split schemas or field values without a more specific error code MUST be rejected with `invalid_exact_svm_splits_invalid`."
+  },
+  {
+   "code": "smart_wallet_alt_resolution_not_available",
+   "requirement": "SCHEME-EXACT-SVM-083",
+   "quote": "A sponsor that cannot resolve a transaction's ALTs MUST reject it rather than verify against an incomplete account set (`smart_wallet_alt_resolution_not_available`)."
+  },
+  {
+   "code": "smart_wallet_program_not_allowed",
+   "requirement": "SCHEME-EXACT-SVM-095",
+   "quote": "Any other top-level program not on the allowlist SHOULD be rejected (`smart_wallet_program_not_allowed`)."
+  },
+  {
+   "code": "split_ata_creation_not_authorized",
+   "requirement": "SCHEME-EXACT-SVM-186",
+   "quote": "A Sponsor MUST reject any transaction in which the fee payer funds ATA creation for an unmarked recipient, for an owner outside the declared recipient set (`payTo` and every `splits[].payTo`), or when it has not advertised ATA sponsorship (`split_ata_creation_not_authorized`)."
+  },
+  {
+   "code": "split_count_exceeded",
+   "requirement": "SCHEME-EXACT-SVM-199",
+   "quote": "A Sponsor that signs a split transaction as `feePayer` MUST, in addition to the baseline in §2.1:",
+   "source": "scheme_exact_svm.md:583, a bullet of the list introduced by SCHEME-EXACT-SVM-199"
+  },
+  {
+   "code": "split_leg_unmatched",
+   "requirement": "SCHEME-EXACT-SVM-180",
+   "quote": "This generalizes the exactly-one-matching-transfer rule (§1.4): the verifier requires exactly one matching transfer *per leg*, and MUST reject if any leg is unmatched (`split_leg_unmatched`) or if any `asset` transfer matches no declared leg (`split_unexpected_transfer`)."
+  },
+  {
+   "code": "split_remainder_not_positive",
+   "requirement": "SCHEME-EXACT-SVM-172",
+   "quote": "A Resource Server MUST NOT issue, and a Sponsor MUST reject, requirements in which splits consume the entire amount (`split_remainder_not_positive`)."
+  },
+  {
+   "code": "split_unexpected_transfer",
+   "requirement": "SCHEME-EXACT-SVM-180",
+   "quote": "This generalizes the exactly-one-matching-transfer rule (§1.4): the verifier requires exactly one matching transfer *per leg*, and MUST reject if any leg is unmatched (`split_leg_unmatched`) or if any `asset` transfer matches no declared leg (`split_unexpected_transfer`)."
+  },
+  {
+   "code": "unsupported_transaction_version",
+   "requirement": "SCHEME-EXACT-SVM-057",
+   "quote": "A client or server MUST treat a field containing any non-integer entry (a string, `null`, or `\"legacy\"`) or any integer other than `0` or `1` as invalid and fail closed with `unsupported_transaction_version`."
   }
  ]
 }

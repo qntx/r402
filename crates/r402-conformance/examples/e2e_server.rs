@@ -1,10 +1,13 @@
-//! Upstream-e2e resource-server process backed by the fake test mechanism.
+//! Upstream-e2e resource-server process backed by a test, EVM or Solana mechanism.
 
 #![allow(
     clippy::print_stdout,
     clippy::print_stderr,
     clippy::unwrap_used,
     clippy::expect_used,
+    clippy::unwrap_in_result,
+    clippy::panic,
+    clippy::panic_in_result_fn,
     reason = "process harness example"
 )]
 
@@ -13,15 +16,16 @@ use std::sync::Arc;
 
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use r402_core::amount::Amount;
-use r402_core::price::{AssetAmount, Price};
 use r402_core::wire::ResourceInfo;
 use r402_http::runtime::{SystemClock, SystemRandom, TokioRuntime};
 use r402_http::{LayerConfig, PaymentLayer, RemoteConfig, RemoteFacilitator, Routes};
-use r402_server::{FacilitatorPort, Offer, ResourceServer, Route, ServerConfig};
-use r402_testkit::fake::FakeServer;
+use r402_server::{FacilitatorPort, ResourceServer, Route, ServerConfig};
 use tokio::net::TcpListener;
 use tokio::sync::Notify;
+
+mod e2e;
+
+use e2e::Mechanism;
 
 async fn protected() -> &'static str {
     "Protected endpoint accessed successfully"
@@ -35,23 +39,20 @@ fn json(body: &'static str) -> Response {
         .into_response()
 }
 
-fn mechanism_available() -> bool {
-    std::env::var("R402_E2E_MECHANISM")
-        .as_deref()
-        .unwrap_or("fake")
-        == "fake"
-}
-
 fn endpoint() -> String {
     std::env::var("ENDPOINT_PATH").unwrap_or_else(|_| "/protected".to_owned())
 }
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    if !mechanism_available() {
-        eprintln!("mechanism family not available in this build (stage 1b/1c)");
-        return ExitCode::FAILURE;
-    }
+    let mechanism_kind = match Mechanism::from_env() {
+        Ok(kind) => kind,
+        Err(code) => return code,
+    };
+    let (mechanism, offer) = match mechanism_kind.server() {
+        Ok(parts) => parts,
+        Err(code) => return code,
+    };
     let port: u16 = std::env::var("PORT")
         .expect("PORT is required")
         .parse()
@@ -67,23 +68,13 @@ async fn main() -> ExitCode {
     let route = Route {
         resource: ResourceInfo {
             url: format!("http://127.0.0.1:{port}{path}"),
-            description: Some("fake mechanism smoke endpoint".to_owned()),
+            description: Some("smoke endpoint".to_owned()),
             mime_type: Some("text/plain".to_owned()),
             service_name: None,
             tags: None,
             icon_url: None,
         },
-        offers: vec![Offer {
-            scheme: "fake".parse().expect("fake scheme"),
-            network: "fake:1".parse().expect("fake network"),
-            price: Price::Asset(AssetAmount {
-                asset: "FAKE".to_owned(),
-                amount: Amount::from(1000_u128),
-            }),
-            pay_to: "merchant".to_owned(),
-            max_timeout_seconds: 60,
-            extra: None,
-        }],
+        offers: vec![offer],
         extensions: None,
         streaming: false,
     };
@@ -94,7 +85,7 @@ async fn main() -> ExitCode {
         Arc::new(SystemRandom),
     )
     .config(ServerConfig::default())
-    .mechanism(Arc::new(FakeServer::new().expect("fake server mechanism")))
+    .mechanism(mechanism)
     .route("protected", route)
     .build()
     .expect("resource server");

@@ -352,7 +352,13 @@ where
     L: SettlementLedger + 'static,
     C: ScriptedChain,
 {
-    run_with(scenario, schedule, make_ledger, make_chain, core_driver)
+    drive(
+        scenario,
+        schedule,
+        make_ledger,
+        |scripts, _| make_chain(scripts),
+        core_driver,
+    )
 }
 
 fn core_driver(inputs: Inputs) -> Driver {
@@ -405,11 +411,55 @@ where
     L: SettlementLedger + 'static,
     C: ScriptedChain,
 {
+    drive(
+        scenario,
+        schedule,
+        make_ledger,
+        |scripts, _| make_chain(scripts),
+        make_driver,
+    )
+}
+
+/// Runs `scenario` under `schedule` with the core settlement driver, with
+/// the scenario clock available to the chain constructor.
+///
+/// A mechanism whose validity window is clock-derived (SVM blockhash
+/// lifetime) needs the same clock in its scripted chain as the ledger and
+/// trace use. Prefer [`run`] when the chain does not need the clock.
+///
+/// # Errors
+///
+/// A [`RunError`] describing the first broken rule.
+pub fn run_clocked<L, C>(
+    scenario: &Scenario,
+    schedule: &[u8],
+    make_ledger: impl Fn(Arc<dyn Clock>) -> L,
+    make_chain: impl Fn(&[ChainScript], Arc<dyn Clock>) -> Result<C, DecodeError>,
+) -> Result<Summary, RunError>
+where
+    L: SettlementLedger + 'static,
+    C: ScriptedChain,
+{
+    drive(scenario, schedule, make_ledger, make_chain, core_driver)
+}
+
+fn drive<L, C>(
+    scenario: &Scenario,
+    schedule: &[u8],
+    make_ledger: impl Fn(Arc<dyn Clock>) -> L,
+    make_chain: impl Fn(&[ChainScript], Arc<dyn Clock>) -> Result<C, DecodeError>,
+    make_driver: impl FnOnce(Inputs) -> Driver,
+) -> Result<Summary, RunError>
+where
+    L: SettlementLedger + 'static,
+    C: ScriptedChain,
+{
     let clock = Arc::new(ManualClock::new(START));
     let trace_clock: Arc<dyn Clock> = Arc::<ManualClock>::clone(&clock);
     let trace = Trace::new(trace_clock);
     let scripts: Vec<ChainScript> = scenario.payments.iter().map(|p| p.script.clone()).collect();
-    let chain = Arc::new(make_chain(&scripts)?);
+    let chain_clock: Arc<dyn Clock> = Arc::<ManualClock>::clone(&clock);
+    let chain = Arc::new(make_chain(&scripts, chain_clock)?);
     let settlement = Arc::new(InstrumentedSettlement::new(
         Arc::clone(&chain),
         Arc::clone(&trace),

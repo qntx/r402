@@ -1,10 +1,11 @@
-//! Upstream-e2e one-shot buyer process backed by the fake test mechanism.
+//! Upstream-e2e one-shot buyer process backed by a test, EVM or Solana mechanism.
 
 #![allow(
     clippy::print_stdout,
     clippy::print_stderr,
     clippy::unwrap_used,
     clippy::expect_used,
+    clippy::unwrap_in_result,
     reason = "process harness example"
 )]
 
@@ -14,28 +15,24 @@ use std::sync::Arc;
 use r402_client::Client;
 use r402_http::PayLayer;
 use r402_http::runtime::SystemClock;
-use r402_testkit::fake::FakeClient;
 use tower::{Layer as _, ServiceExt};
 
-fn mechanism_available() -> bool {
-    std::env::var("R402_E2E_MECHANISM")
-        .as_deref()
-        .unwrap_or("fake")
-        == "fake"
-}
+mod e2e;
+
+use e2e::Mechanism;
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    if !mechanism_available() {
-        eprintln!("mechanism family not available in this build (stage 1b/1c)");
-        return ExitCode::FAILURE;
-    }
+    let mechanism = match Mechanism::from_env().and_then(|kind| kind.client()) {
+        Ok(mechanism) => mechanism,
+        Err(code) => return code,
+    };
     let base = std::env::var("RESOURCE_SERVER_URL").expect("RESOURCE_SERVER_URL is required");
     let path = std::env::var("ENDPOINT_PATH").expect("ENDPOINT_PATH is required");
     let url = format!("{}{}", base.trim_end_matches('/'), path);
     let client = Arc::new(
         Client::builder(Arc::new(SystemClock))
-            .mechanism(Arc::new(FakeClient::new().expect("fake client mechanism")))
+            .mechanism(mechanism)
             .build()
             .expect("buyer"),
     );
@@ -47,16 +44,26 @@ async fn main() -> ExitCode {
         Ok(response) => {
             let status = response.status().as_u16();
             let payment_response = r402_http::receipt(&response).cloned();
+            let offer_error = response
+                .headers()
+                .get("payment-required")
+                .and_then(|value| value.to_str().ok())
+                .and_then(|text| {
+                    r402_core::header::decode::<r402_core::wire::PaymentRequired>(text).ok()
+                })
+                .and_then(|required| required.error);
             let body = response.text().await.unwrap_or_default();
             let success = (200..300).contains(&status)
                 && payment_response
                     .as_ref()
                     .is_some_and(|receipt| receipt.success);
+            let error = if success { None } else { offer_error };
             let line = serde_json::json!({
                 "success": success,
                 "data": body,
                 "status_code": status,
                 "payment_response": payment_response,
+                "error": error,
             });
             println!("{line}");
             if success {
