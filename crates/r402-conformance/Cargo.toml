@@ -17,7 +17,7 @@ toml.workspace       = true
 
 [dev-dependencies]
 r402-core.workspace        = true
-r402-evm.workspace         = true
+r402-evm                   = { workspace = true, features = ["facilitator", "client", "server", "local-signer"] }
 r402-testkit.workspace     = true
 r402-client.workspace      = true
 r402-facilitator           = { workspace = true, features = ["axum"] }
