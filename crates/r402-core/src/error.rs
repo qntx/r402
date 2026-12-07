@@ -19,6 +19,8 @@ use std::borrow::Cow;
 use std::fmt;
 use std::str::FromStr;
 
+use crate::limits::MAX_ID_BYTES;
+
 macro_rules! error_codes {
     ($($(#[$doc:meta])* $variant:ident = $code:literal,)+) => {
         /// A wire error code defined by the x402 specification and known to
@@ -107,6 +109,13 @@ impl fmt::Display for ErrorCode {
 #[error("not a core error code")]
 pub struct UnknownErrorCode;
 
+/// The string is not a well-formed wire error code: empty, longer than
+/// [`MAX_ID_BYTES`], or containing a character other than `a`–`z`, `0`–`9`
+/// and `_`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("malformed error code")]
+pub struct MalformedErrorCode;
+
 /// A value that names one wire error code.
 ///
 /// Implemented by [`ErrorCode`] and by each mechanism's own code enum.
@@ -141,6 +150,32 @@ impl Rejection {
             message: None,
             payer: None,
         }
+    }
+
+    /// Rebuilds a rejection from a code string read back from storage, e.g.
+    /// a ledger backend restoring a stored outcome. Codes for new
+    /// rejections come from [`Rejection::new`]; this constructor exists so
+    /// a stored rejection round-trips through [`Rejection::code`] without
+    /// loss, whichever mechanism's code table it came from.
+    ///
+    /// # Errors
+    ///
+    /// [`MalformedErrorCode`] when `code` is empty, longer than
+    /// [`MAX_ID_BYTES`] or not made of `a`–`z`, `0`–`9` and `_`.
+    pub fn from_code(code: &str) -> Result<Self, MalformedErrorCode> {
+        let well_formed = !code.is_empty()
+            && code.len() <= MAX_ID_BYTES
+            && code
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+        if !well_formed {
+            return Err(MalformedErrorCode);
+        }
+        Ok(Self {
+            code: Cow::Owned(code.to_owned()),
+            message: None,
+            payer: None,
+        })
     }
 
     /// Adds a human-readable diagnostic.
@@ -255,7 +290,7 @@ impl Fault {
 mod tests {
     use std::str::FromStr;
 
-    use super::{ErrorCode, Fault, FaultKind, Rejection};
+    use super::{ErrorCode, Fault, FaultKind, MalformedErrorCode, Rejection};
 
     #[test]
     fn table_round_trips_and_is_unique() {
@@ -282,6 +317,32 @@ mod tests {
         assert_eq!(rejection.code(), "insufficient_funds");
         assert_eq!(rejection.message(), Some("balance 0"));
         assert_eq!(rejection.payer(), Some("0xabc"));
+    }
+
+    #[test]
+    fn a_stored_code_round_trips() {
+        let original = Rejection::new(&ErrorCode::InvalidTransactionState)
+            .with_message("reverted")
+            .with_payer("0xabc");
+        let restored = Rejection::from_code(original.code())
+            .map(|r| r.with_message("reverted").with_payer("0xabc"));
+        assert_eq!(restored, Ok(original));
+        assert!(
+            Rejection::from_code("invalid_exact_svm_payload_transaction")
+                .is_ok_and(|r| r.code() == "invalid_exact_svm_payload_transaction")
+        );
+        for bad in ["", "Invalid", "a-b", "a b", "\u{e9}"] {
+            assert_eq!(
+                Rejection::from_code(bad),
+                Err(MalformedErrorCode),
+                "{bad:?}"
+            );
+        }
+        assert!(Rejection::from_code(&"a".repeat(512)).is_ok());
+        assert_eq!(
+            Rejection::from_code(&"a".repeat(513)),
+            Err(MalformedErrorCode)
+        );
     }
 
     #[test]
