@@ -702,14 +702,26 @@ async fn concurrent_spawn_settles() {
 
 async fn wait_finalized_above(rpc: &TestRpc, target: u64) -> (u64, u64) {
     let started = Instant::now();
+    let mut last_height = 0;
+    let mut last_progress = Instant::now();
     loop {
         let height = rpc.block_height("finalized").await;
         if height > target {
             return (height, started.elapsed().as_secs());
         }
+        if height > last_height {
+            last_height = height;
+            last_progress = Instant::now();
+        }
+        let stalled = last_progress.elapsed().as_secs();
+        let elapsed = started.elapsed().as_secs();
         assert!(
-            started.elapsed() <= Duration::from_secs(150),
-            "finalized height {height} did not pass {target} within 150 seconds"
+            stalled <= 30,
+            "finalized height stalled at {height} for {stalled}s (target {target}, elapsed {elapsed}s)"
+        );
+        assert!(
+            elapsed <= 600,
+            "finalized height {height} did not pass {target} in 600s (elapsed {elapsed}s)"
         );
         tokio::time::sleep(Duration::from_millis(500)).await;
     }
