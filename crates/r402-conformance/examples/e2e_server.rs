@@ -1,4 +1,4 @@
-//! Upstream-e2e resource-server process backed by a test or Solana mechanism.
+//! Upstream-e2e resource-server process backed by a test, EVM or Solana mechanism.
 
 #![allow(
     clippy::print_stdout,
@@ -16,16 +16,16 @@ use std::sync::Arc;
 
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use r402_core::amount::Amount;
-use r402_core::mechanism::ServerMechanism;
-use r402_core::price::{AssetAmount, Price};
 use r402_core::wire::ResourceInfo;
 use r402_http::runtime::{SystemClock, SystemRandom, TokioRuntime};
 use r402_http::{LayerConfig, PaymentLayer, RemoteConfig, RemoteFacilitator, Routes};
-use r402_server::{FacilitatorPort, Offer, ResourceServer, Route, ServerConfig};
-use r402_testkit::fake::FakeServer;
+use r402_server::{FacilitatorPort, ResourceServer, Route, ServerConfig};
 use tokio::net::TcpListener;
 use tokio::sync::Notify;
+
+mod e2e;
+
+use e2e::Mechanism;
 
 async fn protected() -> &'static str {
     "Protected endpoint accessed successfully"
@@ -39,99 +39,19 @@ fn json(body: &'static str) -> Response {
         .into_response()
 }
 
-enum Mechanism {
-    Fake,
-    Svm,
-}
-
-fn mechanism() -> Result<Mechanism, ExitCode> {
-    match std::env::var("R402_E2E_MECHANISM")
-        .as_deref()
-        .unwrap_or("fake")
-    {
-        "fake" => Ok(Mechanism::Fake),
-        "svm" => Ok(Mechanism::Svm),
-        _ => {
-            eprintln!("mechanism family not available in this build");
-            Err(ExitCode::FAILURE)
-        }
-    }
-}
-
-fn required(variable: &str) -> Result<String, ExitCode> {
-    std::env::var(variable).map_err(|_| {
-        eprintln!("required environment variable {variable} is not set");
-        ExitCode::FAILURE
-    })
-}
-
-fn fake_parts() -> (Arc<dyn ServerMechanism>, Offer) {
-    (
-        Arc::new(FakeServer::new().expect("fake server mechanism")),
-        Offer {
-            scheme: "fake".parse().expect("fake scheme"),
-            network: "fake:1".parse().expect("fake network"),
-            price: Price::Asset(AssetAmount {
-                asset: "FAKE".to_owned(),
-                amount: Amount::from(1000_u128),
-            }),
-            pay_to: "merchant".to_owned(),
-            max_timeout_seconds: 60,
-            extra: None,
-        },
-    )
-}
-
-fn svm_parts() -> Result<(Arc<dyn ServerMechanism>, Offer), ExitCode> {
-    use r402_svm::networks::default_asset;
-    use r402_svm::server::ExactSvmServer;
-
-    let network: r402_core::network::Network = required("SVM_NETWORK")?
-        .parse()
-        .expect("SVM_NETWORK must be a CAIP-2 network");
-    let pay_to = required("SERVER_SVM_ADDRESS")?;
-    let asset = std::env::var("SVM_ASSET").unwrap_or_else(|_| {
-        default_asset(&network)
-            .unwrap_or_else(|| panic!("SVM_ASSET is not set and {network} has no default asset"))
-            .mint
-            .to_owned()
-    });
-    let amount: u128 = std::env::var("SVM_AMOUNT")
-        .as_deref()
-        .unwrap_or("1000")
-        .parse()
-        .expect("SVM_AMOUNT must be decimal atomic units");
-    let mechanism = ExactSvmServer::new().expect("svm server mechanism");
-    let offer = Offer {
-        scheme: "exact".parse().expect("exact scheme"),
-        network,
-        price: Price::Asset(AssetAmount {
-            asset,
-            amount: Amount::from(amount),
-        }),
-        pay_to,
-        max_timeout_seconds: 60,
-        extra: None,
-    };
-    Ok((Arc::new(mechanism), offer))
-}
-
 fn endpoint() -> String {
     std::env::var("ENDPOINT_PATH").unwrap_or_else(|_| "/protected".to_owned())
 }
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let mechanism_kind = match mechanism() {
+    let mechanism_kind = match Mechanism::from_env() {
         Ok(kind) => kind,
         Err(code) => return code,
     };
-    let (mechanism, offer) = match mechanism_kind {
-        Mechanism::Fake => fake_parts(),
-        Mechanism::Svm => match svm_parts() {
-            Ok(parts) => parts,
-            Err(code) => return code,
-        },
+    let (mechanism, offer) = match mechanism_kind.server() {
+        Ok(parts) => parts,
+        Err(code) => return code,
     };
     let port: u16 = std::env::var("PORT")
         .expect("PORT is required")
