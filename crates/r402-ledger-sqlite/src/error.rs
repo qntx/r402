@@ -36,7 +36,7 @@ pub enum StorageFault {
     #[error("ledger database I/O error")]
     Io,
     /// A stored row or the counter row does not decode
-    /// ([`format`](crate::format)).
+    /// ([`format`](mod@crate::format)).
     #[error("ledger database holds a malformed row")]
     Malformed,
     /// The outcome cannot be written in the stored format (a failed

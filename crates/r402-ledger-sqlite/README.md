@@ -37,7 +37,7 @@ external service.
 - **Small stored surface.** Keys, lease tokens, claimant keys,
   transaction references, payers and outcomes; never payloads or
   signatures. The file carries a schema version and a version is
-  refused unless it is this build's (`format` documents the format).
+  refused unless it is this build's (the `format` module documents it).
 
 SQLite is synchronous: each ledger owns one writer thread that takes
 calls from a bounded queue and answers them through one-shot channels,
