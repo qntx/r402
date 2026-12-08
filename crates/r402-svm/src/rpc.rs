@@ -1,11 +1,9 @@
-//! Hand-written Solana JSON-RPC client.
+//! Hand-written Solana JSON-RPC client over the injected HTTP transport seam.
 //!
-//! The reqwest client is built HTTP/1.1-only with proxies disabled: with
-//! reqwest's default `system-proxy` feature the client reads the macOS system
-//! HTTP proxy and ignores its exception list, and environment proxies apply
-//! to every client built without `no_proxy`, so a plaintext RPC request to
-//! `127.0.0.1` went to the proxy instead of the node. HTTP/1.1 is pinned as
-//! the wire order requires.
+//! Endpoint display redacts credentials, paths and query strings. Responses
+//! are size-limited, transport errors are classified without URL or body
+//! details, reads have bounded backoff with endpoint failover, and sends fail
+//! over only when the connection certainly was never established.
 
 use std::fmt;
 use std::sync::Arc;
@@ -15,6 +13,10 @@ use std::time::Duration;
 use base64::Engine as _;
 use r402_core::error::{Fault, FaultKind};
 use r402_core::network::Network;
+use r402_core::time::Sleeper;
+use r402_transport::{
+    Endpoint, HttpTransport, Request as TransportRequest, TransportError, TransportErrorKind,
+};
 use serde_json::{Value, json};
 use solana_address::Address;
 use solana_hash::Hash;
@@ -27,23 +29,24 @@ use crate::provider::{
 use crate::signer::Signer;
 
 /// RPC client behavior bounds.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RpcConfig {
-    /// Per-call timeout.
+    /// Per-call timeout. 10 seconds is a reasonable value.
     pub timeout: Duration,
-    /// Idempotent read retry count.
+    /// Idempotent read retry count. 2 is a reasonable value.
     pub read_retries: u8,
-    /// Maximum response body bytes.
+    /// Maximum response body bytes. 1 MiB is a reasonable value.
     pub max_response_bytes: usize,
+    /// Injected sleeper used for read backoff.
+    pub sleeper: Arc<dyn Sleeper>,
 }
 
-impl Default for RpcConfig {
-    fn default() -> Self {
-        Self {
-            timeout: Duration::from_secs(10),
-            read_retries: 2,
-            max_response_bytes: 1024 * 1024,
-        }
+impl fmt::Debug for RpcConfig {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RpcConfig")
+            .field("timeout", &self.timeout)
+            .field("read_retries", &self.read_retries)
+            .field("max_response_bytes", &self.max_response_bytes)
+            .finish_non_exhaustive()
     }
 }
 
@@ -71,66 +74,20 @@ impl RpcError {
     }
 }
 
-/// A redacted RPC endpoint. Display and Debug show only scheme, host and port.
-#[derive(Clone)]
-pub struct RpcEndpoint {
-    url: String,
-    shown: String,
-}
-
-impl RpcEndpoint {
-    /// Parses an HTTP(S) endpoint. The input is never echoed in errors.
-    ///
-    /// # Errors
-    /// Returns [`RpcError`] when the URL is not absolute HTTP(S) with a host.
-    pub fn parse(text: &str) -> Result<Self, RpcError> {
-        let url: reqwest::Url = text
-            .parse()
-            .map_err(|_| RpcError::new("rpc endpoint must be an absolute http or https URL"))?;
-        if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
-            return Err(RpcError::new(
-                "rpc endpoint must be http or https with a host",
-            ));
-        }
-        let mut shown = format!("{}://{}", url.scheme(), url.host_str().unwrap_or_default());
-        if let Some(port) = url.port() {
-            shown.push(':');
-            shown.push_str(&port.to_string());
-        }
-        Ok(Self {
-            url: text.to_owned(),
-            shown,
-        })
-    }
-}
-
-impl fmt::Debug for RpcEndpoint {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.shown)
-    }
-}
-
-impl fmt::Display for RpcEndpoint {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.shown)
-    }
-}
-
 const UNKNOWN: u8 = 0;
 const VERIFIED: u8 = 1;
 const MISMATCH: u8 = 2;
 
-struct Endpoint {
-    url: String,
-    shown: String,
+struct EndpointState {
+    endpoint: Endpoint,
     identity: AtomicU8,
 }
 
 /// A bounded JSON-RPC 2.0 client.
 pub struct RpcClient {
-    endpoints: Vec<Endpoint>,
+    endpoints: Vec<EndpointState>,
     reference: String,
-    http: reqwest::Client,
+    transport: Arc<dyn HttpTransport>,
     config: RpcConfig,
 }
 
@@ -139,7 +96,7 @@ impl fmt::Debug for RpcClient {
         let endpoints = self
             .endpoints
             .iter()
-            .map(|endpoint| endpoint.shown.clone())
+            .map(|endpoint| endpoint.endpoint.to_string())
             .collect::<Vec<_>>();
         f.debug_struct("RpcClient")
             .field("endpoints", &endpoints)
@@ -163,13 +120,18 @@ fn chain_identity(fault: &Fault) -> bool {
     fault.kind() == FaultKind::ChainIdentity
 }
 
-async fn read_backoff(attempt: usize) {
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |duration| duration.subsec_nanos());
-    let base = 50_u64.saturating_add(u64::from(nanos % 200));
+async fn read_backoff(sleeper: &dyn Sleeper, attempt: usize) {
+    let mut bytes = [0_u8; 4];
+    let random = if getrandom::fill(&mut bytes).is_ok() {
+        u32::from_be_bytes(bytes)
+    } else {
+        0
+    };
+    let base = 50_u64.saturating_add(u64::from(random % 200));
     let multiplier = u64::try_from(attempt.saturating_add(1)).unwrap_or(u64::MAX);
-    tokio::time::sleep(Duration::from_millis(base.saturating_mul(multiplier))).await;
+    sleeper
+        .sleep(Duration::from_millis(base.saturating_mul(multiplier)))
+        .await;
 }
 
 fn send_refusal(fault: &Fault) -> bool {
@@ -201,19 +163,26 @@ fn retryable_source(fault: &Fault) -> bool {
         .is_some_and(|error| error.retryable)
 }
 
-fn transport_fault(error: reqwest::Error) -> Fault {
-    let timeout = error.is_timeout();
-    let connect = error.is_connect();
-    let _ = error.without_url();
-    if timeout {
-        Fault::new(
+fn status_fault(status: u16) -> Fault {
+    if (500..600).contains(&status) || status == 429 {
+        retryable_fault()
+    } else {
+        fault()
+    }
+}
+
+fn transport_fault(error: TransportError) -> Fault {
+    if let Some(status) = error.status().filter(|status| !(200..300).contains(status)) {
+        return status_fault(status);
+    }
+    match error.kind() {
+        TransportErrorKind::Timeout => Fault::new(
             FaultKind::Timeout,
             RpcError::retryable("solana rpc timed out"),
-        )
-    } else if connect {
-        Fault::new(FaultKind::Network, ConnectFault)
-    } else {
-        retryable_fault()
+        ),
+        TransportErrorKind::Connect => Fault::new(FaultKind::Network, ConnectFault),
+        TransportErrorKind::TooLarge => fault(),
+        TransportErrorKind::Other => retryable_fault(),
     }
 }
 
@@ -290,15 +259,15 @@ impl RpcClient {
     /// (its base58 text starts with the network reference). An endpoint
     /// answering a different chain is never used again; one whose identity
     /// cannot be established stays unused until a later attempt verifies it.
-    /// The reqwest client is HTTP/1.1-only with proxies disabled.
     ///
     /// # Errors
     /// Returns [`RpcError`] when the endpoint list is empty, the network is
     /// not in the `solana` namespace, its reference is not exactly 32
-    /// characters or the HTTP client cannot be built.
+    /// characters.
     pub fn new(
         network: &Network,
-        endpoints: Vec<RpcEndpoint>,
+        endpoints: Vec<Endpoint>,
+        transport: Arc<dyn HttpTransport>,
         config: RpcConfig,
     ) -> Result<Self, RpcError> {
         if endpoints.is_empty() {
@@ -313,23 +282,17 @@ impl RpcClient {
                 "network reference is not exactly 32 characters",
             ));
         }
-        let http = reqwest::Client::builder()
-            .http1_only()
-            .no_proxy()
-            .build()
-            .map_err(|_| RpcError::new("cannot build http client"))?;
         let endpoints = endpoints
             .into_iter()
-            .map(|endpoint| Endpoint {
-                url: endpoint.url,
-                shown: endpoint.shown,
+            .map(|endpoint| EndpointState {
+                endpoint,
                 identity: AtomicU8::new(UNKNOWN),
             })
             .collect();
         Ok(Self {
             endpoints,
             reference,
-            http,
+            transport,
             config,
         })
     }
@@ -338,7 +301,7 @@ impl RpcClient {
     /// mismatch is permanent and a chain identity fault; a transport or
     /// decode failure leaves the endpoint unknown and fails the attempt
     /// with that fault.
-    async fn gate(&self, endpoint: &Endpoint) -> Result<(), Fault> {
+    async fn gate(&self, endpoint: &EndpointState) -> Result<(), Fault> {
         match endpoint.identity.load(Ordering::Acquire) {
             VERIFIED => return Ok(()),
             MISMATCH => return Err(chain_identity_fault()),
@@ -358,36 +321,27 @@ impl RpcClient {
 
     async fn rpc_once(
         &self,
-        endpoint: &Endpoint,
+        endpoint: &EndpointState,
         method: &str,
         params: Value,
     ) -> Result<Value, Fault> {
         let body = json!({"jsonrpc":"2.0","id":1,"method":method,"params":params});
-        let mut response = self
-            .http
-            .post(&endpoint.url)
-            .timeout(self.config.timeout)
-            .json(&body)
-            .send()
+        let body = serde_json::to_vec(&body).map_err(|_| fault())?;
+        let response = self
+            .transport
+            .send(TransportRequest {
+                url: endpoint.endpoint.url(),
+                json_body: Some(&body),
+                headers: &[],
+                timeout: self.config.timeout,
+                max_response_bytes: self.config.max_response_bytes,
+            })
             .await
             .map_err(transport_fault)?;
-        let status = response.status();
-        if !status.is_success() {
-            return Err(if status.is_server_error() || status.as_u16() == 429 {
-                retryable_fault()
-            } else {
-                fault()
-            });
+        if !(200..300).contains(&response.status) {
+            return Err(status_fault(response.status));
         }
-        let mut bytes = Vec::new();
-        loop {
-            let chunk = response.chunk().await.map_err(transport_fault)?;
-            let Some(chunk) = chunk else { break };
-            if bytes.len().saturating_add(chunk.len()) > self.config.max_response_bytes {
-                return Err(fault());
-            }
-            bytes.extend_from_slice(&chunk);
-        }
+        let bytes = response.body;
         let value: Value = serde_json::from_slice(&bytes).map_err(|_| fault())?;
         if let Some(error) = value.get("error") {
             return Err(RpcCallError {
@@ -422,7 +376,7 @@ impl RpcClient {
             };
             last_fault = Some(error);
             if attempt < retries {
-                read_backoff(attempt).await;
+                read_backoff(&*self.config.sleeper, attempt).await;
             }
         }
         Err(last_fault.unwrap_or_else(fault))

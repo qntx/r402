@@ -30,7 +30,9 @@ use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use chain::{RPC_URL, SystemClock, TestRpc, Validator, setup_token, validator_network};
+use chain::{
+    RPC_URL, SystemClock, TestRpc, TokioSleeper, Validator, setup_token, validator_network,
+};
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::{
     ClientMechanism, FacilitatorMechanism, PayloadContext, ServerMechanism, VerifyContext,
@@ -47,9 +49,19 @@ use r402_svm::provider::{Provider, Submitter};
 use r402_svm::rpc::{RpcClient, RpcConfig, RpcSubmitter};
 use r402_svm::server::ExactSvmServer;
 use r402_svm::signer::{LocalSigner, Signer};
+use r402_transport::{Endpoint as RpcEndpoint, ReqwestTransport};
 use serde_json::{Map, Value, json};
 use solana_address::Address;
 use solana_keypair::{Keypair, Signer as _};
+
+fn rpc_config() -> RpcConfig {
+    RpcConfig {
+        timeout: Duration::from_secs(10),
+        read_retries: 2,
+        max_response_bytes: 1024 * 1024,
+        sleeper: Arc::new(TokioSleeper),
+    }
+}
 
 fn local_signer(keypair: &Keypair) -> Arc<dyn Signer> {
     let mut bytes = keypair.insecure_clone().to_bytes();
@@ -78,8 +90,9 @@ async fn actors() -> Actors {
     let rpc = Arc::new(
         RpcClient::new(
             &network,
-            vec![r402_svm::rpc::RpcEndpoint::parse(RPC_URL).unwrap()],
-            RpcConfig::default(),
+            vec![RpcEndpoint::parse(RPC_URL).unwrap()],
+            Arc::new(ReqwestTransport::new().unwrap()),
+            rpc_config(),
         )
         .unwrap(),
     );
@@ -341,7 +354,7 @@ async fn typescript_exact_svm_interop() {
                 actors.mechanism.settlement(),
                 ledger_trait.as_ref(),
                 actors.clock.as_ref(),
-                &chain::TokioSleeper,
+                &TokioSleeper,
                 actors.clock.now().saturating_add(Duration::from_secs(30)),
                 Backoff {
                     initial: Duration::from_millis(250),

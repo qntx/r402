@@ -1,0 +1,41 @@
+[package]
+name                   = "r402-wasm-example"
+description            = "wasm32 proof crate for the r402 transport seam"
+publish                = false
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+repository.workspace   = true
+authors.workspace      = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["evm", "svm"]
+evm     = ["r402-evm/facilitator", "r402-evm/rpc", "r402-evm/client", "r402-evm/server"]
+svm     = ["r402-svm/facilitator", "r402-svm/rpc", "r402-svm/client", "r402-svm/server"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+r402-core.workspace            = true
+r402-transport                 = { workspace = true }
+r402-evm                       = { workspace = true, optional = true }
+r402-svm                       = { workspace = true, optional = true }
+futures-channel                = { workspace = true }
+getrandom                      = { workspace = true, features = ["wasm_js"] }
+getrandom02                    = { workspace = true, features = ["js"] }
+getrandom03                    = { workspace = true, features = ["wasm_js"] }
+js-sys.workspace               = true
+wasm-bindgen.workspace         = true
+wasm-bindgen-futures.workspace = true
+web-sys                        = { workspace = true, features = ["AbortSignal", "Headers", "ReadableStream", "ReadableStreamDefaultReader", "Request", "RequestInit", "Response"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+alloy-primitives.workspace  = true
+solana-signature.workspace  = true
+serde_json.workspace        = true
+wasm-bindgen-test.workspace = true
+
+[lints]
+workspace = true

@@ -11,12 +11,22 @@ use zeroize::Zeroizing;
 
 use super::required;
 
+fn svm_rpc_config() -> r402_svm::rpc::RpcConfig {
+    r402_svm::rpc::RpcConfig {
+        timeout: std::time::Duration::from_secs(10),
+        read_retries: 2,
+        max_response_bytes: 1024 * 1024,
+        sleeper: Arc::new(r402_http::runtime::TokioRuntime),
+    }
+}
+
 pub fn facilitator(
     clock: Arc<dyn Clock>,
 ) -> Result<(Network, Arc<dyn FacilitatorMechanism>), ExitCode> {
     use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
-    use r402_svm::rpc::{RpcClient, RpcConfig, RpcSubmitter};
+    use r402_svm::rpc::{RpcClient, RpcSubmitter};
     use r402_svm::signer::LocalSigner;
+    use r402_transport::{Endpoint, ReqwestTransport};
 
     let network: Network = required("SVM_NETWORK")?
         .parse()
@@ -30,8 +40,9 @@ pub fn facilitator(
     let rpc = Arc::new(
         RpcClient::new(
             &network,
-            vec![r402_svm::rpc::RpcEndpoint::parse(&url).expect("svm rpc endpoint")],
-            RpcConfig::default(),
+            vec![Endpoint::parse(&url).expect("svm rpc endpoint")],
+            Arc::new(ReqwestTransport::new().expect("svm rpc transport")),
+            svm_rpc_config(),
         )
         .expect("svm rpc client"),
     );
@@ -118,8 +129,9 @@ async fn derive_network(url: &str) -> Result<Network, ExitCode> {
 
 pub async fn client() -> Result<Arc<dyn ClientMechanism>, ExitCode> {
     use r402_svm::client::{ClientConfig, ExactSvmClient};
-    use r402_svm::rpc::{RpcClient, RpcConfig};
+    use r402_svm::rpc::RpcClient;
     use r402_svm::signer::LocalSigner;
+    use r402_transport::{Endpoint, ReqwestTransport};
 
     let url = required("SVM_RPC_URL")?;
     let network: Network = match std::env::var("SVM_NETWORK") {
@@ -133,8 +145,9 @@ pub async fn client() -> Result<Arc<dyn ClientMechanism>, ExitCode> {
     let provider = Arc::new(
         RpcClient::new(
             &network,
-            vec![r402_svm::rpc::RpcEndpoint::parse(&url).expect("svm rpc endpoint")],
-            RpcConfig::default(),
+            vec![Endpoint::parse(&url).expect("svm rpc endpoint")],
+            Arc::new(ReqwestTransport::new().expect("svm rpc transport")),
+            svm_rpc_config(),
         )
         .expect("svm rpc client"),
     );

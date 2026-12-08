@@ -16,8 +16,6 @@
     )
 )]
 
-#[cfg(feature = "rpc")]
-use reqwest as _;
 #[cfg(feature = "keypair")]
 use solana_keypair as _;
 

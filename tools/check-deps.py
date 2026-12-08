@@ -27,25 +27,27 @@ ALLOWED = {
     "r402-client": {"r402-core"},
     "r402-server": {"r402-core"},
     "r402-facilitator": {"r402-core"},
-    "r402-http": {"r402-core", "r402-client", "r402-server", "r402-facilitator"},
+    "r402-http": {"r402-core", "r402-client", "r402-server", "r402-facilitator", "r402-transport"},
     "r402-mcp": {"r402-core", "r402-client", "r402-server", "r402-facilitator"},
     "r402-a2a": {"r402-core", "r402-client", "r402-server", "r402-facilitator"},
     "r402-extensions": {"r402-core"},
-    "r402-evm": {"r402-core"},
-    "r402-svm": {"r402-core"},
+    "r402-transport": {"r402-core"},
+    "r402-evm": {"r402-core", "r402-transport"},
+    "r402-svm": {"r402-core", "r402-transport"},
     "r402-ledger-sqlite": {"r402-core"},
     "r402-testkit": {"r402-core"},
     "r402-conformance": None,  # any workspace crate
+    "r402-wasm-example": None,  # any workspace crate
 }
 
 # The facade may re-export any workspace crate except the publish = false
 # internals.
 FACADE = "r402"
-FACADE_FORBIDDEN = {"r402-testkit", "r402-conformance"}
+FACADE_FORBIDDEN = {"r402-testkit", "r402-conformance", "r402-wasm-example"}
 
 # Crates that must never be a normal or build dependency of anything in
 # the workspace.
-DEV_ONLY = {"r402-testkit", "r402-conformance"}
+DEV_ONLY = {"r402-testkit", "r402-conformance", "r402-wasm-example"}
 
 # r402-core's exact transitive closure of normal dependencies.
 CORE_CLOSURE = {
@@ -178,6 +180,33 @@ def main():
         )
     for bad in sorted(CORE_FORBIDDEN & actual):
         violations.append(f"r402-core: forbidden transitive normal dependency {bad}")
+
+    # Neither mechanism's normal dependency graph may contain an async
+    # runtime or HTTP implementation: both use the injected transport seam.
+    for mechanism in ("r402-evm", "r402-svm"):
+        tree = subprocess.run(
+            [
+                "cargo",
+                "tree",
+                "-p",
+                mechanism,
+                "--all-features",
+                "-e",
+                "normal",
+                "--prefix",
+                "none",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        names = {
+            line.strip().removesuffix(" (*)").split(" ", 1)[0]
+            for line in tree.splitlines()
+            if line.strip()
+        }
+        for bad in sorted({"tokio", "reqwest", "hyper", "mio"} & names):
+            violations.append(f"{mechanism}: forbidden normal dependency {bad}")
 
     # async-trait anywhere in the workspace graph.
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}

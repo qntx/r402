@@ -22,14 +22,37 @@ use std::time::{Duration, Instant};
 
 use base64::Engine;
 use r402_core::error::{Fault, FaultKind};
+use r402_core::time::Sleeper;
 use r402_svm::networks::SOLANA_DEVNET;
 use r402_svm::provider::{ChainError, Commitment, Provider};
-use r402_svm::rpc::{RpcClient, RpcConfig, RpcEndpoint};
+use r402_svm::rpc::{RpcClient, RpcConfig};
+use r402_transport::{Endpoint as RpcEndpoint, ReqwestTransport};
 use serde_json::{Value, json};
 use solana_hash::Hash;
 use solana_signature::Signature;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
+
+struct TokioSleeper;
+
+impl Sleeper for TokioSleeper {
+    fn sleep(&self, duration: Duration) -> r402_core::BoxFuture<'_, ()> {
+        Box::pin(tokio::time::sleep(duration))
+    }
+}
+
+fn transport() -> Arc<ReqwestTransport> {
+    Arc::new(ReqwestTransport::new().unwrap())
+}
+
+fn default_config() -> RpcConfig {
+    RpcConfig {
+        timeout: Duration::from_secs(10),
+        read_retries: 2,
+        max_response_bytes: 1024 * 1024,
+        sleeper: Arc::new(TokioSleeper),
+    }
+}
 
 /// Genesis hash text the stub servers answer; its first 32 characters are
 /// the devnet CAIP-2 reference, so the client gate verifies against it.
@@ -169,10 +192,12 @@ fn client(server: &Server) -> RpcClient {
     RpcClient::new(
         &SOLANA_DEVNET.parse().unwrap(),
         vec![RpcEndpoint::parse(&server.url).unwrap()],
+        transport(),
         RpcConfig {
             timeout: Duration::from_millis(150),
             read_retries: 2,
             max_response_bytes: 1_024,
+            sleeper: Arc::new(TokioSleeper),
         },
     )
     .unwrap()
@@ -409,10 +434,12 @@ async fn endpoint_secret_is_redacted_from_faults_sources_and_debug() {
     let client = RpcClient::new(
         &SOLANA_DEVNET.parse().unwrap(),
         vec![RpcEndpoint::parse(&secret_url).unwrap()],
+        transport(),
         RpcConfig {
             timeout: Duration::from_millis(100),
             read_retries: 0,
             max_response_bytes: 1_024,
+            sleeper: Arc::new(TokioSleeper),
         },
     )
     .unwrap();
@@ -452,12 +479,12 @@ fn endpoint_parse_refuses_non_http_and_missing_host() {
 #[test]
 fn client_rejects_empty_endpoints_foreign_namespace_and_bad_reference() {
     let network: r402_core::network::Network = SOLANA_DEVNET.parse().unwrap();
-    assert!(RpcClient::new(&network, vec![], RpcConfig::default()).is_err());
+    assert!(RpcClient::new(&network, vec![], transport(), default_config()).is_err());
     let endpoint = RpcEndpoint::parse("http://127.0.0.1:1").unwrap();
     let evm: r402_core::network::Network = "eip155:1".parse().unwrap();
-    assert!(RpcClient::new(&evm, vec![endpoint.clone()], RpcConfig::default()).is_err());
+    assert!(RpcClient::new(&evm, vec![endpoint.clone()], transport(), default_config()).is_err());
     let short: r402_core::network::Network = "solana:abc".parse().unwrap();
-    assert!(RpcClient::new(&short, vec![endpoint], RpcConfig::default()).is_err());
+    assert!(RpcClient::new(&short, vec![endpoint], transport(), default_config()).is_err());
 }
 
 #[tokio::test]
@@ -481,10 +508,12 @@ async fn an_endpoint_on_the_wrong_chain_is_fenced_for_reads() {
     let client = RpcClient::new(
         &mismatched_network,
         vec![RpcEndpoint::parse(&server.url).unwrap()],
+        transport(),
         RpcConfig {
             timeout: Duration::from_millis(150),
             read_retries: 2,
             max_response_bytes: 1_024,
+            sleeper: Arc::new(TokioSleeper),
         },
     )
     .unwrap();
@@ -510,10 +539,12 @@ async fn a_send_to_a_mismatched_chain_is_refused_without_transmission() {
     let client = RpcClient::new(
         &mismatched_network,
         vec![RpcEndpoint::parse(&server.url).unwrap()],
+        transport(),
         RpcConfig {
             timeout: Duration::from_millis(150),
             read_retries: 0,
             max_response_bytes: 1_024,
+            sleeper: Arc::new(TokioSleeper),
         },
     )
     .unwrap();
@@ -532,10 +563,12 @@ fn failover_client(endpoints: Vec<RpcEndpoint>) -> RpcClient {
     RpcClient::new(
         &SOLANA_DEVNET.parse().unwrap(),
         endpoints,
+        transport(),
         RpcConfig {
             timeout: Duration::from_millis(150),
             read_retries: 3,
             max_response_bytes: 1_024,
+            sleeper: Arc::new(TokioSleeper),
         },
     )
     .unwrap()
@@ -668,10 +701,12 @@ async fn genesis_hash_and_balance_parse() {
     let client = RpcClient::new(
         &network,
         vec![RpcEndpoint::parse(&server.url).unwrap()],
+        transport(),
         RpcConfig {
             timeout: Duration::from_millis(150),
             read_retries: 1,
             max_response_bytes: 1_024,
+            sleeper: Arc::new(TokioSleeper),
         },
     )
     .unwrap();
@@ -709,10 +744,12 @@ async fn proxy_child_worker() {
     let client = RpcClient::new(
         &network,
         vec![RpcEndpoint::parse(&server.url).unwrap()],
+        transport(),
         RpcConfig {
             timeout: Duration::from_millis(500),
             read_retries: 1,
             max_response_bytes: 1_024,
+            sleeper: Arc::new(TokioSleeper),
         },
     )
     .unwrap();

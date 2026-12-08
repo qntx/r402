@@ -12,27 +12,29 @@ keywords.workspace     = true
 categories.workspace   = true
 
 [features]
-default          = []
-client           = ["dep:r402-client"]
-server           = ["dep:r402-server"]
-facilitator      = ["dep:r402-facilitator"]
-axum             = ["facilitator", "r402-facilitator/axum"]
-http-client      = ["client", "dep:r402-http", "r402-http/client"]
-http-server      = ["server", "dep:r402-http", "r402-http/server"]
-runtime          = ["dep:r402-http"]
-in-process       = ["http-server", "facilitator", "r402-http/in-process"]
-ledger-sqlite    = ["dep:r402-ledger-sqlite"]
-evm              = ["dep:r402-evm"]
-evm-client       = ["evm", "r402-evm/client"]
-evm-server       = ["evm", "r402-evm/server"]
-evm-facilitator  = ["evm", "r402-evm/facilitator"]
-evm-local-signer = ["evm", "r402-evm/local-signer"]
-svm              = ["dep:r402-svm"]
-svm-client       = ["svm", "r402-svm/client"]
-svm-server       = ["svm", "r402-svm/server"]
-svm-facilitator  = ["svm", "r402-svm/facilitator"]
-svm-rpc          = ["svm", "r402-svm/rpc"]
-svm-keypair      = ["svm", "r402-svm/keypair"]
+default           = []
+client            = ["dep:r402-client"]
+server            = ["dep:r402-server"]
+facilitator       = ["dep:r402-facilitator"]
+axum              = ["facilitator", "r402-facilitator/axum"]
+http-client       = ["client", "dep:r402-http", "r402-http/client"]
+http-server       = ["server", "dep:r402-http", "r402-http/server"]
+runtime           = ["dep:r402-http"]
+in-process        = ["http-server", "facilitator", "r402-http/in-process"]
+ledger-sqlite     = ["dep:r402-ledger-sqlite"]
+evm               = ["dep:r402-evm"]
+evm-client        = ["evm", "r402-evm/client"]
+evm-server        = ["evm", "r402-evm/server"]
+evm-facilitator   = ["evm", "r402-evm/facilitator"]
+evm-rpc           = ["evm", "r402-evm/rpc", "dep:r402-transport"]
+evm-local-signer  = ["evm", "r402-evm/local-signer"]
+svm               = ["dep:r402-svm"]
+svm-client        = ["svm", "r402-svm/client"]
+svm-server        = ["svm", "r402-svm/server"]
+svm-facilitator   = ["svm", "r402-svm/facilitator"]
+svm-rpc           = ["svm", "r402-svm/rpc", "dep:r402-transport"]
+transport-reqwest = ["dep:r402-transport", "r402-transport/reqwest"]
+svm-keypair       = ["svm", "r402-svm/keypair"]
 
 [dependencies]
 r402-core.workspace = true
@@ -43,6 +45,7 @@ r402-http           = { workspace = true, optional = true }
 r402-ledger-sqlite  = { workspace = true, optional = true }
 r402-evm            = { workspace = true, optional = true }
 r402-svm            = { workspace = true, optional = true }
+r402-transport      = { workspace = true, optional = true }
 
 [lints]
 workspace = true

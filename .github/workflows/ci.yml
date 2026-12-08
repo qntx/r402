@@ -97,6 +97,26 @@ jobs:
       - run: cargo build -p r402-core --target wasm32-unknown-unknown
       - run: cargo clippy -p r402-core --target wasm32-unknown-unknown -- -D warnings
 
+  wasm-node:
+    name: wasm transport proof under Node
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.22.3
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: wasm-node
+      - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - run: CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner cargo test -p r402-wasm-example --target wasm32-unknown-unknown
+
   fuzz:
     needs: toolchain
     uses: qntx/workflows/.github/workflows/ci-rust-fuzz.yml@c463888f2634a5578e70c8924a2dd5ee983dff77 # v2.15.0
@@ -183,7 +203,7 @@ jobs:
 
   gate:
     if: always()
-    needs: [taplo, ci, toolchain, nightly-lint, wasm32, fuzz, conformance, evm-chain, svm-chain]
+    needs: [taplo, ci, toolchain, nightly-lint, wasm32, wasm-node, fuzz, conformance, evm-chain, svm-chain]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

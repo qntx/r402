@@ -26,7 +26,7 @@ terms.
 | `cargo-hack` | Feature-matrix check (`just features`) |
 | `cargo-fuzz` | Fuzz targets under `fuzz/` |
 | `just` | Task runner (`Justfile`) |
-| Node | `npx` runs taplo |
+| Node | `npx` runs taplo; Node also runs the wasm transport proof tests |
 | `wasm32-unknown-unknown` | Target for `r402-core` (`rustup target add wasm32-unknown-unknown`) |
 
 ## Local gate
@@ -43,6 +43,7 @@ terms.
 | `doc` | `RUSTDOCFLAGS="-D warnings" cargo doc` |
 | `deny` | `cargo deny check` |
 | `wasm` | wasm32 build and clippy of `r402-core` |
+| `wasm-test` | Node-hosted wasm-bindgen tests of the fetch transport under both RPC stacks |
 | `reqcheck` | requirement-to-test linkage check |
 | `deps` | dependency-direction check (`tools/check-deps.py`) |
 | `census` | panicking constructs, unsafe and async-trait census |
@@ -62,6 +63,8 @@ crates/
   r402-server/       runtime-agnostic resource-server engine
   r402-client/       runtime-agnostic buyer engine
   r402-http/         tower/reqwest transport adapters and Tokio runtime adapters
+  r402-transport/    redacting HTTP transport seam used by mechanism RPC clients
+  r402-wasm-example/ wasm-only fetch transport proof crate (publish = false)
   r402-ledger-sqlite/ durable SQLite settlement ledger (restarts, several
                      processes on one host)
   r402/              thin facade crate with feature-gated re-exports

@@ -1,5 +1,5 @@
 [workspace]
-members  = ["crates/r402", "crates/r402-conformance", "crates/r402-core", "crates/r402-client", "crates/r402-evm", "crates/r402-facilitator", "crates/r402-http", "crates/r402-ledger-sqlite", "crates/r402-server", "crates/r402-svm", "crates/r402-testkit"]
+members  = ["crates/r402", "crates/r402-transport", "crates/r402-conformance", "crates/r402-core", "crates/r402-client", "crates/r402-evm", "crates/r402-facilitator", "crates/r402-http", "crates/r402-ledger-sqlite", "crates/r402-server", "crates/r402-svm", "crates/r402-testkit", "crates/r402-wasm-example"]
 exclude  = ["fuzz"]
 resolver = "3"
 
@@ -15,6 +15,7 @@ categories   = ["network-programming", "cryptography::cryptocurrencies"]
 
 [workspace.dependencies]
 r402-core          = { path = "crates/r402-core", version = "1.0.0-alpha.0" }
+r402-transport     = { path = "crates/r402-transport", version = "1.0.0-alpha.0" }
 r402-evm           = { path = "crates/r402-evm", version = "1.0.0-alpha.0" }
 r402-facilitator   = { path = "crates/r402-facilitator", version = "1.0.0-alpha.0" }
 r402-server        = { path = "crates/r402-server", version = "1.0.0-alpha.0" }
@@ -24,35 +25,40 @@ r402-ledger-sqlite = { path = "crates/r402-ledger-sqlite", version = "1.0.0-alph
 r402-svm           = { path = "crates/r402-svm", version = "1.0.0-alpha.0" }
 r402-testkit       = { path = "crates/r402-testkit" }
 
-alloy-primitives     = { version = "1.7.3", default-features = false, features = ["std", "k256"] }
-alloy-sol-types      = { version = "1.7.3", default-features = false, features = ["std"] }
-alloy-consensus      = { version = "=2.6.1", default-features = false, features = ["std", "k256"] }
-alloy-signer         = { version = "=2.6.1", default-features = false }
-alloy-signer-local   = { version = "=2.6.1", default-features = false }
-alloy-rpc-client     = { version = "=2.6.1", default-features = false }
-alloy-transport      = { version = "=2.6.1", default-features = false }
-alloy-transport-http = { version = "=2.6.1", default-features = false, features = ["reqwest", "reqwest-rustls-tls"] }
-alloy-json-rpc       = { version = "=2.6.1", default-features = false }
-zeroize              = { version = "1.9.2", default-features = false, features = ["zeroize_derive"] }
+alloy-primitives   = { version = "1.7.3", default-features = false, features = ["std", "k256"] }
+alloy-sol-types    = { version = "1.7.3", default-features = false, features = ["std"] }
+alloy-consensus    = { version = "=2.6.1", default-features = false, features = ["std", "k256"] }
+alloy-signer       = { version = "=2.6.1", default-features = false }
+alloy-signer-local = { version = "=2.6.1", default-features = false }
+alloy-json-rpc     = { version = "=2.6.1", default-features = false }
+zeroize            = { version = "1.9.2", default-features = false, features = ["zeroize_derive"] }
 
 base64     = { version = "0.23.1", default-features = false, features = ["alloc"] }
 serde      = { version = "1.0.229", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1.0.154", default-features = false, features = ["float_roundtrip", "std"] }
 thiserror  = { version = "2.0.21", default-features = false, features = ["std"] }
 tracing    = { version = "0.1.44", default-features = false }
+url        = { version = "2.5.9", default-features = false, features = ["std"] }
 
-axum            = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
-bytes           = { version = "1.12.2", default-features = false }
-futures-util    = { version = "0.3.34", default-features = false }
-getrandom       = { version = "0.4.3", default-features = false, features = ["std"] }
-http            = { version = "1.5.0", default-features = false }
-http-body       = { version = "1.1.0", default-features = false }
-http-body-util  = { version = "0.1.5", default-features = false }
-futures-channel = { version = "0.3.34", default-features = false, features = ["alloc"] }
-rusqlite        = { version = "0.43.0", default-features = false, features = ["bundled"] }
-reqwest         = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
-tower           = { version = "0.5.3", default-features = false }
-tower-http      = { version = "0.6.11", default-features = false, features = ["cors"] }
+axum                 = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
+bytes                = { version = "1.12.2", default-features = false }
+futures-util         = { version = "0.3.34", default-features = false }
+getrandom            = { version = "0.4.3", default-features = false, features = ["std"] }
+http                 = { version = "1.5.0", default-features = false }
+http-body            = { version = "1.1.0", default-features = false }
+http-body-util       = { version = "0.1.5", default-features = false }
+futures-channel      = { version = "0.3.34", default-features = false, features = ["alloc"] }
+js-sys               = { version = "0.3.107", default-features = false }
+wasm-bindgen         = { version = "0.2.130", default-features = false }
+wasm-bindgen-futures = { version = "0.4.80", default-features = false }
+web-sys              = { version = "0.3.107", default-features = false }
+wasm-bindgen-test    = "0.3.80"
+getrandom02          = { package = "getrandom", version = "0.2.17", default-features = false }
+getrandom03          = { package = "getrandom", version = "0.3.4", default-features = false }
+rusqlite             = { version = "0.43.0", default-features = false, features = ["bundled"] }
+reqwest              = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
+tower                = { version = "0.5.3", default-features = false }
+tower-http           = { version = "0.6.11", default-features = false, features = ["cors"] }
 
 solana-address     = { version = "2.9.1", default-features = false, features = ["copy", "decode", "curve25519", "sha2", "std"] }
 solana-hash        = { version = "4.7.0", default-features = false, features = ["decode"] }

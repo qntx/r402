@@ -14,13 +14,11 @@ categories.workspace   = true
 [features]
 client       = ["dep:getrandom"]
 server       = []
-facilitator  = ["dep:alloy-consensus", "dep:alloy-signer", "dep:alloy-signer-local", "dep:zeroize", "dep:alloy-rpc-client", "dep:alloy-transport", "dep:alloy-transport-http", "dep:alloy-json-rpc", "dep:getrandom"]
+facilitator  = ["dep:alloy-consensus", "dep:alloy-signer", "dep:alloy-signer-local", "dep:zeroize", "dep:getrandom"]
+rpc          = ["dep:r402-transport", "dep:alloy-json-rpc"]
 local-signer = ["client", "dep:alloy-signer", "dep:alloy-signer-local", "dep:zeroize"]
 
 [dependencies]
-alloy-rpc-client           = { workspace = true, optional = true }
-alloy-transport            = { workspace = true, optional = true }
-alloy-transport-http       = { workspace = true, optional = true }
 alloy-json-rpc             = { workspace = true, optional = true }
 alloy-consensus            = { workspace = true, optional = true }
 alloy-primitives.workspace = true
@@ -29,6 +27,7 @@ alloy-signer-local         = { workspace = true, optional = true }
 alloy-sol-types.workspace  = true
 getrandom                  = { workspace = true, optional = true }
 r402-core.workspace        = true
+r402-transport             = { workspace = true, optional = true }
 zeroize                    = { workspace = true, optional = true }
 serde.workspace            = true
 serde_json.workspace       = true
@@ -37,7 +36,9 @@ thiserror.workspace        = true
 [dev-dependencies]
 futures-executor.workspace = true
 proptest.workspace         = true
+reqwest                    = { workspace = true, features = ["default"] }
 r402-testkit.workspace     = true
+r402-transport             = { workspace = true, features = ["reqwest"] }
 tokio                      = { workspace = true, features = ["rt", "net", "time"] }
 
 [lints]

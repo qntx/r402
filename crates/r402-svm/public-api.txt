@@ -72,13 +72,11 @@ trait provider::Submitter — Signing and sending authority owned by the facilit
 trait method provider::Submitter::fee_payers — Every fee-payer address this submitter manages.
 trait method provider::Submitter::send — Sends a fully signed wire transaction with preflight skipped.
 trait method provider::Submitter::sign — Signs a raw message with `fee_payer`.
-module rpc — Hand-written Solana JSON-RPC client.
+module rpc — Hand-written Solana JSON-RPC client over the injected HTTP transport seam.
 struct rpc::RpcClient — A bounded JSON-RPC 2.0 client.
 method rpc::RpcClient::new — Creates a client for `network` over one or more endpoints.
 method rpc::RpcClient::send_transaction — Sends a signed transaction without client-side retries.
 struct rpc::RpcConfig — RPC client behavior bounds.
-struct rpc::RpcEndpoint — A redacted RPC endpoint. Display and Debug show only scheme, host and port.
-method rpc::RpcEndpoint::parse — Parses an HTTP(S) endpoint. The input is never echoed in errors.
 struct rpc::RpcError — RPC construction or transport failure with endpoint and bodies removed.
 struct rpc::RpcSubmitter — A submitter that signs with local signer objects and sends through RPC.
 method rpc::RpcSubmitter::new — Creates a submitter.
