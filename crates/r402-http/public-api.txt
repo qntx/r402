@@ -10,18 +10,15 @@ struct PayService — The service produced by [`PayLayer`].
 struct PaymentLayer — A tower layer pricing exact routes.
 method PaymentLayer::new — Creates the layer.
 struct PaymentService — The service produced by [`PaymentLayer`].
-struct Receipt — A settlement receipt stored in response extensions.
 struct RemoteConfig — Remote facilitator timing and retry policy.
-enum RemoteError — Why a remote facilitator client cannot be constructed.
 struct RemoteFacilitator — A `FacilitatorPort` calling a remote x402 facilitator over HTTP.
-method RemoteFacilitator::new — Builds a client using reqwest's rustls platform verification.
-method RemoteFacilitator::with_client — Uses a caller-provided reqwest client.
+method RemoteFacilitator::new — Uses an injected transport and sleeper.
 type alias ResponseBody — The uniform response body type of the layer.
 struct Routes — Exact HTTP route bindings of priced resources.
 method Routes::new — An empty route table.
 method Routes::route — Binds `path` under `method` to a buffered resource-server route.
 method Routes::streaming_route — Binds `path` to an upfront route whose response streams unbuffered.
-function receipt — Reads the settlement receipt stored by [`PayService`].
+function receipt — Decodes the settlement receipt carried by the `PAYMENT-RESPONSE` header.
 module runtime — Tokio and system-time adapters for the runtime-free engines.
 struct runtime::SystemClock — A clock backed by `SystemTime`; a pre-epoch clock reads as zero.
 struct runtime::SystemRandom — Cryptographically secure system randomness for settlement claimant keys.

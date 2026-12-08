@@ -47,7 +47,7 @@ mod remote;
 mod seller;
 
 #[cfg(feature = "client")]
-pub use buyer::{PayError, PayLayer, PayService, Receipt, receipt};
+pub use buyer::{PayError, PayLayer, PayService, receipt};
 #[cfg(feature = "in-process")]
 pub use in_process::InProcess;
 #[cfg(feature = "server")]

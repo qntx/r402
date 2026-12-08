@@ -47,7 +47,7 @@ async fn main() -> ExitCode {
     match result {
         Ok(response) => {
             let status = response.status().as_u16();
-            let payment_response = r402_http::receipt(&response).cloned();
+            let payment_response = r402_http::receipt(&response);
             let offer_error = response
                 .headers()
                 .get("payment-required")

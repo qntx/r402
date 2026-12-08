@@ -17,17 +17,14 @@ const PAYMENT_SIGNATURE: HeaderName = HeaderName::from_static("payment-signature
 const PAYMENT_REQUIRED: HeaderName = HeaderName::from_static("payment-required");
 const PAYMENT_RESPONSE: HeaderName = HeaderName::from_static("payment-response");
 
-/// A settlement receipt stored in response extensions.
-#[derive(Clone, Debug)]
-pub struct Receipt(pub SettleResponse);
-
-/// Reads the settlement receipt stored by [`PayService`].
+/// Decodes the settlement receipt carried by the `PAYMENT-RESPONSE` header.
+///
+/// This intentionally reads the wire header rather than response extensions:
+/// reqwest's wasm response type has no extensions, and the buyer API is the
+/// same on every target.
 #[must_use]
-pub fn receipt(response: &reqwest::Response) -> Option<&SettleResponse> {
-    response
-        .extensions()
-        .get::<Receipt>()
-        .map(|receipt| &receipt.0)
+pub fn receipt(response: &reqwest::Response) -> Option<SettleResponse> {
+    decode_receipt(response)
 }
 
 /// Why a paid request failed.
@@ -102,7 +99,10 @@ pub struct PayService<S> {
     client: Arc<r402_client::Client>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+#[cfg(target_arch = "wasm32")]
+type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
 
 impl<S> Service<reqwest::Request> for PayService<S>
 where
@@ -128,6 +128,13 @@ where
     }
 }
 
+#[cfg_attr(
+    target_arch = "wasm32",
+    expect(
+        clippy::future_not_send,
+        reason = "reqwest's wasm response type is not Send and the buyer is driven by the single-threaded browser runtime"
+    )
+)]
 async fn handle<S>(
     inner: &mut S,
     client: Arc<r402_client::Client>,
@@ -171,11 +178,8 @@ where
     std::future::poll_fn(|cx| inner.poll_ready(cx))
         .await
         .map_err(PayError::Http)?;
-    let mut retry = inner.call(retry_request).await.map_err(PayError::Http)?;
+    let retry = inner.call(retry_request).await.map_err(PayError::Http)?;
     let settlement = decode_receipt(&retry);
-    if let Some(settlement) = settlement.clone() {
-        retry.extensions_mut().insert(Receipt(settlement));
-    }
     let release = retry.status() == reqwest::StatusCode::PAYMENT_REQUIRED
         && settlement
             .is_none_or(|settlement| !settlement.success && settlement.transaction.is_empty());
@@ -184,7 +188,6 @@ where
     }
     Ok(retry)
 }
-
 enum Required {
     Present(PaymentRequired),
     Missing,
