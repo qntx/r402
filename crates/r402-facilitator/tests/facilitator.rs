@@ -17,6 +17,8 @@
     clippy::clone_on_ref_ptr,
     clippy::shadow_unrelated,
     clippy::items_after_statements,
+    clippy::too_many_lines,
+    clippy::significant_drop_tightening,
     reason = "test assertions"
 )]
 
@@ -894,10 +896,12 @@ fn shutdown_reports_a_still_running_settlement_key_after_grace() {
     assert_eq!(report.pending, vec![SettlementKey::new("fake:0")]);
 }
 
+type FinishedEvents = Mutex<Vec<(Operation, Option<Scheme>, Option<NetworkPattern>, Outcome)>>;
+
 #[derive(Default)]
 struct Events {
     started: Mutex<Vec<Operation>>,
-    finished: Mutex<Vec<(Operation, Option<Scheme>, Option<NetworkPattern>, Outcome)>>,
+    finished: FinishedEvents,
 }
 
 impl Observer for Events {

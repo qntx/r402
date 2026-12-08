@@ -525,7 +525,7 @@ where
 
     let at = clock.now();
     let stats = run_stats(raw, &clock);
-    check(&trace.records(), &scheduler.deadlines, stats, at).map_err(RunError::Violation)
+    check(&trace.records(), &scheduler.deadlines, stats.as_ref(), at).map_err(RunError::Violation)
 }
 
 /// Drives the inner ledger's `stats` to completion on the run's clock;
@@ -1040,13 +1040,14 @@ pub fn check_success_reach(
 fn check(
     records: &[Record],
     deadlines: &BTreeMap<usize, TaskMeta>,
-    stats: Option<Result<LedgerStats, LedgerError>>,
+    stats: Option<&Result<LedgerStats, LedgerError>>,
     at: UnixTime,
 ) -> Result<Summary, Violation> {
     let mut model = ModelLedger::new(usize::MAX);
     records.iter().try_for_each(|record| model.apply(record))?;
 
-    if stats != Some(Ok(model.stats(at))) {
+    let actual = stats.and_then(|stats| stats.as_ref().ok());
+    if actual != Some(&model.stats(at)) {
         return Err(Violation {
             rule: "ledger: stats differ from the model",
             record: None,

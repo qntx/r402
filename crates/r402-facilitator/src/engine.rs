@@ -561,7 +561,7 @@ impl Facilitator {
     pub async fn verify(&self, request: &PaymentRequest) -> Reply<VerifyResponse> {
         let mut finish = self.begin(Operation::Verify);
         let reply = self
-            .verify_inner(request, allow, &mut finish.resolution)
+            .verify_inner(request, |_, _| Ok(()), &mut finish.resolution)
             .await;
         finish.end(reply.outcome);
         reply
@@ -577,7 +577,7 @@ impl Facilitator {
     ) -> Reply<SettleResponse> {
         let mut finish = self.begin(Operation::Settle);
         let reply = self
-            .settle_inner(request, claimant, allow, &mut finish.resolution)
+            .settle_inner(request, claimant, |_, _| Ok(()), &mut finish.resolution)
             .await;
         finish.end(reply.outcome);
         reply
@@ -996,10 +996,6 @@ fn settle_rejection(
         ),
         outcome,
     }
-}
-
-fn allow(_: &Network, _: &Scheme) -> Result<(), Denial> {
-    Ok(())
 }
 
 fn verify_denial(denial: Denial) -> Reply<VerifyResponse> {

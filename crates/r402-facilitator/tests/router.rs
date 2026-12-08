@@ -15,6 +15,10 @@
     clippy::print_stdout,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
+    clippy::clone_on_ref_ptr,
+    clippy::excessive_nesting,
+    clippy::significant_drop_tightening,
+    clippy::unwrap_in_result,
     reason = "test assertions"
 )]
 

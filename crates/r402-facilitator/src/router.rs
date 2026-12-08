@@ -21,6 +21,10 @@ use crate::{Facilitator, Reply, Status, TooLarge};
 pub trait Authorize: Send + Sync {
     /// `parts` are the HTTP request's head (headers, extensions set by
     /// embedder middleware such as an authenticated key id).
+    ///
+    /// # Errors
+    ///
+    /// The [`Denial`] the request is refused with.
     fn authorize(
         &self,
         parts: &http::request::Parts,
@@ -79,12 +83,12 @@ pub fn router(facilitator: Facilitator, config: RouterConfig) -> axum::Router {
 }
 
 async fn verify(State(state): State<AppState>, request: Request) -> Response {
-    let (parts, body) = request.into_parts();
-    let bytes: Result<bytes::Bytes, axum::Error> = to_bytes(body, MAX_JSON_BYTES).await;
+    let (parts, incoming) = request.into_parts();
+    let bytes: Result<bytes::Bytes, axum::Error> = to_bytes(incoming, MAX_JSON_BYTES).await;
     let body = bytes.as_ref().map(AsRef::as_ref).map_err(|_| TooLarge);
-    let work = state.facilitator.handle_verify(body, |network, scheme| {
-        authorize(&state, &parts, network, scheme)
-    });
+    let work = state
+        .facilitator
+        .handle_verify(body, |n, s| authorize(&state, &parts, n, s));
     let timeout = state
         .facilitator
         .runtime()
@@ -104,14 +108,14 @@ async fn verify(State(state): State<AppState>, request: Request) -> Response {
 }
 
 async fn settle(State(state): State<AppState>, request: Request) -> Response {
-    let (parts, body) = request.into_parts();
+    let (parts, incoming) = request.into_parts();
     let idempotency_keys: Vec<Vec<u8>> = parts
         .headers
         .get_all(ClaimantKey::HEADER)
         .iter()
         .map(|value| value.as_bytes().to_vec())
         .collect();
-    let bytes: Result<bytes::Bytes, axum::Error> = to_bytes(body, MAX_JSON_BYTES).await;
+    let bytes: Result<bytes::Bytes, axum::Error> = to_bytes(incoming, MAX_JSON_BYTES).await;
     let network = state
         .facilitator
         .network_hint(bytes.as_ref().ok().map(AsRef::as_ref));
@@ -119,9 +123,7 @@ async fn settle(State(state): State<AppState>, request: Request) -> Response {
     let key_refs: Vec<&[u8]> = idempotency_keys.iter().map(Vec::as_slice).collect();
     let work = state
         .facilitator
-        .handle_settle(body, &key_refs, |network, scheme| {
-            authorize(&state, &parts, network, scheme)
-        });
+        .handle_settle(body, &key_refs, |n, s| authorize(&state, &parts, n, s));
     let timeout = state
         .facilitator
         .runtime()
@@ -147,10 +149,11 @@ fn authorize(
     network: &Network,
     scheme: &Scheme,
 ) -> Result<(), Denial> {
-    match &state.config.authorize {
-        Some(hook) => hook.authorize(parts, network, scheme),
-        None => Ok(()),
-    }
+    state
+        .config
+        .authorize
+        .as_ref()
+        .map_or(Ok(()), |hook| hook.authorize(parts, network, scheme))
 }
 
 async fn supported(State(state): State<AppState>) -> Response {

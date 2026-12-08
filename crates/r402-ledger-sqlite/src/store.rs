@@ -52,6 +52,26 @@ const INSERT_ROW: &str = "INSERT INTO settlements \
 const UPDATE_ROW: &str = "UPDATE settlements SET holder = ?2, reconcile = ?3, claimant = ?4, \
      state = ?5, tx = ?6, payer = ?7, outcome = ?8, expires = ?9, since = ?10 WHERE key = ?1";
 
+fn tally(rows: Vec<(i64, i64, i64)>, now: UnixTime) -> Result<LedgerStats, StorageFault> {
+    let mut stats = LedgerStats::default();
+    let mut oldest: Option<UnixTime> = None;
+    for (state, count, min_since) in rows {
+        let count = usize::try_from(count).map_err(|_| StorageFault::Malformed)?;
+        let since = u64::try_from(min_since).map_err(|_| StorageFault::Malformed)?;
+        match state {
+            RESERVED => stats.reserved = count,
+            PENDING => {
+                stats.pending = count;
+                oldest = Some(UnixTime::from_duration(Duration::from_nanos(since)));
+            }
+            SETTLED => stats.settled = count,
+            _ => return Err(StorageFault::Malformed),
+        }
+    }
+    stats.oldest_pending = oldest.map(|since| now.saturating_since(since));
+    Ok(stats)
+}
+
 const STATS: &str = "SELECT state, count(*), min(since) FROM settlements \
      WHERE expires > ?1 GROUP BY state";
 
@@ -298,23 +318,7 @@ impl Store {
                     ))
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
-            let mut stats = LedgerStats::default();
-            let mut oldest: Option<UnixTime> = None;
-            for (state, count, min_since) in rows {
-                let count = usize::try_from(count).map_err(|_| StorageFault::Malformed)?;
-                let since = u64::try_from(min_since).map_err(|_| StorageFault::Malformed)?;
-                match state {
-                    RESERVED => stats.reserved = count,
-                    PENDING => {
-                        stats.pending = count;
-                        oldest = Some(UnixTime::from_duration(Duration::from_nanos(since)));
-                    }
-                    SETTLED => stats.settled = count,
-                    _ => return Err(StorageFault::Malformed),
-                }
-            }
-            stats.oldest_pending = oldest.map(|since| now.saturating_since(since));
-            Ok(Ok(stats))
+            tally(rows, now).map(Ok)
         })
     }
 

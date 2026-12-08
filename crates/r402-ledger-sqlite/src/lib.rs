@@ -226,7 +226,7 @@ impl SettlementLedger for SqliteLedger {
     }
 
     fn stats(&self) -> BoxFuture<'_, Result<LedgerStats, LedgerError>> {
-        self.writer.call(move |store| store.stats())
+        self.writer.call(Store::stats)
     }
 }
 

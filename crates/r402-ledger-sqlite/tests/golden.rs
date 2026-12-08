@@ -7,7 +7,12 @@
     reason = "each test binary uses a subset of the dependencies"
 )]
 #![allow(clippy::tests_outside_test_module, reason = "integration tests")]
-#![allow(clippy::unwrap_used, clippy::panic, reason = "test assertions")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::clone_on_ref_ptr,
+    reason = "test assertions"
+)]
 
 use std::sync::Arc;
 use std::time::Duration;
