@@ -22,8 +22,8 @@ transaction model: signing never sends, the ledger records the hash before
 submission, and unknown send outcomes remain pending rather than being
 retried blindly.
 
-With `facilitator`, `rpc::RpcProvider` implements the chain-provider
-trait over alloy JSON-RPC transports. Endpoint display redacts credentials,
+With `rpc`, `rpc::RpcProvider` implements the chain-provider
+trait over the injected HTTP transport seam. Endpoint display redacts credentials,
 paths and query strings; requests use a per-call timeout, HTTP/1.1 and no
 system proxy. Reads have bounded jittered retries with ordered endpoint
 failover. Raw sends are never retried on one endpoint; if no endpoint can

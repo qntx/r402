@@ -57,13 +57,10 @@ trait method provider::Provider::transaction_input — Transaction destination a
 struct provider::Receipt — A transaction receipt.
 enum provider::SendOutcome — A classified raw-transaction send outcome.
 enum provider::SendRejection — Why a node certainly rejected a raw transaction.
-module rpc — Alloy-backed JSON-RPC provider with bounded retries and endpoint failover.
+module rpc — JSON-RPC provider with bounded retries and endpoint failover over [`r402_transport`].
 struct rpc::RpcConfig — Retry, timeout and sleeper configuration.
-struct rpc::RpcEndpoint — A redacted RPC endpoint. Display and Debug contain only scheme, host and port.
-method rpc::RpcEndpoint::parse — Parses an HTTP(S) endpoint. The input is never echoed in errors.
-struct rpc::RpcEndpointError — Invalid endpoint URL.
 struct rpc::RpcProvider — JSON-RPC implementation of [`Provider`].
-method rpc::RpcProvider::new — Builds a provider for `network`. The reqwest client is HTTP/1.1-only,
+method rpc::RpcProvider::new — Builds a provider for `network` over the injected transport.
 enum rpc::RpcProviderError — Why an [`RpcProvider`] could not be built. No endpoint text is carried.
 module server — Resource-server pricing and requirements completion.
 struct server::ExactEvmServer — Exact-EVM server mechanism.

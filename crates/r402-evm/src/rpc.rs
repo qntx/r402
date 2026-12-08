@@ -1,67 +1,25 @@
-//! Alloy-backed JSON-RPC provider with bounded retries and endpoint failover.
+//! JSON-RPC provider with bounded retries and endpoint failover over [`r402_transport`].
 //!
 //! `eth_getTransactionByHash` answers without a `to` address (contract creation)
 //! are decode faults here: exact settlement transactions must be contract calls.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 use std::time::Duration;
 
-use alloy_json_rpc::RpcError;
+use alloy_json_rpc::{ErrorPayload, Id, Request, ResponsePacket, ResponsePayload};
 use alloy_primitives::{Address, B256, Bytes, U256};
-use alloy_rpc_client::RpcClient;
-use alloy_transport::{TransportError, TransportErrorKind};
-use alloy_transport_http::{Http, reqwest};
 use r402_core::BoxFuture;
 use r402_core::error::{Fault, FaultKind};
 use r402_core::network::Network;
 use r402_core::time::Sleeper;
+use r402_transport::{Endpoint, HttpTransport, Request as TransportRequest, TransportErrorKind};
 use serde_json::{Value, json};
 
 use crate::entropy::Entropy;
 use crate::provider::{
     CallOutcome, CallRequest, FeeData, Log, Provider, Receipt, SendOutcome, SendRejection,
 };
-
-/// A redacted RPC endpoint. Display and Debug contain only scheme, host and port.
-#[derive(Clone)]
-pub struct RpcEndpoint {
-    url: reqwest::Url,
-    shown: String,
-}
-
-impl RpcEndpoint {
-    /// Parses an HTTP(S) endpoint. The input is never echoed in errors.
-    ///
-    /// # Errors
-    /// Returns [`RpcEndpointError`] when the URL is not absolute HTTP(S) with a host.
-    pub fn parse(text: &str) -> Result<Self, RpcEndpointError> {
-        let url: reqwest::Url = text.parse().map_err(|_| RpcEndpointError)?;
-        if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
-            return Err(RpcEndpointError);
-        }
-        let mut shown = format!("{}://{}", url.scheme(), url.host_str().unwrap_or_default());
-        if let Some(port) = url.port() {
-            shown.push(':');
-            shown.push_str(&port.to_string());
-        }
-        Ok(Self { url, shown })
-    }
-}
-impl std::fmt::Debug for RpcEndpoint {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.shown)
-    }
-}
-impl std::fmt::Display for RpcEndpoint {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.shown)
-    }
-}
-/// Invalid endpoint URL.
-#[derive(Clone, Copy, Debug, thiserror::Error)]
-#[error("invalid RPC endpoint")]
-pub struct RpcEndpointError;
 
 /// Why an [`RpcProvider`] could not be built. No endpoint text is carried.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -72,14 +30,11 @@ pub enum RpcProviderError {
     /// The network has no eip155 chain id.
     #[error("the network has no eip155 chain id")]
     NotEvm,
-    /// The HTTP transport could not be constructed.
-    #[error("cannot build the HTTP transport")]
-    Http,
 }
 
 /// Retry, timeout and sleeper configuration.
 pub struct RpcConfig {
-    /// Per-request timeout enforced by reqwest.
+    /// Per-request timeout enforced by the transport.
     pub timeout: Duration,
     /// Additional read attempts after the first.
     pub retries: usize,
@@ -87,6 +42,8 @@ pub struct RpcConfig {
     pub backoff_initial: Duration,
     /// Maximum backoff.
     pub backoff_max: Duration,
+    /// Largest accepted response body.
+    pub max_response_bytes: usize,
     /// Injected sleeper.
     pub sleeper: Arc<dyn Sleeper>,
     /// Injected full-jitter entropy.
@@ -105,6 +62,8 @@ enum RpcFault {
     Connect,
     #[error("RPC endpoint returned HTTP status {0}")]
     HttpStatus(u16),
+    #[error("RPC response exceeded the size limit")]
+    TooLarge,
     #[error("RPC transport failed")]
     Transport,
     #[error("RPC server rejected the request with code {0}")]
@@ -115,14 +74,33 @@ enum RpcFault {
     NoTransactionTarget,
 }
 
+#[derive(Clone, Copy, Debug)]
+enum CallFault {
+    Decode,
+    Timeout,
+    Connect,
+    TooLarge,
+    Transport,
+    HttpStatus(u16),
+    ChainMismatch,
+    BadIdentity,
+    BackendGone,
+}
+
+#[derive(Debug)]
+enum CallError {
+    Rpc(Box<ErrorPayload<Box<serde_json::value::RawValue>>>),
+    Fault(CallFault),
+}
+
 const UNKNOWN: u8 = 0;
 const VERIFIED: u8 = 1;
 const MISMATCH: u8 = 2;
 
-struct Endpoint {
-    client: RpcClient,
-    redacted: RpcEndpoint,
+struct EndpointState {
+    endpoint: Endpoint,
     identity: AtomicU8,
+    next_id: AtomicU64,
 }
 
 /// The endpoint serves a different chain than the configured network.
@@ -130,14 +108,10 @@ struct Endpoint {
 #[error("endpoint serves a different chain than the configured network")]
 struct ChainMismatch;
 
-/// The identity answer of an endpoint could not be decoded.
-#[derive(Debug, thiserror::Error)]
-#[error("endpoint chain id answer could not be decoded")]
-struct BadIdentity;
-
 /// JSON-RPC implementation of [`Provider`].
 pub struct RpcProvider {
-    endpoints: Vec<Endpoint>,
+    endpoints: Vec<EndpointState>,
+    transport: Arc<dyn HttpTransport>,
     network_id: u64,
     config: RpcConfig,
 }
@@ -149,6 +123,7 @@ impl std::fmt::Debug for RpcConfig {
             .field("retries", &self.retries)
             .field("backoff_initial", &self.backoff_initial)
             .field("backoff_max", &self.backoff_max)
+            .field("max_response_bytes", &self.max_response_bytes)
             .finish_non_exhaustive()
     }
 }
@@ -163,19 +138,81 @@ impl std::fmt::Debug for RpcProvider {
         let endpoints = self
             .endpoints
             .iter()
-            .map(|endpoint| endpoint.redacted.to_string())
+            .map(|endpoint| endpoint.endpoint.to_string())
             .collect::<Vec<_>>();
         f.debug_struct("RpcProvider")
             .field("endpoints", &endpoints)
             .field("network_id", &self.network_id)
             .field("config", &self.config)
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
+fn transform_packet(packet: ResponsePacket) -> Result<Value, CallError> {
+    match packet {
+        ResponsePacket::Batch(_) => Err(CallError::Fault(CallFault::Transport)),
+        ResponsePacket::Single(response) => match response.payload {
+            ResponsePayload::Failure(payload) => Err(CallError::Rpc(Box::new(payload))),
+            ResponsePayload::Success(raw) => serde_json::from_str::<Value>(raw.get())
+                .map_err(|_| CallError::Fault(CallFault::Decode)),
+        },
+    }
+}
+
+fn transport_failure(error: r402_transport::TransportError) -> CallError {
+    if let Some(status) = error.status().filter(|status| !(200..300).contains(status)) {
+        return CallError::Fault(CallFault::HttpStatus(status));
+    }
+    CallError::Fault(match error.kind() {
+        TransportErrorKind::Timeout => CallFault::Timeout,
+        TransportErrorKind::Connect => CallFault::Connect,
+        TransportErrorKind::TooLarge => CallFault::TooLarge,
+        TransportErrorKind::Other => CallFault::Transport,
+    })
+}
+
+async fn rpc_once(
+    endpoint: &EndpointState,
+    transport: &Arc<dyn HttpTransport>,
+    method: &'static str,
+    params: Value,
+    timeout: Duration,
+    max_response_bytes: usize,
+) -> Result<Value, CallError> {
+    let id = endpoint.next_id.fetch_add(1, Ordering::Relaxed);
+    let request = Request::new(method, Id::Number(id), params);
+    let serialized = request
+        .serialize()
+        .map_err(|_| CallError::Fault(CallFault::Decode))?;
+    let body = serialized.serialized().get().as_bytes();
+    let outcome = transport
+        .send(TransportRequest {
+            url: endpoint.endpoint.url(),
+            json_body: Some(body),
+            headers: &[],
+            timeout,
+            max_response_bytes,
+        })
+        .await;
+    let response = match outcome {
+        Err(error) => return Err(transport_failure(error)),
+        Ok(response) => response,
+    };
+    let packet = serde_json::from_slice::<ResponsePacket>(&response.body);
+    if !(200..300).contains(&response.status) {
+        if let Ok(packet) = packet
+            && packet.is_error()
+        {
+            return transform_packet(packet);
+        }
+        return Err(CallError::Fault(CallFault::HttpStatus(response.status)));
+    }
+    let packet = packet.map_err(|_| CallError::Fault(CallFault::Decode))?;
+    transform_packet(packet)
+}
+
 impl RpcProvider {
-    /// Builds a provider for `network`. The reqwest client is HTTP/1.1-only,
-    /// disables all proxies, and applies `config.timeout` to every request.
+    /// Builds a provider for `network` over the injected transport.
     ///
     /// Every endpoint is fenced before its first use: one `eth_chainId`
     /// request decides whether it serves the configured chain. An endpoint
@@ -184,37 +221,29 @@ impl RpcProvider {
     /// succeeds.
     ///
     /// # Errors
-    /// Returns [`RpcProviderError`] when no endpoint is configured, the
-    /// network has no eip155 chain id or the HTTP transport cannot be
-    /// constructed.
+    /// Returns [`RpcProviderError`] when no endpoint is configured or the
+    /// network has no eip155 chain id.
     pub fn new(
         network: &Network,
-        endpoints: Vec<RpcEndpoint>,
+        endpoints: Vec<Endpoint>,
+        transport: Arc<dyn HttpTransport>,
         config: RpcConfig,
     ) -> Result<Self, RpcProviderError> {
         if endpoints.is_empty() {
             return Err(RpcProviderError::NoEndpoint);
         }
         let network_id = crate::networks::chain_id(network).ok_or(RpcProviderError::NotEvm)?;
-        let http = reqwest::Client::builder()
-            .timeout(config.timeout)
-            .http1_only()
-            .no_proxy()
-            .build()
-            .map_err(|_| RpcProviderError::Http)?;
         let endpoints = endpoints
             .into_iter()
-            .map(|redacted| {
-                let transport = Http::with_client(http.clone(), redacted.url.clone());
-                Endpoint {
-                    client: RpcClient::new(transport, false),
-                    redacted,
-                    identity: AtomicU8::new(UNKNOWN),
-                }
+            .map(|endpoint| EndpointState {
+                endpoint,
+                identity: AtomicU8::new(UNKNOWN),
+                next_id: AtomicU64::new(0),
             })
             .collect();
         Ok(Self {
             endpoints,
+            transport,
             network_id,
             config,
         })
@@ -223,16 +252,23 @@ impl RpcProvider {
     /// Establishes the endpoint's chain identity before its first use.
     /// A mismatch is permanent; a transport or decode failure leaves the
     /// endpoint unknown and fails the attempt with the identity fault.
-    async fn gate(&self, endpoint: &Endpoint) -> Result<(), TransportError> {
+    async fn gate(&self, endpoint: &EndpointState) -> Result<(), CallError> {
         match endpoint.identity.load(Ordering::Acquire) {
             VERIFIED => return Ok(()),
-            MISMATCH => return Err(TransportErrorKind::custom(ChainMismatch)),
+            MISMATCH => {
+                return Err(CallError::Fault(CallFault::ChainMismatch));
+            }
             _ => {}
         }
-        let value = endpoint
-            .client
-            .request::<_, Value>("eth_chainId", json!([]))
-            .await?;
+        let value = rpc_once(
+            endpoint,
+            &self.transport,
+            "eth_chainId",
+            json!([]),
+            self.config.timeout,
+            self.config.max_response_bytes,
+        )
+        .await?;
         match chain_id_value(&value) {
             Some(id) if id == self.network_id => {
                 endpoint.identity.store(VERIFIED, Ordering::Release);
@@ -240,9 +276,9 @@ impl RpcProvider {
             }
             Some(_) => {
                 endpoint.identity.store(MISMATCH, Ordering::Release);
-                Err(TransportErrorKind::custom(ChainMismatch))
+                Err(CallError::Fault(CallFault::ChainMismatch))
             }
-            None => Err(TransportErrorKind::custom(BadIdentity)),
+            None => Err(CallError::Fault(CallFault::BadIdentity)),
         }
     }
 
@@ -260,25 +296,35 @@ impl RpcProvider {
         Duration::from_nanos(u64::from_be_bytes(bytes) % cap_nanos.saturating_add(1))
     }
 
-    async fn read(&self, method: &'static str, params: Value) -> Result<Value, TransportError> {
+    async fn read(&self, method: &'static str, params: Value) -> Result<Value, CallError> {
         let mut attempt = 0usize;
         loop {
             let Some(endpoint) = self.endpoints.get(attempt % self.endpoints.len()) else {
-                return Err(TransportErrorKind::backend_gone());
+                return Err(CallError::Fault(CallFault::BackendGone));
             };
             let result = match self.gate(endpoint).await {
-                Ok(()) => endpoint.client.request(method, params.clone()).await,
+                Ok(()) => {
+                    rpc_once(
+                        endpoint,
+                        &self.transport,
+                        method,
+                        params.clone(),
+                        self.config.timeout,
+                        self.config.max_response_bytes,
+                    )
+                    .await
+                }
                 Err(error) => Err(error),
             };
             let terminal_revert = matches!(method, "eth_call" | "eth_estimateGas")
                 && matches!(
                     &result,
-                    Err(RpcError::ErrorResp(payload)) if revert(payload).is_some()
+                    Err(CallError::Rpc(payload)) if revert(payload).is_some()
                 );
             let terminal_missing_method = method == "eth_maxPriorityFeePerGas"
                 && matches!(
                     &result,
-                    Err(RpcError::ErrorResp(payload)) if payload.code == -32601
+                    Err(CallError::Rpc(payload)) if payload.code == -32601
                 );
             if attempt >= self.config.retries
                 || result.is_ok()
@@ -294,41 +340,25 @@ impl RpcProvider {
     }
 }
 
-fn fault(err: &TransportError) -> Fault {
-    if let RpcError::Transport(TransportErrorKind::Custom(error)) = err {
-        if error.downcast_ref::<ChainMismatch>().is_some() {
-            return Fault::new(FaultKind::ChainIdentity, ChainMismatch);
-        }
-        if error.downcast_ref::<BadIdentity>().is_some() {
-            return Fault::new(FaultKind::Network, RpcFault::Decode);
-        }
+fn fault(err: &CallError) -> Fault {
+    if matches!(
+        err,
+        CallError::Fault(kind) if matches!(*kind, CallFault::ChainMismatch)
+    ) {
+        return Fault::new(FaultKind::ChainIdentity, ChainMismatch);
     }
     let source = match err {
-        RpcError::ErrorResp(payload) => RpcFault::Rpc(payload.code),
-        RpcError::NullResp | RpcError::SerError(_) | RpcError::DeserError { .. } => {
-            RpcFault::Decode
-        }
-        RpcError::Transport(kind) => match kind {
-            TransportErrorKind::HttpError(error) => RpcFault::HttpStatus(error.status),
-            TransportErrorKind::HttpErrorWithRetryAfter { error, .. } => {
-                RpcFault::HttpStatus(error.status)
+        CallError::Rpc(payload) => RpcFault::Rpc(payload.code),
+        CallError::Fault(kind) => match *kind {
+            CallFault::Decode | CallFault::BadIdentity => RpcFault::Decode,
+            CallFault::Timeout => RpcFault::Timeout,
+            CallFault::Connect => RpcFault::Connect,
+            CallFault::HttpStatus(status) => RpcFault::HttpStatus(status),
+            CallFault::TooLarge => RpcFault::TooLarge,
+            CallFault::Transport | CallFault::ChainMismatch | CallFault::BackendGone => {
+                RpcFault::Transport
             }
-            TransportErrorKind::Custom(error) => {
-                error
-                    .downcast_ref::<reqwest::Error>()
-                    .map_or(RpcFault::Transport, |error| {
-                        if error.is_timeout() {
-                            RpcFault::Timeout
-                        } else if error.is_connect() {
-                            RpcFault::Connect
-                        } else {
-                            RpcFault::Transport
-                        }
-                    })
-            }
-            _ => RpcFault::Transport,
         },
-        _ => RpcFault::Transport,
     };
     let kind = if matches!(&source, RpcFault::Timeout) {
         FaultKind::Timeout
@@ -380,9 +410,7 @@ fn call_tx(request: &CallRequest) -> Value {
     }
     Value::Object(tx)
 }
-fn revert(
-    payload: &alloy_json_rpc::ErrorPayload<Box<serde_json::value::RawValue>>,
-) -> Option<Bytes> {
+fn revert(payload: &ErrorPayload<Box<serde_json::value::RawValue>>) -> Option<Bytes> {
     let m = payload.message.to_ascii_lowercase();
     let data = payload
         .data
@@ -398,37 +426,42 @@ fn revert(
     }
     Some(data.unwrap_or_default())
 }
-fn connect(err: &TransportError) -> bool {
-    let RpcError::Transport(TransportErrorKind::Custom(e)) = err else {
-        return false;
-    };
-    e.downcast_ref::<reqwest::Error>()
-        .is_some_and(reqwest::Error::is_connect)
+const fn connect(err: &CallError) -> bool {
+    matches!(err, CallError::Fault(kind) if matches!(*kind, CallFault::Connect))
 }
 
-fn send_error(err: &TransportError) -> Option<SendOutcome> {
-    let RpcError::ErrorResp(payload) = err else {
+fn send_error(err: &CallError) -> Option<SendOutcome> {
+    let CallError::Rpc(payload) = err else {
         return None;
     };
-    match crate::submitter::classify_send_message(&payload.message) {
-        crate::submitter::SendMessage::Accepted => Some(SendOutcome::Accepted),
-        crate::submitter::SendMessage::Rejected(kind) => Some(SendOutcome::Rejected(kind)),
-        crate::submitter::SendMessage::Unknown => None,
+    match crate::send_classify::classify_send_message(&payload.message) {
+        crate::send_classify::SendMessage::Accepted => Some(SendOutcome::Accepted),
+        crate::send_classify::SendMessage::Rejected(kind) => Some(SendOutcome::Rejected(kind)),
+        crate::send_classify::SendMessage::Unknown => None,
     }
 }
 
-fn send_error_result(err: &TransportError) -> Result<Option<SendOutcome>, Fault> {
+fn send_error_result(err: &CallError) -> Result<Option<SendOutcome>, Fault> {
     if connect(err) {
         return Ok(None);
     }
     send_error(err).map_or_else(|| Err(fault(err)), |outcome| Ok(Some(outcome)))
 }
 
-async fn send_once(endpoint: &Endpoint, param: &Value) -> Result<Option<SendOutcome>, Fault> {
-    let result = endpoint
-        .client
-        .request::<_, Value>("eth_sendRawTransaction", param.clone())
-        .await;
+async fn send_once(
+    endpoint: &EndpointState,
+    param: &Value,
+    provider: &RpcProvider,
+) -> Result<Option<SendOutcome>, Fault> {
+    let result = rpc_once(
+        endpoint,
+        &provider.transport,
+        "eth_sendRawTransaction",
+        param.clone(),
+        provider.config.timeout,
+        provider.config.max_response_bytes,
+    )
+    .await;
     match result {
         Ok(_) => Ok(Some(SendOutcome::Accepted)),
         Err(e) => send_error_result(&e),
@@ -445,7 +478,7 @@ async fn send_all(provider: &RpcProvider, param: &Value) -> Result<SendOutcome, 
         if provider.gate(endpoint).await.is_err() {
             continue;
         }
-        outcome = send_once(endpoint, param).await?;
+        outcome = send_once(endpoint, param, provider).await?;
     }
     Ok(outcome.unwrap_or(SendOutcome::Rejected(SendRejection::Unreachable)))
 }
@@ -465,7 +498,7 @@ impl Provider for RpcProvider {
             match self.read("eth_call", json!([tx, "latest"])).await {
                 Ok(v) => hex_bytes(&v).map(CallOutcome::Success),
                 Err(e) => match &e {
-                    RpcError::ErrorResp(p) if revert(p).is_some() => {
+                    CallError::Rpc(p) if revert(p).is_some() => {
                         Ok(CallOutcome::Reverted(revert(p).unwrap_or_default()))
                     }
                     _ => Err(fault(&e)),
@@ -482,7 +515,7 @@ impl Provider for RpcProvider {
             match self.read("eth_estimateGas", json!([tx])).await {
                 Ok(v) => hex_u64(&v).map(Ok),
                 Err(e) => match &e {
-                    RpcError::ErrorResp(p) if revert(p).is_some() => {
+                    CallError::Rpc(p) if revert(p).is_some() => {
                         Ok(Err(revert(p).unwrap_or_default()))
                     }
                     _ => Err(fault(&e)),
@@ -504,7 +537,7 @@ impl Provider for RpcProvider {
             let priority = match self.read("eth_maxPriorityFeePerGas", json!([])).await {
                 Ok(v) => hex_u128(&v)?,
                 Err(e) => match &e {
-                    RpcError::ErrorResp(p) if p.code == -32601 => 0,
+                    CallError::Rpc(p) if p.code == -32601 => 0,
                     _ => return Err(fault(&e)),
                 },
             };
@@ -647,6 +680,8 @@ mod tests {
     use std::sync::Mutex;
     use std::thread;
 
+    use r402_transport::{Endpoint as RpcEndpoint, ReqwestTransport};
+
     use super::*;
 
     fn run<F: Future>(future: F) -> F::Output {
@@ -788,6 +823,7 @@ mod tests {
             retries,
             backoff_initial: Duration::from_millis(100),
             backoff_max: Duration::from_millis(200),
+            max_response_bytes: 1024 * 1024,
             sleeper,
             entropy: Arc::new(FixedEntropy(7)),
         }
@@ -813,6 +849,7 @@ mod tests {
         RpcProvider::new(
             &network(),
             stubs.iter().map(|stub| endpoint(stub)).collect(),
+            Arc::new(ReqwestTransport::new().expect("transport")),
             config,
         )
         .expect("provider")
@@ -885,6 +922,48 @@ mod tests {
         let unknown =
             send_reply(error(-32000, "node rejected the transaction")).expect_err("unknown");
         assert_eq!(unknown.kind(), FaultKind::Network);
+    }
+
+    #[test]
+    fn non_2xx_json_rpc_error_body_is_the_rpc_error() {
+        let body = r#"{"jsonrpc":"2.0","id":0,"error":{"code":-32000,"message":"nonce too low"}}"#;
+        assert_eq!(
+            send_reply(Reply::Http(500, body)).expect("nonce too low"),
+            SendOutcome::Rejected(SendRejection::NonceTooLow)
+        );
+    }
+
+    #[test]
+    fn batch_response_is_a_transport_fault() {
+        let stub = Stub::start(vec![
+            chainid(),
+            Reply::Http(200, r#"[{"jsonrpc":"2.0","id":0,"result":"0x2a"}]"#),
+        ]);
+        let provider = make_provider(&[&stub], config(0, sleeper()));
+        let fault = run(provider.block_number()).expect_err("batch answer");
+        assert_eq!(fault.kind(), FaultKind::Network);
+        assert!(source_chain(&fault).contains("RPC transport failed"));
+    }
+
+    #[test]
+    fn oversized_read_body_is_retried_as_a_network_fault() {
+        let large = format!("0x{}", "11".repeat(128));
+        let stub = Stub::start(vec![chainid(), result(json!(large)), result(json!("0x2a"))]);
+        let sleeper = Arc::new(RecordingSleeper {
+            sleeps: Mutex::new(Vec::new()),
+        });
+        let mut config = config(1, Arc::clone(&sleeper));
+        config.max_response_bytes = 100;
+        let provider = make_provider(&[&stub], config);
+        assert_eq!(run(provider.block_number()).expect("block number"), 42);
+        assert_eq!(
+            stub.methods()
+                .iter()
+                .filter(|method| method.as_str() == "eth_blockNumber")
+                .count(),
+            2
+        );
+        assert_eq!(sleeper.sleeps.lock().expect("sleeps").len(), 1);
     }
 
     #[test]
@@ -1027,8 +1106,13 @@ mod tests {
         let sleeper = Arc::new(RecordingSleeper {
             sleeps: Mutex::new(Vec::new()),
         });
-        let provider =
-            RpcProvider::new(&network(), endpoints, config(0, sleeper)).expect("provider");
+        let provider = RpcProvider::new(
+            &network(),
+            endpoints,
+            Arc::new(ReqwestTransport::new().expect("transport")),
+            config(0, sleeper),
+        )
+        .expect("provider");
         let raw = Bytes::from_static(&[0xaa]);
         assert_eq!(
             run(provider.send_raw(&raw)).expect("unreachable"),
@@ -1116,8 +1200,13 @@ mod tests {
         let port = probe.local_addr().expect("port").port();
         drop(probe);
         let endpoint = RpcEndpoint::parse(&format!("http://127.0.0.1:{port}")).expect("endpoint");
-        let provider =
-            RpcProvider::new(&network(), vec![endpoint], config(0, sleeper())).expect("provider");
+        let provider = RpcProvider::new(
+            &network(),
+            vec![endpoint],
+            Arc::new(ReqwestTransport::new().expect("transport")),
+            config(0, sleeper()),
+        )
+        .expect("provider");
         assert!(
             run(provider.block_number()).is_err(),
             "the first read fails on the refused endpoint"

@@ -31,9 +31,6 @@ alloy-consensus    = { version = "=2.6.1", default-features = false, features = 
 alloy-signer       = { version = "=2.6.1", default-features = false }
 alloy-signer-local = { version = "=2.6.1", default-features = false }
 alloy-json-rpc     = { version = "=2.6.1", default-features = false }
-alloy-rpc-client     = { version = "=2.6.1", default-features = false }
-alloy-transport      = { version = "=2.6.1", default-features = false }
-alloy-transport-http = { version = "=2.6.1", default-features = false, features = ["reqwest", "reqwest-rustls-tls"] }
 zeroize            = { version = "1.9.2", default-features = false, features = ["zeroize_derive"] }
 
 base64     = { version = "0.23.1", default-features = false, features = ["alloc"] }

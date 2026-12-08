@@ -18,25 +18,28 @@ pub fn facilitator(
 ) -> Result<(Network, Arc<dyn FacilitatorMechanism>), ExitCode> {
     use r402_evm::entropy::OsEntropy;
     use r402_evm::rpc::RpcConfig;
-    use r402_evm::rpc::{RpcEndpoint, RpcProvider};
+    use r402_evm::rpc::RpcProvider;
     use r402_evm::submitter::{AccountSubmitter, FacilitatorAccount, FeePolicy};
     use r402_evm::verify::{ChainConfig, ExactEvmFacilitator};
+    use r402_transport::{Endpoint, ReqwestTransport};
 
     let network: Network = required("EVM_NETWORK")?
         .parse()
         .expect("EVM_NETWORK must be a CAIP-2 network");
     let url = required("EVM_RPC_URL")?;
     let key = Zeroizing::new(required("FACILITATOR_EVM_PRIVATE_KEY")?);
-    let endpoint = RpcEndpoint::parse(&url).expect("EVM_RPC_URL must be an HTTP URL");
+    let endpoint = Endpoint::parse(&url).expect("EVM_RPC_URL must be an HTTP URL");
     let rpc = Arc::new(
         RpcProvider::new(
             &network,
             vec![endpoint],
+            Arc::new(ReqwestTransport::new().expect("evm rpc transport")),
             RpcConfig {
                 timeout: Duration::from_secs(10),
                 retries: 2,
                 backoff_initial: Duration::from_millis(100),
                 backoff_max: Duration::from_secs(1),
+                max_response_bytes: 1024 * 1024,
                 sleeper: Arc::new(TokioRuntime),
                 entropy: Arc::new(OsEntropy),
             },

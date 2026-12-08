@@ -31,7 +31,6 @@ use std::time::{Duration, SystemTime};
 
 use alloy_primitives::{Address, B256, Bytes, U256, address, b256, keccak256};
 use alloy_sol_types::SolValue;
-use alloy_transport_http::reqwest;
 use r402_core::error::{Fault, Rejection};
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::{ClientMechanism as _, PayloadContext};
@@ -50,13 +49,14 @@ use r402_evm::eip712::TypedData;
 use r402_evm::entropy::Entropy;
 use r402_evm::networks::{ERC6492_MAGIC, EXACT_PERMIT2_PROXY, MULTICALL3, PERMIT2};
 use r402_evm::provider::Provider;
-use r402_evm::rpc::{RpcConfig, RpcEndpoint, RpcProvider};
+use r402_evm::rpc::{RpcConfig, RpcProvider};
 use r402_evm::submitter::{AccountSubmitter, FacilitatorAccount, FeePolicy, Submitter};
 use r402_evm::verify::{ChainConfig, ExactEvmFacilitator};
 use r402_evm::wire::{
     AssetTransferMethod, Eip3009Authorization, ExactEvmPayload, Permit2Authorization,
     Permit2Witness, TokenPermissions,
 };
+use r402_transport::{Endpoint as RpcEndpoint, ReqwestTransport};
 use serde_json::{Value, json};
 
 const CHAIN_ID: u64 = 31337;
@@ -481,11 +481,13 @@ impl ChainHarness {
             RpcProvider::new(
                 &network,
                 vec![endpoint],
+                Arc::new(ReqwestTransport::new().unwrap()),
                 RpcConfig {
                     timeout: Duration::from_secs(5),
                     retries: 1,
                     backoff_initial: Duration::from_millis(10),
                     backoff_max: Duration::from_millis(50),
+                    max_response_bytes: 1024 * 1024,
                     sleeper: sleeper.clone(),
                     entropy: Arc::new(FixedEntropy(3)),
                 },
@@ -1971,6 +1973,7 @@ fn rpc_config(sleeper: Arc<TokioSleeper>) -> RpcConfig {
         retries: 1,
         backoff_initial: Duration::from_millis(10),
         backoff_max: Duration::from_millis(50),
+        max_response_bytes: 1024 * 1024,
         sleeper,
         entropy: Arc::new(FixedEntropy(3)),
     }
@@ -1988,6 +1991,7 @@ fn provider_chain_id_and_balance_match_the_chain() {
         let provider = RpcProvider::new(
             &harness.network,
             vec![endpoint],
+            Arc::new(ReqwestTransport::new().unwrap()),
             rpc_config(harness.sleeper.clone()),
         )
         .unwrap();
@@ -2058,6 +2062,7 @@ fn a_provider_on_the_wrong_chain_fails_closed() {
             RpcProvider::new(
                 &wrong_network,
                 vec![endpoint],
+                Arc::new(ReqwestTransport::new().unwrap()),
                 rpc_config(harness.sleeper.clone()),
             )
             .unwrap(),

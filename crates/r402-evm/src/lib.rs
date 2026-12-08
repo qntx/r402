@@ -20,10 +20,10 @@
 //! submission, and unknown send outcomes remain pending rather than being
 //! retried blindly.
 //!
-//! With `facilitator`, [`rpc::RpcProvider`] implements the chain-provider
-//! trait over alloy JSON-RPC transports. Endpoint display redacts credentials,
-//! paths and query strings; requests use a per-call timeout, HTTP/1.1 and no
-//! system proxy. Reads have bounded jittered retries with ordered endpoint
+//! The `rpc` feature carries [`rpc::RpcProvider`], which implements the chain-provider
+//! trait over the injected HTTP transport seam. Endpoint display redacts credentials,
+//! paths and query strings. `r402_transport::ReqwestTransport::new` enforces a
+//! per-call timeout, HTTP/1.1 and no system proxy. Reads have bounded jittered retries with ordered endpoint
 //! failover. Raw sends are never retried on one endpoint; if no endpoint can
 //! be connected, the outcome is certainly-unsent and retryable by the driver.
 //!
@@ -75,8 +75,10 @@ pub mod wire;
 pub mod client;
 #[cfg(feature = "facilitator")]
 mod facilitator;
-#[cfg(feature = "facilitator")]
+#[cfg(feature = "rpc")]
 pub mod rpc;
+#[cfg(any(feature = "facilitator", feature = "rpc"))]
+pub(crate) mod send_classify;
 #[cfg(feature = "server")]
 pub mod server;
 #[cfg(feature = "facilitator")]
