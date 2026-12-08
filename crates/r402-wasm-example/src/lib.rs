@@ -113,6 +113,9 @@ async fn fetch_exchange(
             .parse::<u64>()
             .is_ok_and(|length| length > u64_limit(max_response_bytes))
     {
+        if let Some(stream) = response.body() {
+            drop(stream.cancel());
+        }
         return Err(TransportError::new(TransportErrorKind::TooLarge).with_status(status));
     }
     let mut body = Vec::new();
