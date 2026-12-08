@@ -153,6 +153,11 @@ impl std::fmt::Debug for RpcConfig {
     }
 }
 
+fn chain_id_value(value: &Value) -> Option<u64> {
+    let text = value.as_str()?;
+    u64::from_str_radix(text.strip_prefix("0x").unwrap_or(text), 16).ok()
+}
+
 impl std::fmt::Debug for RpcProvider {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let endpoints = self
@@ -162,6 +167,7 @@ impl std::fmt::Debug for RpcProvider {
             .collect::<Vec<_>>();
         f.debug_struct("RpcProvider")
             .field("endpoints", &endpoints)
+            .field("network_id", &self.network_id)
             .field("config", &self.config)
             .finish()
     }
@@ -219,33 +225,24 @@ impl RpcProvider {
     /// endpoint unknown and fails the attempt with the identity fault.
     async fn gate(&self, endpoint: &Endpoint) -> Result<(), TransportError> {
         match endpoint.identity.load(Ordering::Acquire) {
-            VERIFIED => Ok(()),
-            MISMATCH => Err(TransportErrorKind::custom(ChainMismatch)),
-            _ => {
-                let result = endpoint
-                    .client
-                    .request::<_, Value>("eth_chainId", json!([]))
-                    .await;
-                match result {
-                    Err(error) => Err(error),
-                    Ok(value) => {
-                        let parsed = value
-                            .as_str()
-                            .and_then(|s| u64::from_str_radix(s.strip_prefix("0x").unwrap_or(s), 16).ok());
-                        match parsed {
-                            Some(id) if id == self.network_id => {
-                                endpoint.identity.store(VERIFIED, Ordering::Release);
-                                Ok(())
-                            }
-                            Some(_) => {
-                                endpoint.identity.store(MISMATCH, Ordering::Release);
-                                Err(TransportErrorKind::custom(ChainMismatch))
-                            }
-                            None => Err(TransportErrorKind::custom(BadIdentity)),
-                        }
-                    }
-                }
+            VERIFIED => return Ok(()),
+            MISMATCH => return Err(TransportErrorKind::custom(ChainMismatch)),
+            _ => {}
+        }
+        let value = endpoint
+            .client
+            .request::<_, Value>("eth_chainId", json!([]))
+            .await?;
+        match chain_id_value(&value) {
+            Some(id) if id == self.network_id => {
+                endpoint.identity.store(VERIFIED, Ordering::Release);
+                Ok(())
             }
+            Some(_) => {
+                endpoint.identity.store(MISMATCH, Ordering::Release);
+                Err(TransportErrorKind::custom(ChainMismatch))
+            }
+            None => Err(TransportErrorKind::custom(BadIdentity)),
         }
     }
 
@@ -908,7 +905,14 @@ mod tests {
             CallOutcome::Reverted(Bytes::from_static(&[0x12, 0x34]))
         );
         assert_eq!(stub.request_count(), 2, "identity plus one terminal revert");
-        let sent = stub.requests.lock().expect("requests")[0].clone();
+        let sent = stub
+            .requests
+            .lock()
+            .expect("requests")
+            .iter()
+            .find(|request| request["method"] == "eth_call")
+            .expect("eth_call request")
+            .clone();
         assert!(sent["params"][0].get("from").is_none());
 
         let stub = Stub::start(vec![chainid(), revert_error(None)]);
@@ -920,7 +924,11 @@ mod tests {
             run(estimate_provider.estimate_gas(&request)).expect("estimate"),
             Err(Bytes::new())
         );
-        assert_eq!(stub.request_count(), 2, "identity plus one terminal estimate");
+        assert_eq!(
+            stub.request_count(),
+            2,
+            "identity plus one terminal estimate"
+        );
     }
 
     #[test]
@@ -936,7 +944,11 @@ mod tests {
         });
         let provider = make_provider(&[&stub], config(2, Arc::clone(&sleeper)));
         assert_eq!(run(provider.block_number()).expect("block number"), 42);
-        assert_eq!(stub.request_count(), 4, "one identity request plus three attempts");
+        assert_eq!(
+            stub.request_count(),
+            4,
+            "one identity request plus three attempts"
+        );
         assert_eq!(
             stub.methods()
                 .iter()
@@ -969,7 +981,11 @@ mod tests {
                 gas_price: 16,
             }
         );
-        assert_eq!(stub.request_count(), 4, "one identity request plus three reads");
+        assert_eq!(
+            stub.request_count(),
+            4,
+            "one identity request plus three reads"
+        );
     }
 
     #[test]
@@ -1011,7 +1027,8 @@ mod tests {
         let sleeper = Arc::new(RecordingSleeper {
             sleeps: Mutex::new(Vec::new()),
         });
-        let provider = RpcProvider::new(&network(), endpoints, config(0, sleeper)).expect("provider");
+        let provider =
+            RpcProvider::new(&network(), endpoints, config(0, sleeper)).expect("provider");
         let raw = Bytes::from_static(&[0xaa]);
         assert_eq!(
             run(provider.send_raw(&raw)).expect("unreachable"),
@@ -1035,7 +1052,11 @@ mod tests {
             run(provider.send_raw(&raw)).expect("unreachable"),
             SendOutcome::Rejected(SendRejection::Unreachable)
         );
-        assert_eq!(stub.methods(), ["eth_chainId"], "the raw transaction was never transmitted");
+        assert_eq!(
+            stub.methods(),
+            ["eth_chainId"],
+            "the raw transaction was never transmitted"
+        );
     }
 
     #[test]
@@ -1053,9 +1074,15 @@ mod tests {
             run(provider.send_raw(&raw)).expect("sent"),
             SendOutcome::Accepted
         );
-        assert_eq!(wrong.methods(), ["eth_chainId"], "the wrong endpoint saw exactly one identity request");
+        assert_eq!(
+            wrong.methods(),
+            ["eth_chainId"],
+            "the wrong endpoint saw exactly one identity request"
+        );
         assert!(
-            right.methods().contains(&"eth_sendRawTransaction".to_owned()),
+            right
+                .methods()
+                .contains(&"eth_sendRawTransaction".to_owned()),
             "the send reached the right endpoint: {:?}",
             right.methods()
         );
@@ -1089,7 +1116,8 @@ mod tests {
         let port = probe.local_addr().expect("port").port();
         drop(probe);
         let endpoint = RpcEndpoint::parse(&format!("http://127.0.0.1:{port}")).expect("endpoint");
-        let provider = RpcProvider::new(&network(), vec![endpoint], config(0, sleeper())).expect("provider");
+        let provider =
+            RpcProvider::new(&network(), vec![endpoint], config(0, sleeper())).expect("provider");
         assert!(
             run(provider.block_number()).is_err(),
             "the first read fails on the refused endpoint"
@@ -1133,4 +1161,3 @@ mod tests {
         assert_eq!(run(provider.chain_id()).expect("chain id"), 1);
     }
 }
-
