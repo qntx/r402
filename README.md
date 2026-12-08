@@ -41,14 +41,31 @@ dependency-direction check, the census and the README check.
 ## WebAssembly
 
 Every publishable library crate except `r402-ledger-sqlite` builds for
-`wasm32-unknown-unknown`. Library crates never enable getrandom's JavaScript
-backends; the final wasm binary does that through feature unification. When a
-version is present in its dependency graph, the final binary declares the
-wasm-target dependency features `getrandom 0.4/wasm_js`, renamed getrandom
-0.3/`wasm_js`, and renamed getrandom 0.2/`js`. No `RUSTFLAGS` or custom
-`--cfg` is needed with getrandom 0.3.4/0.4.3. `python3 tools/wasm.py` checks
-the matrix, `just wasm-test` runs the Node proof, and `just wasm-size`
-measures the final binary.
+`wasm32-unknown-unknown`. The `r402-http` client layer is a reqwest-typed
+tower layer and is checked in the wasm matrix, but it is not linked into the
+proof cdylib; browser applications use the mechanism and server engines over
+the transport seam instead.
+
+Library crates never enable getrandom's JavaScript backends. The final wasm
+binary enables every getrandom version actually present in its graph through
+feature unification, in target-specific dependencies:
+
+```toml
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+getrandom   = { version = "0.4.3", default-features = false, features = ["std", "wasm_js"] }
+getrandom03 = { package = "getrandom", version = "0.3.4", default-features = false, features = ["wasm_js"] }
+getrandom02 = { package = "getrandom", version = "0.2.17", default-features = false, features = ["js"] }
+```
+
+Declare only the versions present in the application graph; the renamed
+dependencies above let distinct major versions coexist. No `RUSTFLAGS` or
+custom `--cfg` is needed with getrandom 0.3.4/0.4.3: in
+`getrandom-0.3.4/src/backends.rs`, the backend selection branch is
+`cfg(all(target_arch = "wasm32", any(target_os = "unknown", target_os = "none")))`
+and the nested `cfg(feature = "wasm_js")` selects the JavaScript backend, so
+the crate feature alone is sufficient on `wasm32-unknown-unknown`.
+`python3 tools/wasm.py` checks the matrix, `just wasm-test` runs the Node
+proof, and `just wasm-size` measures the final binary.
 
 ## License
 

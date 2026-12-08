@@ -51,7 +51,7 @@ fuzz/  bench/         own workspaces, excluded from the main one.
 e2e/                  files the upstream harness needs for the Rust client, server and facilitator.
 ```
 
-Members are listed explicitly. Dependency direction is strict and checked in CI with `cargo metadata`:
+Members are listed explicitly. Every member except `r402-ledger-sqlite` builds for `wasm32-unknown-unknown`; the wasm matrix exercises each feature set whose closure does not reach SQLite or the native reqwest transport. Dependency direction is strict and checked in CI with `cargo metadata`:
 `core` <- {`client`, `server`, `facilitator`} <- `http`/`mcp`/`a2a`; mechanism crates depend on `core` and `transport`
 (plus their chain SDK); `extensions` depends on `core`; nothing depends on `testkit`/`conformance` outside dev-deps.
 

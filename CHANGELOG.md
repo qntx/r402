@@ -12,12 +12,26 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Changed
 
+- Make `wasm32-unknown-unknown` a supported target for every workspace
+  crate except `r402-ledger-sqlite`; workspace tokio/axum dependencies are
+  featureless and each crate declares the runtime pieces it uses.
+- Move `r402-http`'s remote facilitator onto injected `r402-transport`
+  transport and sleeper implementations. `RemoteFacilitator::new` is now
+  infallible; `with_client` and `RemoteError` are removed, and the facade
+  `runtime` feature enables the new `r402-http/tokio` feature.
+- Decode buyer receipts directly from the portable `PAYMENT-RESPONSE` wire
+  header rather than reqwest response extensions, which reqwest does not
+  expose on wasm32; `r402_http::receipt` now returns an owned
+  `SettleResponse` and the `Receipt` extension type is removed.
 - Split the mechanism RPC stacks onto `r402-transport`, a redacting
   one-exchange HTTP seam with an injected transport implementation. The
   EVM `rpc` feature is now independent of `facilitator`; neither mechanism
   has tokio or reqwest in its normal dependency graph.
-- Add `r402-wasm-example`, a publish-excluded wasm32 proof crate whose
-  fetch-based transport, timeout sleeper and entropy adapters pass the EVM
+- Extend `r402-wasm-example` into a publish-excluded wasm32 cdylib proof
+  that links the client, server, facilitator and both mechanism engines,
+  exercises the remote facilitator and seller layer over the transport
+  seam, and keeps those engines reachable through exported entry points;
+  its fetch transport, timeout sleeper and entropy adapters pass the EVM
   and SVM RPC behaviour tests under Node.
 - Rewrite from scratch for x402 protocol version 2, starting the 1.0
   line on the `next` branch. The 0.22 tree is removed entirely; there is

@@ -2,10 +2,19 @@
 
 `r402-http` — x402 HTTP transport adapters.
 
-The always-available `runtime` module adapts tokio and the system clock
-to the runtime-free engines. The `server` feature provides the seller
-tower layer and the remote facilitator port; `client` provides the buyer
-tower layer; `in-process` adapts an in-process facilitator engine.
+## Features
+
+- `server`: seller tower layer and the remote facilitator port. The remote
+  facilitator runs over the injected `r402-transport` implementation, so it
+  does not require reqwest or tokio.
+- `client`: buyer tower layer over reqwest requests.
+- `in-process`: in-process facilitator port adapter.
+- `tokio`: `runtime::TokioRuntime` and `runtime::SystemClock` adapters.
+  This is a feature rather than a target cfg so one feature set has the
+  same public API on every target; embedders choose the runtime. The
+  facade's `runtime` feature enables it for native applications.
+  `runtime::SystemRandom` remains part of `server` because getrandom is
+  portable when the final binary enables the appropriate backend.
 
 The buyer seam is tower rather than reqwest-middleware: the middleware
 trait is async-trait based, while this workspace forbids async-trait and
