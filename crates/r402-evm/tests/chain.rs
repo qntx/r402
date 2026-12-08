@@ -1964,7 +1964,7 @@ fn rpc_config(sleeper: Arc<TokioSleeper>) -> RpcConfig {
         retries: 1,
         backoff_initial: Duration::from_millis(10),
         backoff_max: Duration::from_millis(50),
-        sleeper: sleeper.clone(),
+        sleeper,
         entropy: Arc::new(FixedEntropy(3)),
     }
 }
@@ -1986,13 +1986,33 @@ fn provider_chain_id_and_balance_match_the_chain() {
         .unwrap();
 
         let raw_id = rpc(&harness.anvil.url, "eth_chainId", json!([])).await;
-        let raw_id = raw_id.as_str().unwrap().strip_prefix("0x").unwrap().to_owned();
-        assert_eq!(provider.chain_id().await.unwrap(), u64::from_str_radix(&raw_id, 16).unwrap());
+        let raw_id = raw_id
+            .as_str()
+            .unwrap()
+            .strip_prefix("0x")
+            .unwrap()
+            .to_owned();
+        assert_eq!(
+            provider.chain_id().await.unwrap(),
+            u64::from_str_radix(&raw_id, 16).unwrap()
+        );
         assert_eq!(provider.chain_id().await.unwrap(), CHAIN_ID);
 
-        let account = FacilitatorAccount::from_hex(FACILITATOR_KEY).unwrap().address();
-        let raw_balance = rpc(&harness.anvil.url, "eth_getBalance", json!([account, "latest"])).await;
-        let raw_text = raw_balance.as_str().unwrap().strip_prefix("0x").unwrap().to_owned();
+        let account = FacilitatorAccount::from_hex(FACILITATOR_KEY)
+            .unwrap()
+            .address();
+        let raw_balance = rpc(
+            &harness.anvil.url,
+            "eth_getBalance",
+            json!([account, "latest"]),
+        )
+        .await;
+        let raw_text = raw_balance
+            .as_str()
+            .unwrap()
+            .strip_prefix("0x")
+            .unwrap()
+            .to_owned();
         let expected = U256::from_str_radix(&raw_text, 16).unwrap();
         assert_eq!(provider.balance(account).await.unwrap(), expected);
     });
@@ -2028,8 +2048,12 @@ fn a_provider_on_the_wrong_chain_fails_closed() {
         let wrong_network: Network = "eip155:1".parse().unwrap();
         let endpoint = RpcEndpoint::parse(&harness.anvil.url).unwrap();
         let wrong_rpc = Arc::new(
-            RpcProvider::new(&wrong_network, vec![endpoint], rpc_config(harness.sleeper.clone()))
-                .unwrap(),
+            RpcProvider::new(
+                &wrong_network,
+                vec![endpoint],
+                rpc_config(harness.sleeper.clone()),
+            )
+            .unwrap(),
         );
         let wrong_provider: Arc<dyn Provider> = wrong_rpc;
         let account = FacilitatorAccount::from_hex(FACILITATOR_KEY).unwrap();
@@ -2039,7 +2063,13 @@ fn a_provider_on_the_wrong_chain_fails_closed() {
             legacy: false,
         };
         let submitter: Arc<dyn Submitter> = Arc::new(
-            AccountSubmitter::new(vec![account], wrong_provider.clone(), fee_policy, &harness.network).unwrap(),
+            AccountSubmitter::new(
+                vec![account],
+                wrong_provider.clone(),
+                fee_policy,
+                &harness.network,
+            )
+            .unwrap(),
         );
         let facilitator = ExactEvmFacilitator::new(
             harness.network.clone(),
@@ -2056,13 +2086,25 @@ fn a_provider_on_the_wrong_chain_fails_closed() {
         .unwrap();
 
         let verified = facilitator
-            .verify(&request, &r402_core::mechanism::VerifyContext { now: harness.clock.now() })
+            .verify(
+                &request,
+                &r402_core::mechanism::VerifyContext {
+                    now: harness.clock.now(),
+                },
+            )
             .await;
         let fault = verified.expect_err("verify fails closed on the wrong chain");
         assert_eq!(fault.kind(), r402_core::error::FaultKind::ChainIdentity);
 
-        let facilitator_account = FacilitatorAccount::from_hex(FACILITATOR_KEY).unwrap().address();
-        let nonce_before = rpc(&harness.anvil.url, "eth_getTransactionCount", json!([facilitator_account, "latest"])).await;
+        let facilitator_account = FacilitatorAccount::from_hex(FACILITATOR_KEY)
+            .unwrap()
+            .address();
+        let nonce_before = rpc(
+            &harness.anvil.url,
+            "eth_getTransactionCount",
+            json!([facilitator_account, "latest"]),
+        )
+        .await;
         let outcome = settle(
             &request,
             None,
@@ -2078,8 +2120,12 @@ fn a_provider_on_the_wrong_chain_fails_closed() {
         )
         .await;
         assert!(outcome.is_err(), "the settlement fails closed: {outcome:?}");
-        let nonce_after = rpc(&harness.anvil.url, "eth_getTransactionCount", json!([facilitator_account, "latest"])).await;
+        let nonce_after = rpc(
+            &harness.anvil.url,
+            "eth_getTransactionCount",
+            json!([facilitator_account, "latest"]),
+        )
+        .await;
         assert_eq!(nonce_before, nonce_after, "nothing was sent");
     });
 }
-

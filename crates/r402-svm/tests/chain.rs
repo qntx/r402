@@ -452,6 +452,7 @@ async fn ata_creation_sponsored() {
 /// Budget and observer wiring for sponsored ATA creation: a granting
 /// budget sees the ATA created on chain, a refusing budget fails the settle
 /// with `split_ata_creation_not_authorized` and the ATA never exists.
+#[allow(clippy::too_many_lines, reason = "one end-to-end scenario per case")]
 async fn ata_sponsorship_budget() {
     use r402_svm::sponsor::{SponsorBudget, SponsorObserver, Sponsorship};
 
@@ -560,27 +561,27 @@ async fn ata_sponsorship_budget() {
     println!("scenario ata-sponsorship-granted: ok observer granted 1");
 
     // Refusing: the settle fails with the code and the ATA never exists.
-    let sightings = Arc::new(Sightings::default());
-    let actors = sponsored_actors(false, Arc::clone(&sightings)).await;
-    let token = setup_token_without_merchant(
+    let refused_sightings = Arc::new(Sightings::default());
+    let refused_actors = sponsored_actors(false, Arc::clone(&refused_sightings)).await;
+    let refused_token = setup_token_without_merchant(
         &rpc,
-        &actors.buyer,
-        &actors.merchant.pubkey(),
+        &refused_actors.buyer,
+        &refused_actors.merchant.pubkey(),
         TOKEN_PROGRAM,
         INITIAL,
     )
     .await;
-    let extra = Some(object(&json!({"ataCreationRequired": true})));
-    let finished = requirements(&actors, &token, AMOUNT, extra);
-    let refused_request = request(&actors, finished).await;
-    let verified = verify_payment(&actors.mechanism, &actors.clock, &refused_request)
+    let refused_extra = Some(object(&json!({"ataCreationRequired": true})));
+    let refused_finished = requirements(&refused_actors, &refused_token, AMOUNT, refused_extra);
+    let refused_request = request(&refused_actors, refused_finished).await;
+    let verified = verify_payment(&refused_actors.mechanism, &refused_actors.clock, &refused_request)
         .await
         .unwrap();
     assert!(verified.payer.is_some());
-    let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&actors.clock);
+    let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&refused_actors.clock);
     let ledger = Arc::new(MemoryLedger::new(8, clock_trait));
     let response =
-        settle_on_ledger(&actors.mechanism, &actors.clock, &refused_request, &ledger).await;
+        settle_on_ledger(&refused_actors.mechanism, &refused_actors.clock, &refused_request, &ledger).await;
     assert!(!response.success, "{response:?}");
     assert!(
         response
@@ -594,13 +595,13 @@ async fn ata_sponsorship_budget() {
     let account = rpc
         .call(
             "getAccountInfo",
-            json!([token.merchant_ata.to_string(),{"encoding":"base64"}]),
+            json!([refused_token.merchant_ata.to_string(),{"encoding":"base64"}]),
         )
         .await
         .unwrap();
     assert!(account.get("value").is_none_or(Value::is_null), "{account}");
     assert_eq!(
-        sightings.decisions.lock().unwrap().as_slice(),
+        refused_sightings.decisions.lock().unwrap().as_slice(),
         &[(1, Sponsorship::Refused)]
     );
     println!("scenario ata-sponsorship-refused: ok code split_ata_creation_not_authorized");
@@ -1103,6 +1104,10 @@ async fn validator_chain_scenarios() {
     token_2022_happy_path().await;
     ata_creation_sponsored().await;
     ata_sponsorship_budget().await;
+    endpoint_failover_and_identity().await;
+    wrong_chain_reference_fails_closed().await;
+    sponsorship_budget_fault_then_retry().await;
+    sponsorship_no_creation_replay_and_concurrency().await;
     recipient_ata_missing_unmarked().await;
     memo_cases().await;
     replayed_transaction().await;
@@ -1113,3 +1118,419 @@ async fn validator_chain_scenarios() {
     token_2022_transfer_fee().await;
     token_2022_transfer_hook().await;
 }
+
+// ---- endpoint failover, chain identity and sponsorship budget scenarios ----
+
+/// Builds actors whose rpc client uses `endpoint_urls` in order. When
+/// `rpc_network` is given, the rpc client is fenced for that reference
+/// instead of the network the mechanism serves.
+async fn budget_actors(
+    network: r402_core::network::Network,
+    endpoint_urls: &[&str],
+    config: FacilitatorConfig,
+    budget: Option<Arc<CountingBudget>>,
+    observer: Option<Arc<dyn r402_svm::sponsor::SponsorObserver>>,
+    rpc_network: Option<r402_core::network::Network>,
+) -> ChainActors {
+    let buyer = Keypair::new();
+    let merchant = Keypair::new();
+    let fee = Keypair::new();
+    let fee_address = fee.pubkey();
+    let test_rpc = TestRpc::new(RPC_URL);
+    test_rpc.airdrop(&buyer.pubkey(), 2_000_000_000).await;
+    test_rpc.airdrop(&fee.pubkey(), 2_000_000_000).await;
+    let endpoints = endpoint_urls
+        .iter()
+        .map(|url| RpcEndpoint::parse(url).unwrap())
+        .collect();
+    let rpc = Arc::new(
+        RpcClient::new(
+            rpc_network.as_ref().unwrap_or(&network),
+            endpoints,
+            RpcConfig::default(),
+        )
+        .unwrap(),
+    );
+    let clock = Arc::new(SystemClock);
+    let provider: Arc<dyn Provider> = Arc::<RpcClient>::clone(&rpc);
+    let submitter: Arc<dyn Submitter> = Arc::new(RpcSubmitter::new(
+        Arc::<RpcClient>::clone(&rpc),
+        vec![local_signer(&fee)],
+    ));
+    let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&clock);
+    let mut mechanism =
+        ExactSvmFacilitator::new(network.clone(), provider, submitter, clock_trait, config)
+            .unwrap();
+    if let Some(budget) = budget {
+        mechanism = mechanism.sponsor_budget(budget);
+    }
+    if let Some(observer) = observer {
+        mechanism = mechanism.sponsor_observer(observer);
+    }
+    let mechanism: Arc<dyn FacilitatorMechanism> = Arc::new(mechanism);
+    let provider2: Arc<dyn Provider> = Arc::<RpcClient>::clone(&rpc);
+    let client =
+        ExactSvmClient::new(local_signer(&buyer), provider2, ClientConfig::default()).unwrap();
+    ChainActors {
+        network,
+        buyer,
+        merchant,
+        fee,
+        fee_address,
+        client,
+        mechanism,
+        clock,
+        rpc,
+    }
+}
+
+/// A client whose first endpoint refuses connections settles end to end
+/// through the second, and identity probes answer the validator's values.
+async fn endpoint_failover_and_identity() {
+    const INITIAL: u64 = 1_000_000;
+    const AMOUNT: u64 = 75_000;
+    let rpc = TestRpc::new(RPC_URL);
+    let network = validator_network(&rpc).await;
+    let actors = budget_actors(
+        network,
+        &["http://127.0.0.1:18701", RPC_URL],
+        FacilitatorConfig::default(),
+        None,
+        None,
+        None,
+    )
+    .await;
+    let genesis_raw = rpc.call("getGenesisHash", json!([])).await.unwrap();
+    assert_eq!(
+        actors.rpc.genesis_hash().await.unwrap().to_string(),
+        genesis_raw.as_str().unwrap()
+    );
+    let balance_raw = rpc
+        .call("getBalance", json!([actors.fee_address.to_string(),{"commitment":"confirmed"}]))
+        .await
+        .unwrap();
+    assert_eq!(
+        actors.rpc.balance(&actors.fee_address).await.unwrap(),
+        balance_raw.get("value").and_then(Value::as_u64).unwrap()
+    );
+    let token = setup_token(
+        &rpc,
+        &actors.buyer,
+        &actors.merchant.pubkey(),
+        TOKEN_PROGRAM,
+        INITIAL,
+    )
+    .await;
+    let merchant_before = rpc.token_balance(&token.merchant_ata).await;
+    let finished = requirements(&actors, &token, AMOUNT, None);
+    let request = request(&actors, finished).await;
+    let (_payer, transaction) = settle_payment(&actors, &request).await;
+    assert_eq!(
+        rpc.token_balance(&token.merchant_ata).await - merchant_before,
+        AMOUNT
+    );
+    rpc.confirm(&transaction.parse().unwrap()).await;
+    println!("scenario endpoint-failover: ok settled through the second endpoint");
+}
+
+/// A mechanism whose rpc client is configured for another chain reference
+/// fails closed: verify answers a fault and settle transmits nothing.
+async fn wrong_chain_reference_fails_closed() {
+    const INITIAL: u64 = 1_000_000;
+    const AMOUNT: u64 = 75_000;
+    let rpc = TestRpc::new(RPC_URL);
+    let wrong: r402_core::network::Network =
+        "solana:AtWTRABZaYq6iMfeYKouRu166VU2xqa1".parse().unwrap();
+    // correct actors build the payment; only the mechanism's rpc client is
+    // misconfigured for another chain reference, sharing the fee keypair so
+    // the payload is otherwise acceptable
+    let good = actors().await;
+    let token = setup_token(
+        &rpc,
+        &good.buyer,
+        &good.merchant.pubkey(),
+        TOKEN_PROGRAM,
+        INITIAL,
+    )
+    .await;
+    let merchant_before = rpc.token_balance(&token.merchant_ata).await;
+    let fee_before = rpc.lamports(&good.fee_address).await;
+    let network = validator_network(&rpc).await;
+    let wrong_rpc = Arc::new(
+        RpcClient::new(
+            &wrong,
+            vec![RpcEndpoint::parse(RPC_URL).unwrap()],
+            RpcConfig::default(),
+        )
+        .unwrap(),
+    );
+    let provider: Arc<dyn Provider> = Arc::<RpcClient>::clone(&wrong_rpc);
+    let submitter: Arc<dyn Submitter> = Arc::new(RpcSubmitter::new(
+        Arc::<RpcClient>::clone(&wrong_rpc),
+        vec![local_signer(&good.fee)],
+    ));
+    let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&good.clock);
+    let mechanism: Arc<dyn FacilitatorMechanism> = Arc::new(
+        ExactSvmFacilitator::new(
+            network,
+            provider,
+            submitter,
+            clock_trait,
+            FacilitatorConfig::default(),
+        )
+        .unwrap(),
+    );
+    let finished = requirements(&good, &token, AMOUNT, None);
+    let request = request(&good, finished).await;
+    let outcome = mechanism
+        .verify(&request, &VerifyContext { now: good.clock.now() })
+        .await;
+    assert!(outcome.is_err(), "verify must fault, got {outcome:?}");
+    let ledger_clock: Arc<dyn Clock> = Arc::<SystemClock>::clone(&good.clock);
+    let ledger = Arc::new(MemoryLedger::new(8, ledger_clock));
+    let ledger_trait: Arc<dyn SettlementLedger> = Arc::<MemoryLedger>::clone(&ledger);
+    let claimant = ClaimantKey::new("svm-chain-settle-wrong").unwrap();
+    let settled = settle::settle(
+        &request,
+        Some(&claimant),
+        mechanism.settlement(),
+        ledger_trait.as_ref(),
+        good.clock.as_ref(),
+        &chain::TokioSleeper,
+        good.clock.now().saturating_add(Duration::from_secs(10)),
+        Backoff {
+            initial: Duration::from_millis(100),
+            max: Duration::from_millis(200),
+        },
+    )
+    .await;
+    assert!(settled.is_err(), "settle must fault, got {settled:?}");
+    assert_eq!(rpc.token_balance(&token.merchant_ata).await, merchant_before);
+    assert_eq!(rpc.lamports(&good.fee_address).await, fee_before);
+    println!("scenario wrong-chain-reference: ok verify and settle fault, nothing sent");
+}
+
+/// A counting budget for the sponsorship scenarios.
+struct CountingBudget {
+    charges: std::sync::Mutex<usize>,
+    fault_first: bool,
+}
+
+impl r402_svm::sponsor::SponsorBudget for CountingBudget {
+    fn charge<'a>(
+        &'a self,
+        _: &'a r402_core::network::Network,
+        _: &'a Address,
+        _: usize,
+    ) -> r402_core::BoxFuture<'a, Result<bool, r402_core::error::Fault>> {
+        let mut charges = self.charges.lock().unwrap();
+        *charges += 1;
+        let fault = self.fault_first && *charges == 1;
+        drop(charges);
+        Box::pin(async move {
+            if fault {
+                Err(r402_core::error::Fault::bare(r402_core::error::FaultKind::Network))
+            } else {
+                Ok(true)
+            }
+        })
+    }
+}
+
+fn sponsored_config() -> FacilitatorConfig {
+    let mut config = FacilitatorConfig::default();
+    config.policy.ata_creation_sponsored = true;
+    config
+}
+
+async fn sponsored_request(actors: &ChainActors, rpc: &TestRpc) -> (TestToken, PaymentRequest) {
+    const INITIAL: u64 = 1_000_000;
+    const AMOUNT: u64 = 75_000;
+    let token = setup_token_without_merchant(
+        rpc,
+        &actors.buyer,
+        &actors.merchant.pubkey(),
+        TOKEN_PROGRAM,
+        INITIAL,
+    )
+    .await;
+    let extra = Some(object(&json!({"ataCreationRequired": true})));
+    let finished = requirements(actors, &token, AMOUNT, extra);
+    let request = request(actors, finished).await;
+    (token, request)
+}
+
+async fn settle_direct(
+    actors: &ChainActors,
+    request: &PaymentRequest,
+    ledger: &Arc<MemoryLedger>,
+) -> Result<SettleResponse, r402_core::error::Fault> {
+    let ledger_trait: Arc<dyn SettlementLedger> = Arc::<MemoryLedger>::clone(ledger);
+    let claimant = ClaimantKey::new("svm-chain-settle-budget").unwrap();
+    settle::settle(
+        request,
+        Some(&claimant),
+        actors.mechanism.settlement(),
+        ledger_trait.as_ref(),
+        actors.clock.as_ref(),
+        &chain::TokioSleeper,
+        actors.clock.now().saturating_add(Duration::from_secs(30)),
+        Backoff {
+            initial: Duration::from_millis(250),
+            max: Duration::from_secs(1),
+        },
+    )
+    .await
+}
+
+/// A budget fault in prepare faults the settle, sends nothing and releases
+/// the reservation: a retry on the same ledger then succeeds and charges
+/// again.
+async fn sponsorship_budget_fault_then_retry() {
+    let rpc = TestRpc::new(RPC_URL);
+    let network = validator_network(&rpc).await;
+    let budget = Arc::new(CountingBudget {
+        charges: std::sync::Mutex::new(0),
+        fault_first: true,
+    });
+    let actors = budget_actors(
+        network,
+        &[RPC_URL],
+        sponsored_config(),
+        Some(Arc::clone(&budget)),
+        None,
+        None,
+    )
+    .await;
+    let (_token, request) = sponsored_request(&actors, &rpc).await;
+    verify_payment(&actors.mechanism, &actors.clock, &request)
+        .await
+        .unwrap();
+    let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&actors.clock);
+    let ledger = Arc::new(MemoryLedger::new(8, clock_trait));
+    let first = settle_direct(&actors, &request, &ledger).await;
+    assert!(first.is_err(), "the faulting budget faults the settle");
+    let second = settle_direct(&actors, &request, &ledger).await;
+    assert!(
+        second.as_ref().is_ok_and(|response| response.success),
+        "the retry on the same ledger succeeds: {second:?}"
+    );
+    assert_eq!(*budget.charges.lock().unwrap(), 2);
+    println!("scenario sponsorship-budget-fault: ok retry charged once more on the same ledger");
+}
+
+/// A payment without ata creation never consults the budget; a replay of a
+/// settled payment does not charge again; concurrent settles charge once.
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "three independent counting-budget scenarios in one validator boot"
+)]
+async fn sponsorship_no_creation_replay_and_concurrency() {
+    const INITIAL: u64 = 1_000_000;
+    const AMOUNT: u64 = 75_000;
+    let rpc = TestRpc::new(RPC_URL);
+    let network = validator_network(&rpc).await;
+
+    // no creation: the merchant ata exists, the budget is never called
+    let budget = Arc::new(CountingBudget {
+        charges: std::sync::Mutex::new(0),
+        fault_first: false,
+    });
+    let actors = budget_actors(
+        network.clone(),
+        &[RPC_URL],
+        sponsored_config(),
+        Some(Arc::clone(&budget)),
+        None,
+        None,
+    )
+    .await;
+    let token = setup_token(
+        &rpc,
+        &actors.buyer,
+        &actors.merchant.pubkey(),
+        TOKEN_PROGRAM,
+        INITIAL,
+    )
+    .await;
+    let finished = requirements(&actors, &token, AMOUNT, None);
+    let plain_request = request(&actors, finished).await;
+    verify_payment(&actors.mechanism, &actors.clock, &plain_request)
+        .await
+        .unwrap();
+    let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&actors.clock);
+    let plain_ledger = Arc::new(MemoryLedger::new(8, clock_trait));
+    let plain = settle_direct(&actors, &plain_request, &plain_ledger).await;
+    assert!(plain.is_ok_and(|response| response.success));
+    assert_eq!(*budget.charges.lock().unwrap(), 0, "no creation, no charge");
+
+    // replay: same payment, same ledger — the duplicate never reaches prepare
+    let replay_budget = Arc::new(CountingBudget {
+        charges: std::sync::Mutex::new(0),
+        fault_first: false,
+    });
+    let replay_actors = budget_actors(
+        network,
+        &[RPC_URL],
+        sponsored_config(),
+        Some(Arc::clone(&replay_budget)),
+        None,
+        None,
+    )
+    .await;
+    let (_replay_token, replay_request) = sponsored_request(&replay_actors, &rpc).await;
+    verify_payment(&replay_actors.mechanism, &replay_actors.clock, &replay_request)
+        .await
+        .unwrap();
+    let replay_clock: Arc<dyn Clock> = Arc::<SystemClock>::clone(&replay_actors.clock);
+    let replay_ledger = Arc::new(MemoryLedger::new(8, replay_clock));
+    let first = settle_direct(&replay_actors, &replay_request, &replay_ledger).await;
+    assert!(first.is_ok_and(|response| response.success));
+    assert_eq!(*replay_budget.charges.lock().unwrap(), 1);
+    let replayed = settle_direct(&replay_actors, &replay_request, &replay_ledger).await;
+    assert!(replayed.is_ok(), "replay resolves: {replayed:?}");
+    assert_eq!(
+        *replay_budget.charges.lock().unwrap(),
+        1,
+        "a replay of the settled payment does not charge again"
+    );
+
+    // concurrency: two settles of one payment on one ledger charge once
+    let concurrent_budget = Arc::new(CountingBudget {
+        charges: std::sync::Mutex::new(0),
+        fault_first: false,
+    });
+    let concurrent_actors = budget_actors(
+        validator_network(&rpc).await,
+        &[RPC_URL],
+        sponsored_config(),
+        Some(Arc::clone(&concurrent_budget)),
+        None,
+        None,
+    )
+    .await;
+    let (_concurrent_token, concurrent_request) = sponsored_request(&concurrent_actors, &rpc).await;
+    verify_payment(
+        &concurrent_actors.mechanism,
+        &concurrent_actors.clock,
+        &concurrent_request,
+    )
+    .await
+    .unwrap();
+    let concurrent_clock: Arc<dyn Clock> = Arc::<SystemClock>::clone(&concurrent_actors.clock);
+    let concurrent_ledger = Arc::new(MemoryLedger::new(8, concurrent_clock));
+    let (one, two) = tokio::join!(
+        settle_direct(&concurrent_actors, &concurrent_request, &concurrent_ledger),
+        settle_direct(&concurrent_actors, &concurrent_request, &concurrent_ledger),
+    );
+    let one_ok = one.is_ok_and(|response| response.success);
+    let two_ok = two.is_ok_and(|response| response.success);
+    assert!(one_ok || two_ok, "at least one concurrent settle succeeds");
+    assert_eq!(
+        *concurrent_budget.charges.lock().unwrap(),
+        1,
+        "two concurrent settles of one payment charge once"
+    );
+    println!("scenario sponsorship-counting: ok no-creation 0, replay 1, concurrent 1");
+}
+
