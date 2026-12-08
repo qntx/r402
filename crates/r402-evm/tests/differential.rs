@@ -147,6 +147,13 @@ impl EvmChainProvider {
 }
 
 impl Provider for EvmChainProvider {
+
+    fn chain_id(&self) -> BoxFuture<'_, Result<u64, Fault>> {
+        Box::pin(async { Ok(1) })
+    }
+    fn balance(&self, _: Address) -> BoxFuture<'_, Result<U256, Fault>> {
+        Box::pin(async { Ok(U256::ZERO) })
+    }
     fn code(&self, address: Address) -> BoxFuture<'_, Result<Bytes, Fault>> {
         Box::pin(async move {
             if address == ASSET || address == r402_evm::networks::MULTICALL3 {
