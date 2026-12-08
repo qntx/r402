@@ -77,7 +77,6 @@ fn fixture_with_send(send: SendAnswer) -> Fixture {
         submitter_trait,
         clock_trait,
         Commitment::Confirmed,
-        devnet(),
     ));
     let request = good_payment_request(&ctx);
     Fixture {

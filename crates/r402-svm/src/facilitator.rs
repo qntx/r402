@@ -116,7 +116,6 @@ impl ExactSvmFacilitator {
             submitter,
             clock,
             config.commitment,
-            network.clone(),
         );
         Ok(Self {
             scheme: Scheme::from_str("exact").map_err(|_| ConfigError::NotSolana)?,
