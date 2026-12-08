@@ -3110,6 +3110,7 @@ dependencies = [
  "serde",
  "serde_json",
  "solana-address",
+ "solana-hash",
  "solana-signature",
  "thiserror",
  "tokio",
