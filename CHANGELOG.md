@@ -12,6 +12,13 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Changed
 
+- Split the mechanism RPC stacks onto `r402-transport`, a redacting
+  one-exchange HTTP seam with an injected transport implementation. The
+  EVM `rpc` feature is now independent of `facilitator`; neither mechanism
+  has tokio or reqwest in its normal dependency graph.
+- Add `r402-wasm-example`, a publish-excluded wasm32 proof crate whose
+  fetch-based transport, timeout sleeper and entropy adapters pass the EVM
+  and SVM RPC behaviour tests under Node.
 - Rewrite from scratch for x402 protocol version 2, starting the 1.0
   line on the `next` branch. The 0.22 tree is removed entirely; there is
   no backward compatibility with any 0.x API. The old code stays

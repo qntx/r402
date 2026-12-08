@@ -38,6 +38,7 @@ crates/
   r402-facilitator/   facilitator engine: mechanism registry, request validation, the settle state machine,
                       the one HTTP contract (pure request -> response functions; axum router behind feature `axum`).
   r402-http/          HTTP transport: tower layer for sellers, reqwest middleware for buyers, remote facilitator client.
+  r402-transport/     redacting one-exchange HTTP seam under mechanism RPC clients; implementations are injected.
   r402-mcp/           MCP transport (stage 3).        r402-a2a/   A2A transport (stage 3).
   r402-extensions/    spec extensions, one cargo feature each (stage 3).
   r402-evm/ r402-svm/ mechanisms (stage 1); further families one crate each (stage 4), features `client`,
@@ -45,12 +46,13 @@ crates/
   r402/               facade: feature-gated re-exports only.
   r402-testkit/       publish = false: settlement model, fake providers, manual clock, vector loaders.
   r402-conformance/   publish = false: requirement-linked tests, vector replay, e2e harness binaries.
+  r402-wasm-example/  publish = false: wasm-only proof that a fetch transport satisfies both mechanism RPC stacks.
 fuzz/  bench/         own workspaces, excluded from the main one.
 e2e/                  files the upstream harness needs for the Rust client, server and facilitator.
 ```
 
 Members are listed explicitly. Dependency direction is strict and checked in CI with `cargo metadata`:
-`core` <- {`client`, `server`, `facilitator`} <- `http`/`mcp`/`a2a`; mechanism crates depend on `core` only
+`core` <- {`client`, `server`, `facilitator`} <- `http`/`mcp`/`a2a`; mechanism crates depend on `core` and `transport`
 (plus their chain SDK); `extensions` depends on `core`; nothing depends on `testkit`/`conformance` outside dev-deps.
 
 ## 4. Core model (`r402-core`)
