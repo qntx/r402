@@ -25,6 +25,7 @@
 
 pub mod differential;
 pub mod fake;
+pub mod ledger_equivalence;
 pub mod ledger_suite;
 pub mod linearizability;
 pub mod model;

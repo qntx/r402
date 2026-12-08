@@ -3172,6 +3172,7 @@ dependencies = [
 name = "r402-testkit"
 version = "1.0.0-alpha.0"
 dependencies = [
+ "futures-executor",
  "proptest",
  "r402-core",
  "serde_json",
