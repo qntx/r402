@@ -35,6 +35,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
+
+/// Loopback test client: the macOS system proxy otherwise swallows requests
+/// to 127.0.0.1 and every end-to-end test fails inscrutably.
+fn http() -> reqwest::Client {
+    reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .expect("loopback test client")
+}
 use axum::routing::get;
 use r402_client::Client;
 use r402_core::BoxFuture;
@@ -323,7 +332,7 @@ async fn harness_mode(
             let url = facilitator_url.clone().unwrap().parse().unwrap();
             let remote = RemoteFacilitator::with_client(
                 url,
-                reqwest::Client::new(),
+                http(),
                 RemoteConfig {
                     verify_timeout: Duration::from_millis(300),
                     settle_timeout: Duration::from_millis(900),
@@ -343,7 +352,7 @@ async fn harness_mode(
         false,
     )
     .await;
-    let service = PayLayer::new(buyer()).layer(reqwest::Client::new());
+    let service = PayLayer::new(buyer()).layer(http());
     Harness {
         url: format!("http://127.0.0.1:{seller_port}"),
         service,
@@ -358,7 +367,7 @@ async fn harness_mode(
 }
 
 async fn get_paid(service: &mut PayService<reqwest::Client>, url: &str) -> reqwest::Response {
-    let request = reqwest::Client::new()
+    let request = http()
         .get(format!("{url}/paid"))
         .build()
         .unwrap();
@@ -438,7 +447,7 @@ async fn happy_path_upfront_remote() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn audit_ra_10_malformed_header_is_400_with_payment_required() {
     let harness = harness(Variant::InProcess, false).await;
-    let client = reqwest::Client::new();
+    let client = http();
     for value in ["!", "===="] {
         let response = client
             .get(format!("{}/paid", harness.url))
@@ -500,7 +509,7 @@ async fn audit_srv_1_handler_failure_never_settles_even_concurrently() {
         let mut service = harness.service.clone();
         let url = harness.url.clone();
         tasks.push(tokio::spawn(async move {
-            let request = reqwest::Client::new()
+            let request = http()
                 .get(format!("{url}/failing"))
                 .build()
                 .unwrap();
@@ -603,7 +612,7 @@ async fn lossy_settle_harness(variant: Variant, upfront: bool) -> Harness {
             facilitator_url = Some(base.clone());
             let remote = RemoteFacilitator::with_client(
                 base.parse().unwrap(),
-                reqwest::Client::new(),
+                http(),
                 RemoteConfig {
                     verify_timeout: Duration::from_millis(300),
                     settle_timeout: Duration::from_millis(900),
@@ -619,7 +628,7 @@ async fn lossy_settle_harness(variant: Variant, upfront: bool) -> Harness {
         seller_with_port(port, upfront, false, LayerConfig::default(), false).await;
     Harness {
         url: format!("http://127.0.0.1:{seller_port}"),
-        service: PayLayer::new(buyer()).layer(reqwest::Client::new()),
+        service: PayLayer::new(buyer()).layer(http()),
         mechanism,
         ledger,
         handler_calls,
@@ -636,7 +645,7 @@ async fn assert_duplicate_replay(
     required: &PaymentRequired,
     upfront: bool,
 ) {
-    let mut replay = reqwest::Client::new()
+    let mut replay = http()
         .get(format!("{}/paid", harness.url))
         .header("payment-signature", signed)
         .send()
@@ -669,7 +678,7 @@ async fn seller_retry_after_a_lost_settle_response_delivers_exactly_once() {
     for upfront in [false, true] {
         for variant in [Variant::InProcess, Variant::Remote] {
             let harness = lossy_settle_harness(variant, upfront).await;
-            let client = reqwest::Client::new();
+            let client = http();
             let required = first_required(&client, &harness.url).await;
             let signed = signed_header(&required, |_| {});
             let mut first = client
@@ -879,7 +888,7 @@ async fn restart_harness(
             facilitator_url = Some(base.clone());
             let remote = RemoteFacilitator::with_client(
                 base.parse().unwrap(),
-                reqwest::Client::new(),
+                http(),
                 RemoteConfig {
                     verify_timeout: Duration::from_millis(300),
                     settle_timeout: Duration::from_millis(900),
@@ -899,7 +908,7 @@ async fn restart_harness(
         seller_with_port(port, upfront, false, LayerConfig::default(), false).await;
     let harness = Harness {
         url: format!("http://127.0.0.1:{seller_port}"),
-        service: PayLayer::new(buyer()).layer(reqwest::Client::new()),
+        service: PayLayer::new(buyer()).layer(http()),
         mechanism,
         ledger,
         handler_calls,
@@ -917,7 +926,7 @@ async fn facilitator_restart_between_record_and_confirmation_delivers_exactly_on
     for upfront in [false, true] {
         for variant in [Variant::InProcess, Variant::Remote] {
             let (harness, control, runtime1) = restart_harness(variant, upfront).await;
-            let client = reqwest::Client::new();
+            let client = http();
             let required = first_required(&client, &harness.url).await;
             let signed = signed_header(&required, |_| {});
             let first_client = client.clone();
@@ -987,7 +996,7 @@ async fn replayed_payment_signature_gets_no_second_delivery() {
                 r402_facilitator::Config::default(),
             )
             .await;
-            let client = reqwest::Client::new();
+            let client = http();
             let required = first_required(&client, &harness.url).await;
             let signed = signed_header(&required, |_| {});
 
@@ -1107,7 +1116,7 @@ async fn pending_is_reconciled_once_by_the_seller() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn head_options_and_unpriced_routes_never_settle() {
     let harness = harness(Variant::InProcess, false).await;
-    let client = reqwest::Client::new();
+    let client = http();
 
     let response = client
         .head(format!("{}/paid", harness.url))
@@ -1167,7 +1176,7 @@ async fn first_required(client: &reqwest::Client, url: &str) -> PaymentRequired 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn unknown_scheme_and_wrong_network_are_402_mismatches() {
     let harness = harness(Variant::InProcess, false).await;
-    let client = reqwest::Client::new();
+    let client = http();
     let required = first_required(&client, &harness.url).await;
 
     let bad_scheme = signed_header(&required, |accepted| {
@@ -1206,7 +1215,7 @@ async fn version_one_payment_signature_is_400_invalid_x402_version() {
     use base64::Engine as _;
 
     let harness = harness(Variant::InProcess, false).await;
-    let client = reqwest::Client::new();
+    let client = http();
     let required = first_required(&client, &harness.url).await;
     let valid = signed_header(&required, |_| {});
     let engine = base64::engine::general_purpose::STANDARD;
@@ -1250,8 +1259,9 @@ async fn audit_err_1_remote_facilitator_errors_never_carry_the_url() {
     let url: reqwest::Url = format!("http://127.0.0.1:{closed}/SECRET/?key=SECRET")
         .parse()
         .unwrap();
-    let remote = RemoteFacilitator::new(
+    let remote = RemoteFacilitator::with_client(
         url,
+        http(),
         RemoteConfig {
             verify_timeout: Duration::from_millis(50),
             settle_timeout: Duration::from_millis(50),
@@ -1259,8 +1269,7 @@ async fn audit_err_1_remote_facilitator_errors_never_carry_the_url() {
             retries: 0,
             retry_delay: Duration::ZERO,
         },
-    )
-    .unwrap();
+    );
     assert!(!format!("{remote:?}").contains("SECRET"));
     let error = remote.supported().await.unwrap_err();
     let text = error_text(&error);
@@ -1278,7 +1287,7 @@ async fn audit_arch_8_remote_settle_timeout_exceeds_the_facilitator_deadline() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn audit_arch_13_observer_and_debug_never_see_payloads() {
     let harness = harness(Variant::InProcess, false).await;
-    let client = reqwest::Client::new();
+    let client = http();
     let required = first_required(&client, &harness.url).await;
     let buyer = buyer();
     let payment = buyer.pay("example.test", &required).await.unwrap();
@@ -1302,7 +1311,7 @@ async fn audit_arch_13_observer_and_debug_never_see_payloads() {
     assert!(!receipt_debug.contains("payload"));
 
     let url: reqwest::Url = "http://SECRET.invalid/".parse().unwrap();
-    let remote = RemoteFacilitator::new(url, RemoteConfig::default()).unwrap();
+    let remote = RemoteFacilitator::with_client(url, http(), RemoteConfig::default());
     assert!(!format!("{remote:?}").contains("SECRET"));
 }
 
@@ -1403,7 +1412,7 @@ async fn permit2_allowance_required_maps_to_412() {
         gate: None,
     });
     let (url, _, _task) = scripted_seller(port, true, false, LayerConfig::default(), false).await;
-    let client = reqwest::Client::new();
+    let client = http();
     let required = first_required(&client, &url).await;
     let signed = signed_header(&required, |_| {});
     let response = client
@@ -1429,7 +1438,7 @@ async fn body_over_max_buffered_body_is_500_and_never_settles() {
         max_buffered_body: 1,
     };
     let (url, _, _task) = scripted_seller(port, false, false, config, false).await;
-    let client = reqwest::Client::new();
+    let client = http();
     let required = first_required(&client, &url).await;
     let signed = signed_header(&required, |_| {});
     let response = client
@@ -1455,7 +1464,7 @@ async fn audit_background_mode_body_is_never_released_before_settlement() {
         gate: Some(Arc::clone(&gate)),
     });
     let (url, _, _task) = scripted_seller(port, false, false, LayerConfig::default(), false).await;
-    let client = reqwest::Client::new();
+    let client = http();
     let required = first_required(&client, &url).await;
     let signed = signed_header(&required, |_| {});
     let request = client
@@ -1497,7 +1506,7 @@ async fn cors_preflight_and_402_carry_explicit_cors_headers() {
         gate: None,
     });
     let (url, _, _task) = scripted_seller(port, false, false, LayerConfig::default(), true).await;
-    let client = reqwest::Client::new();
+    let client = http();
     let response = client
         .get(format!("{url}/paid"))
         .header("origin", "https://buyer.example")
@@ -1586,7 +1595,7 @@ async fn tiny_402_server(
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn buyer_retries_an_always_402_exactly_once() {
     let harness = harness(Variant::InProcess, false).await;
-    let raw = reqwest::Client::new();
+    let raw = http();
     let first = raw
         .get(format!("{}/paid", harness.url))
         .send()
@@ -1598,8 +1607,8 @@ async fn buyer_retries_an_always_402_exactly_once() {
         .to_owned();
     drop(harness);
     let (url, count, _task) = tiny_402_server(required_header).await;
-    let mut service = PayLayer::new(buyer()).layer(reqwest::Client::new());
-    let request = reqwest::Client::new()
+    let mut service = PayLayer::new(buyer()).layer(http());
+    let request = http()
         .get(format!("{url}/paid"))
         .build()
         .unwrap();
@@ -1615,8 +1624,8 @@ async fn buyer_passes_402_without_payment_required_through() {
     }
     let app = Router::new().route("/paid", get(bare));
     let (task, port) = serve(app).await;
-    let mut service = PayLayer::new(buyer()).layer(reqwest::Client::new());
-    let request = reqwest::Client::new()
+    let mut service = PayLayer::new(buyer()).layer(http());
+    let request = http()
         .get(format!("http://127.0.0.1:{port}/paid"))
         .build()
         .unwrap();
@@ -1633,13 +1642,13 @@ async fn non_replayable_body_is_never_resent() {
         Ok::<bytes::Bytes, std::io::Error>(bytes::Bytes::from_static(b"stream"))
     });
     let body = reqwest::Body::wrap_stream(stream);
-    let request = reqwest::Client::new()
+    let request = http()
         .post(format!("{}/paid", harness.url))
         .body(body)
         .build()
         .unwrap();
     assert!(request.try_clone().is_none());
-    let mut service = PayLayer::new(buyer()).layer(reqwest::Client::new());
+    let mut service = PayLayer::new(buyer()).layer(http());
     let error = service
         .ready()
         .await
@@ -1654,7 +1663,7 @@ async fn non_replayable_body_is_never_resent() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn concurrent_duplicate_requests_settle_exactly_once() {
     let harness = harness(Variant::Remote, false).await;
-    let client = reqwest::Client::new();
+    let client = http();
     let required = first_required(&client, &harness.url).await;
     let signed = signed_header(&required, |_| {});
     let mut tasks = Vec::new();
@@ -1704,7 +1713,7 @@ async fn audit_arch_14_settle_concurrency_is_bounded() {
     let mut first_service = harness.service.clone();
     let first_url = harness.url.clone();
     let first = tokio::spawn(async move {
-        let request = reqwest::Client::new()
+        let request = http()
             .get(format!("{first_url}/paid"))
             .build()
             .unwrap();
@@ -1712,7 +1721,7 @@ async fn audit_arch_14_settle_concurrency_is_bounded() {
     });
     tokio::time::sleep(Duration::from_millis(80)).await;
     let mut second_service = harness.service.clone();
-    let second_request = reqwest::Client::new()
+    let second_request = http()
         .get(format!("{}/paid", harness.url))
         .build()
         .unwrap();
@@ -1780,7 +1789,7 @@ async fn graceful_shutdown_waits_and_health_turns_503() {
     assert!(report.pending.is_empty());
     assert!(!engine.is_accepting());
     let _ = settle.await.unwrap();
-    let health = reqwest::Client::new()
+    let health = http()
         .get(format!("http://127.0.0.1:{port}/health"))
         .send()
         .await
@@ -1820,7 +1829,7 @@ async fn timeout_seller(
         .unwrap();
     let remote = RemoteFacilitator::with_client(
         url,
-        reqwest::Client::new(),
+        http(),
         RemoteConfig {
             verify_timeout: Duration::from_millis(300),
             settle_timeout: Duration::from_millis(900),
@@ -1858,7 +1867,7 @@ async fn audit_fac_1_http_timeout_never_cancels_a_settlement() {
         Duration::from_millis(5),
     )
     .await;
-    let client = reqwest::Client::new();
+    let client = http();
     let required = first_required(&client, &url).await;
     let signed = signed_header(&required, |_| {});
     let mut response = client
@@ -1978,7 +1987,7 @@ async fn budget_request(
     service: &mut PayService<reqwest::Client>,
     url: &str,
 ) -> Result<reqwest::Response, r402_http::PayError> {
-    let request = reqwest::Client::new()
+    let request = http()
         .get(format!("{url}/paid"))
         .build()
         .unwrap();
@@ -1988,7 +1997,7 @@ async fn budget_request(
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn buyer_releases_budget_after_failed_settlement_and_keeps_success() {
     let harness = harness(Variant::InProcess, false).await;
-    let raw = reqwest::Client::new();
+    let raw = http();
     let first = raw
         .get(format!("{}/paid", harness.url))
         .send()
@@ -2002,7 +2011,7 @@ async fn buyer_releases_budget_after_failed_settlement_and_keeps_success() {
 
     let (url, count, _task) = budget_server(required_header.clone(), false).await;
     let client = budgeted_buyer();
-    let mut service = PayLayer::new(client).layer(reqwest::Client::new());
+    let mut service = PayLayer::new(client).layer(http());
     let first = budget_request(&mut service, &url).await.unwrap();
     assert_eq!(first.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
     let second = budget_request(&mut service, &url).await.unwrap();
@@ -2011,7 +2020,7 @@ async fn buyer_releases_budget_after_failed_settlement_and_keeps_success() {
 
     let (url, count, _task) = budget_server(required_header, true).await;
     let client = budgeted_buyer();
-    let mut service = PayLayer::new(client).layer(reqwest::Client::new());
+    let mut service = PayLayer::new(client).layer(http());
     let first = budget_request(&mut service, &url).await.unwrap();
     assert_eq!(first.status(), reqwest::StatusCode::OK);
     let second = budget_request(&mut service, &url).await;
@@ -2031,7 +2040,7 @@ async fn client_disconnect_does_not_cancel_and_a_replay_gets_duplicate_with_the_
         Duration::from_millis(900),
     )
     .await;
-    let client = reqwest::Client::new();
+    let client = http();
     let required = first_required(&client, &url).await;
     let signed = signed_header(&required, |_| {});
     let first_client = client.clone();
@@ -2135,7 +2144,7 @@ async fn facilitator_restart_reconciles_the_recorded_broadcast_once() {
         format!("http://127.0.0.1:{facilitator_port}/")
             .parse()
             .unwrap(),
-        reqwest::Client::new(),
+        http(),
         RemoteConfig {
             verify_timeout: Duration::from_millis(300),
             settle_timeout: Duration::from_millis(900),
@@ -2154,7 +2163,7 @@ async fn facilitator_restart_reconciles_the_recorded_broadcast_once() {
     .await;
     drop(server);
     let signed = header::encode(&request.payment_payload).unwrap();
-    let mut response = reqwest::Client::new()
+    let mut response = http()
         .get(format!("http://127.0.0.1:{seller_port}/paid"))
         .header("payment-signature", signed)
         .send()
@@ -2176,7 +2185,7 @@ async fn remote_facilitator_verify_reports_invalid_network_and_scheme() {
     let mut json: Value = serde_json::from_slice(&serde_json::to_vec(&request).unwrap()).unwrap();
     json["paymentPayload"]["accepted"]["network"] = Value::from("fake:2");
     json["paymentRequirements"]["network"] = Value::from("fake:2");
-    let response = reqwest::Client::new()
+    let response = http()
         .post(format!("{base}verify"))
         .json(&json)
         .send()
@@ -2189,7 +2198,7 @@ async fn remote_facilitator_verify_reports_invalid_network_and_scheme() {
     let mut json: Value = serde_json::from_slice(&serde_json::to_vec(&request).unwrap()).unwrap();
     json["paymentPayload"]["accepted"]["scheme"] = Value::from("other");
     json["paymentRequirements"]["scheme"] = Value::from("other");
-    let response = reqwest::Client::new()
+    let response = http()
         .post(format!("{base}verify"))
         .json(&json)
         .send()
@@ -2266,13 +2275,13 @@ async fn buyer_paid_retry_adds_exactly_payment_signature() {
     let (task, port) = serve(app).await;
     drop(task);
     let url = format!("http://127.0.0.1:{port}");
-    let mut service = PayLayer::new(buyer()).layer(reqwest::Client::new());
+    let mut service = PayLayer::new(buyer()).layer(http());
     let response = service
         .ready()
         .await
         .unwrap()
         .call(
-            reqwest::Client::new()
+            http()
                 .get(format!("{url}/paid"))
                 .build()
                 .unwrap(),
@@ -2330,7 +2339,7 @@ async fn offers_unsupported_by_the_facilitator_are_left_out_over_http() {
     let app = Router::new().route("/paid", get(protected)).layer(layer);
     let (task, port) = serve(app).await;
     drop(task);
-    let client = reqwest::Client::new();
+    let client = http();
     let response = client
         .get(format!("http://127.0.0.1:{port}/paid"))
         .send()
@@ -2368,7 +2377,7 @@ async fn upfront_oversized_buffered_body_is_500_with_payment_receipt() {
         max_buffered_body: 1,
     };
     let (url, _, _task) = scripted_seller(port, true, false, config, false).await;
-    let client = reqwest::Client::new();
+    let client = http();
     let required = first_required(&client, &url).await;
     let signed = signed_header(&required, |_| {});
     let response = client
@@ -2417,7 +2426,7 @@ async fn buyer_polls_inner_service_ready_before_the_paid_retry() {
     }
 
     let harness = harness(Variant::InProcess, false).await;
-    let raw = reqwest::Client::new();
+    let raw = http();
     let first = raw
         .get(format!("{}/paid", harness.url))
         .send()
@@ -2454,7 +2463,7 @@ async fn buyer_polls_inner_service_ready_before_the_paid_retry() {
         .await
         .unwrap()
         .call(
-            reqwest::Client::new()
+            http()
                 .get("http://buyer.example/paid")
                 .build()
                 .unwrap(),
@@ -2483,7 +2492,7 @@ async fn remote_facilitator_base_path_is_preserved_with_or_without_slash() {
     ] {
         let remote = RemoteFacilitator::with_client(
             base.parse().unwrap(),
-            reqwest::Client::new(),
+            http(),
             RemoteConfig::default(),
         );
         let supported = remote.supported().await;
@@ -2524,7 +2533,7 @@ async fn remote_facilitator_repeats_the_claimant_key_on_every_settle_attempt() {
     drop(task);
     let remote = RemoteFacilitator::with_client(
         format!("http://127.0.0.1:{port}/").parse().unwrap(),
-        reqwest::Client::new(),
+        http(),
         RemoteConfig {
             retries: 1,
             retry_delay: Duration::ZERO,
@@ -2560,7 +2569,7 @@ async fn undecodable_facilitator_body_never_leaks_upstream_text() {
     drop(task);
     let remote = RemoteFacilitator::with_client(
         format!("http://127.0.0.1:{port}/").parse().unwrap(),
-        reqwest::Client::new(),
+        http(),
         RemoteConfig::default(),
     );
     let request = payment_request("decode-leak");
