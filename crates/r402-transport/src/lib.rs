@@ -222,8 +222,6 @@ pub trait HttpTransport: Send + Sync {
     fn send<'a>(&'a self, request: Request<'a>) -> BoxFuture<'a, Result<Response, TransportError>>;
 }
 
-#[cfg(feature = "reqwest")]
-
 /// The hardened native [`HttpTransport`] implementation.
 #[cfg(feature = "reqwest")]
 pub struct ReqwestTransport {
