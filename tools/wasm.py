@@ -49,23 +49,27 @@ def dependency_map(package: dict) -> dict[str, dict]:
 def feature_closure(
     packages: dict[str, dict], crate: str, initial: set[str]
 ) -> tuple[dict[str, set[str]], set[str]]:
-    """Compute activated workspace package features to a fixed point."""
+    """Compute activated workspace package features reachable from `crate`."""
     active_features: dict[str, set[str]] = {name: set() for name in packages}
     active_dependencies: dict[str, set[str]] = {name: set() for name in packages}
     dependency_maps = {name: dependency_map(package) for name, package in packages.items()}
-
-    for name, dependencies in dependency_maps.items():
-        active_dependencies[name].update(
-            key for key, dependency in dependencies.items() if not dependency.get("optional", False)
-        )
     active_features[crate].update(initial)
+    reached = {crate}
 
     changed = True
     while changed:
         changed = False
-        for name in packages:
+        for name in sorted(reached):
             package = packages[name]
             dependencies = dependency_maps[name]
+
+            # Non-optional workspace dependencies are active only once their
+            # parent package is reachable.
+            for key, dependency in dependencies.items():
+                if not dependency.get("optional", False) and key not in active_dependencies[name]:
+                    active_dependencies[name].add(key)
+                    changed = True
+
             for feature in sorted(active_features[name]):
                 values = package["features"].get(feature, [])
                 if not values and feature in dependencies and dependencies[feature].get("optional", False):
@@ -112,6 +116,9 @@ def feature_closure(
                 target = dependency["name"]
                 if target not in packages:
                     continue
+                if target not in reached:
+                    reached.add(target)
+                    changed = True
                 if dependency.get("uses_default_features", True) and "default" not in active_features[target]:
                     active_features[target].add("default")
                     changed = True
@@ -120,27 +127,7 @@ def feature_closure(
                         active_features[target].add(dep_feature)
                         changed = True
 
-    active = {
-        name: features
-        for name, features in active_features.items()
-        if features or any(
-            dependency_maps[name][key]["name"] in packages for key in active_dependencies[name]
-        )
-    }
-    # A package with only non-featured workspace dependencies is still reached;
-    # derive package reachability directly from active dependency edges.
-    reached = {crate}
-    while True:
-        before = len(reached)
-        for name in list(reached):
-            for key in active_dependencies[name]:
-                target = dependency_maps[name][key]["name"]
-                if target in packages:
-                    reached.add(target)
-        if len(reached) == before:
-            break
     active = {name: active_features[name] for name in reached}
-
     reasons: set[str] = set()
     if LEDGER in active:
         reasons.add("reaches r402-ledger-sqlite")
