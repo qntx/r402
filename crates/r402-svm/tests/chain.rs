@@ -48,9 +48,9 @@ use r402_core::wire::{
 use r402_svm::client::{ClientConfig, ExactSvmClient};
 use r402_svm::error::SvmErrorCode;
 use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
-use r402_svm::rpc::RpcEndpoint;
 use r402_svm::programs::{MEMO_PROGRAM, TOKEN_2022_PROGRAM, TOKEN_PROGRAM};
 use r402_svm::provider::{Provider, Submitter};
+use r402_svm::rpc::RpcEndpoint;
 use r402_svm::rpc::{RpcClient, RpcConfig, RpcSubmitter};
 use r402_svm::server::ExactSvmServer;
 use r402_svm::signer::{LocalSigner, Signer};
@@ -92,14 +92,8 @@ fn mechanism_for(
     ));
     let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(clock);
     Arc::new(
-        ExactSvmFacilitator::new(
-            network.clone(),
-            provider,
-            submitter,
-            clock_trait,
-            config,
-        )
-        .unwrap(),
+        ExactSvmFacilitator::new(network.clone(), provider, submitter, clock_trait, config)
+            .unwrap(),
     )
 }
 
@@ -479,7 +473,12 @@ async fn ata_sponsorship_budget() {
         decisions: std::sync::Mutex<Vec<(usize, Sponsorship)>>,
     }
     impl SponsorObserver for Sightings {
-        fn sponsorship(&self, _: &r402_core::network::Network, accounts: usize, decision: Sponsorship) {
+        fn sponsorship(
+            &self,
+            _: &r402_core::network::Network,
+            accounts: usize,
+            decision: Sponsorship,
+        ) {
             self.decisions.lock().unwrap().push((accounts, decision));
         }
     }
@@ -580,15 +579,23 @@ async fn ata_sponsorship_budget() {
     assert!(verified.payer.is_some());
     let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&actors.clock);
     let ledger = Arc::new(MemoryLedger::new(8, clock_trait));
-    let response = settle_on_ledger(&actors.mechanism, &actors.clock, &refused_request, &ledger).await;
+    let response =
+        settle_on_ledger(&actors.mechanism, &actors.clock, &refused_request, &ledger).await;
     assert!(!response.success, "{response:?}");
     assert!(
-        response.error_reason.as_deref().unwrap_or("").contains("split_ata_creation_not_authorized"),
+        response
+            .error_reason
+            .as_deref()
+            .unwrap_or("")
+            .contains("split_ata_creation_not_authorized"),
         "got {:?}",
         response.error_reason
     );
     let account = rpc
-        .call("getAccountInfo", json!([token.merchant_ata.to_string(),{"encoding":"base64"}]))
+        .call(
+            "getAccountInfo",
+            json!([token.merchant_ata.to_string(),{"encoding":"base64"}]),
+        )
         .await
         .unwrap();
     assert!(account.get("value").is_none_or(Value::is_null), "{account}");

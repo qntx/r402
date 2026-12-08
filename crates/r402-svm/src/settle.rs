@@ -5,8 +5,8 @@ use std::str::FromStr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use r402_core::network::Network;
 use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
+use r402_core::network::Network;
 use r402_core::settlement::{Broadcast, Observation, Prepared, Settlement, SettlementKey, TxRef};
 use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::PaymentRequest;
@@ -207,10 +207,7 @@ impl Settlement for ExactSvmSettlement {
                 let accounts = checked.inspection.created_atas.len();
                 let granted = match &self.sponsor_budget {
                     Some(budget) => {
-                        match budget
-                            .charge(&self.network, &checked.payer, accounts)
-                            .await
-                        {
+                        match budget.charge(&self.network, &checked.payer, accounts).await {
                             Ok(granted) => granted,
                             Err(fault) => return Err(fault),
                         }
@@ -226,10 +223,12 @@ impl Settlement for ExactSvmSettlement {
                     observer.sponsorship(&self.network, accounts, decision);
                 }
                 if !granted {
-                    return Ok(Err(crate::error::SvmErrorCode::SplitAtaCreationNotAuthorized
-                        .rejection()
-                        .with_message("ata sponsorship allowance exhausted")
-                        .with_payer(checked.payer.to_string())));
+                    return Ok(Err(
+                        crate::error::SvmErrorCode::SplitAtaCreationNotAuthorized
+                            .rejection()
+                            .with_message("ata sponsorship allowance exhausted")
+                            .with_payer(checked.payer.to_string()),
+                    ));
                 }
             }
             let bound = latest.last_valid_block_height.saturating_add(150);

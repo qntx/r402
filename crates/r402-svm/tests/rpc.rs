@@ -22,8 +22,8 @@ use std::time::{Duration, Instant};
 
 use base64::Engine;
 use r402_core::error::{Fault, FaultKind};
-use r402_svm::provider::{ChainError, Commitment, Provider};
 use r402_svm::networks::SOLANA_DEVNET;
+use r402_svm::provider::{ChainError, Commitment, Provider};
 use r402_svm::rpc::{RpcClient, RpcConfig, RpcEndpoint};
 use serde_json::{Value, json};
 use solana_hash::Hash;
@@ -461,10 +461,7 @@ async fn identity_is_requested_once_per_endpoint() {
     client.block_height(Commitment::Finalized).await.unwrap();
     client.block_height(Commitment::Finalized).await.unwrap();
     let methods = requests(&server);
-    assert_eq!(
-        methods.iter().filter(|m| *m == "getGenesisHash").count(),
-        1
-    );
+    assert_eq!(methods.iter().filter(|m| *m == "getGenesisHash").count(), 1);
 }
 
 #[tokio::test]
@@ -514,10 +511,7 @@ async fn a_send_to_a_mismatched_chain_is_refused_without_transmission() {
     )
     .unwrap();
     assert_eq!(
-        client
-            .send_transaction(b"tx", &signature)
-            .await
-            .unwrap(),
+        client.send_transaction(b"tx", &signature).await.unwrap(),
         r402_svm::provider::Sent::Refused
     );
     let methods = requests(&server);

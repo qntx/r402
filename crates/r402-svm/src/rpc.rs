@@ -88,7 +88,9 @@ impl RpcEndpoint {
             .parse()
             .map_err(|_| RpcError::new("rpc endpoint must be an absolute http or https URL"))?;
         if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
-            return Err(RpcError::new("rpc endpoint must be http or https with a host"));
+            return Err(RpcError::new(
+                "rpc endpoint must be http or https with a host",
+            ));
         }
         let mut shown = format!("{}://{}", url.scheme(), url.host_str().unwrap_or_default());
         if let Some(port) = url.port() {
@@ -275,7 +277,11 @@ impl RpcClient {
     /// Returns [`RpcError`] when the endpoint list is empty, the network is
     /// not in the `solana` namespace, its reference is not exactly 32
     /// characters or the HTTP client cannot be built.
-    pub fn new(network: &Network, endpoints: Vec<RpcEndpoint>, config: RpcConfig) -> Result<Self, RpcError> {
+    pub fn new(
+        network: &Network,
+        endpoints: Vec<RpcEndpoint>,
+        config: RpcConfig,
+    ) -> Result<Self, RpcError> {
         if endpoints.is_empty() {
             return Err(RpcError::new("no rpc endpoint configured"));
         }
@@ -284,7 +290,9 @@ impl RpcClient {
         }
         let reference = network.reference().to_owned();
         if reference.chars().count() != 32 {
-            return Err(RpcError::new("network reference is not exactly 32 characters"));
+            return Err(RpcError::new(
+                "network reference is not exactly 32 characters",
+            ));
         }
         let http = reqwest::Client::builder()
             .http1_only()
@@ -338,7 +346,12 @@ impl RpcClient {
         }
     }
 
-    async fn rpc_once(&self, endpoint: &Endpoint, method: &str, params: Value) -> Result<Value, Fault> {
+    async fn rpc_once(
+        &self,
+        endpoint: &Endpoint,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, Fault> {
         let body = json!({"jsonrpc":"2.0","id":1,"method":method,"params":params});
         let mut response = self
             .http
@@ -419,7 +432,9 @@ impl RpcClient {
             if self.gate(endpoint).await.is_err() {
                 continue;
             }
-            let result = self.rpc_once(endpoint, "sendTransaction", params.clone()).await;
+            let result = self
+                .rpc_once(endpoint, "sendTransaction", params.clone())
+                .await;
             if let Err(error) = &result
                 && connect_error(error)
             {

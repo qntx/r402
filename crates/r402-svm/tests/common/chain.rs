@@ -38,7 +38,9 @@ pub(crate) async fn validator_network(test_rpc: &TestRpc) -> r402_core::network:
         .await
         .expect("genesis hash");
     let text = hash.as_str().expect("genesis hash text");
-    format!("solana:{}", &text[..32]).parse().expect("validator network")
+    format!("solana:{}", &text[..32])
+        .parse()
+        .expect("validator network")
 }
 pub(crate) const SKIP_MESSAGE: &str = "skipped: solana-test-validator not found (set R402_SOLANA_TEST_VALIDATOR to the pinned Agave v4.4.2 binary)";
 
