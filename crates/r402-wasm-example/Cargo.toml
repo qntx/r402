@@ -23,9 +23,6 @@ r402-transport                 = { workspace = true }
 r402-evm                       = { workspace = true, optional = true }
 r402-svm                       = { workspace = true, optional = true }
 futures-channel                = { workspace = true }
-alloy-primitives               = { workspace = true }
-solana-signature               = { workspace = true }
-serde_json.workspace           = true
 getrandom                      = { workspace = true, features = ["wasm_js"] }
 getrandom02                    = { workspace = true, features = ["js"] }
 getrandom03                    = { workspace = true, features = ["wasm_js"] }
@@ -35,6 +32,9 @@ wasm-bindgen-futures.workspace = true
 web-sys                        = { workspace = true, features = ["AbortSignal", "Headers", "ReadableStream", "ReadableStreamDefaultReader", "Request", "RequestInit", "Response"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+alloy-primitives.workspace  = true
+solana-signature.workspace  = true
+serde_json.workspace        = true
 wasm-bindgen-test.workspace = true
 
 [lints]
