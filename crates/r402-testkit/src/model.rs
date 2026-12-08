@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use r402_core::error::{ErrorCode, FaultKind, Rejection};
 use r402_core::network::Network;
 use r402_core::settlement::{
-    Broadcast, ClaimantKey, Completion, Lease, LedgerError, Observation, Reservation,
+    Broadcast, ClaimantKey, Completion, Lease, LedgerError, LedgerStats, Observation, Reservation,
     SettledOutcome, SettlementKey,
 };
 use r402_core::time::UnixTime;
@@ -61,6 +61,7 @@ struct Entry {
     expires: UnixTime,
     claimant: Option<ClaimantKey>,
     state: State,
+    since: UnixTime,
 }
 
 /// The sequential specification of a settlement ledger.
@@ -146,7 +147,7 @@ impl ModelLedger {
         self.next_id += 1;
         self.leases
             .insert((key.clone(), lease.token()), (id, Role::Holder));
-        self.insert_reserved(key, lease, at.saturating_add(ttl), caller.cloned());
+        self.insert_reserved(key, lease, at.saturating_add(ttl), caller.cloned(), at);
         Ok(())
     }
 
@@ -229,6 +230,7 @@ impl ModelLedger {
         lease: &Lease,
         expires: UnixTime,
         claimant: Option<ClaimantKey>,
+        since: UnixTime,
     ) {
         if let Some((id, Role::Holder)) = self.lease_role(lease) {
             self.entries.insert(
@@ -239,6 +241,7 @@ impl ModelLedger {
                     expires,
                     claimant,
                     state: State::Reserved,
+                    since,
                 },
             );
         }
@@ -301,6 +304,7 @@ impl ModelLedger {
                     Some((entry, Role::Holder)) => match &entry.state {
                         State::Reserved => {
                             entry.state = State::Pending(broadcast.clone());
+                            entry.since = at;
                             Ok(())
                         }
                         State::Pending(recorded) if recorded == broadcast => Ok(()),
@@ -320,6 +324,7 @@ impl ModelLedger {
                     Some((entry, _)) => match &entry.state {
                         State::Reserved | State::Pending(_) => {
                             entry.state = State::Settled(outcome.clone());
+                            entry.since = at;
                             Ok(Completion::Stored)
                         }
                         State::Settled(recorded) if recorded == outcome => {
@@ -378,6 +383,7 @@ impl ModelLedger {
                             expires: at.saturating_add(*ttl),
                             claimant: claimant.clone(),
                             state: State::Reserved,
+                            since: at,
                         },
                     );
                 }
@@ -392,6 +398,7 @@ impl ModelLedger {
                     && matches!(entry.state, State::Reserved)
                 {
                     entry.state = State::Pending(broadcast.clone());
+                    entry.since = at;
                 }
             }
             Event::Complete {
@@ -404,6 +411,7 @@ impl ModelLedger {
                     && matches!(entry.state, State::Reserved | State::Pending(_))
                 {
                     entry.state = State::Settled(outcome.clone());
+                    entry.since = at;
                 }
             }
             Event::Release {
@@ -419,6 +427,26 @@ impl ModelLedger {
             }
             _ => {}
         }
+    }
+
+    /// Counts the live records by state at `at` and the age of the
+    /// oldest pending record, exactly as a ledger's `stats` must.
+    #[must_use]
+    pub fn stats(&self, at: UnixTime) -> LedgerStats {
+        let mut stats = LedgerStats::default();
+        let mut oldest: Option<UnixTime> = None;
+        for (_, entry) in self.live(at) {
+            match &entry.state {
+                State::Reserved => stats.reserved += 1,
+                State::Pending(_) => {
+                    stats.pending += 1;
+                    oldest = Some(oldest.map_or(entry.since, |oldest| oldest.min(entry.since)));
+                }
+                State::Settled(_) => stats.settled += 1,
+            }
+        }
+        stats.oldest_pending = oldest.map(|since| at.saturating_since(since));
+        stats
     }
 
     fn same<T: PartialEq>(
