@@ -90,7 +90,7 @@ enum CallFault {
 #[derive(Debug)]
 enum CallError {
     Rpc(Box<ErrorPayload<Box<serde_json::value::RawValue>>>),
-    Fault(CallFault),
+    Fault(Box<CallFault>),
 }
 
 const UNKNOWN: u8 = 0;
@@ -150,25 +150,25 @@ impl std::fmt::Debug for RpcProvider {
 
 fn transform_packet(packet: ResponsePacket) -> Result<Value, CallError> {
     match packet {
-        ResponsePacket::Batch(_) => Err(CallError::Fault(CallFault::Transport)),
+        ResponsePacket::Batch(_) => Err(CallError::Fault(Box::new(CallFault::Transport))),
         ResponsePacket::Single(response) => match response.payload {
             ResponsePayload::Failure(payload) => Err(CallError::Rpc(Box::new(payload))),
             ResponsePayload::Success(raw) => serde_json::from_str::<Value>(raw.get())
-                .map_err(|_| CallError::Fault(CallFault::Decode)),
+                .map_err(|_| CallError::Fault(Box::new(CallFault::Decode))),
         },
     }
 }
 
 fn transport_failure(error: r402_transport::TransportError) -> CallError {
     if let Some(status) = error.status().filter(|status| !(200..300).contains(status)) {
-        return CallError::Fault(CallFault::HttpStatus(status));
+        return CallError::Fault(Box::new(CallFault::HttpStatus(status)));
     }
-    CallError::Fault(match error.kind() {
+    CallError::Fault(Box::new(match error.kind() {
         TransportErrorKind::Timeout => CallFault::Timeout,
         TransportErrorKind::Connect => CallFault::Connect,
         TransportErrorKind::TooLarge => CallFault::TooLarge,
         TransportErrorKind::Other => CallFault::Transport,
-    })
+    }))
 }
 
 async fn rpc_once(
@@ -183,7 +183,7 @@ async fn rpc_once(
     let request = Request::new(method, Id::Number(id), params);
     let serialized = request
         .serialize()
-        .map_err(|_| CallError::Fault(CallFault::Decode))?;
+        .map_err(|_| CallError::Fault(Box::new(CallFault::Decode)))?;
     let body = serialized.serialized().get().as_bytes();
     let outcome = transport
         .send(TransportRequest {
@@ -205,9 +205,11 @@ async fn rpc_once(
         {
             return transform_packet(packet);
         }
-        return Err(CallError::Fault(CallFault::HttpStatus(response.status)));
+        return Err(CallError::Fault(Box::new(CallFault::HttpStatus(
+            response.status,
+        ))));
     }
-    let packet = packet.map_err(|_| CallError::Fault(CallFault::Decode))?;
+    let packet = packet.map_err(|_| CallError::Fault(Box::new(CallFault::Decode)))?;
     transform_packet(packet)
 }
 
@@ -256,7 +258,7 @@ impl RpcProvider {
         match endpoint.identity.load(Ordering::Acquire) {
             VERIFIED => return Ok(()),
             MISMATCH => {
-                return Err(CallError::Fault(CallFault::ChainMismatch));
+                return Err(CallError::Fault(Box::new(CallFault::ChainMismatch)));
             }
             _ => {}
         }
@@ -276,9 +278,9 @@ impl RpcProvider {
             }
             Some(_) => {
                 endpoint.identity.store(MISMATCH, Ordering::Release);
-                Err(CallError::Fault(CallFault::ChainMismatch))
+                Err(CallError::Fault(Box::new(CallFault::ChainMismatch)))
             }
-            None => Err(CallError::Fault(CallFault::BadIdentity)),
+            None => Err(CallError::Fault(Box::new(CallFault::BadIdentity))),
         }
     }
 
@@ -300,7 +302,7 @@ impl RpcProvider {
         let mut attempt = 0usize;
         loop {
             let Some(endpoint) = self.endpoints.get(attempt % self.endpoints.len()) else {
-                return Err(CallError::Fault(CallFault::BackendGone));
+                return Err(CallError::Fault(Box::new(CallFault::BackendGone)));
             };
             let result = match self.gate(endpoint).await {
                 Ok(()) => {
@@ -343,13 +345,13 @@ impl RpcProvider {
 fn fault(err: &CallError) -> Fault {
     if matches!(
         err,
-        CallError::Fault(kind) if matches!(*kind, CallFault::ChainMismatch)
+        CallError::Fault(kind) if matches!(**kind, CallFault::ChainMismatch)
     ) {
         return Fault::new(FaultKind::ChainIdentity, ChainMismatch);
     }
     let source = match err {
         CallError::Rpc(payload) => RpcFault::Rpc(payload.code),
-        CallError::Fault(kind) => match *kind {
+        CallError::Fault(kind) => match **kind {
             CallFault::Decode | CallFault::BadIdentity => RpcFault::Decode,
             CallFault::Timeout => RpcFault::Timeout,
             CallFault::Connect => RpcFault::Connect,
@@ -427,7 +429,7 @@ fn revert(payload: &ErrorPayload<Box<serde_json::value::RawValue>>) -> Option<By
     Some(data.unwrap_or_default())
 }
 const fn connect(err: &CallError) -> bool {
-    matches!(err, CallError::Fault(kind) if matches!(*kind, CallFault::Connect))
+    matches!(err, CallError::Fault(kind) if matches!(**kind, CallFault::Connect))
 }
 
 fn send_error(err: &CallError) -> Option<SendOutcome> {
