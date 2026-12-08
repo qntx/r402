@@ -55,8 +55,10 @@ trait method provider::Provider::receipt — Receipt by hash, when known.
 trait method provider::Provider::send_raw — Broadcasts a signed raw transaction.
 trait method provider::Provider::transaction_input — Transaction destination and input by hash, when known.
 struct provider::Receipt — A transaction receipt.
+enum provider::SendMessage — Outcome of classifying one JSON-RPC error message.
 enum provider::SendOutcome — A classified raw-transaction send outcome.
 enum provider::SendRejection — Why a node certainly rejected a raw transaction.
+function provider::classify_send_message — Classifies a JSON-RPC send error message case-insensitively by substring.
 module rpc — JSON-RPC provider with bounded retries and endpoint failover over [`r402_transport`].
 struct rpc::RpcConfig — Retry, timeout and sleeper configuration.
 struct rpc::RpcProvider — JSON-RPC implementation of [`Provider`].
@@ -90,7 +92,6 @@ method submitter::FacilitatorAccount::from_bytes — An account from exactly 32 
 method submitter::FacilitatorAccount::from_hex — An account from a hex string, with or without `0x`.
 struct submitter::FeePolicy — Fee bounds and transaction type of an account submitter.
 constant submitter::RECLAIM_AFTER — Seconds after which a signed-but-never-sent nonce may be reclaimed.
-enum submitter::SendMessage — Outcome of classifying one JSON-RPC error message.
 struct submitter::SignedTx — A signed transaction. `Debug` intentionally omits raw bytes and signature
 method submitter::SignedTx::account — Signing facilitator account.
 method submitter::SignedTx::hash — Transaction hash, known before broadcast.
@@ -102,7 +103,6 @@ trait method submitter::Submitter::chain_id — The single chain this submitter 
 trait method submitter::Submitter::send — Sends a signed transaction. `Ok(Err(_))` means the node certainly did
 trait method submitter::Submitter::sign — Chooses an account, allocates its nonce, selects fees and signs.
 struct submitter::TxRequest — A transaction to sign.
-function submitter::classify_send_message — Classifies a JSON-RPC send error message case-insensitively by substring.
 module verify — Read-only exact-EVM verification.
 struct verify::ChainConfig — One configured EVM chain.
 struct verify::ExactEvmFacilitator — Exact-EVM facilitator state for one network.

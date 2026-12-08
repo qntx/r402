@@ -78,8 +78,6 @@ pub mod client;
 mod facilitator;
 #[cfg(feature = "rpc")]
 pub mod rpc;
-#[cfg(any(feature = "facilitator", feature = "rpc"))]
-pub(crate) mod send_classify;
 #[cfg(feature = "server")]
 pub mod server;
 #[cfg(feature = "facilitator")]

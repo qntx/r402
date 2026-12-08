@@ -229,8 +229,6 @@ impl std::fmt::Debug for AccountSubmitter {
     }
 }
 
-pub use crate::send_classify::{SendMessage, classify_send_message};
-
 impl AccountSubmitter {
     /// A submitter for one chain.
     #[must_use]
@@ -502,7 +500,7 @@ mod tests {
     use r402_core::time::UnixTime;
 
     use super::*;
-    use crate::provider::{CallOutcome, CallRequest, Receipt};
+    use crate::provider::{CallOutcome, CallRequest, Receipt, SendMessage, classify_send_message};
 
     #[test]
     fn json_rpc_send_classification_table() {

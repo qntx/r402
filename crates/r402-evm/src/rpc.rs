@@ -436,10 +436,10 @@ fn send_error(err: &CallError) -> Option<SendOutcome> {
     let CallError::Rpc(payload) = err else {
         return None;
     };
-    match crate::send_classify::classify_send_message(&payload.message) {
-        crate::send_classify::SendMessage::Accepted => Some(SendOutcome::Accepted),
-        crate::send_classify::SendMessage::Rejected(kind) => Some(SendOutcome::Rejected(kind)),
-        crate::send_classify::SendMessage::Unknown => None,
+    match crate::provider::classify_send_message(&payload.message) {
+        crate::provider::SendMessage::Accepted => Some(SendOutcome::Accepted),
+        crate::provider::SendMessage::Rejected(kind) => Some(SendOutcome::Rejected(kind)),
+        crate::provider::SendMessage::Unknown => None,
     }
 }
 
