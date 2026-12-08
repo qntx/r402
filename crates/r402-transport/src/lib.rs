@@ -90,7 +90,7 @@ pub struct Request<'a> {
     pub url: &'a Url,
     /// `Some(body)`: POST with `Content-Type: application/json` and this body; `None`: GET without a body.
     pub json_body: Option<&'a [u8]>,
-    /// Additional request headers (lowercase name, visible-ASCII value).
+    /// Additional request headers (ASCII header name, visible-ASCII value; HTTP matches names case-insensitively).
     pub headers: &'a [(&'static str, &'a str)],
     /// Deadline for the whole exchange, including reading the body.
     pub timeout: Duration,

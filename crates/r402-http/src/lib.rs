@@ -51,7 +51,7 @@ pub use buyer::{PayError, PayLayer, PayService, Receipt, receipt};
 #[cfg(feature = "in-process")]
 pub use in_process::InProcess;
 #[cfg(feature = "server")]
-pub use remote::{RemoteConfig, RemoteError, RemoteFacilitator};
+pub use remote::{RemoteConfig, RemoteFacilitator};
 #[cfg(feature = "server")]
 pub use seller::{
     ALLOW_HEADERS, BoxError, EXPOSE_HEADERS, LayerConfig, PaymentLayer, PaymentService,

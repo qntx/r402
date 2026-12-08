@@ -28,7 +28,7 @@ r402-server.workspace      = true
 r402-svm                   = { workspace = true, features = ["facilitator", "client", "server", "rpc", "keypair"] }
 solana-address.workspace   = true
 solana-signature.workspace = true
-axum.workspace             = true
+axum                       = { workspace = true, features = ["http1", "tokio"] }
 reqwest.workspace          = true
 tokio                      = { workspace = true, features = ["full"] }
 tower                      = { workspace = true, features = ["util"] }

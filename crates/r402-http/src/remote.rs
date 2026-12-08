@@ -1,6 +1,5 @@
 //! The remote facilitator port.
 
-use std::error::Error;
 use std::fmt;
 use std::time::Duration;
 
@@ -38,29 +37,6 @@ impl Default for RemoteConfig {
     }
 }
 
-/// Why a remote facilitator client cannot be constructed.
-#[derive(Debug)]
-pub enum RemoteError {
-    /// The HTTP client could not be built.
-    Http(reqwest::Error),
-}
-
-impl fmt::Display for RemoteError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Http(error) => write!(f, "HTTP client construction failed: {error}"),
-        }
-    }
-}
-
-impl Error for RemoteError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            Self::Http(error) => Some(error),
-        }
-    }
-}
-
 #[derive(Clone, Copy)]
 enum Endpoint {
     Verify,
@@ -70,8 +46,9 @@ enum Endpoint {
 
 /// A `FacilitatorPort` calling a remote x402 facilitator over HTTP.
 pub struct RemoteFacilitator {
-    client: reqwest::Client,
-    base_url: reqwest::Url,
+    base_url: r402_transport::Url,
+    transport: std::sync::Arc<dyn r402_transport::HttpTransport>,
+    sleeper: std::sync::Arc<dyn r402_core::time::Sleeper>,
     config: RemoteConfig,
 }
 
@@ -84,37 +61,27 @@ impl fmt::Debug for RemoteFacilitator {
 }
 
 impl RemoteFacilitator {
-    /// Builds a client using reqwest's rustls platform verification.
-    ///
-    /// # Errors
-    ///
-    /// [`RemoteError`] when HTTP client construction fails.
-    pub fn new(base_url: reqwest::Url, config: RemoteConfig) -> Result<Self, RemoteError> {
-        let client = reqwest::Client::builder()
-            .build()
-            .map_err(RemoteError::Http)?;
-        Ok(Self::with_client(base_url, client, config))
-    }
-
-    /// Uses a caller-provided reqwest client.
+    /// Uses an injected transport and sleeper.
     ///
     /// A base path without a trailing slash is treated as a directory, so
     /// `https://host/facilitator` and `https://host/facilitator/` both
     /// address endpoints below `/facilitator/`.
     #[must_use]
-    pub fn with_client(
-        base_url: reqwest::Url,
-        client: reqwest::Client,
+    pub fn new(
+        base_url: r402_transport::Url,
+        transport: std::sync::Arc<dyn r402_transport::HttpTransport>,
+        sleeper: std::sync::Arc<dyn r402_core::time::Sleeper>,
         config: RemoteConfig,
     ) -> Self {
         Self {
-            client,
             base_url: normalize_base(base_url),
+            transport,
+            sleeper,
             config,
         }
     }
 
-    fn url(&self, endpoint: Endpoint) -> Option<reqwest::Url> {
+    fn url(&self, endpoint: Endpoint) -> Option<r402_transport::Url> {
         let path = match endpoint {
             Endpoint::Verify => "verify",
             Endpoint::Settle => "settle",
@@ -139,13 +106,13 @@ impl RemoteFacilitator {
         let mut attempt = 0;
         loop {
             let outcome = self
-                .attempt::<T>(endpoint, url.clone(), timeout, Some(request), claimant)
+                .attempt::<T>(endpoint, &url, timeout, Some(request), claimant)
                 .await;
             let retryable = outcome.retryable;
             let result = outcome.result;
             if retryable && attempt < self.config.retries {
                 attempt += 1;
-                tokio::time::sleep(self.config.retry_delay).await;
+                self.sleeper.sleep(self.config.retry_delay).await;
                 continue;
             }
             return result;
@@ -161,14 +128,12 @@ impl RemoteFacilitator {
         };
         let mut attempt = 0;
         loop {
-            let outcome = self
-                .attempt::<T>(endpoint, url.clone(), timeout, None, None)
-                .await;
+            let outcome = self.attempt::<T>(endpoint, &url, timeout, None, None).await;
             let retryable = outcome.retryable;
             let result = outcome.result;
             if retryable && attempt < self.config.retries {
                 attempt += 1;
-                tokio::time::sleep(self.config.retry_delay).await;
+                self.sleeper.sleep(self.config.retry_delay).await;
                 continue;
             }
             return result;
@@ -178,7 +143,7 @@ impl RemoteFacilitator {
     async fn attempt<T>(
         &self,
         endpoint: Endpoint,
-        url: reqwest::Url,
+        url: &r402_transport::Url,
         timeout: Duration,
         body: Option<&PaymentRequest>,
         claimant: Option<&ClaimantKey>,
@@ -186,77 +151,111 @@ impl RemoteFacilitator {
     where
         T: r402_core::wire::Message,
     {
-        let method = if body.is_some() {
-            reqwest::Method::POST
-        } else {
-            reqwest::Method::GET
-        };
-        let mut builder = self.client.request(method, url).timeout(timeout);
-        if let Some(body) = body {
-            builder = builder.json(body);
-        }
-        if let Some(claimant) = claimant {
-            builder = builder.header(ClaimantKey::HEADER, claimant.as_str());
-        }
-        let response = match builder.send().await {
-            Ok(response) => response,
-            Err(error) => {
-                let transport_retry = match endpoint {
-                    Endpoint::Settle => error.is_connect(),
-                    Endpoint::Verify | Endpoint::Supported => {
-                        error.is_connect() || error.is_timeout()
-                    }
-                };
-                let kind = if error.is_timeout() {
-                    FaultKind::Timeout
-                } else {
-                    FaultKind::Network
-                };
-                return Attempt {
-                    retryable: transport_retry,
-                    result: Err(Fault::new(kind, error.without_url())),
-                };
-            }
-        };
-        let status = response.status();
-        if status != reqwest::StatusCode::OK && status != reqwest::StatusCode::BAD_REQUEST {
-            let retryable = match endpoint {
-                Endpoint::Settle => status == reqwest::StatusCode::SERVICE_UNAVAILABLE,
-                Endpoint::Verify | Endpoint::Supported => {
-                    status == reqwest::StatusCode::TOO_MANY_REQUESTS || status.is_server_error()
-                }
-            };
+        let json_body = body.and_then(|body| serde_json::to_vec(body).ok());
+        if body.is_some() && json_body.is_none() {
             return Attempt {
-                retryable,
+                retryable: false,
+                result: Err(Fault::new(
+                    FaultKind::Network,
+                    "facilitator request did not encode",
+                )),
+            };
+        }
+        let claimant = claimant.map(|key| (ClaimantKey::HEADER, key.as_str().to_owned()));
+        let headers = claimant
+            .as_ref()
+            .map_or_default(|(name, value)| vec![(*name, value.clone())]);
+        let header_refs = headers
+            .iter()
+            .map(|(name, value)| (*name, value.as_str()))
+            .collect::<Vec<_>>();
+        let result = self
+            .transport
+            .send(r402_transport::Request {
+                url,
+                json_body: json_body.as_deref(),
+                headers: &header_refs,
+                timeout,
+                max_response_bytes: MAX_JSON_BYTES,
+            })
+            .await;
+        let response = match result {
+            Ok(response) => response,
+            Err(error) => return transport_attempt(endpoint, error),
+        };
+        if response.status != 200 && response.status != 400 {
+            return Attempt {
+                retryable: status_retry(endpoint, response.status),
                 result: Err(Fault::new(
                     FaultKind::Network,
                     "unexpected facilitator status",
                 )),
             };
         }
-        match read_capped(response).await {
-            Ok(bytes) => T::from_json(&bytes).map_or_else(
-                |_| Attempt {
-                    retryable: false,
-                    result: Err(Fault::new(
-                        FaultKind::Network,
-                        "facilitator response did not decode",
-                    )),
-                },
-                |decoded| Attempt {
-                    retryable: false,
-                    result: Ok(decoded),
-                },
-            ),
-            Err(fault) => Attempt {
+        if let Ok(decoded) = T::from_json(&response.body) {
+            return Attempt {
                 retryable: false,
-                result: Err(fault),
-            },
+                result: Ok(decoded),
+            };
+        }
+        Attempt {
+            retryable: false,
+            result: Err(Fault::new(
+                FaultKind::Network,
+                "facilitator response did not decode",
+            )),
         }
     }
 }
 
-fn normalize_base(mut url: reqwest::Url) -> reqwest::Url {
+fn status_retry(endpoint: Endpoint, status: u16) -> bool {
+    match endpoint {
+        Endpoint::Settle => status == 503,
+        Endpoint::Verify | Endpoint::Supported => status == 429 || (500..600).contains(&status),
+    }
+}
+
+fn transport_attempt<T>(endpoint: Endpoint, error: r402_transport::TransportError) -> Attempt<T> {
+    if let Some(status) = error.status() {
+        if status != 200 && status != 400 {
+            return Attempt {
+                retryable: status_retry(endpoint, status),
+                result: Err(Fault::new(
+                    FaultKind::Network,
+                    "unexpected facilitator status",
+                )),
+            };
+        }
+        let result = if error.kind() == r402_transport::TransportErrorKind::TooLarge {
+            Err(Fault::new(FaultKind::Network, "facilitator body too large"))
+        } else {
+            Err(Fault::new(FaultKind::Network, error))
+        };
+        return Attempt {
+            retryable: false,
+            result,
+        };
+    }
+    let retryable = match endpoint {
+        Endpoint::Settle => error.kind() == r402_transport::TransportErrorKind::Connect,
+        Endpoint::Verify | Endpoint::Supported => matches!(
+            error.kind(),
+            r402_transport::TransportErrorKind::Connect
+                | r402_transport::TransportErrorKind::Timeout
+        ),
+    };
+    let kind = if error.kind() == r402_transport::TransportErrorKind::Timeout {
+        FaultKind::Timeout
+    } else {
+        FaultKind::Network
+    };
+    Attempt {
+        retryable,
+        result: Err(Fault::new(kind, error)),
+    }
+}
+
+fn normalize_base(mut url: r402_transport::Url) -> r402_transport::Url {
     if !url.path().ends_with('/') {
         let mut path = url.path().to_owned();
         path.push('/');
@@ -268,27 +267,6 @@ fn normalize_base(mut url: reqwest::Url) -> reqwest::Url {
 struct Attempt<T> {
     retryable: bool,
     result: Result<T, Fault>,
-}
-
-async fn read_capped(mut response: reqwest::Response) -> Result<Vec<u8>, Fault> {
-    if response
-        .content_length()
-        .is_some_and(|len| len > MAX_JSON_BYTES as u64)
-    {
-        return Err(Fault::new(FaultKind::Network, "facilitator body too large"));
-    }
-    let mut bytes = Vec::new();
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|error| Fault::new(FaultKind::Network, error.without_url()))?
-    {
-        if bytes.len().saturating_add(chunk.len()) > MAX_JSON_BYTES {
-            return Err(Fault::new(FaultKind::Network, "facilitator body too large"));
-        }
-        bytes.extend_from_slice(&chunk);
-    }
-    Ok(bytes)
 }
 
 impl FacilitatorPort for RemoteFacilitator {

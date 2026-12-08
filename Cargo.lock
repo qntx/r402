@@ -3122,6 +3122,7 @@ dependencies = [
  "r402-facilitator",
  "r402-server",
  "r402-testkit",
+ "r402-transport",
  "reqwest",
  "serde_json",
  "tokio",

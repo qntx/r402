@@ -44,6 +44,15 @@ fn http() -> reqwest::Client {
         .build()
         .expect("loopback test client")
 }
+
+fn remote(url: reqwest::Url, config: RemoteConfig) -> RemoteFacilitator {
+    RemoteFacilitator::new(
+        url,
+        Arc::new(ReqwestTransport::with_client(http())),
+        Arc::new(TokioRuntime),
+        config,
+    )
+}
 use axum::routing::get;
 use r402_client::Client;
 use r402_core::BoxFuture;
@@ -69,6 +78,7 @@ use r402_http::{
 };
 use r402_server::{FacilitatorPort, Offer, ResourceServer, Route, ServerConfig};
 use r402_testkit::fake::{FakeClient, FakeMechanism, NETWORK};
+use r402_transport::ReqwestTransport;
 use serde_json::Value;
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
@@ -331,9 +341,8 @@ async fn harness_mode(
             let (task, facilitator_port) = serve(router).await;
             facilitator_url = Some(format!("http://127.0.0.1:{facilitator_port}/"));
             let url = facilitator_url.clone().unwrap().parse().unwrap();
-            let remote = RemoteFacilitator::with_client(
+            let remote = remote(
                 url,
-                http(),
                 RemoteConfig {
                     verify_timeout: Duration::from_millis(300),
                     settle_timeout: Duration::from_millis(900),
@@ -605,9 +614,8 @@ async fn lossy_settle_harness(variant: Variant, upfront: bool) -> Harness {
             let (task, facilitator_port) = serve(router).await;
             let base = format!("http://127.0.0.1:{facilitator_port}/");
             facilitator_url = Some(base.clone());
-            let remote = RemoteFacilitator::with_client(
+            let remote = remote(
                 base.parse().unwrap(),
-                http(),
                 RemoteConfig {
                     verify_timeout: Duration::from_millis(300),
                     settle_timeout: Duration::from_millis(900),
@@ -881,9 +889,8 @@ async fn restart_harness(
             let (task, facilitator_port) = serve(router).await;
             let base = format!("http://127.0.0.1:{facilitator_port}/");
             facilitator_url = Some(base.clone());
-            let remote = RemoteFacilitator::with_client(
+            let remote = remote(
                 base.parse().unwrap(),
-                http(),
                 RemoteConfig {
                     verify_timeout: Duration::from_millis(300),
                     settle_timeout: Duration::from_millis(900),
@@ -1254,9 +1261,8 @@ async fn audit_err_1_remote_facilitator_errors_never_carry_the_url() {
     let url: reqwest::Url = format!("http://127.0.0.1:{closed}/SECRET/?key=SECRET")
         .parse()
         .unwrap();
-    let remote = RemoteFacilitator::with_client(
+    let remote = remote(
         url,
-        http(),
         RemoteConfig {
             verify_timeout: Duration::from_millis(50),
             settle_timeout: Duration::from_millis(50),
@@ -1306,7 +1312,7 @@ async fn audit_arch_13_observer_and_debug_never_see_payloads() {
     assert!(!receipt_debug.contains("payload"));
 
     let url: reqwest::Url = "http://SECRET.invalid/".parse().unwrap();
-    let remote = RemoteFacilitator::with_client(url, http(), RemoteConfig::default());
+    let remote = remote(url, RemoteConfig::default());
     assert!(!format!("{remote:?}").contains("SECRET"));
 }
 
@@ -1814,9 +1820,8 @@ async fn timeout_seller(
     let url = format!("http://127.0.0.1:{facilitator_port}/")
         .parse()
         .unwrap();
-    let remote = RemoteFacilitator::with_client(
+    let remote = remote(
         url,
-        http(),
         RemoteConfig {
             verify_timeout: Duration::from_millis(300),
             settle_timeout: Duration::from_millis(900),
@@ -2124,11 +2129,10 @@ async fn facilitator_restart_reconciles_the_recorded_broadcast_once() {
     );
     let router = r402_facilitator::router(engine, RouterConfig::default());
     let (facilitator_task, facilitator_port) = serve(router).await;
-    let remote = RemoteFacilitator::with_client(
+    let remote = remote(
         format!("http://127.0.0.1:{facilitator_port}/")
             .parse()
             .unwrap(),
-        http(),
         RemoteConfig {
             verify_timeout: Duration::from_millis(300),
             settle_timeout: Duration::from_millis(900),
@@ -2464,8 +2468,7 @@ async fn remote_facilitator_base_path_is_preserved_with_or_without_slash() {
         format!("http://127.0.0.1:{port}/facilitator"),
         format!("http://127.0.0.1:{port}/facilitator/"),
     ] {
-        let remote =
-            RemoteFacilitator::with_client(base.parse().unwrap(), http(), RemoteConfig::default());
+        let remote = remote(base.parse().unwrap(), RemoteConfig::default());
         let supported = remote.supported().await;
         assert!(supported.is_ok(), "{base}: {supported:?}");
     }
@@ -2502,9 +2505,8 @@ async fn remote_facilitator_repeats_the_claimant_key_on_every_settle_attempt() {
         ));
     let (task, port) = serve(app).await;
     drop(task);
-    let remote = RemoteFacilitator::with_client(
+    let remote = remote(
         format!("http://127.0.0.1:{port}/").parse().unwrap(),
-        http(),
         RemoteConfig {
             retries: 1,
             retry_delay: Duration::ZERO,
@@ -2538,9 +2540,8 @@ async fn undecodable_facilitator_body_never_leaks_upstream_text() {
     let app = Router::new().route("/verify", axum::routing::post(invalid_verify));
     let (task, port) = serve(app).await;
     drop(task);
-    let remote = RemoteFacilitator::with_client(
+    let remote = remote(
         format!("http://127.0.0.1:{port}/").parse().unwrap(),
-        http(),
         RemoteConfig::default(),
     );
     let request = payment_request("decode-leak");

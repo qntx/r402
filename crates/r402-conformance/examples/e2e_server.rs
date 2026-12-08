@@ -20,6 +20,7 @@ use r402_core::wire::ResourceInfo;
 use r402_http::runtime::{SystemClock, SystemRandom, TokioRuntime};
 use r402_http::{LayerConfig, PaymentLayer, RemoteConfig, RemoteFacilitator, Routes};
 use r402_server::{FacilitatorPort, ResourceServer, Route, ServerConfig};
+use r402_transport::ReqwestTransport;
 use tokio::net::TcpListener;
 use tokio::sync::Notify;
 
@@ -60,9 +61,10 @@ async fn main() -> ExitCode {
     let facilitator_url = std::env::var("FACILITATOR_URL").expect("FACILITATOR_URL is required");
     let facilitator = RemoteFacilitator::new(
         reqwest::Url::parse(&facilitator_url).expect("FACILITATOR_URL must be a URL"),
+        Arc::new(ReqwestTransport::with_client(reqwest::Client::new())),
+        Arc::new(TokioRuntime),
         RemoteConfig::default(),
-    )
-    .expect("remote facilitator URL");
+    );
     let port_adapter: Arc<dyn FacilitatorPort> = Arc::new(facilitator);
     let path = endpoint();
     let route = Route {
