@@ -644,7 +644,6 @@ mod tests {
     }
 
     impl Provider for NonceProvider {
-
         fn chain_id(&self) -> BoxFuture<'_, Result<u64, Fault>> {
             Box::pin(async { Ok(1) })
         }

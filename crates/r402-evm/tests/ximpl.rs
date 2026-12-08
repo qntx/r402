@@ -121,7 +121,6 @@ fn word(value: U256) -> Bytes {
 struct OfflineProvider;
 
 impl Provider for OfflineProvider {
-
     fn chain_id(&self) -> BoxFuture<'_, Result<u64, Fault>> {
         Box::pin(async { Ok(1) })
     }
