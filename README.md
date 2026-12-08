@@ -58,7 +58,19 @@ getrandom02 = { package = "getrandom", version = "0.2.17", default-features = fa
 ```
 
 Declare only the versions present in the application graph; the renamed
-dependencies above let distinct major versions coexist. No `RUSTFLAGS` or
+dependencies above let distinct major versions coexist. In this workspace's
+proof graph the versions are pulled as follows:
+
+| graph | getrandom versions | dependency path |
+| --- | --- | --- |
+| server or remote-facilitator use through `r402-http` | 0.4.x | `r402-http` -> `getrandom` |
+| EVM facilitator/local signer | 0.4.x and 0.2.17 | `r402-evm` directly uses 0.4.x; `r402-evm` -> `alloy-signer(-local)` -> `elliptic-curve`/`k256` -> `rand_core` 0.6 -> `getrandom` 0.2.17 |
+| SVM keypair support | 0.4.x and 0.3.4 | `r402-svm` directly uses 0.4.x; `r402-svm` -> `solana-keypair` -> `rand` 0.9 -> `rand_core` 0.9 -> `getrandom` 0.3.4 |
+
+The direct backend dependencies exist only to unify features. An application
+that denies `unused_crate_dependencies` must reference them once in its final
+binary crate, for example `use getrandom02 as _;`, `use getrandom03 as _;`,
+and (when direct) `use getrandom as _;`. No `RUSTFLAGS` or
 custom `--cfg` is needed with getrandom 0.3.4/0.4.3: in
 `getrandom-0.3.4/src/backends.rs`, the backend selection branch is
 `cfg(all(target_arch = "wasm32", any(target_os = "unknown", target_os = "none")))`
