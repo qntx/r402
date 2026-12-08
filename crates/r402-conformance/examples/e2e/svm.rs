@@ -81,15 +81,51 @@ pub fn server() -> Result<(Arc<dyn ServerMechanism>, Offer), ExitCode> {
     Ok((Arc::new(mechanism), offer))
 }
 
-pub fn client() -> Result<Arc<dyn ClientMechanism>, ExitCode> {
+/// Derives the network the configured RPC serves from its genesis hash:
+/// `solana:` plus the first 32 characters, the CAIP-2 reference. Error
+/// messages never carry the endpoint URL.
+async fn derive_network(url: &str) -> Result<Network, ExitCode> {
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|_| {
+            eprintln!("cannot build the genesis probe client");
+            ExitCode::FAILURE
+        })?;
+    let request = serde_json::json!({"jsonrpc":"2.0","id":1,"method":"getGenesisHash","params":[]});
+    let failure = || {
+        eprintln!("svm rpc did not answer getGenesisHash");
+        ExitCode::FAILURE
+    };
+    let response = client
+        .post(url)
+        .json(&request)
+        .send()
+        .await
+        .map_err(|_| failure())?;
+    let body: serde_json::Value = response.json().await.map_err(|_| failure())?;
+    let hash = body
+        .get("result")
+        .and_then(serde_json::Value::as_str)
+        .ok_or_else(failure)?;
+    let reference: String = hash.chars().take(32).collect();
+    if reference.chars().count() != 32 {
+        return Err(failure());
+    }
+    format!("solana:{reference}").parse().map_err(|_| failure())
+}
+
+pub async fn client() -> Result<Arc<dyn ClientMechanism>, ExitCode> {
     use r402_svm::client::{ClientConfig, ExactSvmClient};
     use r402_svm::rpc::{RpcClient, RpcConfig};
     use r402_svm::signer::LocalSigner;
 
-    let network: Network = required("SVM_NETWORK")?
-        .parse()
-        .expect("SVM_NETWORK must be a CAIP-2 network");
     let url = required("SVM_RPC_URL")?;
+    let network: Network = match std::env::var("SVM_NETWORK") {
+        Ok(text) => text.parse().expect("SVM_NETWORK must be a CAIP-2 network"),
+        Err(_) => derive_network(&url).await?,
+    };
     let key = Zeroizing::new(required("CLIENT_SVM_PRIVATE_KEY")?);
     let signer: Arc<dyn r402_svm::signer::Signer> = Arc::new(
         LocalSigner::from_base58(&key).expect("CLIENT_SVM_PRIVATE_KEY must be a base58 keypair"),

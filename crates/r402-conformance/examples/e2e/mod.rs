@@ -60,11 +60,11 @@ impl Mechanism {
         }
     }
 
-    pub fn client(&self) -> Result<Arc<dyn ClientMechanism>, ExitCode> {
+    pub async fn client(&self) -> Result<Arc<dyn ClientMechanism>, ExitCode> {
         match self {
             Self::Fake => fake::client(),
             Self::Evm => evm::client(),
-            Self::Svm => svm::client(),
+            Self::Svm => svm::client().await,
         }
     }
 }
