@@ -29,6 +29,7 @@ r402-testkit.workspace = true
 serde.workspace        = true
 proptest.workspace     = true
 tokio                  = { workspace = true, features = ["full"] }
+tower                  = { workspace = true, features = ["util"] }
 
 [lints]
 workspace = true
