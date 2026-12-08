@@ -22,6 +22,8 @@ are supplied by the embedding application.
 | shutdown started | 503 | `unexpected_verify_error` / `unexpected_settle_error`, "facilitator is shutting down" |
 | unknown scheme | 200 | `unsupported_scheme` |
 | unserved network | 200 | `invalid_network` |
+| admission `Forbidden` | 403 | `unexpected_verify_error` / `unexpected_settle_error` with the denial reason |
+| admission `TooManyRequests` | 429 | `unexpected_verify_error` / `unexpected_settle_error` with the denial reason |
 | `accepted` mismatch | 200 | the mismatch code (`amount` is checked by verify only) |
 | verify success | 200 | `isValid:true` with the payer |
 | mechanism rejection | 200 | the mechanism's response |

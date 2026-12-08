@@ -1,14 +1,20 @@
+trait Authorize — Authorises a decoded request before the engine acts on it.
+trait method Authorize::authorize — `parts` are the HTTP request's head (headers, extensions set by
 enum BuildError — Why a facilitator cannot be built.
 struct Config — Engine limits and timeouts.
+enum Denial — Why an embedder refused a decoded request. The reason is a short
+method Denial::reason — The machine-readable reason token.
+method Denial::status — The reply status of the denial.
 struct Facilitator — An x402 facilitator with an immutable mechanism registry.
 method Facilitator::handle_settle — Handles one serialized `/settle` body.
 method Facilitator::handle_supported — Handles `GET /supported`.
 method Facilitator::handle_verify — Handles one serialized `/verify` body.
+method Facilitator::in_flight — Operations currently running in the engine.
 method Facilitator::is_accepting — Whether new verify and settle calls are accepted.
 method Facilitator::runtime — The runtime services, used by transports for request timeouts.
 method Facilitator::settle — Settles one decoded payment request for `claimant`. The returned
 method Facilitator::shutdown — Stops accepting work and waits for settlements to finish or
-method Facilitator::verify — Verifies one decoded payment request.
+method Facilitator::verify — Verifies one decoded payment request. An in-process caller already
 struct FacilitatorBuilder — Builds an immutable facilitator registry.
 method FacilitatorBuilder::build — Builds the facilitator.
 method FacilitatorBuilder::config — Replaces the configuration.
@@ -16,8 +22,10 @@ method FacilitatorBuilder::extension — Lists an extension in `/supported.exten
 method FacilitatorBuilder::new — A builder using `runtime` and `ledger`.
 method FacilitatorBuilder::observer — Installs the operation observer.
 method FacilitatorBuilder::register — Registers `mechanism` for each network pattern.
-trait Observer — A behaviorless observation seam.
-trait method Observer::finished — An operation finished with `outcome` after `duration`.
+struct Finished — One finished operation as an observer sees it. Every field is a
+struct InFlight — Operations currently running in the engine.
+trait Observer — A behaviorless observation seam. Every `started` is paired with exactly
+trait method Observer::finished — An operation finished.
 trait method Observer::started — An operation started.
 enum Operation — The operation an observer sees.
 enum Outcome — The operator-facing outcome class of one call.

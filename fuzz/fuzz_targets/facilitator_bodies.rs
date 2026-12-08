@@ -47,12 +47,18 @@ fuzz_target!(|data: &[u8]| {
     executor.block_on(async move {
         match operation {
             0 => {
-                let _ = facilitator.handle_verify(Ok(body.as_slice())).await;
+                let _ = facilitator
+                    .handle_verify(Ok(body.as_slice()), |_, _| {
+                        Ok::<(), r402_facilitator::Denial>(())
+                    })
+                    .await;
             }
             1 => {
                 let key_refs: Vec<&[u8]> = keys.iter().map(Vec::as_slice).collect();
                 let _ = facilitator
-                    .handle_settle(Ok(body.as_slice()), &key_refs)
+                    .handle_settle(Ok(body.as_slice()), &key_refs, |_, _| {
+                        Ok::<(), r402_facilitator::Denial>(())
+                    })
                     .await;
             }
             _ => {

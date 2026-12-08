@@ -108,7 +108,7 @@ fn verify_bytes(
     let facilitator = fixture.facilitator.clone();
     fixture
         .executor
-        .block_on(async move { facilitator.handle_verify(Ok(&body)).await })
+        .block_on(async move { facilitator.handle_verify(Ok(&body), |_, _| Ok(())).await })
 }
 
 fn settle_bytes(
@@ -116,9 +116,11 @@ fn settle_bytes(
     body: Vec<u8>,
 ) -> r402_facilitator::Reply<r402_core::wire::SettleResponse> {
     let facilitator = fixture.facilitator.clone();
-    fixture
-        .executor
-        .block_on(async move { facilitator.handle_settle(Ok(&body), &[]).await })
+    fixture.executor.block_on(async move {
+        facilitator
+            .handle_settle(Ok(&body), &[], |_, _| Ok(()))
+            .await
+    })
 }
 
 fn verify(
@@ -404,8 +406,12 @@ fn transport_too_large_is_413() {
     let facilitator = fixture.facilitator.clone();
     let (verify, settle) = fixture.executor.block_on(async move {
         (
-            facilitator.handle_verify(Err(TooLarge)).await,
-            facilitator.handle_settle(Err(TooLarge), &[]).await,
+            facilitator
+                .handle_verify(Err(TooLarge), |_, _| Ok(()))
+                .await,
+            facilitator
+                .handle_settle(Err(TooLarge), &[], |_, _| Ok(()))
+                .await,
         )
     });
     assert_eq!(verify.status, Status::PayloadTooLarge);
@@ -665,7 +671,7 @@ fn handle_settle_accepts_none_or_one_valid_claimant_key() {
     let facilitator = fixture.facilitator.clone();
     let reply = fixture.executor.block_on(async move {
         facilitator
-            .handle_settle(Ok(&body), &[key.as_str().as_bytes()])
+            .handle_settle(Ok(&body), &[key.as_str().as_bytes()], |_, _| Ok(()))
             .await
     });
     assert_eq!(reply.status, Status::Ok);
@@ -683,7 +689,7 @@ fn handle_settle_rejects_a_malformed_key_before_reserving() {
     let facilitator = fixture.facilitator.clone();
     let reply = fixture.executor.block_on(async move {
         facilitator
-            .handle_settle(Ok(&body), &[b"not visible ascii"])
+            .handle_settle(Ok(&body), &[b"not visible ascii"], |_, _| Ok(()))
             .await
     });
     assert_eq!(reply.status, Status::BadRequest);
@@ -707,7 +713,7 @@ fn handle_settle_rejects_repeated_keys_before_reserving() {
     let facilitator = fixture.facilitator.clone();
     let reply = fixture.executor.block_on(async move {
         facilitator
-            .handle_settle(Ok(&body), &[b"one", b"two"])
+            .handle_settle(Ok(&body), &[b"one", b"two"], |_, _| Ok(()))
             .await
     });
     assert_eq!(reply.status, Status::BadRequest);
@@ -888,57 +894,562 @@ fn shutdown_reports_a_still_running_settlement_key_after_grace() {
     assert_eq!(report.pending, vec![SettlementKey::new("fake:0")]);
 }
 
-#[test]
-fn observer_is_called_once_per_call_with_the_right_outcome() {
-    #[derive(Default)]
-    struct Events {
-        started: Mutex<Vec<Operation>>,
-        finished: Mutex<Vec<(Operation, Outcome)>>,
+#[derive(Default)]
+struct Events {
+    started: Mutex<Vec<Operation>>,
+    finished: Mutex<Vec<(Operation, Option<Scheme>, Option<NetworkPattern>, Outcome)>>,
+}
+
+impl Observer for Events {
+    fn started(&self, operation: Operation) {
+        self.started.lock().unwrap().push(operation);
     }
-    impl Observer for Events {
-        fn started(&self, operation: Operation) {
-            self.started.lock().unwrap().push(operation);
-        }
-        fn finished(&self, operation: Operation, outcome: Outcome, _duration: Duration) {
-            self.finished.lock().unwrap().push((operation, outcome));
-        }
+
+    fn finished(&self, event: &r402_facilitator::Finished<'_>) {
+        self.finished.lock().unwrap().push((
+            event.operation,
+            event.scheme.cloned(),
+            event.network.cloned(),
+            event.outcome,
+        ));
     }
-    let (runtime, ledger, _) = builder();
+}
+
+fn events() -> (Arc<Events>, Arc<dyn Observer>) {
     let events = Arc::new(Events::default());
     let observer: Arc<dyn Observer> = events.clone();
-    let facilitator = FacilitatorBuilder::new(runtime, ledger)
+    (events, observer)
+}
+
+fn fake_scheme() -> Scheme {
+    "fake".parse().unwrap()
+}
+
+fn exact_network() -> NetworkPattern {
+    pattern(NETWORK)
+}
+
+fn observed_fixture(
+    scripts: &[ChainScript],
+    observer: Arc<dyn Observer>,
+) -> (Fixture, Arc<ManualRuntime>) {
+    let clock = Arc::new(ManualClock::new(START));
+    let executor = ManualRuntime::new(Arc::clone(&clock));
+    let runtime = Runtime {
+        clock: clock.clone(),
+        sleeper: clock.clone(),
+        spawn: executor.clone(),
+    };
+    let ledger_clock: Arc<dyn Clock> = clock;
+    let ledger = Arc::new(MemoryLedger::new(usize::MAX, ledger_clock));
+    let mechanism = Arc::new(FakeMechanism::scripted(scripts).unwrap());
+    let dyn_mechanism: Arc<dyn FacilitatorMechanism> = mechanism.clone();
+    let facilitator = FacilitatorBuilder::new(runtime, ledger.clone())
         .observer(observer)
-        .register([pattern(NETWORK)], Arc::new(TestMechanism::new()))
+        .register([pattern(NETWORK)], dyn_mechanism)
         .build()
         .unwrap();
-    let clock = Arc::new(ManualClock::new(START));
-    let executor = ManualRuntime::new(clock);
-    let good = payment("observe-ok");
-    let body = bytes(&good);
-    executor.block_on(async move {
-        facilitator.verify(&good).await;
-        facilitator.handle_verify(Ok(&body)).await;
-        assert_eq!(facilitator.handle_supported().outcome, Outcome::Accepted);
-        facilitator.handle_settle(Ok(b"{"), &[]).await;
-    });
-    assert_eq!(
-        *events.started.lock().unwrap(),
-        vec![
-            Operation::Verify,
-            Operation::Verify,
-            Operation::Supported,
-            Operation::Settle
-        ]
+    let owned = executor.clone();
+    (
+        Fixture {
+            executor,
+            ledger,
+            mechanism,
+            facilitator,
+        },
+        owned,
+    )
+}
+
+#[test]
+fn observer_reports_the_exact_finished_fields() {
+    use r402_facilitator::Denial;
+
+    let (events, observer) = events();
+    let (fixture, _) = observed_fixture(
+        &[
+            ChainScript::confirmed(),
+            ChainScript {
+                prepare: r402_testkit::fake::PrepareStep::Reject,
+                submit: vec![],
+                observe: vec![],
+            },
+            ChainScript {
+                prepare: r402_testkit::fake::PrepareStep::Fault,
+                submit: vec![],
+                observe: vec![],
+            },
+        ],
+        observer.clone(),
     );
+    let facilitator = fixture.facilitator.clone();
+    fixture.executor.block_on(async move {
+        facilitator.handle_verify(Ok(b"{"), |_, _| Ok(())).await;
+        let mut unknown = payment("obs-unknown");
+        unknown.payment_requirements.scheme = "other".parse().unwrap();
+        unknown.payment_payload.accepted.scheme = "other".parse().unwrap();
+        facilitator.verify(&unknown).await;
+        let mut unserved = payment("obs-unserved");
+        unserved.payment_requirements.network = network("fake:2");
+        unserved.payment_payload.accepted.network = network("fake:2");
+        facilitator.verify(&unserved).await;
+        facilitator.verify(&payment("obs-ok")).await;
+        let mut mismatch = payment("obs-mismatch");
+        mismatch.payment_payload.accepted.amount = "999".parse().unwrap();
+        facilitator.verify(&mismatch).await;
+        facilitator
+            .handle_verify(Ok(&bytes(&payment("obs-denied"))), |_, _| {
+                Err(Denial::Forbidden("forbidden_network"))
+            })
+            .await;
+        facilitator.settle(payment("0"), None).await;
+        facilitator.settle(payment("1"), None).await;
+        facilitator.settle(payment("2"), None).await;
+        assert_eq!(facilitator.handle_supported().outcome, Outcome::Accepted);
+        facilitator.shutdown(Duration::ZERO).await;
+        facilitator.verify(&payment("obs-shutdown")).await;
+    });
+
+    // Fault and pending need their own facilitators.
+    {
+        let (runtime, ledger, executor) = builder();
+        let mut mechanism = TestMechanism::new();
+        mechanism.verify_mode = VerifyMode::Fault;
+        let facilitator = FacilitatorBuilder::new(runtime, ledger)
+            .observer(observer.clone())
+            .register([pattern(NETWORK)], Arc::new(mechanism))
+            .build()
+            .unwrap();
+        let request = payment("obs-fault");
+        executor.block_on(async move { facilitator.verify(&request).await });
+    }
+    let pending_config = Config {
+        settle_timeout: Duration::from_secs(1),
+        backoff: Backoff {
+            initial: Duration::from_secs(2),
+            max: Duration::from_secs(2),
+        },
+        ..Config::default()
+    };
+    let clock = Arc::new(ManualClock::new(START));
+    let executor = ManualRuntime::new(Arc::clone(&clock));
+    let runtime = Runtime {
+        clock: clock.clone(),
+        sleeper: clock.clone(),
+        spawn: executor.clone(),
+    };
+    let ledger_clock: Arc<dyn Clock> = clock;
+    let ledger = Arc::new(MemoryLedger::new(usize::MAX, ledger_clock));
+    let mechanism: Arc<dyn FacilitatorMechanism> =
+        Arc::new(FakeMechanism::scripted(&[ChainScript::send(&[ObserveStep::NotYet])]).unwrap());
+    let pending_facilitator = FacilitatorBuilder::new(runtime, ledger)
+        .config(pending_config)
+        .observer(observer)
+        .register([pattern(NETWORK)], mechanism)
+        .build()
+        .unwrap();
+    executor.block_on(async move { pending_facilitator.settle(payment("0"), None).await });
+
+    let some_scheme = Some(fake_scheme());
+    let some_network = Some(exact_network());
     assert_eq!(
         *events.finished.lock().unwrap(),
         vec![
-            (Operation::Verify, Outcome::Accepted),
-            (Operation::Verify, Outcome::Accepted),
-            (Operation::Supported, Outcome::Accepted),
-            (Operation::Settle, Outcome::Malformed),
+            (Operation::Verify, None, None, Outcome::Malformed),
+            (Operation::Verify, None, None, Outcome::Rejected),
+            (
+                Operation::Verify,
+                some_scheme.clone(),
+                None,
+                Outcome::Rejected
+            ),
+            (
+                Operation::Verify,
+                some_scheme.clone(),
+                some_network.clone(),
+                Outcome::Accepted
+            ),
+            (
+                Operation::Verify,
+                some_scheme.clone(),
+                some_network.clone(),
+                Outcome::Rejected
+            ),
+            (
+                Operation::Verify,
+                some_scheme.clone(),
+                some_network.clone(),
+                Outcome::Denied
+            ),
+            (
+                Operation::Settle,
+                some_scheme.clone(),
+                some_network.clone(),
+                Outcome::Accepted
+            ),
+            (
+                Operation::Settle,
+                some_scheme.clone(),
+                some_network.clone(),
+                Outcome::Rejected
+            ),
+            (
+                Operation::Settle,
+                some_scheme.clone(),
+                some_network.clone(),
+                Outcome::Fault(FaultKind::Network)
+            ),
+            (Operation::Supported, None, None, Outcome::Accepted),
+            (Operation::Verify, None, None, Outcome::Unavailable),
+            (
+                Operation::Verify,
+                some_scheme.clone(),
+                some_network.clone(),
+                Outcome::Fault(FaultKind::Network)
+            ),
+            (
+                Operation::Settle,
+                some_scheme,
+                some_network,
+                Outcome::Pending
+            ),
         ]
     );
+    let started = events.started.lock().unwrap();
+    let finished = events.finished.lock().unwrap();
+    assert_eq!(
+        started.len(),
+        finished.len(),
+        "every started is paired with exactly one finished"
+    );
+}
+
+#[test]
+fn observer_never_sees_request_text_on_a_wildcard_registration() {
+    let (events, observer) = events();
+    let (runtime, ledger, executor) = builder();
+    let mechanism: Arc<dyn FacilitatorMechanism> = Arc::new(FakeMechanism::scripted(&[]).unwrap());
+    let facilitator = FacilitatorBuilder::new(runtime, ledger)
+        .observer(observer)
+        .register([pattern(NETWORK)], Arc::new(TestMechanism::new()))
+        .register([pattern("fake:*")], mechanism)
+        .build()
+        .unwrap();
+    let mut wildcard = payment("obs-wildcard");
+    wildcard.payment_requirements.network = network("fake:999999");
+    wildcard.payment_payload.accepted.network = network("fake:999999");
+    executor.block_on(async move { facilitator.verify(&wildcard).await });
+    let finished = events.finished.lock().unwrap();
+    assert_eq!(finished.len(), 1);
+    let (_, scheme, network, _) = &finished[0];
+    assert_eq!(*scheme, Some(fake_scheme()));
+    assert_eq!(
+        *network,
+        Some(pattern("fake:*")),
+        "the event names the registration, never the request's network"
+    );
+}
+
+#[test]
+fn dropping_a_verify_future_reports_abandoned_with_the_resolution() {
+    use std::future::Future;
+    use std::task::{Context, Poll, Waker};
+
+    let (events, observer) = events();
+    let (runtime, ledger, executor) = builder();
+    let mut mechanism = TestMechanism::new();
+    mechanism.verify_mode = VerifyMode::Hang;
+    let facilitator = FacilitatorBuilder::new(runtime, ledger)
+        .observer(observer)
+        .register([pattern(NETWORK)], Arc::new(mechanism))
+        .build()
+        .unwrap();
+    let body = bytes(&payment("abandon-verify"));
+    let mut future =
+        Box::pin(async move { facilitator.handle_verify(Ok(&body), |_, _| Ok(())).await });
+    let waker = Waker::noop().clone();
+    let mut cx = Context::from_waker(&waker);
+    assert!(matches!(future.as_mut().poll(&mut cx), Poll::Pending));
+    drop(future);
+    drop(executor);
+    let finished = events.finished.lock().unwrap();
+    assert_eq!(
+        *finished,
+        vec![(
+            Operation::Verify,
+            Some(fake_scheme()),
+            Some(exact_network()),
+            Outcome::Abandoned
+        )]
+    );
+}
+
+#[test]
+fn dropping_a_settle_future_reports_abandoned_with_the_resolution() {
+    use std::future::Future;
+    use std::task::{Context, Poll, Waker};
+
+    let (events, observer) = events();
+    let (fixture, _) = observed_fixture(
+        &[ChainScript::send(&[
+            ObserveStep::NotYet,
+            ObserveStep::Confirmed,
+        ])],
+        observer,
+    );
+    let facilitator = fixture.facilitator.clone();
+    let body = bytes(&payment("0"));
+    let mut future = Box::pin(async move {
+        facilitator
+            .handle_settle(Ok(&body), &[], |_, _| Ok(()))
+            .await
+    });
+    let waker = Waker::noop().clone();
+    let mut cx = Context::from_waker(&waker);
+    assert!(matches!(future.as_mut().poll(&mut cx), Poll::Pending));
+    for _ in 0..5 {
+        fixture.executor.step();
+    }
+    drop(future);
+    let finished = events.finished.lock().unwrap();
+    assert_eq!(
+        *finished,
+        vec![(
+            Operation::Settle,
+            Some(fake_scheme()),
+            Some(exact_network()),
+            Outcome::Abandoned
+        )]
+    );
+}
+
+#[test]
+fn in_flight_counts_a_parked_verify_and_a_detached_settle() {
+    use std::future::Future;
+    use std::task::{Context, Poll, Waker};
+
+    let (runtime, ledger, executor) = builder();
+    let mut mechanism = TestMechanism::new();
+    mechanism.verify_mode = VerifyMode::Hang;
+    let config = Config {
+        verify_timeout: Duration::from_secs(100),
+        ..Config::default()
+    };
+    let facilitator = FacilitatorBuilder::new(runtime, ledger)
+        .config(config)
+        .register([pattern(NETWORK)], Arc::new(mechanism))
+        .build()
+        .unwrap();
+    assert_eq!(
+        facilitator.in_flight(),
+        r402_facilitator::InFlight::default()
+    );
+    let request = payment("parked");
+    let parked = facilitator.clone();
+    let mut future = Box::pin(async move { parked.verify(&request).await });
+    let waker = Waker::noop().clone();
+    let mut cx = Context::from_waker(&waker);
+    assert!(matches!(future.as_mut().poll(&mut cx), Poll::Pending));
+    assert_eq!(facilitator.in_flight().verify, 1);
+    drop(future);
+    assert_eq!(
+        facilitator.in_flight(),
+        r402_facilitator::InFlight::default(),
+        "dropping the future ends the verify count"
+    );
+    drop(executor);
+}
+
+#[test]
+fn in_flight_counts_a_settlement_until_its_detached_task_ends() {
+    use std::future::Future;
+    use std::task::{Context, Poll, Waker};
+
+    let fixture = fixture(&[ChainScript::send(&[
+        ObserveStep::NotYet,
+        ObserveStep::Confirmed,
+    ])]);
+    assert_eq!(
+        fixture.facilitator.in_flight(),
+        r402_facilitator::InFlight::default()
+    );
+    let facilitator = fixture.facilitator.clone();
+    let mut future = Box::pin(async move { facilitator.settle(payment("0"), None).await });
+    let waker = Waker::noop().clone();
+    let mut cx = Context::from_waker(&waker);
+    assert!(matches!(future.as_mut().poll(&mut cx), Poll::Pending));
+    for _ in 0..3 {
+        fixture.executor.step();
+    }
+    assert_eq!(
+        fixture.facilitator.in_flight().settle,
+        1,
+        "the running settlement holds a slot"
+    );
+    drop(future);
+    assert_eq!(
+        fixture.facilitator.in_flight().settle,
+        1,
+        "a dropped caller future does not end the count"
+    );
+    fixture.executor.run_until_idle();
+    assert_eq!(
+        fixture.facilitator.in_flight(),
+        r402_facilitator::InFlight::default(),
+        "the count returns to zero when the task ends"
+    );
+}
+
+#[test]
+fn admission_denial_replies_with_its_status_and_the_x402_body() {
+    use r402_facilitator::Denial;
+
+    let fixture = fixture(&[]);
+    let facilitator = fixture.facilitator.clone();
+    let (verify, settle) = fixture.executor.block_on(async move {
+        let verify = facilitator
+            .handle_verify(Ok(&bytes(&payment("denied-v"))), |_, _| {
+                Err(Denial::Forbidden("forbidden_network"))
+            })
+            .await;
+        let settle = facilitator
+            .handle_settle(Ok(&bytes(&payment("denied-s"))), &[], |_, _| {
+                Err(Denial::TooManyRequests("allowance_exhausted"))
+            })
+            .await;
+        (verify, settle)
+    });
+    assert_eq!(verify.status, Status::Forbidden);
+    assert_eq!(verify.status.code(), 403);
+    assert_eq!(verify.outcome, Outcome::Denied);
+    assert_eq!(
+        verify.body.invalid_reason.as_deref(),
+        Some("unexpected_verify_error")
+    );
+    assert_eq!(
+        verify.body.invalid_message.as_deref(),
+        Some("forbidden_network")
+    );
+    assert_eq!(settle.status, Status::TooManyRequests);
+    assert_eq!(settle.status.code(), 429);
+    assert_eq!(settle.outcome, Outcome::Denied);
+    assert_eq!(
+        settle.body.error_reason.as_deref(),
+        Some("unexpected_settle_error")
+    );
+    assert_eq!(
+        settle.body.error_message.as_deref(),
+        Some("allowance_exhausted")
+    );
+    assert_eq!(settle.body.network, network(NETWORK));
+}
+
+#[test]
+fn admission_is_called_once_after_resolution_and_neither_prepares_nor_reserves() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use r402_facilitator::Denial;
+
+    let fixture = fixture(&[]);
+    let calls = Arc::new(AtomicUsize::new(0));
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let facilitator = fixture.facilitator.clone();
+    let (count, seen_networks) = (calls.clone(), seen.clone());
+    fixture.executor.block_on(async move {
+        facilitator
+            .handle_settle(
+                Ok(&bytes(&payment("admit-count"))),
+                &[],
+                move |network, scheme| {
+                    count.fetch_add(1, Ordering::SeqCst);
+                    seen_networks
+                        .lock()
+                        .unwrap()
+                        .push((network.clone(), scheme.clone()));
+                    Err(Denial::Forbidden("no"))
+                },
+            )
+            .await;
+    });
+    assert_eq!(
+        calls.load(Ordering::SeqCst),
+        1,
+        "admit is called exactly once"
+    );
+    assert_eq!(
+        *seen.lock().unwrap(),
+        vec![(network(NETWORK), fake_scheme())],
+        "admit receives the request's network and scheme"
+    );
+    assert_eq!(fixture.mechanism.prepared("admit-count"), 0);
+    let ledger = fixture.ledger.clone();
+    fixture.executor.block_on(async move {
+        let key = SettlementKey::new("fake:admit-count");
+        let reservation = ledger
+            .reserve(&key, None, Duration::from_secs(60))
+            .await
+            .unwrap();
+        assert!(
+            matches!(reservation, Reservation::Acquired(_)),
+            "a denied settle never reaches the ledger"
+        );
+    });
+}
+
+#[test]
+fn admission_is_not_called_for_malformed_unknown_unserved_or_shutdown() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use r402_facilitator::Denial;
+
+    let first_fixture = fixture(&[]);
+    let calls = Arc::new(AtomicUsize::new(0));
+    let facilitator = first_fixture.facilitator.clone();
+    let count = calls.clone();
+    let admit = move || {
+        let count = count.clone();
+        move |_: &Network, _: &Scheme| -> Result<(), Denial> {
+            count.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }
+    };
+    first_fixture.executor.block_on(async move {
+        facilitator.handle_verify(Ok(b"{"), admit()).await;
+        facilitator.handle_verify(Ok(b"{"), admit()).await;
+        facilitator.shutdown(Duration::ZERO).await;
+        facilitator
+            .handle_verify(Ok(&bytes(&payment("admit-shutdown"))), admit())
+            .await;
+    });
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+
+    // Unknown scheme and unserved network decode fine but resolve no mechanism.
+    let unserved_fixture = fixture(&[]);
+    let calls = Arc::new(AtomicUsize::new(0));
+    let facilitator = unserved_fixture.facilitator.clone();
+    let count = calls.clone();
+    let admit = move || {
+        let count = count.clone();
+        move |_: &Network, _: &Scheme| -> Result<(), Denial> {
+            count.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }
+    };
+    unserved_fixture.executor.block_on(async move {
+        let mut unknown = payment("admit-unknown");
+        unknown.payment_requirements.scheme = "other".parse().unwrap();
+        unknown.payment_payload.accepted.scheme = "other".parse().unwrap();
+        facilitator
+            .handle_verify(Ok(&bytes(&unknown)), admit())
+            .await;
+        let mut unserved = payment("admit-unserved");
+        unserved.payment_requirements.network = network("fake:2");
+        unserved.payment_payload.accepted.network = network("fake:2");
+        facilitator
+            .handle_verify(Ok(&bytes(&unserved)), admit())
+            .await;
+    });
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
 }
 
 /// req: FAC-007

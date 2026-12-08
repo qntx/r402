@@ -88,7 +88,7 @@ fn facilitator_driver(inputs: Inputs) -> Driver {
                 let body = serde_json::to_vec(&request).unwrap();
                 let key = claimant.map(|claimant| claimant.as_str().as_bytes().to_vec());
                 let keys: Vec<&[u8]> = key.as_deref().into_iter().collect();
-                let mut handle = pin!(facilitator.handle_settle(Ok(&body), &keys));
+                let mut handle = pin!(facilitator.handle_settle(Ok(&body), &keys, |_, _| Ok(())));
                 let mut detached: Option<BoxFuture<'static, ()>> = None;
                 std::future::poll_fn(|cx| {
                     if let Poll::Ready(reply) = handle.as_mut().poll(cx) {
