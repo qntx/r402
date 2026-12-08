@@ -37,11 +37,15 @@ doc:
 # Run cargo-deny license, ban and advisory checks
 deny:
     cargo deny check
+    cargo deny --target wasm32-unknown-unknown check
 
-# Build and lint r402-core for wasm32-unknown-unknown
+# Build and lint the wasm32 feature matrix
 wasm:
-    cargo build -p r402-core --target wasm32-unknown-unknown
-    cargo clippy -p r402-core --target wasm32-unknown-unknown -- -D warnings
+    python3 tools/wasm.py
+
+# Measure release wasm sizes for evm, svm and default feature sets
+wasm-size:
+    python3 tools/wasm-size.py
 
 # Run the wasm transport proof tests under Node
 wasm-test:
