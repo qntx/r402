@@ -230,12 +230,12 @@ fn a_schema_from_the_future_is_refused() {
     let path = dir.path().join("ledger.db");
     create_closed_ledger(&path);
     let conn = Connection::open(&path).unwrap();
-    conn.pragma_update(None, "user_version", 2).unwrap();
+    conn.pragma_update(None, "user_version", 3).unwrap();
     drop(conn);
     let observed = open_error(&path, Options::new(8));
     assert!(
-        matches!(observed, OpenError::UnsupportedVersion(2)),
-        "version 2 is refused as unsupported, got {observed:?}"
+        matches!(observed, OpenError::UnsupportedVersion(3)),
+        "version 3 is refused as unsupported, got {observed:?}"
     );
 }
 

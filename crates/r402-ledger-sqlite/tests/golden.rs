@@ -1,6 +1,6 @@
-//! The stored format of schema version 1 is frozen: the schema text, the
-//! columns of every row state, a file written from the committed fixture,
-//! and the decoder's refusals.
+//! The stored format of schema version 2 is frozen: the schema text, the
+//! columns of every row state, the refusal of a version-1 file written
+//! from the committed fixture, and the decoder's refusals.
 
 #![allow(
     unused_crate_dependencies,
@@ -15,7 +15,7 @@ use std::time::Duration;
 use futures_executor::block_on;
 use r402_core::error::{ErrorCode, Rejection};
 use r402_core::settlement::{
-    Broadcast, ClaimantKey, Completion, Lease, Reservation, SettledOutcome, SettlementKey,
+    Broadcast, ClaimantKey, Completion, Reservation, SettledOutcome, SettlementKey,
     SettlementLedger, TxRef,
 };
 use r402_core::time::{Clock, UnixTime};
@@ -65,6 +65,14 @@ fn columns(key: &str, holder: i64, claimant: Option<&str>, state: i64, ttl: i64)
         payer: None,
         outcome: None,
         expires: i64::try_from(T0).unwrap() * NANOS + ttl * NANOS,
+        since: i64::try_from(T0).unwrap() * NANOS,
+    }
+}
+
+fn since(c: Columns, secs: i64) -> Columns {
+    Columns {
+        since: (i64::try_from(T0).unwrap() + secs) * NANOS,
+        ..c
     }
 }
 
@@ -73,29 +81,38 @@ const FAILED_JSON: &str = r#"{"v":1,"result":"failed","code":"invalid_transactio
 
 fn golden_rows() -> Vec<Columns> {
     vec![
-        Columns {
-            tx: Some("0xconfirmed".to_owned()),
-            payer: Some("0xpayer".to_owned()),
-            outcome: Some(CONFIRMED_JSON.to_owned()),
-            ..columns("golden/confirmed", 4, Some("request-1"), 2, 300)
-        },
-        Columns {
-            tx: Some("0xfailed".to_owned()),
-            outcome: Some(FAILED_JSON.to_owned()),
-            ..columns("golden/failed", 6, None, 2, 300)
-        },
-        Columns {
-            tx: Some("0xpending".to_owned()),
-            payer: Some("0xpayer".to_owned()),
-            ..columns("golden/pending", 2, None, 1, 120)
-        },
+        since(
+            Columns {
+                tx: Some("0xconfirmed".to_owned()),
+                payer: Some("0xpayer".to_owned()),
+                outcome: Some(CONFIRMED_JSON.to_owned()),
+                ..columns("golden/confirmed", 4, Some("request-1"), 2, 300)
+            },
+            10,
+        ),
+        since(
+            Columns {
+                tx: Some("0xfailed".to_owned()),
+                outcome: Some(FAILED_JSON.to_owned()),
+                ..columns("golden/failed", 6, None, 2, 300)
+            },
+            20,
+        ),
+        since(
+            Columns {
+                tx: Some("0xpending".to_owned()),
+                payer: Some("0xpayer".to_owned()),
+                ..columns("golden/pending", 2, None, 1, 120)
+            },
+            5,
+        ),
         columns("golden/reserved", 0, Some("A"), 0, 60),
     ]
 }
 
 fn stored_rows(conn: &Connection) -> Vec<Columns> {
     let mut statement = conn
-        .prepare("SELECT key, holder, reconcile, claimant, state, tx, payer, outcome, expires FROM settlements ORDER BY key")
+        .prepare("SELECT key, holder, reconcile, claimant, state, tx, payer, outcome, expires, since FROM settlements ORDER BY key")
         .unwrap();
     statement
         .query_map([], |r| {
@@ -109,6 +126,7 @@ fn stored_rows(conn: &Connection) -> Vec<Columns> {
                 payer: r.get(6)?,
                 outcome: r.get(7)?,
                 expires: r.get(8)?,
+                since: r.get(9)?,
             })
         })
         .unwrap()
@@ -131,7 +149,9 @@ fn schema(conn: &Connection) -> Vec<(String, String, Option<String>)> {
 fn rows_are_stored_in_the_documented_format() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("ledger.db");
-    let ledger = SqliteLedger::open(&path, Options::new(16), clock(T0)).unwrap();
+    let manual = Arc::new(ManualClock::new(UnixTime::from_secs(T0)));
+    let ledger_clock: Arc<dyn Clock> = manual.clone();
+    let ledger = SqliteLedger::open(&path, Options::new(16), ledger_clock).unwrap();
     let key = |name: &str| SettlementKey::new(format!("golden/{name}"));
     let acquire = |name: &str, claimant: Option<&str>, ttl: u64| {
         let claimant = claimant.map(|c| ClaimantKey::new(c).unwrap());
@@ -142,14 +162,18 @@ fn rows_are_stored_in_the_documented_format() {
     };
     acquire("reserved", Some("A"), 60);
     let pending = acquire("pending", None, 120);
-    block_on(ledger.record_broadcast(&pending, &broadcast("0xpending", Some("0xpayer")))).unwrap();
     let lease = acquire("confirmed", Some("request-1"), 300);
+    let rejected = acquire("failed", None, 300);
+    manual.advance(Duration::from_secs(5));
+    block_on(ledger.record_broadcast(&pending, &broadcast("0xpending", Some("0xpayer")))).unwrap();
+    manual.advance(Duration::from_secs(5));
     assert_eq!(
         block_on(ledger.complete(&lease, &confirmed())),
         Ok(Completion::Stored)
     );
-    let rejected = acquire("failed", None, 300);
+    manual.advance(Duration::from_secs(5));
     block_on(ledger.record_broadcast(&rejected, &broadcast("0xfailed", None))).unwrap();
+    manual.advance(Duration::from_secs(5));
     assert_eq!(
         block_on(ledger.complete(&rejected, &failed())),
         Ok(Completion::Stored)
@@ -167,7 +191,7 @@ fn rows_are_stored_in_the_documented_format() {
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
     assert_eq!(version, SCHEMA_VERSION);
-    assert_eq!(SCHEMA_VERSION, 1);
+    assert_eq!(SCHEMA_VERSION, 2);
     let journal: String = conn
         .query_row("PRAGMA journal_mode", [], |r| r.get(0))
         .unwrap();
@@ -213,7 +237,8 @@ const GOLDEN_SCHEMA: &[(&str, &str, Option<&str>)] = &[
     tx        TEXT,
     payer     TEXT,
     outcome   TEXT,
-    expires   INTEGER NOT NULL
+    expires   INTEGER NOT NULL,
+    since     INTEGER NOT NULL
 ) STRICT, WITHOUT ROWID",
         ),
     ),
@@ -225,50 +250,20 @@ const GOLDEN_SCHEMA: &[(&str, &str, Option<&str>)] = &[
 ];
 
 #[test]
-fn a_version_one_file_from_the_fixture_opens() {
+fn a_version_one_file_from_the_fixture_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("ledger.db");
     Connection::open(&path)
         .unwrap()
         .execute_batch(include_str!("fixtures/v1.sql"))
         .unwrap();
-    let ledger = SqliteLedger::open(&path, Options::new(16), clock(T0 + 10)).unwrap();
-    let reserve = |name: &str| {
-        block_on(ledger.reserve(
-            &SettlementKey::new(format!("golden/{name}")),
-            None,
-            Duration::from_secs(60),
-        ))
-    };
-    assert_eq!(reserve("reserved"), Ok(Reservation::InFlight));
-    assert_eq!(
-        reserve("pending"),
-        Ok(Reservation::Pending {
-            lease: Lease::new(SettlementKey::new("golden/pending"), 3),
-            broadcast: broadcast("0xpending", Some("0xpayer")),
-            claimant: None,
-        })
-    );
-    assert_eq!(
-        reserve("confirmed"),
-        Ok(Reservation::Settled {
-            outcome: confirmed(),
-            claimant: Some(ClaimantKey::new("request-1").unwrap()),
-        })
-    );
-    assert_eq!(
-        reserve("failed"),
-        Ok(Reservation::Settled {
-            outcome: failed(),
-            claimant: None
-        })
-    );
-    assert_eq!(
-        reserve("new"),
-        Ok(Reservation::Acquired(Lease::new(
-            SettlementKey::new("golden/new"),
-            8
-        )))
+    let opened = SqliteLedger::open(&path, Options::new(16), clock(T0 + 10));
+    assert!(
+        matches!(
+            opened,
+            Err(r402_ledger_sqlite::OpenError::UnsupportedVersion(1))
+        ),
+        "a foreign schema version is refused, got {opened:?}"
     );
 }
 
@@ -294,6 +289,7 @@ fn malformed_columns() -> Vec<(Columns, FormatError)> {
         ),
         (altered(settled(), |c| c.reconcile = 4), FormatError::Tokens),
         (altered(settled(), |c| c.expires = -1), FormatError::Expiry),
+        (altered(settled(), |c| c.since = -1), FormatError::Since),
         (altered(settled(), |c| c.state = 3), FormatError::State),
         (altered(settled(), |c| c.state = -1), FormatError::State),
         (

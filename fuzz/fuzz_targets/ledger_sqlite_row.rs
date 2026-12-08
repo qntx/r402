@@ -2,10 +2,10 @@
 //! row it accepts encodes back to exactly the same columns (the stored
 //! format is canonical).
 //!
-//! Input: holder, reconcile and expires as little-endian `i64`, the state
-//! as one signed byte, a byte whose low four bits say which of claimant,
-//! transaction, payer and outcome are present, then the key and the
-//! present text columns separated by `0x00`.
+//! Input: holder, reconcile, expires and since as little-endian `i64`, the
+//! state as one signed byte, a byte whose low four bits say which of
+//! claimant, transaction, payer and outcome are present, then the key and
+//! the present text columns separated by `0x00`.
 
 #![no_main]
 
@@ -20,9 +20,10 @@ fn columns(data: &[u8]) -> Option<Columns> {
     let holder = int(data, 0)?;
     let reconcile = int(data, 8)?;
     let expires = int(data, 16)?;
-    let state = i64::from(i8::from_le_bytes([*data.get(24)?]));
-    let present = *data.get(25)?;
-    let text = std::str::from_utf8(data.get(26..)?).ok()?;
+    let since = int(data, 24)?;
+    let state = i64::from(i8::from_le_bytes([*data.get(32)?]));
+    let present = *data.get(33)?;
+    let text = std::str::from_utf8(data.get(34..)?).ok()?;
     let mut fields = text.split('\0');
     let key = fields.next()?.to_owned();
     let mut optional = |bit: u8| {
@@ -46,6 +47,7 @@ fn columns(data: &[u8]) -> Option<Columns> {
         payer,
         outcome,
         expires,
+        since,
     })
 }
 

@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use r402_core::settlement::{
-    Broadcast, ClaimantKey, Completion, Lease, LedgerError, Reservation, SettledOutcome,
-    SettlementKey,
+    Broadcast, ClaimantKey, Completion, Lease, LedgerError, LedgerStats, Reservation,
+    SettledOutcome, SettlementKey,
 };
 use r402_core::time::{Clock, UnixTime};
 use rusqlite::{
@@ -16,7 +16,7 @@ use rusqlite::{
 };
 
 use crate::error::{OpenError, StorageFault};
-use crate::format::{Columns, Row, RowState, SCHEMA_VERSION, nanos};
+use crate::format::{Columns, PENDING, RESERVED, Row, RowState, SCHEMA_VERSION, SETTLED, nanos};
 
 const SCHEMA: &str = "
 CREATE TABLE settlements (
@@ -28,7 +28,8 @@ CREATE TABLE settlements (
     tx        TEXT,
     payer     TEXT,
     outcome   TEXT,
-    expires   INTEGER NOT NULL
+    expires   INTEGER NOT NULL,
+    since     INTEGER NOT NULL
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX settlements_by_expiry ON settlements (expires);
 CREATE TABLE ledger (
@@ -41,15 +42,18 @@ INSERT INTO ledger (id, next_token, rows) VALUES (0, 0, 0);
 
 const OBJECTS: &str = "SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY name";
 
-const SELECT_ROW: &str = "SELECT holder, reconcile, claimant, state, tx, payer, outcome, expires \
+const SELECT_ROW: &str = "SELECT holder, reconcile, claimant, state, tx, payer, outcome, expires, since \
      FROM settlements WHERE key = ?1";
 
 const INSERT_ROW: &str = "INSERT INTO settlements \
-     (key, holder, reconcile, claimant, state, tx, payer, outcome, expires) \
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)";
+     (key, holder, reconcile, claimant, state, tx, payer, outcome, expires, since) \
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)";
 
 const UPDATE_ROW: &str = "UPDATE settlements SET holder = ?2, reconcile = ?3, claimant = ?4, \
-     state = ?5, tx = ?6, payer = ?7, outcome = ?8, expires = ?9 WHERE key = ?1";
+     state = ?5, tx = ?6, payer = ?7, outcome = ?8, expires = ?9, since = ?10 WHERE key = ?1";
+
+const STATS: &str = "SELECT state, count(*), min(since) FROM settlements \
+     WHERE expires > ?1 GROUP BY state";
 
 type Step<T> = Result<Result<T, LedgerError>, StorageFault>;
 
@@ -174,7 +178,7 @@ impl Store {
     fn with_lease<T>(
         &mut self,
         lease: &Lease,
-        body: impl FnOnce(&Transaction<'_>, Row, Role) -> Step<T>,
+        body: impl FnOnce(&Transaction<'_>, Row, Role, UnixTime) -> Step<T>,
     ) -> Result<T, LedgerError> {
         self.run(|tx, now| {
             let found = load(tx, lease.key())?.filter(|row| live(row, now));
@@ -183,7 +187,7 @@ impl Store {
             else {
                 return Ok(Err(LedgerError::LeaseLost));
             };
-            body(tx, row, role)
+            body(tx, row, role, now)
         })
     }
 
@@ -227,6 +231,7 @@ impl Store {
                 claimant: claimant.cloned(),
                 state: RowState::Reserved,
                 expires: now.saturating_add(ttl),
+                since: now,
             };
             write(tx, INSERT_ROW, &row)?;
             set_counters(tx, after, rows.saturating_add(1))?;
@@ -239,9 +244,10 @@ impl Store {
         lease: &Lease,
         broadcast: &Broadcast,
     ) -> Result<(), LedgerError> {
-        self.with_lease(lease, |tx, mut row, role| match (&row.state, role) {
+        self.with_lease(lease, |tx, mut row, role, now| match (&row.state, role) {
             (RowState::Reserved, Role::Holder) => {
                 row.state = RowState::Pending(broadcast.clone());
+                row.since = now;
                 write(tx, UPDATE_ROW, &row)?;
                 Ok(Ok(()))
             }
@@ -255,9 +261,10 @@ impl Store {
         lease: &Lease,
         outcome: &SettledOutcome,
     ) -> Result<Completion, LedgerError> {
-        self.with_lease(lease, |tx, mut row, _| match &row.state {
+        self.with_lease(lease, |tx, mut row, _, now| match &row.state {
             RowState::Reserved | RowState::Pending(_) => {
                 row.state = RowState::Settled(outcome.clone());
+                row.since = now;
                 write(tx, UPDATE_ROW, &row)?;
                 Ok(Ok(Completion::Stored))
             }
@@ -267,7 +274,7 @@ impl Store {
     }
 
     pub(crate) fn release(&mut self, lease: &Lease) -> Result<(), LedgerError> {
-        self.with_lease(lease, |tx, row, role| match (&row.state, role) {
+        self.with_lease(lease, |tx, row, role, _| match (&row.state, role) {
             (RowState::Reserved | RowState::Pending(_), Role::Holder) => {
                 let (next, rows) = counters(tx)?;
                 let deleted =
@@ -276,6 +283,38 @@ impl Store {
                 Ok(Ok(()))
             }
             _ => Ok(Err(LedgerError::Conflict)),
+        })
+    }
+
+    pub(crate) fn stats(&mut self) -> Result<LedgerStats, LedgerError> {
+        self.run(|tx, now| {
+            let mut statement = tx.prepare(STATS)?;
+            let rows = statement
+                .query_map([nanos(now)], |r| {
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        r.get::<_, i64>(1)?,
+                        r.get::<_, i64>(2)?,
+                    ))
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            let mut stats = LedgerStats::default();
+            let mut oldest: Option<UnixTime> = None;
+            for (state, count, min_since) in rows {
+                let count = usize::try_from(count).map_err(|_| StorageFault::Malformed)?;
+                let since = u64::try_from(min_since).map_err(|_| StorageFault::Malformed)?;
+                match state {
+                    RESERVED => stats.reserved = count,
+                    PENDING => {
+                        stats.pending = count;
+                        oldest = Some(UnixTime::from_duration(Duration::from_nanos(since)));
+                    }
+                    SETTLED => stats.settled = count,
+                    _ => return Err(StorageFault::Malformed),
+                }
+            }
+            stats.oldest_pending = oldest.map(|since| now.saturating_since(since));
+            Ok(Ok(stats))
         })
     }
 
@@ -335,6 +374,7 @@ fn load(tx: &Transaction<'_>, key: &SettlementKey) -> Result<Option<Row>, Storag
                 payer: r.get(5)?,
                 outcome: r.get(6)?,
                 expires: r.get(7)?,
+                since: r.get(8)?,
             })
         })
         .optional()?;
@@ -357,7 +397,8 @@ fn write(tx: &Transaction<'_>, sql: &str, row: &Row) -> Result<(), StorageFault>
             c.tx,
             c.payer,
             c.outcome,
-            c.expires
+            c.expires,
+            c.since
         ],
     )?;
     Ok(())
