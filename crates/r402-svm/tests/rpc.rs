@@ -719,6 +719,23 @@ async fn proxy_child_worker() {
     assert_eq!(client.genesis_hash().await.unwrap(), hash);
     let latest = client.latest_blockhash().await.unwrap();
     assert_eq!(latest.blockhash, blockhash);
+    let before = requests(&server).len();
+    println!("stub_requests={before}");
+    // control: a default reqwest client honours the proxy variables, so its
+    // request to the stub never arrives — it goes to the black hole instead
+    let control = reqwest::Client::builder().build().unwrap();
+    let outcome = control
+        .post(&server.url)
+        .timeout(Duration::from_millis(500))
+        .body("{}")
+        .send()
+        .await;
+    assert!(outcome.is_err(), "control must fail through the black hole");
+    assert_eq!(
+        requests(&server).len(),
+        before,
+        "the control request never reached the stub"
+    );
 }
 
 /// Regression for the macOS system-proxy failure: reqwest's default
@@ -727,17 +744,19 @@ async fn proxy_child_worker() {
 /// never reached the node. The client must bypass every proxy.
 #[tokio::test]
 async fn loopback_requests_bypass_configured_proxies() {
-    let black_hole = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    // the accept loop must not share the test's runtime: the child wait
+    // below blocks it, so a plain thread owns the black-hole listener
+    let black_hole = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = black_hole.local_addr().unwrap().port();
     let accepted = Arc::new(Mutex::new(0_usize));
     let counting = Arc::clone(&accepted);
-    let sink = tokio::spawn(async move {
-        loop {
-            if black_hole.accept().await.is_ok() {
-                *counting.lock().unwrap() += 1;
-            }
+    let sink = std::thread::spawn(move || loop {
+        if let Ok((socket, _)) = black_hole.accept() {
+            *counting.lock().unwrap() += 1;
+            drop(socket);
         }
     });
+    drop(sink);
     let proxy = format!("http://127.0.0.1:{port}");
     let child = std::process::Command::new(std::env::current_exe().unwrap())
         .args([
@@ -755,15 +774,22 @@ async fn loopback_requests_bypass_configured_proxies() {
         .env_remove("no_proxy")
         .output()
         .unwrap();
-    sink.abort();
     assert!(
         child.status.success(),
         "child failed: {}",
         String::from_utf8_lossy(&child.stderr)
     );
-    assert_eq!(
-        *accepted.lock().unwrap(),
-        0,
-        "no connection ever reached the black-hole proxy"
+    let stdout = String::from_utf8_lossy(&child.stdout);
+    assert!(
+        stdout.contains("1 passed"),
+        "the worker test must run in the child: {stdout}"
+    );
+    assert!(
+        stdout.contains("stub_requests="),
+        "the child must report stub requests: {stdout}"
+    );
+    assert!(
+        *accepted.lock().unwrap() >= 1,
+        "the control client must have reached the black-hole proxy"
     );
 }
