@@ -43,6 +43,10 @@ wasm:
     cargo build -p r402-core --target wasm32-unknown-unknown
     cargo clippy -p r402-core --target wasm32-unknown-unknown -- -D warnings
 
+# Run the wasm transport proof tests under Node
+wasm-test:
+    CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner cargo test -p r402-wasm-example --target wasm32-unknown-unknown
+
 # Check that every in-scope requirement has a test or a waiver
 reqcheck:
     cargo run -q -p r402-conformance --bin reqcheck
