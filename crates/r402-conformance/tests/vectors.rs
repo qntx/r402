@@ -462,6 +462,17 @@ const fn chain_fault() -> Fault {
 }
 
 impl Provider for FaultProvider {
+    fn genesis_hash(&self) -> r402_core::BoxFuture<'_, Result<solana_hash::Hash, Fault>> {
+        Box::pin(async { Err(chain_fault()) })
+    }
+
+    fn balance<'a>(
+        &'a self,
+        _address: &'a solana_address::Address,
+    ) -> r402_core::BoxFuture<'a, Result<u64, Fault>> {
+        Box::pin(async { Err(chain_fault()) })
+    }
+
     fn account<'a>(
         &'a self,
         _address: &'a Address,

@@ -14,6 +14,8 @@ module facilitator — Facilitator mechanism object for Solana `exact`.
 enum facilitator::ConfigError — Invalid facilitator configuration.
 struct facilitator::ExactSvmFacilitator — The Solana exact facilitator mechanism.
 method facilitator::ExactSvmFacilitator::new — Creates the facilitator mechanism.
+method facilitator::ExactSvmFacilitator::sponsor_budget — Configures the per-payer sponsorship allowance of the settlement.
+method facilitator::ExactSvmFacilitator::sponsor_observer — Configures the observer of sponsorship decisions.
 struct facilitator::FacilitatorConfig — Facilitator policy and chain-observation configuration.
 module inspect — Static Path 1 inspection of decoded standard-wallet transactions.
 struct inspect::Inspection — The facts learned by successful static inspection.
@@ -57,7 +59,9 @@ enum provider::Commitment — Commitment level of a chain answer.
 struct provider::LatestBlockhash — A recent blockhash and its last valid block height.
 trait provider::Provider — Read-only chain access used by verification and settlement.
 trait method provider::Provider::account — Fetches one account.
+trait method provider::Provider::balance — Account balance in lamports at the confirmed commitment.
 trait method provider::Provider::block_height — Fetches the block height at `commitment`.
+trait method provider::Provider::genesis_hash — The genesis hash of the chain the endpoint serves.
 trait method provider::Provider::latest_blockhash — Fetches the latest blockhash at processed commitment.
 trait method provider::Provider::signature_status — Fetches a signature status, searching transaction history.
 trait method provider::Provider::simulate — Simulates a wire transaction without replacing its blockhash.
@@ -70,9 +74,11 @@ trait method provider::Submitter::send — Sends a fully signed wire transaction
 trait method provider::Submitter::sign — Signs a raw message with `fee_payer`.
 module rpc — Hand-written Solana JSON-RPC client.
 struct rpc::RpcClient — A bounded JSON-RPC 2.0 client.
-method rpc::RpcClient::new — Creates a client. The endpoint is never shown in errors or debug output.
+method rpc::RpcClient::new — Creates a client for `network` over one or more endpoints.
 method rpc::RpcClient::send_transaction — Sends a signed transaction without client-side retries.
 struct rpc::RpcConfig — RPC client behavior bounds.
+struct rpc::RpcEndpoint — A redacted RPC endpoint. Display and Debug show only scheme, host and port.
+method rpc::RpcEndpoint::parse — Parses an HTTP(S) endpoint. The input is never echoed in errors.
 struct rpc::RpcError — RPC construction or transport failure with endpoint and bodies removed.
 struct rpc::RpcSubmitter — A submitter that signs with local signer objects and sends through RPC.
 method rpc::RpcSubmitter::new — Creates a submitter.
@@ -95,6 +101,12 @@ trait method signer::Signer::sign_message — Signs the exact raw message bytes.
 struct signer::SignerError — A signing failure that never carries key material.
 method signer::SignerError::message — The diagnostic text.
 method signer::SignerError::new — Creates an error from safe diagnostic text.
+module sponsor — Per-payer sponsorship allowances for associated-token-account creation.
+trait sponsor::SponsorBudget — A per-payer allowance of sponsored associated-token-account creations.
+trait method sponsor::SponsorBudget::charge — Charges `accounts` sponsored creations to `payer` on `network` if the
+trait sponsor::SponsorObserver — A behaviorless observer of sponsorship decisions (no payer, no address).
+trait method sponsor::SponsorObserver::sponsorship — `prepare` decided to sponsor (or not) `accounts` creations on `network`.
+enum sponsor::Sponsorship — Whether a sponsorship was granted.
 module transaction — Canonical Solana transaction decoding and sanitisation.
 struct transaction::DecodedTransaction — A canonically encoded, sanitised versioned transaction.
 method transaction::DecodedTransaction::message_bytes — The exact raw message bytes covered by the signatures.

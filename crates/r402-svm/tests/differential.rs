@@ -110,6 +110,14 @@ impl ChainProvider {
 }
 
 impl Provider for ChainProvider {
+    fn genesis_hash(&self) -> r402_core::BoxFuture<'_, Result<Hash, Fault>> {
+        Box::pin(async { Ok(Hash::new_from_array([7; 32])) })
+    }
+
+    fn balance<'a>(&'a self, _: &'a Address) -> r402_core::BoxFuture<'a, Result<u64, Fault>> {
+        Box::pin(async { Ok(0) })
+    }
+
     fn account<'a>(
         &'a self,
         address: &'a Address,

@@ -27,7 +27,14 @@ pub fn facilitator(
         LocalSigner::from_base58(&key)
             .expect("FACILITATOR_SVM_PRIVATE_KEY must be a base58 keypair"),
     );
-    let rpc = Arc::new(RpcClient::new(&url, RpcConfig::default()).expect("svm rpc client"));
+    let rpc = Arc::new(
+        RpcClient::new(
+            &network,
+            vec![r402_svm::rpc::RpcEndpoint::parse(&url).expect("svm rpc endpoint")],
+            RpcConfig::default(),
+        )
+        .expect("svm rpc client"),
+    );
     let submitter = Arc::new(RpcSubmitter::new(Arc::clone(&rpc), vec![signer]));
     let mechanism = ExactSvmFacilitator::new(
         network.clone(),
@@ -79,12 +86,22 @@ pub fn client() -> Result<Arc<dyn ClientMechanism>, ExitCode> {
     use r402_svm::rpc::{RpcClient, RpcConfig};
     use r402_svm::signer::LocalSigner;
 
+    let network: Network = required("SVM_NETWORK")?
+        .parse()
+        .expect("SVM_NETWORK must be a CAIP-2 network");
     let url = required("SVM_RPC_URL")?;
     let key = Zeroizing::new(required("CLIENT_SVM_PRIVATE_KEY")?);
     let signer: Arc<dyn r402_svm::signer::Signer> = Arc::new(
         LocalSigner::from_base58(&key).expect("CLIENT_SVM_PRIVATE_KEY must be a base58 keypair"),
     );
-    let provider = Arc::new(RpcClient::new(&url, RpcConfig::default()).expect("svm rpc client"));
+    let provider = Arc::new(
+        RpcClient::new(
+            &network,
+            vec![r402_svm::rpc::RpcEndpoint::parse(&url).expect("svm rpc endpoint")],
+            RpcConfig::default(),
+        )
+        .expect("svm rpc client"),
+    );
     let mechanism = ExactSvmClient::new(signer, provider, ClientConfig::default())
         .expect("svm client mechanism");
     Ok(Arc::new(mechanism))

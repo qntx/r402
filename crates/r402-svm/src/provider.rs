@@ -106,6 +106,12 @@ pub trait Provider: Send + Sync {
         &'a self,
         signature: &'a Signature,
     ) -> BoxFuture<'a, Result<Option<SignatureStatus>, Fault>>;
+
+    /// The genesis hash of the chain the endpoint serves.
+    fn genesis_hash(&self) -> BoxFuture<'_, Result<Hash, Fault>>;
+
+    /// Account balance in lamports at the confirmed commitment.
+    fn balance<'a>(&'a self, address: &'a Address) -> BoxFuture<'a, Result<u64, Fault>>;
 }
 
 /// Signing and sending authority owned by the facilitator.

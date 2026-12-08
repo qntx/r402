@@ -29,6 +29,17 @@ use solana_signature::Signature;
 use solana_transaction::{AccountMeta, Instruction};
 
 pub(crate) const RPC_URL: &str = "http://127.0.0.1:18500";
+
+/// The validator's network: `solana:` plus the first 32 characters of its
+/// genesis hash, the CAIP-2 reference the client gate checks.
+pub(crate) async fn validator_network(test_rpc: &TestRpc) -> r402_core::network::Network {
+    let hash = test_rpc
+        .call("getGenesisHash", json!([]))
+        .await
+        .expect("genesis hash");
+    let text = hash.as_str().expect("genesis hash text");
+    format!("solana:{}", &text[..32]).parse().expect("validator network")
+}
 pub(crate) const SKIP_MESSAGE: &str = "skipped: solana-test-validator not found (set R402_SOLANA_TEST_VALIDATOR to the pinned Agave v4.4.2 binary)";
 
 fn status_is_confirmed(status: &Value, signature: &Signature) -> bool {
@@ -51,7 +62,10 @@ pub(crate) struct TestRpc {
 impl TestRpc {
     pub(crate) fn new(url: &str) -> Self {
         Self {
-            http: reqwest::Client::new(),
+            http: reqwest::Client::builder()
+                .no_proxy()
+                .build()
+                .expect("test http client"),
             url: url.to_owned(),
         }
     }

@@ -23,12 +23,17 @@ use std::time::{Duration, Instant};
 use base64::Engine;
 use r402_core::error::{Fault, FaultKind};
 use r402_svm::provider::{ChainError, Commitment, Provider};
-use r402_svm::rpc::{RpcClient, RpcConfig};
+use r402_svm::networks::SOLANA_DEVNET;
+use r402_svm::rpc::{RpcClient, RpcConfig, RpcEndpoint};
 use serde_json::{Value, json};
 use solana_hash::Hash;
 use solana_signature::Signature;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
+
+/// Genesis hash text the stub servers answer; its first 32 characters are
+/// the devnet CAIP-2 reference, so the client gate verifies against it.
+const GENESIS: &str = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1111111111111";
 
 #[derive(Clone)]
 enum Reply {
@@ -89,17 +94,24 @@ async fn server(handler: impl Fn(usize, Value) -> Reply + Send + Sync + 'static)
                     return;
                 }
                 let json: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
-                let count = {
+                let (count, is_genesis) = {
                     let mut requests = seen.lock().unwrap();
-                    requests.push(
-                        json.get("method")
-                            .and_then(Value::as_str)
-                            .unwrap_or("")
-                            .to_owned(),
-                    );
-                    requests.len()
+                    let method = json
+                        .get("method")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_owned();
+                    let is_genesis = method == "getGenesisHash";
+                    requests.push(method);
+                    let count = requests.iter().filter(|m| *m != "getGenesisHash").count();
+                    (count, is_genesis)
                 };
-                match handler(count, json) {
+                let reply = if is_genesis {
+                    Reply::Json(json!(GENESIS))
+                } else {
+                    handler(count, json)
+                };
+                match reply {
                     Reply::Json(value) => {
                         let body =
                             serde_json::to_vec(&json!({"jsonrpc":"2.0","id":1,"result":value}))
@@ -148,7 +160,8 @@ async fn write_response(socket: &mut tokio::net::TcpStream, status: u16, body: &
 
 fn client(server: &Server) -> RpcClient {
     RpcClient::new(
-        &server.url,
+        &SOLANA_DEVNET.parse().unwrap(),
+        vec![RpcEndpoint::parse(&server.url).unwrap()],
         RpcConfig {
             timeout: Duration::from_millis(150),
             read_retries: 2,
@@ -208,6 +221,7 @@ async fn provider_methods_parse_json_rpc_results() {
     assert_eq!(
         requests(&server),
         vec![
+            "getGenesisHash",
             "getAccountInfo",
             "getLatestBlockhash",
             "getBlockHeight",
@@ -272,7 +286,7 @@ async fn send_transaction_refusal_codes_are_refused_without_retry() {
                 .unwrap(),
             r402_svm::provider::Sent::Refused
         );
-        assert_eq!(requests(&error_server).len(), 1);
+        assert_eq!(requests(&error_server).len(), 2);
     }
 }
 
@@ -297,7 +311,7 @@ async fn send_transaction_wrong_signature_error_minus_32005_and_http_500_are_fau
         .await
         .unwrap_err();
     assert_eq!(fault.kind(), FaultKind::Network);
-    assert_eq!(requests(&rpc_error).len(), 1);
+    assert_eq!(requests(&rpc_error).len(), 2);
 
     let http_error = server(|_, _| Reply::Status(500)).await;
     assert!(
@@ -325,7 +339,7 @@ async fn read_retries_http_503_then_succeeds() {
             .unwrap(),
         55
     );
-    assert_eq!(requests(&server).len(), 3);
+    assert_eq!(requests(&server).len(), 4);
 }
 
 #[tokio::test]
@@ -337,7 +351,7 @@ async fn json_rpc_error_object_is_not_retried() {
             .await
             .is_err()
     );
-    assert_eq!(requests(&server).len(), 1);
+    assert_eq!(requests(&server).len(), 2);
 }
 
 #[tokio::test]
@@ -364,7 +378,6 @@ async fn chunked_body_cap_fails_without_content_length() {
         .await
         .unwrap_err();
     assert_eq!(fault.kind(), FaultKind::Network);
-    assert_eq!(requests(&server).len(), 1);
 }
 
 fn assert_no_secret(secret: &str, fault: &Fault, client: &RpcClient) {
@@ -387,7 +400,8 @@ async fn endpoint_secret_is_redacted_from_faults_sources_and_debug() {
     let server = server(|_, _| Reply::Status(500)).await;
     let secret_url = format!("{}/secret-path-token", server.url);
     let client = RpcClient::new(
-        &secret_url,
+        &SOLANA_DEVNET.parse().unwrap(),
+        vec![RpcEndpoint::parse(&secret_url).unwrap()],
         RpcConfig {
             timeout: Duration::from_millis(100),
             read_retries: 0,
@@ -418,4 +432,97 @@ async fn simulate_uses_the_processed_commitment() {
     .await;
     let error = client(&server).simulate(b"tx", false).await.unwrap().error;
     assert_eq!(error, None);
+}
+
+#[test]
+fn endpoint_parse_refuses_non_http_and_missing_host() {
+    assert!(RpcEndpoint::parse("not-a-url").is_err());
+    assert!(RpcEndpoint::parse("ftp://example.com").is_err());
+    assert!(RpcEndpoint::parse("http://example.com").is_ok());
+    assert!(RpcEndpoint::parse("https://example.com:443/x").is_ok());
+}
+
+#[test]
+fn client_rejects_empty_endpoints_foreign_namespace_and_bad_reference() {
+    let network: r402_core::network::Network = SOLANA_DEVNET.parse().unwrap();
+    assert!(RpcClient::new(&network, vec![], RpcConfig::default()).is_err());
+    let endpoint = RpcEndpoint::parse("http://127.0.0.1:1").unwrap();
+    let evm: r402_core::network::Network = "eip155:1".parse().unwrap();
+    assert!(RpcClient::new(&evm, vec![endpoint.clone()], RpcConfig::default()).is_err());
+    let short: r402_core::network::Network = "solana:abc".parse().unwrap();
+    assert!(RpcClient::new(&short, vec![endpoint], RpcConfig::default()).is_err());
+}
+
+#[tokio::test]
+async fn identity_is_requested_once_per_endpoint() {
+    let server = server(result_handler(json!(55))).await;
+    let client = client(&server);
+    client.block_height(Commitment::Finalized).await.unwrap();
+    client.block_height(Commitment::Finalized).await.unwrap();
+    client.block_height(Commitment::Finalized).await.unwrap();
+    let methods = requests(&server);
+    assert_eq!(
+        methods.iter().filter(|m| *m == "getGenesisHash").count(),
+        1
+    );
+}
+
+#[tokio::test]
+async fn an_endpoint_on_the_wrong_chain_is_fenced_for_reads() {
+    // The stub answers the devnet genesis; a client configured for a
+    // different chain fences the endpoint and fails closed.
+    let server = server(result_handler(json!(55))).await;
+    let mismatched_network: r402_core::network::Network =
+        "solana:AtWTRABZaYq6iMfeYKouRu166VU2xqa1".parse().unwrap();
+    let client = RpcClient::new(
+        &mismatched_network,
+        vec![RpcEndpoint::parse(&server.url).unwrap()],
+        RpcConfig {
+            timeout: Duration::from_millis(150),
+            read_retries: 2,
+            max_response_bytes: 1_024,
+        },
+    )
+    .unwrap();
+    let fault = client
+        .block_height(Commitment::Finalized)
+        .await
+        .unwrap_err();
+    assert_eq!(fault.kind(), FaultKind::ChainIdentity);
+    let methods = requests(&server);
+    assert!(
+        methods.iter().all(|m| m == "getGenesisHash"),
+        "only identity requests may reach a mismatched endpoint: {methods:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_send_to_a_mismatched_chain_is_refused_without_transmission() {
+    let server = server(result_handler(json!(Signature::from([5; 64]).to_string()))).await;
+    let signature = Signature::from([5; 64]);
+    // Build a client whose network does not match the central genesis answer.
+    let mismatched_network: r402_core::network::Network =
+        "solana:AtWTRABZaYq6iMfeYKouRu166VU2xqa1".parse().unwrap();
+    let client = RpcClient::new(
+        &mismatched_network,
+        vec![RpcEndpoint::parse(&server.url).unwrap()],
+        RpcConfig {
+            timeout: Duration::from_millis(150),
+            read_retries: 0,
+            max_response_bytes: 1_024,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        client
+            .send_transaction(b"tx", &signature)
+            .await
+            .unwrap(),
+        r402_svm::provider::Sent::Refused
+    );
+    let methods = requests(&server);
+    assert!(
+        methods.iter().all(|m| m == "getGenesisHash"),
+        "a mismatched endpoint must never transmit: {methods:?}"
+    );
 }

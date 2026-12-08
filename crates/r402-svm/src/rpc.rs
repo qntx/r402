@@ -1,11 +1,20 @@
 //! Hand-written Solana JSON-RPC client.
+//!
+//! The reqwest client is built HTTP/1.1-only with proxies disabled: with
+//! reqwest's default `system-proxy` feature the client reads the macOS system
+//! HTTP proxy and ignores its exception list, and environment proxies apply
+//! to every client built without `no_proxy`, so a plaintext RPC request to
+//! `127.0.0.1` went to the proxy instead of the node. HTTP/1.1 is pinned as
+//! the wire order requires.
 
 use std::fmt;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 
 use base64::Engine as _;
 use r402_core::error::{Fault, FaultKind};
+use r402_core::network::Network;
 use serde_json::{Value, json};
 use solana_address::Address;
 use solana_hash::Hash;
@@ -62,25 +71,76 @@ impl RpcError {
     }
 }
 
-struct Endpoint(String);
+/// A redacted RPC endpoint. Display and Debug show only scheme, host and port.
+#[derive(Clone)]
+pub struct RpcEndpoint {
+    url: String,
+    shown: String,
+}
 
-impl fmt::Debug for Endpoint {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("<redacted>")
+impl RpcEndpoint {
+    /// Parses an HTTP(S) endpoint. The input is never echoed in errors.
+    ///
+    /// # Errors
+    /// Returns [`RpcError`] when the URL is not absolute HTTP(S) with a host.
+    pub fn parse(text: &str) -> Result<Self, RpcError> {
+        let url: reqwest::Url = text
+            .parse()
+            .map_err(|_| RpcError::new("rpc endpoint must be an absolute http or https URL"))?;
+        if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
+            return Err(RpcError::new("rpc endpoint must be http or https with a host"));
+        }
+        let mut shown = format!("{}://{}", url.scheme(), url.host_str().unwrap_or_default());
+        if let Some(port) = url.port() {
+            shown.push(':');
+            shown.push_str(&port.to_string());
+        }
+        Ok(Self {
+            url: text.to_owned(),
+            shown,
+        })
     }
+}
+
+impl fmt::Debug for RpcEndpoint {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.shown)
+    }
+}
+
+impl fmt::Display for RpcEndpoint {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.shown)
+    }
+}
+
+const UNKNOWN: u8 = 0;
+const VERIFIED: u8 = 1;
+const MISMATCH: u8 = 2;
+
+struct Endpoint {
+    url: String,
+    shown: String,
+    identity: AtomicU8,
 }
 
 /// A bounded JSON-RPC 2.0 client.
 pub struct RpcClient {
-    endpoint: Endpoint,
+    endpoints: Vec<Endpoint>,
+    reference: String,
     http: reqwest::Client,
     config: RpcConfig,
 }
 
 impl fmt::Debug for RpcClient {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let endpoints = self
+            .endpoints
+            .iter()
+            .map(|endpoint| endpoint.shown.clone())
+            .collect::<Vec<_>>();
         f.debug_struct("RpcClient")
-            .field("endpoint", &self.endpoint)
+            .field("endpoints", &endpoints)
             .field("config", &self.config)
             .finish_non_exhaustive()
     }
@@ -88,6 +148,23 @@ impl fmt::Debug for RpcClient {
 
 fn fault() -> Fault {
     Fault::new(FaultKind::Network, RpcError::new("solana rpc failed"))
+}
+
+fn chain_identity_fault() -> Fault {
+    Fault::new(
+        FaultKind::ChainIdentity,
+        RpcError::new("endpoint serves a different chain than the configured network"),
+    )
+}
+
+fn chain_identity(fault: &Fault) -> bool {
+    fault.kind() == FaultKind::ChainIdentity
+}
+
+fn connect_error(fault: &Fault) -> bool {
+    std::error::Error::source(fault)
+        .and_then(|source| source.downcast_ref::<ConnectFault>())
+        .is_some()
 }
 
 fn retryable_fault() -> Fault {
@@ -105,16 +182,31 @@ fn retryable_source(fault: &Fault) -> bool {
 
 fn transport_fault(error: reqwest::Error) -> Fault {
     let timeout = error.is_timeout();
+    let connect = error.is_connect();
     let _ = error.without_url();
     if timeout {
         Fault::new(
             FaultKind::Timeout,
             RpcError::retryable("solana rpc timed out"),
         )
+    } else if connect {
+        Fault::new(FaultKind::Network, ConnectFault)
     } else {
         retryable_fault()
     }
 }
+
+/// The connection to an endpoint was never established.
+#[derive(Debug)]
+struct ConnectFault;
+
+impl fmt::Display for ConnectFault {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("endpoint connection failed")
+    }
+}
+
+impl std::error::Error for ConnectFault {}
 
 fn chain_error(value: &Value) -> ChainError {
     if value.get("InstructionError").is_some() {
@@ -170,29 +262,87 @@ fn commitment_value(value: Option<&str>) -> Commitment {
 }
 
 impl RpcClient {
-    /// Creates a client. The endpoint is never shown in errors or debug output.
+    /// Creates a client for `network` over one or more endpoints.
+    ///
+    /// Every endpoint is fenced before its first use: one `getGenesisHash`
+    /// request decides whether the endpoint serves the configured chain
+    /// (its base58 text starts with the network reference). An endpoint
+    /// answering a different chain is never used again; one whose identity
+    /// cannot be established stays unused until a later attempt verifies it.
+    /// The reqwest client is HTTP/1.1-only with proxies disabled.
     ///
     /// # Errors
-    /// Returns [`RpcError`] when the URL or HTTP client is invalid.
-    pub fn new(url: &str, config: RpcConfig) -> Result<Self, RpcError> {
-        if !(url.starts_with("http://") || url.starts_with("https://")) {
-            return Err(RpcError::new("rpc endpoint must be http or https"));
+    /// Returns [`RpcError`] when the endpoint list is empty, the network is
+    /// not in the `solana` namespace, its reference is not exactly 32
+    /// characters or the HTTP client cannot be built.
+    pub fn new(network: &Network, endpoints: Vec<RpcEndpoint>, config: RpcConfig) -> Result<Self, RpcError> {
+        if endpoints.is_empty() {
+            return Err(RpcError::new("no rpc endpoint configured"));
+        }
+        if network.namespace() != "solana" {
+            return Err(RpcError::new("network namespace is not solana"));
+        }
+        let reference = network.reference().to_owned();
+        if reference.chars().count() != 32 {
+            return Err(RpcError::new("network reference is not exactly 32 characters"));
         }
         let http = reqwest::Client::builder()
+            .http1_only()
+            .no_proxy()
             .build()
             .map_err(|_| RpcError::new("cannot build http client"))?;
+        let endpoints = endpoints
+            .into_iter()
+            .map(|endpoint| Endpoint {
+                url: endpoint.url,
+                shown: endpoint.shown,
+                identity: AtomicU8::new(UNKNOWN),
+            })
+            .collect();
         Ok(Self {
-            endpoint: Endpoint(url.to_owned()),
+            endpoints,
+            reference,
             http,
             config,
         })
     }
 
-    async fn rpc_once(&self, method: &str, params: Value) -> Result<Value, Fault> {
+    /// Establishes the endpoint's chain identity before its first use. A
+    /// mismatch is permanent and a chain identity fault; a transport or
+    /// decode failure leaves the endpoint unknown and fails the attempt
+    /// with that fault.
+    async fn gate(&self, endpoint: &Endpoint) -> Result<(), Fault> {
+        match endpoint.identity.load(Ordering::Acquire) {
+            VERIFIED => Ok(()),
+            MISMATCH => Err(chain_identity_fault()),
+            _ => {
+                let result = self.rpc_once(endpoint, "getGenesisHash", json!([])).await;
+                match result {
+                    Err(error) => Err(error),
+                    Ok(value) => {
+                        let text = value.as_str();
+                        match text {
+                            Some(hash) if hash.starts_with(&self.reference) => {
+                                endpoint.identity.store(VERIFIED, Ordering::Release);
+                                Ok(())
+                            }
+                            Some(_) => {
+                                endpoint.identity.store(MISMATCH, Ordering::Release);
+                                Err(chain_identity_fault())
+                            }
+                            None => Err(fault()),
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    async fn rpc_once(&self, endpoint: &Endpoint, method: &str, params: Value) -> Result<Value, Fault> {
         let body = json!({"jsonrpc":"2.0","id":1,"method":method,"params":params});
         let mut response = self
             .http
-            .post(&self.endpoint.0)
+            .post(&endpoint.url)
             .timeout(self.config.timeout)
             .json(&body)
             .send()
@@ -226,24 +376,32 @@ impl RpcClient {
     }
 
     async fn read(&self, method: &str, params: Value) -> Result<Value, Fault> {
-        let mut attempts = 0_u8;
-        loop {
-            match self.rpc_once(method, params.clone()).await {
+        let mut last_fault = None;
+        for attempt in 0..=usize::from(self.config.read_retries) {
+            let Some(endpoint) = self.endpoints.get(attempt % self.endpoints.len()) else {
+                return Err(fault());
+            };
+            let result = match self.gate(endpoint).await {
+                Ok(()) => self.rpc_once(endpoint, method, params.clone()).await,
+                Err(error) => Err(error),
+            };
+            match result {
                 Ok(value) => return Ok(value),
-                Err(error) if attempts < self.config.read_retries && retryable_source(&error) => {
-                    attempts = attempts.saturating_add(1);
+                Err(error) if retryable_source(&error) || chain_identity(&error) => {
+                    last_fault = Some(error);
                     let nanos = std::time::SystemTime::now()
                         .duration_since(std::time::UNIX_EPOCH)
                         .map_or(0, |duration| duration.subsec_nanos());
                     let base = 50_u64.saturating_add(u64::from(nanos % 200));
                     tokio::time::sleep(Duration::from_millis(
-                        base.saturating_mul(u64::from(attempts)),
+                        base.saturating_mul(u64::from((attempt + 1) as u8)),
                     ))
                     .await;
                 }
                 Err(error) => return Err(error),
             }
         }
+        Err(last_fault.unwrap_or_else(fault))
     }
 
     /// Sends a signed transaction without client-side retries.
@@ -257,21 +415,33 @@ impl RpcClient {
     ) -> Result<Sent, Fault> {
         let encoded = base64::engine::general_purpose::STANDARD.encode(wire);
         let params = json!([encoded,{"encoding":"base64","skipPreflight":true,"preflightCommitment":"confirmed"}]);
-        match self.rpc_once("sendTransaction", params).await {
-            Ok(value) if value.as_str() == Some(signature.to_string().as_str()) => {
-                Ok(Sent::Accepted)
+        for endpoint in &self.endpoints {
+            if self.gate(endpoint).await.is_err() {
+                continue;
             }
-            Ok(_) => Err(fault()),
-            Err(error) => {
-                if let Some(source) = std::error::Error::source(&error)
-                    && let Some(call) = source.downcast_ref::<RpcCallError>()
-                    && matches!(call.code, -32600 | -32602 | -32003 | -32013)
-                {
-                    return Ok(Sent::Refused);
+            let result = self.rpc_once(endpoint, "sendTransaction", params.clone()).await;
+            if let Err(error) = &result
+                && connect_error(error)
+            {
+                continue;
+            }
+            return match result {
+                Ok(value) if value.as_str() == Some(signature.to_string().as_str()) => {
+                    Ok(Sent::Accepted)
                 }
-                Err(error)
-            }
+                Ok(_) => Err(fault()),
+                Err(error) => {
+                    if let Some(source) = std::error::Error::source(&error)
+                        && let Some(call) = source.downcast_ref::<RpcCallError>()
+                        && matches!(call.code, -32600 | -32602 | -32003 | -32013)
+                    {
+                        return Ok(Sent::Refused);
+                    }
+                    Err(error)
+                }
+            };
         }
+        Ok(Sent::Refused)
     }
 }
 
@@ -409,6 +579,32 @@ impl Provider for RpcClient {
                 .filter(|error| !error.is_null())
                 .map(chain_error);
             Ok(Some(SignatureStatus { commitment, error }))
+        })
+    }
+
+    fn genesis_hash(&self) -> r402_core::BoxFuture<'_, Result<Hash, Fault>> {
+        Box::pin(async move {
+            self.read("getGenesisHash", json!([]))
+                .await?
+                .as_str()
+                .ok_or_else(fault)?
+                .parse()
+                .map_err(|_| fault())
+        })
+    }
+
+    fn balance<'a>(&'a self, address: &'a Address) -> r402_core::BoxFuture<'a, Result<u64, Fault>> {
+        Box::pin(async move {
+            let result = self
+                .read(
+                    "getBalance",
+                    json!([address.to_string(),{"commitment":"confirmed"}]),
+                )
+                .await?;
+            result
+                .get("value")
+                .and_then(Value::as_u64)
+                .ok_or_else(fault)
         })
     }
 }
