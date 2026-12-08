@@ -2,8 +2,9 @@
 //!
 //! The crate contains the JavaScript edge that library crates
 //! deliberately do not own: a fetch-based `FetchTransport`, a `setTimeout`
-//! sleeper and entropy through `getrandom`'s JavaScript backend. It exists as
-//! the final wasm binary/test crate, so JavaScript backend features are
+//! sleeper and entropy through `getrandom`'s JavaScript backend. This
+//! publish=false crate is the outermost JavaScript edge used by the
+//! Node-hosted wasm test binary, so JavaScript backend features are
 //! enabled here rather than in any publishable library crate.
 #![forbid(unsafe_code)]
 #![cfg(target_arch = "wasm32")]

@@ -22,11 +22,12 @@ transaction model: signing never sends, the ledger records the hash before
 submission, and unknown send outcomes remain pending rather than being
 retried blindly.
 
-With `rpc`, `rpc::RpcProvider` implements the chain-provider
-trait over the injected HTTP transport seam. Endpoint display redacts credentials,
-paths and query strings; requests use a per-call timeout, HTTP/1.1 and no
-system proxy. Reads have bounded jittered retries with ordered endpoint
-failover. Raw sends are never retried on one endpoint; if no endpoint can
+The `rpc` feature carries `rpc::RpcProvider`, which implements the
+chain-provider trait over the injected HTTP transport seam. Endpoint display
+redacts credentials, paths and query strings.
+`r402_transport::ReqwestTransport::new` enforces a per-call timeout,
+HTTP/1.1-only connections and disabled proxies. Reads have bounded jittered
+retries with ordered endpoint failover. Raw sends are never retried on one endpoint; if no endpoint can
 be connected, the outcome is certainly-unsent and retryable by the driver.
 
 Stage 1 deliberately does not rebroadcast or fee-bump. If the base fee
