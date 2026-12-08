@@ -1,0 +1,28 @@
+[package]
+name                   = "r402-ledger-sql"
+description            = "Settlement ledger state machine for r402 over a synchronous SQL connection seam"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+readme                 = "README.md"
+repository.workspace   = true
+authors.workspace      = true
+keywords.workspace     = true
+categories.workspace   = true
+
+[dependencies]
+r402-core.workspace  = true
+serde.workspace      = true
+serde_json.workspace = true
+thiserror.workspace  = true
+
+[dev-dependencies]
+futures-executor.workspace = true
+proptest.workspace         = true
+r402-testkit.workspace     = true
+rusqlite                   = { workspace = true, features = ["hooks"] }
+tempfile.workspace         = true
+
+[lints]
+workspace = true

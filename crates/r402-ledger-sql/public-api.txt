@@ -1,0 +1,32 @@
+enum Access — Whether a transaction writes.
+trait Connection — A synchronous SQLite connection: the only thing a ledger driver provides.
+trait method Connection::execute — Runs one statement that is not transaction control, binding `params`
+trait method Connection::query — Runs one query. Every result column is TEXT or NULL: the ledger's
+trait method Connection::schema_version — The stored schema version, 0 when none was stored.
+trait method Connection::set_schema_version — Stores the schema version inside the initialising transaction.
+trait method Connection::transaction — Runs `body` as one transaction: committed when it returns `Ok`,
+struct InlineLedger — A `SettlementLedger` that answers every call synchronously inside the
+method InlineLedger::new — Wraps `ledger`.
+method InlineLedger::sweep — Deletes at most `max_rows` expired rows and returns how many it
+struct Ledger — The ledger state machine over one connection.
+method Ledger::complete — Stores the settled outcome of a live reservation.
+method Ledger::connection_mut — The driver's connection, for driver-level configuration and tests.
+method Ledger::open — Creates the schema on an empty database or checks an existing one,
+method Ledger::record_broadcast — Records a broadcast for a live reservation held by `lease`.
+method Ledger::release — Releases a live unsettled reservation held by `lease`.
+method Ledger::reserve — Reserves `key` or answers the stored state of its in-flight or
+method Ledger::stats — Counts live rows by state.
+method Ledger::sweep — Deletes at most `max_rows` expired rows and returns how many it
+enum OpenError — Why opening a ledger failed. Every variant leaves the storage as it
+enum StorageFault — A storage failure: why a ledger call answered
+enum Value — A statement parameter.
+module format — The stored format: schema version 2.
+struct format::Columns — The column values of one `settlements` row, as stored.
+enum format::FormatError — Why columns do not decode, or a row does not encode.
+constant format::MAX_OUTCOME_BYTES — Longest outcome text decoded. A stored outcome is a code, an amount
+constant format::OUTCOME_VERSION — The version of the outcome JSON (its `v` field).
+struct format::Row — A decoded `settlements` row.
+method format::Row::decode — Decodes stored columns.
+method format::Row::encode — Encodes the row as stored columns.
+enum format::RowState — Where a stored settlement stands.
+constant format::SCHEMA_VERSION — The schema version this crate reads and writes through the connection seam.
