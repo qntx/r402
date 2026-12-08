@@ -344,9 +344,7 @@ impl RpcClient {
             MISMATCH => return Err(chain_identity_fault()),
             _ => {}
         }
-        let value = self
-            .rpc_once(endpoint, "getGenesisHash", json!([]))
-            .await?;
+        let value = self.rpc_once(endpoint, "getGenesisHash", json!([])).await?;
         let Some(hash) = value.as_str() else {
             return Err(fault());
         };

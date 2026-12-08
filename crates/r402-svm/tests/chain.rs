@@ -574,14 +574,23 @@ async fn ata_sponsorship_budget() {
     let refused_extra = Some(object(&json!({"ataCreationRequired": true})));
     let refused_finished = requirements(&refused_actors, &refused_token, AMOUNT, refused_extra);
     let refused_request = request(&refused_actors, refused_finished).await;
-    let verified = verify_payment(&refused_actors.mechanism, &refused_actors.clock, &refused_request)
-        .await
-        .unwrap();
+    let verified = verify_payment(
+        &refused_actors.mechanism,
+        &refused_actors.clock,
+        &refused_request,
+    )
+    .await
+    .unwrap();
     assert!(verified.payer.is_some());
     let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&refused_actors.clock);
     let ledger = Arc::new(MemoryLedger::new(8, clock_trait));
-    let response =
-        settle_on_ledger(&refused_actors.mechanism, &refused_actors.clock, &refused_request, &ledger).await;
+    let response = settle_on_ledger(
+        &refused_actors.mechanism,
+        &refused_actors.clock,
+        &refused_request,
+        &ledger,
+    )
+    .await;
     assert!(!response.success, "{response:?}");
     assert!(
         response
@@ -1206,7 +1215,10 @@ async fn endpoint_failover_and_identity() {
         genesis_raw.as_str().unwrap()
     );
     let balance_raw = rpc
-        .call("getBalance", json!([actors.fee_address.to_string(),{"commitment":"confirmed"}]))
+        .call(
+            "getBalance",
+            json!([actors.fee_address.to_string(),{"commitment":"confirmed"}]),
+        )
         .await
         .unwrap();
     assert_eq!(
@@ -1283,7 +1295,12 @@ async fn wrong_chain_reference_fails_closed() {
     let finished = requirements(&good, &token, AMOUNT, None);
     let request = request(&good, finished).await;
     let outcome = mechanism
-        .verify(&request, &VerifyContext { now: good.clock.now() })
+        .verify(
+            &request,
+            &VerifyContext {
+                now: good.clock.now(),
+            },
+        )
         .await;
     assert!(outcome.is_err(), "verify must fault, got {outcome:?}");
     let ledger_clock: Arc<dyn Clock> = Arc::<SystemClock>::clone(&good.clock);
@@ -1305,7 +1322,10 @@ async fn wrong_chain_reference_fails_closed() {
     )
     .await;
     assert!(settled.is_err(), "settle must fault, got {settled:?}");
-    assert_eq!(rpc.token_balance(&token.merchant_ata).await, merchant_before);
+    assert_eq!(
+        rpc.token_balance(&token.merchant_ata).await,
+        merchant_before
+    );
     assert_eq!(rpc.lamports(&good.fee_address).await, fee_before);
     println!("scenario wrong-chain-reference: ok verify and settle fault, nothing sent");
 }
@@ -1329,7 +1349,9 @@ impl r402_svm::sponsor::SponsorBudget for CountingBudget {
         drop(charges);
         Box::pin(async move {
             if fault {
-                Err(r402_core::error::Fault::bare(r402_core::error::FaultKind::Network))
+                Err(r402_core::error::Fault::bare(
+                    r402_core::error::FaultKind::Network,
+                ))
             } else {
                 Ok(true)
             }
@@ -1479,9 +1501,13 @@ async fn sponsorship_no_creation_replay_and_concurrency() {
     )
     .await;
     let (_replay_token, replay_request) = sponsored_request(&replay_actors, &rpc).await;
-    verify_payment(&replay_actors.mechanism, &replay_actors.clock, &replay_request)
-        .await
-        .unwrap();
+    verify_payment(
+        &replay_actors.mechanism,
+        &replay_actors.clock,
+        &replay_request,
+    )
+    .await
+    .unwrap();
     let replay_clock: Arc<dyn Clock> = Arc::<SystemClock>::clone(&replay_actors.clock);
     let replay_ledger = Arc::new(MemoryLedger::new(8, replay_clock));
     let first = settle_direct(&replay_actors, &replay_request, &replay_ledger).await;
@@ -1533,4 +1559,3 @@ async fn sponsorship_no_creation_replay_and_concurrency() {
     );
     println!("scenario sponsorship-counting: ok no-creation 0, replay 1, concurrent 1");
 }
-

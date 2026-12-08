@@ -528,7 +528,6 @@ async fn a_send_to_a_mismatched_chain_is_refused_without_transmission() {
     );
 }
 
-
 fn failover_client(endpoints: Vec<RpcEndpoint>) -> RpcClient {
     RpcClient::new(
         &SOLANA_DEVNET.parse().unwrap(),
@@ -562,10 +561,7 @@ async fn reads_and_sends_fail_over_a_refused_port() {
         RpcEndpoint::parse(&sending.url).unwrap(),
     ]);
     assert_eq!(
-        client
-            .send_transaction(b"tx", &signature)
-            .await
-            .unwrap(),
+        client.send_transaction(b"tx", &signature).await.unwrap(),
         r402_svm::provider::Sent::Accepted
     );
     assert!(
@@ -584,10 +580,7 @@ async fn an_http_500_send_is_a_fault_without_failover() {
     ]);
     let signature = Signature::from([5; 64]);
     assert!(
-        client
-            .send_transaction(b"tx", &signature)
-            .await
-            .is_err(),
+        client.send_transaction(b"tx", &signature).await.is_err(),
         "a transmitted request that fails is a fault"
     );
     assert!(
@@ -614,12 +607,7 @@ async fn a_timed_out_send_does_not_try_another_endpoint() {
     ]);
     let signature = Signature::from([5; 64]);
     let start = Instant::now();
-    assert!(
-        client
-            .send_transaction(b"tx", &signature)
-            .await
-            .is_err()
-    );
+    assert!(client.send_transaction(b"tx", &signature).await.is_err());
     assert!(start.elapsed() < Duration::from_secs(2));
     assert!(
         !requests(&good).contains(&"sendTransaction".to_owned()),
@@ -652,10 +640,7 @@ async fn a_wrong_chain_endpoint_only_sees_identity_requests() {
         RpcEndpoint::parse(&accepted.url).unwrap(),
     ]);
     assert_eq!(
-        client
-            .send_transaction(b"tx", &signature)
-            .await
-            .unwrap(),
+        client.send_transaction(b"tx", &signature).await.unwrap(),
         r402_svm::provider::Sent::Accepted
     );
     for wrong_server in [&wrong, &sending] {
@@ -671,8 +656,7 @@ async fn a_wrong_chain_endpoint_only_sees_identity_requests() {
 async fn genesis_hash_and_balance_parse() {
     let hash = Hash::new_from_array([9; 32]);
     let text = hash.to_string();
-    let network: r402_core::network::Network =
-        format!("solana:{}", &text[..32]).parse().unwrap();
+    let network: r402_core::network::Network = format!("solana:{}", &text[..32]).parse().unwrap();
     let server = server_impl(text, |_, request| {
         if request.get("method").and_then(Value::as_str) == Some("getBalance") {
             Reply::Json(json!({"value": 42}))
@@ -711,8 +695,7 @@ async fn proxy_child_worker() {
     }
     let hash = Hash::new_from_array([9; 32]);
     let text = hash.to_string();
-    let network: r402_core::network::Network =
-        format!("solana:{}", &text[..32]).parse().unwrap();
+    let network: r402_core::network::Network = format!("solana:{}", &text[..32]).parse().unwrap();
     let blockhash = Hash::new_from_array([4; 32]);
     let blockhash_text = blockhash.to_string();
     let server = server_impl(text, move |_, request| {
@@ -784,4 +767,3 @@ async fn loopback_requests_bypass_configured_proxies() {
         "no connection ever reached the black-hole proxy"
     );
 }
-
