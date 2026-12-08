@@ -94,8 +94,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: wasm32
-      - run: cargo build -p r402-core --target wasm32-unknown-unknown
-      - run: cargo clippy -p r402-core --target wasm32-unknown-unknown -- -D warnings
+      - run: python3 tools/wasm.py
+      - run: cargo deny check
+      - run: cargo deny --target wasm32-unknown-unknown check
 
   wasm-node:
     name: wasm transport proof under Node

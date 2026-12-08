@@ -27,7 +27,7 @@ terms.
 | `cargo-fuzz` | Fuzz targets under `fuzz/` |
 | `just` | Task runner (`Justfile`) |
 | Node | `npx` runs taplo; Node also runs the wasm transport proof tests |
-| `wasm32-unknown-unknown` | Target for `r402-core` (`rustup target add wasm32-unknown-unknown`) |
+| `wasm32-unknown-unknown` | Target for every library crate except `r402-ledger-sqlite` (`rustup target add wasm32-unknown-unknown`) |
 
 ## Local gate
 
@@ -41,8 +41,9 @@ terms.
 | `test` | `cargo test --workspace --all-features` |
 | `features` | `cargo hack check --each-feature --no-dev-deps` |
 | `doc` | `RUSTDOCFLAGS="-D warnings" cargo doc` |
-| `deny` | `cargo deny check` |
-| `wasm` | wasm32 build and clippy of `r402-core` |
+| `deny` | `cargo deny check` for native and wasm32 dependency graphs |
+| `wasm` | wasm32 build and clippy matrix of every crate except `r402-ledger-sqlite` |
+| `wasm-size` | release size measurement of the wasm proof binary |
 | `wasm-test` | Node-hosted wasm-bindgen tests of the fetch transport under both RPC stacks |
 | `reqcheck` | requirement-to-test linkage check |
 | `deps` | dependency-direction check (`tools/check-deps.py`) |

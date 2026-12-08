@@ -256,7 +256,7 @@ and `auth-capture` written from their specs.
 - Gate for every PR: `cargo fmt --check` (nightly pin), `taplo fmt --check`, `cargo clippy --workspace --all-targets
   --all-features -- -D warnings`, `cargo test --workspace --all-features`, feature-matrix check (each crate with no
   default features and with each single feature), `RUSTDOCFLAGS="-D warnings" cargo doc`, `cargo deny check`,
-  wasm32 build of `r402-core`, `reqcheck`, dependency-direction check, and fuzz smoke (60 s per target) for touched
+  wasm32 build matrix of every crate except `r402-ledger-sqlite`, `reqcheck`, dependency-direction check, and fuzz smoke (60 s per target) for touched
   decoders.
 
 ## 9. Decisions on the dossier's open questions

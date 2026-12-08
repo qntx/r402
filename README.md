@@ -35,8 +35,20 @@ just ci
 ```
 
 runs the same checks as CI: formatting, clippy, tests, feature matrix,
-docs, `cargo deny`, the wasm32 build of `r402-core`, `reqcheck`, the
+docs, `cargo deny`, the wasm32 feature matrix, `reqcheck`, the
 dependency-direction check, the census and the README check.
+
+## WebAssembly
+
+Every publishable library crate except `r402-ledger-sqlite` builds for
+`wasm32-unknown-unknown`. Library crates never enable getrandom's JavaScript
+backends; the final wasm binary does that through feature unification. When a
+version is present in its dependency graph, the final binary declares the
+wasm-target dependency features `getrandom 0.4/wasm_js`, renamed getrandom
+0.3/`wasm_js`, and renamed getrandom 0.2/`js`. No `RUSTFLAGS` or custom
+`--cfg` is needed with getrandom 0.3.4/0.4.3. `python3 tools/wasm.py` checks
+the matrix, `just wasm-test` runs the Node proof, and `just wasm-size`
+measures the final binary.
 
 ## License
 
