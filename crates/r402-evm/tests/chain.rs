@@ -215,8 +215,15 @@ fn block_on<F: Future>(future: F) -> F::Output {
         .block_on(future)
 }
 
+fn probe_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .expect("probe client")
+}
+
 async fn rpc(url: &str, method: &str, params: Value) -> Value {
-    let response: Value = reqwest::Client::new()
+    let response: Value = probe_client()
         .post(url)
         .json(&json!({
             "jsonrpc": "2.0",
@@ -237,10 +244,7 @@ async fn rpc(url: &str, method: &str, params: Value) -> Value {
 }
 
 async fn wait_ready(anvil: &Anvil) {
-    let client = reqwest::Client::builder()
-        .no_proxy()
-        .build()
-        .expect("anvil probe client");
+    let client = probe_client();
     for _ in 0..600 {
         let ready = client
             .post(&anvil.url)
@@ -400,7 +404,7 @@ async fn install_multicall3(url: &str) {
 }
 
 async fn eth_call_reverts(url: &str, to: Address, data: &[u8]) -> bool {
-    let response: Value = reqwest::Client::new()
+    let response: Value = probe_client()
         .post(url)
         .json(&json!({
             "jsonrpc": "2.0",
