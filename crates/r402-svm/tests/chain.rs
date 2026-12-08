@@ -29,7 +29,7 @@ use std::time::{Duration, Instant};
 
 use base64::Engine;
 use chain::{
-    RPC_URL, SKIP_MESSAGE, SystemClock, TestRpc, TestToken, Validator, setup_token,
+    RPC_URL, SKIP_MESSAGE, SystemClock, TestRpc, TestToken, TokioSleeper, Validator, setup_token,
     setup_token_without_merchant, setup_transfer_fee_token, setup_transfer_hook_token,
     validator_network,
 };
@@ -50,16 +50,25 @@ use r402_svm::error::SvmErrorCode;
 use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
 use r402_svm::programs::{MEMO_PROGRAM, TOKEN_2022_PROGRAM, TOKEN_PROGRAM};
 use r402_svm::provider::{Provider, Submitter};
-use r402_svm::rpc::RpcEndpoint;
 use r402_svm::rpc::{RpcClient, RpcConfig, RpcSubmitter};
 use r402_svm::server::ExactSvmServer;
 use r402_svm::signer::{LocalSigner, Signer};
+use r402_transport::{Endpoint as RpcEndpoint, ReqwestTransport};
 use serde_json::{Map, Value, json};
 use solana_address::Address;
 use solana_keypair::{Keypair, Signer as _};
 use solana_message::VersionedMessage;
 use solana_signature::Signature;
 use solana_transaction::versioned::VersionedTransaction;
+
+fn rpc_config() -> RpcConfig {
+    RpcConfig {
+        timeout: Duration::from_secs(10),
+        read_retries: 2,
+        max_response_bytes: 1024 * 1024,
+        sleeper: Arc::new(TokioSleeper),
+    }
+}
 
 fn local_signer(keypair: &Keypair) -> Arc<dyn Signer> {
     let mut bytes = keypair.insecure_clone().to_bytes();
@@ -115,7 +124,8 @@ async fn actors_with_config(config: FacilitatorConfig) -> ChainActors {
         RpcClient::new(
             &network,
             vec![RpcEndpoint::parse(RPC_URL).unwrap()],
-            RpcConfig::default(),
+            Arc::new(ReqwestTransport::new().unwrap()),
+            rpc_config(),
         )
         .unwrap(),
     );
@@ -225,7 +235,7 @@ async fn settle_on_ledger_with_deadline(
         mechanism.settlement(),
         ledger_trait.as_ref(),
         clock.as_ref(),
-        &chain::TokioSleeper,
+        &TokioSleeper,
         deadline,
         Backoff {
             initial: Duration::from_millis(250),
@@ -498,7 +508,8 @@ async fn ata_sponsorship_budget() {
             RpcClient::new(
                 &network,
                 vec![RpcEndpoint::parse(RPC_URL).unwrap()],
-                RpcConfig::default(),
+                Arc::new(ReqwestTransport::new().unwrap()),
+                rpc_config(),
             )
             .unwrap(),
         );
@@ -838,7 +849,7 @@ async fn concurrent_spawn_settles() {
     let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&actors.clock);
     let ledger = Arc::new(MemoryLedger::new(8, Arc::<dyn Clock>::clone(&clock_trait)));
     let ledger_trait: Arc<dyn SettlementLedger> = ledger;
-    let sleeper: Arc<dyn Sleeper> = Arc::new(chain::TokioSleeper);
+    let sleeper: Arc<dyn Sleeper> = Arc::new(TokioSleeper);
     let deadline = actors.clock.now().saturating_add(Duration::from_secs(20));
     let job = |claimant: &'static str| SettleJob {
         request: request.clone(),
@@ -1156,7 +1167,8 @@ async fn budget_actors(
         RpcClient::new(
             rpc_network.as_ref().unwrap_or(&network),
             endpoints,
-            RpcConfig::default(),
+            Arc::new(ReqwestTransport::new().unwrap()),
+            rpc_config(),
         )
         .unwrap(),
     );
@@ -1272,7 +1284,8 @@ async fn wrong_chain_reference_fails_closed() {
         RpcClient::new(
             &wrong,
             vec![RpcEndpoint::parse(RPC_URL).unwrap()],
-            RpcConfig::default(),
+            Arc::new(ReqwestTransport::new().unwrap()),
+            rpc_config(),
         )
         .unwrap(),
     );
@@ -1313,7 +1326,7 @@ async fn wrong_chain_reference_fails_closed() {
         mechanism.settlement(),
         ledger_trait.as_ref(),
         good.clock.as_ref(),
-        &chain::TokioSleeper,
+        &TokioSleeper,
         good.clock.now().saturating_add(Duration::from_secs(10)),
         Backoff {
             initial: Duration::from_millis(100),
@@ -1395,7 +1408,7 @@ async fn settle_direct(
         actors.mechanism.settlement(),
         ledger_trait.as_ref(),
         actors.clock.as_ref(),
-        &chain::TokioSleeper,
+        &TokioSleeper,
         actors.clock.now().saturating_add(Duration::from_secs(30)),
         Backoff {
             initial: Duration::from_millis(250),
