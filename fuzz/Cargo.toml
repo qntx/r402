@@ -40,8 +40,8 @@ path = "../crates/r402-core"
 [dependencies.r402-evm]
 path = "../crates/r402-evm"
 
-[dependencies.r402-ledger-sqlite]
-path = "../crates/r402-ledger-sqlite"
+[dependencies.r402-ledger-sql]
+path = "../crates/r402-ledger-sql"
 
 [dependencies.alloy-primitives]
 version          = "1.7.3"

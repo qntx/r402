@@ -6,14 +6,4 @@ method Options::new — Options for at most `capacity` rows, with the default qu
 struct SqliteLedger — A settlement ledger in one SQLite file, shared by every process that
 method SqliteLedger::open — Opens the ledger at `path`, creating the file and its schema when
 method SqliteLedger::sweep — Deletes at most `max_rows` expired rows and returns how many it
-enum StorageFault — A storage failure: why a ledger call answered
-module format — The stored format: schema version 2.
-struct format::Columns — The column values of one `settlements` row, as stored.
-enum format::FormatError — Why columns do not decode, or a row does not encode.
-constant format::MAX_OUTCOME_BYTES — Longest outcome text decoded. A stored outcome is a code, an amount
-constant format::OUTCOME_VERSION — The version of the outcome JSON (its `v` field).
-struct format::Row — A decoded `settlements` row.
-method format::Row::decode — Decodes stored columns.
-method format::Row::encode — Encodes the row as stored columns.
-enum format::RowState — Where a stored settlement stands.
-constant format::SCHEMA_VERSION — The schema version this crate reads and writes (`PRAGMA user_version`).
+enum StorageFault — A storage failure: why a ledger call answered [`LedgerError::Unavailable`]

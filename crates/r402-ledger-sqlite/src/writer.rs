@@ -8,8 +8,8 @@ use std::thread::JoinHandle;
 use futures_channel::oneshot;
 use r402_core::BoxFuture;
 use r402_core::settlement::LedgerError;
+use r402_ledger_sql::StorageFault;
 
-use crate::error::StorageFault;
 use crate::store::Store;
 
 /// A call for the writer thread.

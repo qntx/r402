@@ -37,13 +37,18 @@ external service.
 - **Small stored surface.** Keys, lease tokens, claimant keys,
   transaction references, payers and outcomes; never payloads or
   signatures. The file carries a schema version and a version is
-  refused unless it is this build's (the `format` module documents it).
+  refused unless it is this build's (the shared `r402-ledger-sql`
+  format module documents it).
 
 SQLite is synchronous: each ledger owns one writer thread that takes
 calls from a bounded queue and answers them through one-shot channels,
 so the ledger works under any async runtime (or none). Opening blocks
 the calling thread; dropping the ledger finishes the queued calls and
 joins the thread.
+
+The stored format, statements and settlement transitions are shared
+with constrained SQL hosts by `r402-ledger-sql`; this crate is the
+native rusqlite driver around that state machine.
 
 Non-goals: several hosts (the write-ahead log needs memory shared on
 one host; a networked ledger is a separate backend behind the same

@@ -3124,6 +3124,7 @@ dependencies = [
  "futures-executor",
  "proptest",
  "r402-core",
+ "r402-ledger-sql",
  "r402-testkit",
  "rusqlite",
  "serde",
