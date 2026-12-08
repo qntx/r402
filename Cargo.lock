@@ -2978,6 +2978,7 @@ dependencies = [
  "r402-ledger-sqlite",
  "r402-server",
  "r402-svm",
+ "r402-transport",
 ]
 
 [[package]]
