@@ -237,8 +237,11 @@ async fn rpc(url: &str, method: &str, params: Value) -> Value {
 }
 
 async fn wait_ready(anvil: &Anvil) {
-    for _ in 0..100 {
-        let client = reqwest::Client::new();
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .expect("anvil probe client");
+    for _ in 0..600 {
         let ready = client
             .post(&anvil.url)
             .json(&json!({
