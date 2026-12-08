@@ -35,8 +35,49 @@ just ci
 ```
 
 runs the same checks as CI: formatting, clippy, tests, feature matrix,
-docs, `cargo deny`, the wasm32 build of `r402-core`, `reqcheck`, the
+docs, `cargo deny`, the wasm32 feature matrix, `reqcheck`, the
 dependency-direction check, the census and the README check.
+
+## WebAssembly
+
+Every publishable library crate except `r402-ledger-sqlite` builds for
+`wasm32-unknown-unknown`. The `r402-http` client layer is a reqwest-typed
+tower layer and is checked in the wasm matrix, but it is not linked into the
+proof cdylib; browser applications use the mechanism and server engines over
+the transport seam instead.
+
+Library crates never enable getrandom's JavaScript backends. The final wasm
+binary enables every getrandom version actually present in its graph through
+feature unification, in target-specific dependencies:
+
+```toml
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+getrandom   = { version = "0.4.3", default-features = false, features = ["std", "wasm_js"] }
+getrandom03 = { package = "getrandom", version = "0.3.4", default-features = false, features = ["wasm_js"] }
+getrandom02 = { package = "getrandom", version = "0.2.17", default-features = false, features = ["js"] }
+```
+
+Declare only the versions present in the application graph; the renamed
+dependencies above let distinct major versions coexist. In this workspace's
+proof graph the versions are pulled as follows:
+
+| graph | getrandom versions | dependency path |
+| --- | --- | --- |
+| server or remote-facilitator use through `r402-http` | 0.4.x | `r402-http` -> `getrandom` |
+| EVM facilitator/local signer | 0.4.x and 0.2.17 | `r402-evm` directly uses 0.4.x; `r402-evm` -> `alloy-signer(-local)` -> `elliptic-curve`/`k256` -> `rand_core` 0.6 -> `getrandom` 0.2.17 |
+| SVM keypair support | 0.4.x and 0.3.4 | `r402-svm` directly uses 0.4.x; `r402-svm` -> `solana-keypair` -> `rand` 0.9 -> `rand_core` 0.9 -> `getrandom` 0.3.4 |
+
+The direct backend dependencies exist only to unify features. An application
+that denies `unused_crate_dependencies` must reference them once in its final
+binary crate, for example `use getrandom02 as _;`, `use getrandom03 as _;`,
+and (when direct) `use getrandom as _;`. No `RUSTFLAGS` or
+custom `--cfg` is needed with getrandom 0.3.4/0.4.3: in
+`getrandom-0.3.4/src/backends.rs`, the backend selection branch is
+`cfg(all(target_arch = "wasm32", any(target_os = "unknown", target_os = "none")))`
+and the nested `cfg(feature = "wasm_js")` selects the JavaScript backend, so
+the crate feature alone is sufficient on `wasm32-unknown-unknown`.
+`python3 tools/wasm.py` checks the matrix, `just wasm-test` runs the Node
+proof, and `just wasm-size` measures the final binary.
 
 ## License
 

@@ -17,17 +17,14 @@ const PAYMENT_SIGNATURE: HeaderName = HeaderName::from_static("payment-signature
 const PAYMENT_REQUIRED: HeaderName = HeaderName::from_static("payment-required");
 const PAYMENT_RESPONSE: HeaderName = HeaderName::from_static("payment-response");
 
-/// A settlement receipt stored in response extensions.
-#[derive(Clone, Debug)]
-pub struct Receipt(pub SettleResponse);
-
-/// Reads the settlement receipt stored by [`PayService`].
+/// Decodes the settlement receipt carried by the `PAYMENT-RESPONSE` header.
+///
+/// This intentionally reads the wire header rather than response extensions:
+/// reqwest's wasm response type has no extensions, and the buyer API is the
+/// same on every target.
 #[must_use]
-pub fn receipt(response: &reqwest::Response) -> Option<&SettleResponse> {
-    response
-        .extensions()
-        .get::<Receipt>()
-        .map(|receipt| &receipt.0)
+pub fn receipt(response: &reqwest::Response) -> Option<SettleResponse> {
+    decode_receipt(response)
 }
 
 /// Why a paid request failed.
@@ -39,6 +36,14 @@ pub enum PayError {
     Payment(r402_client::PayError),
     /// The 402 `PAYMENT-REQUIRED` header did not decode.
     InvalidPaymentRequired(DecodeError),
+    /// The selected payment payload did not encode.
+    ///
+    /// Encoding a payload that was itself decoded as JSON cannot fail in
+    /// practice: `serde_json::Value` cannot hold non-finite numbers or
+    /// non-string object keys. The error variant keeps the failure explicit
+    /// instead of relying on a cfg-dependent future or returning the original
+    /// 402 response across an await.
+    Encode(serde_json::Error),
     /// The request body cannot be replayed.
     NotReplayable {
         /// The decoded payment offer, when one was present and valid.
@@ -54,6 +59,7 @@ impl fmt::Display for PayError {
             Self::InvalidPaymentRequired(error) => {
                 write!(f, "PAYMENT-REQUIRED did not decode: {error}")
             }
+            Self::Encode(error) => write!(f, "payment payload did not encode: {error}"),
             Self::NotReplayable { .. } => f.write_str("request body cannot be replayed"),
         }
     }
@@ -65,6 +71,7 @@ impl Error for PayError {
             Self::Http(error) => Some(error),
             Self::Payment(error) => Some(error),
             Self::InvalidPaymentRequired(error) => Some(error),
+            Self::Encode(error) => Some(error),
             Self::NotReplayable { .. } => None,
         }
     }
@@ -138,32 +145,37 @@ where
 {
     let host = host_with_port(request.url());
     let retry_request = request.try_clone();
-    let first = inner.call(request).await.map_err(PayError::Http)?;
-    if first.status() != reqwest::StatusCode::PAYMENT_REQUIRED {
-        return Ok(first);
-    }
-    let required = match decode_required(&first) {
-        Required::Present(required) => Some(required),
-        Required::Missing => None,
-        Required::Invalid(error) => return Err(PayError::InvalidPaymentRequired(error)),
-    };
-    let Some(retry_request) = retry_request else {
-        return Err(PayError::NotReplayable {
-            payment_required: required.map(Box::new),
-        });
-    };
-    let Some(required) = required else {
-        return Ok(first);
+    let (retry_request, required) = {
+        let first = inner.call(request).await.map_err(PayError::Http)?;
+        if first.status() != reqwest::StatusCode::PAYMENT_REQUIRED {
+            return Ok(first);
+        }
+        let required = match decode_required(&first) {
+            Required::Present(required) => Some(required),
+            Required::Missing => None,
+            Required::Invalid(error) => return Err(PayError::InvalidPaymentRequired(error)),
+        };
+        let Some(retry_request) = retry_request else {
+            return Err(PayError::NotReplayable {
+                payment_required: required.map(Box::new),
+            });
+        };
+        let Some(required) = required else {
+            return Ok(first);
+        };
+        (retry_request, required)
     };
     let payment = client
         .pay(&host, &required)
         .await
         .map_err(PayError::Payment)?;
-    let Ok(encoded) = header::encode(&payment.payload) else {
-        payment.release();
-        return Ok(first);
+    let encoded = match header::encode(&payment.payload) {
+        Ok(encoded) => encoded,
+        Err(error) => {
+            payment.release();
+            return Err(PayError::Encode(error));
+        }
     };
-    drop(first);
     let mut retry_request = retry_request;
     if let Ok(value) = reqwest::header::HeaderValue::from_str(&encoded) {
         retry_request.headers_mut().insert(PAYMENT_SIGNATURE, value);
@@ -171,11 +183,8 @@ where
     std::future::poll_fn(|cx| inner.poll_ready(cx))
         .await
         .map_err(PayError::Http)?;
-    let mut retry = inner.call(retry_request).await.map_err(PayError::Http)?;
+    let retry = inner.call(retry_request).await.map_err(PayError::Http)?;
     let settlement = decode_receipt(&retry);
-    if let Some(settlement) = settlement.clone() {
-        retry.extensions_mut().insert(Receipt(settlement));
-    }
     let release = retry.status() == reqwest::StatusCode::PAYMENT_REQUIRED
         && settlement
             .is_none_or(|settlement| !settlement.success && settlement.transaction.is_empty());
@@ -184,7 +193,6 @@ where
     }
     Ok(retry)
 }
-
 enum Required {
     Present(PaymentRequired),
     Missing,

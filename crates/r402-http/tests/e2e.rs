@@ -44,6 +44,15 @@ fn http() -> reqwest::Client {
         .build()
         .expect("loopback test client")
 }
+
+fn remote(url: reqwest::Url, config: RemoteConfig) -> RemoteFacilitator {
+    RemoteFacilitator::new(
+        url,
+        Arc::new(ReqwestTransport::with_client(http())),
+        Arc::new(TokioRuntime),
+        config,
+    )
+}
 use axum::routing::get;
 use r402_client::Client;
 use r402_core::BoxFuture;
@@ -69,6 +78,7 @@ use r402_http::{
 };
 use r402_server::{FacilitatorPort, Offer, ResourceServer, Route, ServerConfig};
 use r402_testkit::fake::{FakeClient, FakeMechanism, NETWORK};
+use r402_transport::ReqwestTransport;
 use serde_json::Value;
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
@@ -331,9 +341,8 @@ async fn harness_mode(
             let (task, facilitator_port) = serve(router).await;
             facilitator_url = Some(format!("http://127.0.0.1:{facilitator_port}/"));
             let url = facilitator_url.clone().unwrap().parse().unwrap();
-            let remote = RemoteFacilitator::with_client(
+            let remote = remote(
                 url,
-                http(),
                 RemoteConfig {
                     verify_timeout: Duration::from_millis(300),
                     settle_timeout: Duration::from_millis(900),
@@ -605,9 +614,8 @@ async fn lossy_settle_harness(variant: Variant, upfront: bool) -> Harness {
             let (task, facilitator_port) = serve(router).await;
             let base = format!("http://127.0.0.1:{facilitator_port}/");
             facilitator_url = Some(base.clone());
-            let remote = RemoteFacilitator::with_client(
+            let remote = remote(
                 base.parse().unwrap(),
-                http(),
                 RemoteConfig {
                     verify_timeout: Duration::from_millis(300),
                     settle_timeout: Duration::from_millis(900),
@@ -881,9 +889,8 @@ async fn restart_harness(
             let (task, facilitator_port) = serve(router).await;
             let base = format!("http://127.0.0.1:{facilitator_port}/");
             facilitator_url = Some(base.clone());
-            let remote = RemoteFacilitator::with_client(
+            let remote = remote(
                 base.parse().unwrap(),
-                http(),
                 RemoteConfig {
                     verify_timeout: Duration::from_millis(300),
                     settle_timeout: Duration::from_millis(900),
@@ -1254,9 +1261,8 @@ async fn audit_err_1_remote_facilitator_errors_never_carry_the_url() {
     let url: reqwest::Url = format!("http://127.0.0.1:{closed}/SECRET/?key=SECRET")
         .parse()
         .unwrap();
-    let remote = RemoteFacilitator::with_client(
+    let remote = remote(
         url,
-        http(),
         RemoteConfig {
             verify_timeout: Duration::from_millis(50),
             settle_timeout: Duration::from_millis(50),
@@ -1306,7 +1312,7 @@ async fn audit_arch_13_observer_and_debug_never_see_payloads() {
     assert!(!receipt_debug.contains("payload"));
 
     let url: reqwest::Url = "http://SECRET.invalid/".parse().unwrap();
-    let remote = RemoteFacilitator::with_client(url, http(), RemoteConfig::default());
+    let remote = remote(url, RemoteConfig::default());
     assert!(!format!("{remote:?}").contains("SECRET"));
 }
 
@@ -1814,9 +1820,8 @@ async fn timeout_seller(
     let url = format!("http://127.0.0.1:{facilitator_port}/")
         .parse()
         .unwrap();
-    let remote = RemoteFacilitator::with_client(
+    let remote = remote(
         url,
-        http(),
         RemoteConfig {
             verify_timeout: Duration::from_millis(300),
             settle_timeout: Duration::from_millis(900),
@@ -2124,11 +2129,10 @@ async fn facilitator_restart_reconciles_the_recorded_broadcast_once() {
     );
     let router = r402_facilitator::router(engine, RouterConfig::default());
     let (facilitator_task, facilitator_port) = serve(router).await;
-    let remote = RemoteFacilitator::with_client(
+    let remote = remote(
         format!("http://127.0.0.1:{facilitator_port}/")
             .parse()
             .unwrap(),
-        http(),
         RemoteConfig {
             verify_timeout: Duration::from_millis(300),
             settle_timeout: Duration::from_millis(900),
@@ -2464,8 +2468,7 @@ async fn remote_facilitator_base_path_is_preserved_with_or_without_slash() {
         format!("http://127.0.0.1:{port}/facilitator"),
         format!("http://127.0.0.1:{port}/facilitator/"),
     ] {
-        let remote =
-            RemoteFacilitator::with_client(base.parse().unwrap(), http(), RemoteConfig::default());
+        let remote = remote(base.parse().unwrap(), RemoteConfig::default());
         let supported = remote.supported().await;
         assert!(supported.is_ok(), "{base}: {supported:?}");
     }
@@ -2502,9 +2505,8 @@ async fn remote_facilitator_repeats_the_claimant_key_on_every_settle_attempt() {
         ));
     let (task, port) = serve(app).await;
     drop(task);
-    let remote = RemoteFacilitator::with_client(
+    let remote = remote(
         format!("http://127.0.0.1:{port}/").parse().unwrap(),
-        http(),
         RemoteConfig {
             retries: 1,
             retry_delay: Duration::ZERO,
@@ -2538,9 +2540,8 @@ async fn undecodable_facilitator_body_never_leaks_upstream_text() {
     let app = Router::new().route("/verify", axum::routing::post(invalid_verify));
     let (task, port) = serve(app).await;
     drop(task);
-    let remote = RemoteFacilitator::with_client(
+    let remote = remote(
         format!("http://127.0.0.1:{port}/").parse().unwrap(),
-        http(),
         RemoteConfig::default(),
     );
     let request = payment_request("decode-leak");
@@ -2551,4 +2552,416 @@ async fn undecodable_facilitator_body_never_leaks_upstream_text() {
         text.contains("facilitator response did not decode"),
         "{text}"
     );
+}
+
+struct CountingTransport {
+    inner: ReqwestTransport,
+    attempts: Arc<std::sync::atomic::AtomicUsize>,
+}
+
+impl r402_transport::HttpTransport for CountingTransport {
+    fn send<'a>(
+        &'a self,
+        request: r402_transport::Request<'a>,
+    ) -> BoxFuture<'a, Result<r402_transport::Response, r402_transport::TransportError>> {
+        self.attempts
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.inner.send(request)
+    }
+}
+
+fn counted_remote(
+    port: u16,
+    retries: usize,
+    timeout: Duration,
+) -> (RemoteFacilitator, Arc<std::sync::atomic::AtomicUsize>) {
+    let attempts = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let transport = CountingTransport {
+        inner: ReqwestTransport::with_client(http()),
+        attempts: Arc::clone(&attempts),
+    };
+    let remote = RemoteFacilitator::new(
+        format!("http://127.0.0.1:{port}/").parse().unwrap(),
+        Arc::new(transport),
+        Arc::new(TokioRuntime),
+        RemoteConfig {
+            verify_timeout: timeout,
+            settle_timeout: timeout,
+            supported_timeout: timeout,
+            retries,
+            retry_delay: Duration::ZERO,
+        },
+    );
+    (remote, attempts)
+}
+
+struct RawTcpServer {
+    port: u16,
+    attempts: Arc<std::sync::atomic::AtomicUsize>,
+    stop: Arc<std::sync::atomic::AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+impl Drop for RawTcpServer {
+    fn drop(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+        if let Some(thread) = self.thread.take() {
+            thread.join().unwrap();
+        }
+    }
+}
+
+fn raw_request_complete(request: &[u8]) -> bool {
+    let Some(header_end) = request.windows(4).position(|window| window == b"\r\n\r\n") else {
+        return false;
+    };
+    let headers = std::str::from_utf8(&request[..header_end]).unwrap_or("");
+    let content_length = headers
+        .lines()
+        .skip(1)
+        .filter_map(|line| line.split_once(':'))
+        .find(|(name, _)| name.trim().eq_ignore_ascii_case("content-length"))
+        .and_then(|(_, value)| value.trim().parse::<usize>().ok())
+        .unwrap_or(0);
+    request.len() >= header_end + 4 + content_length
+}
+
+fn read_raw_request(stream: &mut std::net::TcpStream) {
+    use std::io::Read as _;
+
+    let mut request = Vec::new();
+    let mut buffer = [0; 16 * 1024];
+    let deadline = std::time::Instant::now() + Duration::from_secs(1);
+    loop {
+        match stream.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(read) => {
+                request.extend_from_slice(&buffer[..read]);
+                if raw_request_complete(&request) {
+                    break;
+                }
+            }
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) && std::time::Instant::now() < deadline => {}
+            Err(_) => break,
+        }
+    }
+}
+
+fn raw_tcp_server(responses: Vec<String>) -> RawTcpServer {
+    use std::io::Write as _;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let stop = Arc::new(AtomicBool::new(false));
+    let thread = {
+        let attempts = Arc::clone(&attempts);
+        let stop = Arc::clone(&stop);
+        std::thread::spawn(move || {
+            let mut served = 0;
+            while served < responses.len() && !stop.load(Ordering::SeqCst) {
+                let Ok((mut stream, _)) = listener.accept() else {
+                    std::thread::yield_now();
+                    continue;
+                };
+                attempts.fetch_add(1, Ordering::SeqCst);
+                stream
+                    .set_read_timeout(Some(Duration::from_millis(20)))
+                    .unwrap();
+                read_raw_request(&mut stream);
+                stream.write_all(responses[served].as_bytes()).unwrap();
+                stream.flush().unwrap();
+                served += 1;
+            }
+        })
+    };
+    RawTcpServer {
+        port,
+        attempts,
+        stop,
+        thread: Some(thread),
+    }
+}
+
+fn raw_response(status: u16, body: &str) -> String {
+    format!(
+        "HTTP/1.1 {status} status\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+        body.len()
+    )
+}
+
+fn raw_truncated_response(status: u16, body: &str) -> String {
+    format!(
+        "HTTP/1.1 {status} status\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+        body.len() + 8
+    )
+}
+
+fn raw_oversized_response(status: u16) -> String {
+    format!(
+        "HTTP/1.1 {status} status\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+        r402_core::limits::MAX_JSON_BYTES + 1
+    )
+}
+
+fn raw_remote(port: u16, retries: usize, timeout: Duration) -> RemoteFacilitator {
+    remote(
+        format!("http://127.0.0.1:{port}/").parse().unwrap(),
+        RemoteConfig {
+            verify_timeout: timeout,
+            settle_timeout: timeout,
+            supported_timeout: timeout,
+            retries,
+            retry_delay: Duration::ZERO,
+        },
+    )
+}
+
+fn raw_attempts(server: &RawTcpServer) -> usize {
+    server.attempts.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn remote_ok_status_retry_rules_match_the_endpoint_table() {
+    let verify_server = raw_tcp_server(vec![raw_response(503, "{}"), raw_response(503, "{}")]);
+    let verify = raw_remote(verify_server.port, 1, Duration::from_secs(1));
+    let error = verify
+        .verify(&payment_request("status-verify"))
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert_eq!(raw_attempts(&verify_server), 2);
+
+    let supported_server = raw_tcp_server(vec![raw_response(500, "{}"), raw_response(500, "{}")]);
+    let supported = raw_remote(supported_server.port, 1, Duration::from_secs(1));
+    let error = supported.supported().await.unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert_eq!(raw_attempts(&supported_server), 2);
+
+    let settle_server = raw_tcp_server(vec![raw_response(503, "{}"), raw_response(503, "{}")]);
+    let settle = raw_remote(settle_server.port, 1, Duration::from_secs(1));
+    let claimant = ClaimantKey::new("status-settle").unwrap();
+    let error = settle
+        .settle(&payment_request("status-settle"), &claimant)
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert_eq!(raw_attempts(&settle_server), 2);
+
+    let settle_500_server = raw_tcp_server(vec![raw_response(500, "{}")]);
+    let settle_500 = raw_remote(settle_500_server.port, 1, Duration::from_secs(1));
+    let claimant = ClaimantKey::new("status-settle-500").unwrap();
+    let error = settle_500
+        .settle(&payment_request("status-settle-500"), &claimant)
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert_eq!(raw_attempts(&settle_500_server), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn remote_transport_error_status_rule_overrides_the_error_kind() {
+    let server = raw_tcp_server(vec![
+        raw_oversized_response(503),
+        raw_oversized_response(503),
+    ]);
+    let remote = raw_remote(server.port, 1, Duration::from_secs(1));
+    let error = remote
+        .verify(&payment_request("large-status"))
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert!(error_text(&error).contains("unexpected facilitator status"));
+    assert_eq!(raw_attempts(&server), 2);
+
+    let supported_server = raw_tcp_server(vec![
+        raw_oversized_response(500),
+        raw_oversized_response(500),
+    ]);
+    let supported = raw_remote(supported_server.port, 1, Duration::from_secs(1));
+    let error = supported.supported().await.unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert!(error_text(&error).contains("unexpected facilitator status"));
+    assert_eq!(raw_attempts(&supported_server), 2);
+
+    let settle_server = raw_tcp_server(vec![
+        raw_oversized_response(503),
+        raw_oversized_response(503),
+    ]);
+    let settle = raw_remote(settle_server.port, 1, Duration::from_secs(1));
+    let claimant = ClaimantKey::new("large-status-settle").unwrap();
+    let error = settle
+        .settle(&payment_request("large-status-settle"), &claimant)
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert!(error_text(&error).contains("unexpected facilitator status"));
+    assert_eq!(raw_attempts(&settle_server), 2);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn remote_oversized_body_on_a_decodable_status_is_not_retried() {
+    let server = raw_tcp_server(vec![raw_oversized_response(200)]);
+    let remote = raw_remote(server.port, 2, Duration::from_secs(1));
+    let error = remote
+        .verify(&payment_request("large-body"))
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert!(error_text(&error).contains("facilitator body too large"));
+    assert_eq!(raw_attempts(&server), 1);
+
+    let supported_server = raw_tcp_server(vec![raw_oversized_response(400)]);
+    let supported = raw_remote(supported_server.port, 2, Duration::from_secs(1));
+    let error = supported.supported().await.unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert!(error_text(&error).contains("facilitator body too large"));
+    assert_eq!(raw_attempts(&supported_server), 1);
+
+    let settle_server = raw_tcp_server(vec![raw_oversized_response(200)]);
+    let settle = raw_remote(settle_server.port, 2, Duration::from_secs(1));
+    let claimant = ClaimantKey::new("large-body-settle").unwrap();
+    let error = settle
+        .settle(&payment_request("large-body-settle"), &claimant)
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert!(error_text(&error).contains("facilitator body too large"));
+    assert_eq!(raw_attempts(&settle_server), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn remote_body_failure_on_a_decodable_status_is_not_retried() {
+    let server = raw_tcp_server(vec![raw_truncated_response(200, "{\"isValid\":true")]);
+    let remote = raw_remote(server.port, 2, Duration::from_secs(1));
+    let error = remote
+        .verify(&payment_request("broken-body"))
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert!(!error_text(&error).contains("facilitator body too large"));
+    assert_eq!(raw_attempts(&server), 1);
+
+    let supported_server = raw_tcp_server(vec![raw_truncated_response(400, "{\"kinds\":")]);
+    let supported = raw_remote(supported_server.port, 2, Duration::from_secs(1));
+    let error = supported.supported().await.unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert!(!error_text(&error).contains("facilitator body too large"));
+    assert_eq!(raw_attempts(&supported_server), 1);
+
+    let settle_server = raw_tcp_server(vec![raw_truncated_response(200, "{\"success\":")]);
+    let settle = raw_remote(settle_server.port, 2, Duration::from_secs(1));
+    let claimant = ClaimantKey::new("broken-body-settle").unwrap();
+    let error = settle
+        .settle(&payment_request("broken-body-settle"), &claimant)
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert!(!error_text(&error).contains("facilitator body too large"));
+    assert_eq!(raw_attempts(&settle_server), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn remote_statusless_connect_is_retried_for_every_endpoint() {
+    let closed = raw_tcp_server(vec![]);
+    let connect_port = closed.port;
+    drop(closed);
+
+    let (verify, verify_attempts) = counted_remote(connect_port, 1, Duration::from_millis(100));
+    let error = verify
+        .verify(&payment_request("connect-verify"))
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert_eq!(verify_attempts.load(std::sync::atomic::Ordering::SeqCst), 2);
+
+    let (supported, supported_attempts) =
+        counted_remote(connect_port, 1, Duration::from_millis(100));
+    let error = supported.supported().await.unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert_eq!(
+        supported_attempts.load(std::sync::atomic::Ordering::SeqCst),
+        2
+    );
+
+    let (settle, settle_attempts) = counted_remote(connect_port, 1, Duration::from_millis(100));
+    let claimant = ClaimantKey::new("connect-settle").unwrap();
+    let error = settle
+        .settle(&payment_request("connect-settle"), &claimant)
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Network);
+    assert_eq!(settle_attempts.load(std::sync::atomic::Ordering::SeqCst), 2);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn remote_statusless_timeout_is_not_retried_for_settle_but_is_for_verify() {
+    use std::io::Read as _;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    fn hanging_server() -> RawTcpServer {
+        let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let attempts = Arc::new(AtomicUsize::new(0));
+        let stop = Arc::new(AtomicBool::new(false));
+        let thread = {
+            let attempts = Arc::clone(&attempts);
+            let stop = Arc::clone(&stop);
+            std::thread::spawn(move || {
+                let mut streams = Vec::new();
+                while !stop.load(Ordering::SeqCst) {
+                    if let Ok((stream, _)) = listener.accept() {
+                        attempts.fetch_add(1, Ordering::SeqCst);
+                        stream
+                            .set_read_timeout(Some(Duration::from_millis(5)))
+                            .unwrap();
+                        streams.push(stream);
+                    }
+                    for stream in &mut streams {
+                        let mut input = [0; 1024];
+                        drop(stream.read(&mut input));
+                    }
+                    std::thread::yield_now();
+                }
+            })
+        };
+        RawTcpServer {
+            port,
+            attempts,
+            stop,
+            thread: Some(thread),
+        }
+    }
+
+    let verify_server = hanging_server();
+    let verify = raw_remote(verify_server.port, 1, Duration::from_millis(30));
+    let error = verify
+        .verify(&payment_request("timeout-verify"))
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Timeout);
+    assert_eq!(raw_attempts(&verify_server), 2);
+
+    let supported_server = hanging_server();
+    let supported = raw_remote(supported_server.port, 1, Duration::from_millis(30));
+    let error = supported.supported().await.unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Timeout);
+    assert_eq!(raw_attempts(&supported_server), 2);
+
+    let settle_server = hanging_server();
+    let settle = raw_remote(settle_server.port, 1, Duration::from_millis(30));
+    let claimant = ClaimantKey::new("timeout-settle").unwrap();
+    let error = settle
+        .settle(&payment_request("timeout-settle"), &claimant)
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), FaultKind::Timeout);
+    assert_eq!(raw_attempts(&settle_server), 1);
 }

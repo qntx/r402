@@ -14,15 +14,26 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 default = ["evm", "svm"]
-evm     = ["r402-evm/facilitator", "r402-evm/rpc", "r402-evm/client", "r402-evm/server"]
-svm     = ["r402-svm/facilitator", "r402-svm/rpc", "r402-svm/client", "r402-svm/server"]
+evm     = ["dep:r402-evm", "r402-evm/facilitator", "r402-evm/rpc", "r402-evm/client", "r402-evm/server", "r402-evm/local-signer"]
+svm     = ["dep:r402-svm", "r402-svm/facilitator", "r402-svm/rpc", "r402-svm/client", "r402-svm/server", "r402-svm/keypair"]
 
-[target.'cfg(target_arch = "wasm32")'.dependencies]
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 r402-core.workspace            = true
+r402-client.workspace          = true
+r402-server.workspace          = true
+r402-facilitator               = { workspace = true, features = ["axum"] }
+r402-http                      = { workspace = true, features = ["server", "in-process"] }
 r402-transport                 = { workspace = true }
 r402-evm                       = { workspace = true, optional = true }
 r402-svm                       = { workspace = true, optional = true }
 futures-channel                = { workspace = true }
+serde.workspace                = true
+serde_json.workspace           = true
+axum.workspace                 = true
+bytes.workspace                = true
+http.workspace                 = true
+http-body-util.workspace       = true
+tower                          = { workspace = true, features = ["util"] }
 getrandom                      = { workspace = true, features = ["wasm_js"] }
 getrandom02                    = { workspace = true, features = ["js"] }
 getrandom03                    = { workspace = true, features = ["wasm_js"] }
@@ -31,7 +42,7 @@ wasm-bindgen.workspace         = true
 wasm-bindgen-futures.workspace = true
 web-sys                        = { workspace = true, features = ["AbortSignal", "Headers", "ReadableStream", "ReadableStreamDefaultReader", "Request", "RequestInit", "Response"] }
 
-[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dev-dependencies]
 alloy-primitives.workspace  = true
 solana-signature.workspace  = true
 serde_json.workspace        = true

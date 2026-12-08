@@ -20,3 +20,9 @@
 - Wire error codes come from `ErrorCode` or a mechanism enum implementing `AsErrorCode`, never from string literals at use sites.
 - `EXTENSION-RESPONSES` data never gets a field on a buyer-facing type.
 - Run the gate with `just ci`; refresh vendored requirements and vectors only through `crates/r402-conformance/vendor.py`.
+
+## Commands
+
+- `just wasm` — build and clippy the wasm32 workspace feature matrix.
+- `just wasm-test` — run the Node-hosted wasm transport proof.
+- `just wasm-size` — measure release wasm binaries raw, after `wasm-opt -Oz`, and gzipped.
