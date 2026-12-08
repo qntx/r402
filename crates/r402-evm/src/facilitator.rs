@@ -469,6 +469,12 @@ mod tests {
     }
 
     impl Provider for TestProvider {
+        fn chain_id(&self) -> BoxFuture<'_, Result<u64, Fault>> {
+            Box::pin(async { Ok(1) })
+        }
+        fn balance(&self, _: Address) -> BoxFuture<'_, Result<U256, Fault>> {
+            Box::pin(async { Ok(U256::ZERO) })
+        }
         fn code(&self, address: Address) -> BoxFuture<'_, Result<Bytes, Fault>> {
             self.state.lock().unwrap().code_calls += 1;
             Box::pin(async move {

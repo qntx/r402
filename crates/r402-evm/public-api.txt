@@ -43,8 +43,10 @@ struct provider::CallRequest — A contract call.
 struct provider::FeeData — Current fee market data.
 struct provider::Log — One receipt log.
 trait provider::Provider — Read access plus raw-transaction send. Every implementation method is one
+trait method provider::Provider::balance — Account balance in wei at the latest block, full 256-bit value.
 trait method provider::Provider::block_number — Current chain head block number.
 trait method provider::Provider::call — Executes a read-only call.
+trait method provider::Provider::chain_id — The chain id the endpoint serves.
 trait method provider::Provider::code — Bytecode at `address`; empty means no contract code.
 trait method provider::Provider::estimate_gas — Estimates gas, returning revert data when execution fails.
 trait method provider::Provider::fees — Current fee data.
@@ -61,7 +63,8 @@ struct rpc::RpcEndpoint — A redacted RPC endpoint. Display and Debug contain o
 method rpc::RpcEndpoint::parse — Parses an HTTP(S) endpoint. The input is never echoed in errors.
 struct rpc::RpcEndpointError — Invalid endpoint URL.
 struct rpc::RpcProvider — JSON-RPC implementation of [`Provider`].
-method rpc::RpcProvider::new — Builds a provider. The reqwest client is HTTP/1.1-only, disables all proxies,
+method rpc::RpcProvider::new — Builds a provider for `network`. The reqwest client is HTTP/1.1-only,
+enum rpc::RpcProviderError — Why an [`RpcProvider`] could not be built. No endpoint text is carried.
 module server — Resource-server pricing and requirements completion.
 struct server::ExactEvmServer — Exact-EVM server mechanism.
 method server::ExactEvmServer::new — A server supporting authorization and upfront payment for both exact

@@ -234,6 +234,9 @@ pub enum FaultKind {
     Task,
     /// The randomness source a claimant key is drawn from failed.
     Randomness,
+    /// An RPC endpoint serves a different chain than the network it was
+    /// configured for.
+    ChainIdentity,
 }
 
 impl fmt::Display for FaultKind {
@@ -245,6 +248,7 @@ impl fmt::Display for FaultKind {
             Self::Timeout => "timeout fault",
             Self::Task => "task fault",
             Self::Randomness => "randomness fault",
+            Self::ChainIdentity => "chain identity fault",
         })
     }
 }

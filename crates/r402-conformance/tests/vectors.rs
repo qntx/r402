@@ -43,6 +43,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use solana_address::Address;
+use solana_hash::Hash;
 
 const FILES: [&str; 4] = [
     "sdk-tests-go.json",
@@ -462,6 +463,17 @@ const fn chain_fault() -> Fault {
 }
 
 impl Provider for FaultProvider {
+    fn genesis_hash(&self) -> r402_core::BoxFuture<'_, Result<Hash, Fault>> {
+        Box::pin(async { Err(chain_fault()) })
+    }
+
+    fn balance<'a>(
+        &'a self,
+        _address: &'a Address,
+    ) -> r402_core::BoxFuture<'a, Result<u64, Fault>> {
+        Box::pin(async { Err(chain_fault()) })
+    }
+
     fn account<'a>(
         &'a self,
         _address: &'a Address,

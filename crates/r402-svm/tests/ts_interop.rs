@@ -30,7 +30,7 @@ use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use chain::{RPC_URL, SystemClock, TestRpc, Validator, setup_token};
+use chain::{RPC_URL, SystemClock, TestRpc, Validator, setup_token, validator_network};
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::{
     ClientMechanism, FacilitatorMechanism, PayloadContext, ServerMechanism, VerifyContext,
@@ -42,7 +42,6 @@ use r402_core::version::X402Version;
 use r402_core::wire::{PaymentPayload, PaymentRequest, PaymentRequirements, SupportedKind};
 use r402_svm::client::{ClientConfig, ExactSvmClient};
 use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
-use r402_svm::networks::SOLANA_DEVNET;
 use r402_svm::programs::{TOKEN_2022_PROGRAM, TOKEN_PROGRAM};
 use r402_svm::provider::{Provider, Submitter};
 use r402_svm::rpc::{RpcClient, RpcConfig, RpcSubmitter};
@@ -58,6 +57,7 @@ fn local_signer(keypair: &Keypair) -> Arc<dyn Signer> {
 }
 
 struct Actors {
+    network: r402_core::network::Network,
     buyer: Keypair,
     merchant: Keypair,
     fee: Keypair,
@@ -74,7 +74,15 @@ async fn actors() -> Actors {
     test_rpc.airdrop(&buyer.pubkey(), 2_000_000_000).await;
     test_rpc.airdrop(&fee.pubkey(), 2_000_000_000).await;
 
-    let rpc = Arc::new(RpcClient::new(RPC_URL, RpcConfig::default()).unwrap());
+    let network = validator_network(&test_rpc).await;
+    let rpc = Arc::new(
+        RpcClient::new(
+            &network,
+            vec![r402_svm::rpc::RpcEndpoint::parse(RPC_URL).unwrap()],
+            RpcConfig::default(),
+        )
+        .unwrap(),
+    );
     let provider: Arc<dyn Provider> = Arc::<RpcClient>::clone(&rpc);
     let submitter: Arc<dyn Submitter> = Arc::new(RpcSubmitter::new(
         Arc::<RpcClient>::clone(&rpc),
@@ -84,7 +92,7 @@ async fn actors() -> Actors {
     let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&clock);
     let mechanism = Arc::new(
         ExactSvmFacilitator::new(
-            SOLANA_DEVNET.parse().unwrap(),
+            network.clone(),
             provider,
             submitter,
             clock_trait,
@@ -100,6 +108,7 @@ async fn actors() -> Actors {
     )
     .unwrap();
     Actors {
+        network,
         buyer,
         merchant,
         fee,
@@ -119,7 +128,7 @@ fn requirements(
     amount: u64,
     extra: Option<Map<String, Value>>,
 ) -> PaymentRequirements {
-    let network = SOLANA_DEVNET.parse().unwrap();
+    let network = actors.network.clone();
     let draft = PaymentRequirements {
         scheme: "exact".parse().unwrap(),
         network,

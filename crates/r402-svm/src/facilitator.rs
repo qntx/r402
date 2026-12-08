@@ -127,6 +127,20 @@ impl ExactSvmFacilitator {
             ata_creation_sponsored,
         })
     }
+
+    /// Configures the per-payer sponsorship allowance of the settlement.
+    #[must_use]
+    pub fn sponsor_budget(mut self, budget: Arc<dyn crate::sponsor::SponsorBudget>) -> Self {
+        self.settlement.set_sponsor_budget(budget);
+        self
+    }
+
+    /// Configures the observer of sponsorship decisions.
+    #[must_use]
+    pub fn sponsor_observer(mut self, observer: Arc<dyn crate::sponsor::SponsorObserver>) -> Self {
+        self.settlement.set_sponsor_observer(observer);
+        self
+    }
 }
 
 impl FacilitatorMechanism for ExactSvmFacilitator {

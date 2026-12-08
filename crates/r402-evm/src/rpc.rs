@@ -4,15 +4,17 @@
 //! are decode faults here: exact settlement transactions must be contract calls.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 
 use alloy_json_rpc::RpcError;
-use alloy_primitives::{Address, B256, Bytes};
+use alloy_primitives::{Address, B256, Bytes, U256};
 use alloy_rpc_client::RpcClient;
 use alloy_transport::{TransportError, TransportErrorKind};
 use alloy_transport_http::{Http, reqwest};
 use r402_core::BoxFuture;
 use r402_core::error::{Fault, FaultKind};
+use r402_core::network::Network;
 use r402_core::time::Sleeper;
 use serde_json::{Value, json};
 
@@ -61,6 +63,20 @@ impl std::fmt::Display for RpcEndpoint {
 #[error("invalid RPC endpoint")]
 pub struct RpcEndpointError;
 
+/// Why an [`RpcProvider`] could not be built. No endpoint text is carried.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum RpcProviderError {
+    /// No endpoint is configured.
+    #[error("no RPC endpoint configured")]
+    NoEndpoint,
+    /// The network has no eip155 chain id.
+    #[error("the network has no eip155 chain id")]
+    NotEvm,
+    /// The HTTP transport could not be constructed.
+    #[error("cannot build the HTTP transport")]
+    Http,
+}
+
 /// Retry, timeout and sleeper configuration.
 pub struct RpcConfig {
     /// Per-request timeout enforced by reqwest.
@@ -99,14 +115,30 @@ enum RpcFault {
     NoTransactionTarget,
 }
 
+const UNKNOWN: u8 = 0;
+const VERIFIED: u8 = 1;
+const MISMATCH: u8 = 2;
+
 struct Endpoint {
     client: RpcClient,
     redacted: RpcEndpoint,
+    identity: AtomicU8,
 }
+
+/// The endpoint serves a different chain than the configured network.
+#[derive(Debug, thiserror::Error)]
+#[error("endpoint serves a different chain than the configured network")]
+struct ChainMismatch;
+
+/// The identity answer of an endpoint could not be decoded.
+#[derive(Debug, thiserror::Error)]
+#[error("endpoint chain id answer could not be decoded")]
+struct BadIdentity;
 
 /// JSON-RPC implementation of [`Provider`].
 pub struct RpcProvider {
     endpoints: Vec<Endpoint>,
+    network_id: u64,
     config: RpcConfig,
 }
 
@@ -121,6 +153,11 @@ impl std::fmt::Debug for RpcConfig {
     }
 }
 
+fn chain_id_value(value: &Value) -> Option<u64> {
+    let text = value.as_str()?;
+    u64::from_str_radix(text.strip_prefix("0x").unwrap_or(text), 16).ok()
+}
+
 impl std::fmt::Debug for RpcProvider {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let endpoints = self
@@ -130,28 +167,41 @@ impl std::fmt::Debug for RpcProvider {
             .collect::<Vec<_>>();
         f.debug_struct("RpcProvider")
             .field("endpoints", &endpoints)
+            .field("network_id", &self.network_id)
             .field("config", &self.config)
             .finish()
     }
 }
 
 impl RpcProvider {
-    /// Builds a provider. The reqwest client is HTTP/1.1-only, disables all proxies,
-    /// and applies `config.timeout` to every request.
+    /// Builds a provider for `network`. The reqwest client is HTTP/1.1-only,
+    /// disables all proxies, and applies `config.timeout` to every request.
+    ///
+    /// Every endpoint is fenced before its first use: one `eth_chainId`
+    /// request decides whether it serves the configured chain. An endpoint
+    /// that answers a different chain id is never used again; one whose
+    /// identity cannot be established stays unused until a later attempt
+    /// succeeds.
     ///
     /// # Errors
-    /// Returns [`RpcEndpointError`] when no endpoint is configured or the HTTP transport
-    /// cannot be constructed.
-    pub fn new(endpoints: Vec<RpcEndpoint>, config: RpcConfig) -> Result<Self, RpcEndpointError> {
+    /// Returns [`RpcProviderError`] when no endpoint is configured, the
+    /// network has no eip155 chain id or the HTTP transport cannot be
+    /// constructed.
+    pub fn new(
+        network: &Network,
+        endpoints: Vec<RpcEndpoint>,
+        config: RpcConfig,
+    ) -> Result<Self, RpcProviderError> {
         if endpoints.is_empty() {
-            return Err(RpcEndpointError);
+            return Err(RpcProviderError::NoEndpoint);
         }
+        let network_id = crate::networks::chain_id(network).ok_or(RpcProviderError::NotEvm)?;
         let http = reqwest::Client::builder()
             .timeout(config.timeout)
             .http1_only()
             .no_proxy()
             .build()
-            .map_err(|_| RpcEndpointError)?;
+            .map_err(|_| RpcProviderError::Http)?;
         let endpoints = endpoints
             .into_iter()
             .map(|redacted| {
@@ -159,10 +209,41 @@ impl RpcProvider {
                 Endpoint {
                     client: RpcClient::new(transport, false),
                     redacted,
+                    identity: AtomicU8::new(UNKNOWN),
                 }
             })
             .collect();
-        Ok(Self { endpoints, config })
+        Ok(Self {
+            endpoints,
+            network_id,
+            config,
+        })
+    }
+
+    /// Establishes the endpoint's chain identity before its first use.
+    /// A mismatch is permanent; a transport or decode failure leaves the
+    /// endpoint unknown and fails the attempt with the identity fault.
+    async fn gate(&self, endpoint: &Endpoint) -> Result<(), TransportError> {
+        match endpoint.identity.load(Ordering::Acquire) {
+            VERIFIED => return Ok(()),
+            MISMATCH => return Err(TransportErrorKind::custom(ChainMismatch)),
+            _ => {}
+        }
+        let value = endpoint
+            .client
+            .request::<_, Value>("eth_chainId", json!([]))
+            .await?;
+        match chain_id_value(&value) {
+            Some(id) if id == self.network_id => {
+                endpoint.identity.store(VERIFIED, Ordering::Release);
+                Ok(())
+            }
+            Some(_) => {
+                endpoint.identity.store(MISMATCH, Ordering::Release);
+                Err(TransportErrorKind::custom(ChainMismatch))
+            }
+            None => Err(TransportErrorKind::custom(BadIdentity)),
+        }
     }
 
     fn jitter(&self, attempt: usize) -> Duration {
@@ -185,7 +266,10 @@ impl RpcProvider {
             let Some(endpoint) = self.endpoints.get(attempt % self.endpoints.len()) else {
                 return Err(TransportErrorKind::backend_gone());
             };
-            let result = endpoint.client.request(method, params.clone()).await;
+            let result = match self.gate(endpoint).await {
+                Ok(()) => endpoint.client.request(method, params.clone()).await,
+                Err(error) => Err(error),
+            };
             let terminal_revert = matches!(method, "eth_call" | "eth_estimateGas")
                 && matches!(
                     &result,
@@ -211,6 +295,14 @@ impl RpcProvider {
 }
 
 fn fault(err: &TransportError) -> Fault {
+    if let RpcError::Transport(TransportErrorKind::Custom(error)) = err {
+        if error.downcast_ref::<ChainMismatch>().is_some() {
+            return Fault::new(FaultKind::ChainIdentity, ChainMismatch);
+        }
+        if error.downcast_ref::<BadIdentity>().is_some() {
+            return Fault::new(FaultKind::Network, RpcFault::Decode);
+        }
+    }
     let source = match err {
         RpcError::ErrorResp(payload) => RpcFault::Rpc(payload.code),
         RpcError::NullResp | RpcError::SerError(_) | RpcError::DeserError { .. } => {
@@ -265,6 +357,13 @@ fn hex_u128(v: &Value) -> Result<u128, Fault> {
         .as_str()
         .ok_or_else(|| Fault::new(FaultKind::Network, RpcFault::Decode))?;
     u128::from_str_radix(s.strip_prefix("0x").unwrap_or(s), 16)
+        .map_err(|_| Fault::new(FaultKind::Network, RpcFault::Decode))
+}
+fn hex_u256(v: &Value) -> Result<U256, Fault> {
+    let s = v
+        .as_str()
+        .ok_or_else(|| Fault::new(FaultKind::Network, RpcFault::Decode))?;
+    U256::from_str_radix(s.strip_prefix("0x").unwrap_or(s), 16)
         .map_err(|_| Fault::new(FaultKind::Network, RpcFault::Decode))
 }
 fn topic(v: &Value) -> Result<B256, Fault> {
@@ -336,13 +435,16 @@ async fn send_once(endpoint: &Endpoint, param: &Value) -> Result<Option<SendOutc
     }
 }
 
-async fn send_all(endpoints: &[Endpoint], param: &Value) -> Result<SendOutcome, Fault> {
-    let mut endpoints = endpoints.iter();
+async fn send_all(provider: &RpcProvider, param: &Value) -> Result<SendOutcome, Fault> {
+    let mut endpoints = provider.endpoints.iter();
     let mut outcome = None;
     while outcome.is_none() {
         let Some(endpoint) = endpoints.next() else {
             break;
         };
+        if provider.gate(endpoint).await.is_err() {
+            continue;
+        }
         outcome = send_once(endpoint, param).await?;
     }
     Ok(outcome.unwrap_or(SendOutcome::Rejected(SendRejection::Unreachable)))
@@ -431,7 +533,7 @@ impl Provider for RpcProvider {
     fn send_raw<'a>(&'a self, raw: &'a Bytes) -> BoxFuture<'a, Result<SendOutcome, Fault>> {
         Box::pin(async move {
             let param = json!([format!("0x{}", alloy_primitives::hex::encode(raw))]);
-            send_all(&self.endpoints, &param).await
+            send_all(self, &param).await
         })
     }
     fn transaction_input(
@@ -515,6 +617,22 @@ impl Provider for RpcProvider {
                 .await
                 .map_err(|e| fault(&e))
                 .and_then(|v| hex_u64(&v))
+        })
+    }
+    fn chain_id(&self) -> BoxFuture<'_, Result<u64, Fault>> {
+        Box::pin(async move {
+            self.read("eth_chainId", json!([]))
+                .await
+                .map_err(|e| fault(&e))
+                .and_then(|v| hex_u64(&v))
+        })
+    }
+    fn balance(&self, account: Address) -> BoxFuture<'_, Result<U256, Fault>> {
+        Box::pin(async move {
+            self.read("eth_getBalance", json!([account, "latest"]))
+                .await
+                .map_err(|e| fault(&e))
+                .and_then(|v| hex_u256(&v))
         })
     }
 }
@@ -683,13 +801,25 @@ mod tests {
         .expect("endpoint")
     }
 
+    fn network() -> Network {
+        "eip155:1".parse().expect("network")
+    }
+
+    fn chainid() -> Reply {
+        result(json!("0x1"))
+    }
+
     fn make_provider(stubs: &[&Stub], config: RpcConfig) -> RpcProvider {
-        RpcProvider::new(stubs.iter().map(|stub| endpoint(stub)).collect(), config)
-            .expect("provider")
+        RpcProvider::new(
+            &network(),
+            stubs.iter().map(|stub| endpoint(stub)).collect(),
+            config,
+        )
+        .expect("provider")
     }
 
     fn send_reply(reply: Reply) -> Result<SendOutcome, Fault> {
-        let stub = Stub::start(vec![reply]);
+        let stub = Stub::start(vec![chainid(), reply]);
         let sleeper = Arc::new(RecordingSleeper {
             sleeps: Mutex::new(Vec::new()),
         });
@@ -765,7 +895,7 @@ mod tests {
             data: Bytes::new(),
         };
 
-        let stub = Stub::start(vec![revert_error(Some("0x1234"))]);
+        let stub = Stub::start(vec![chainid(), revert_error(Some("0x1234"))]);
         let sleeper = Arc::new(RecordingSleeper {
             sleeps: Mutex::new(Vec::new()),
         });
@@ -774,11 +904,18 @@ mod tests {
             run(provider.call(&request)).expect("call"),
             CallOutcome::Reverted(Bytes::from_static(&[0x12, 0x34]))
         );
-        assert_eq!(stub.request_count(), 1, "a revert is terminal, not retried");
-        let sent = stub.requests.lock().expect("requests")[0].clone();
+        assert_eq!(stub.request_count(), 2, "identity plus one terminal revert");
+        let sent = stub
+            .requests
+            .lock()
+            .expect("requests")
+            .iter()
+            .find(|request| request["method"] == "eth_call")
+            .expect("eth_call request")
+            .clone();
         assert!(sent["params"][0].get("from").is_none());
 
-        let stub = Stub::start(vec![revert_error(None)]);
+        let stub = Stub::start(vec![chainid(), revert_error(None)]);
         let sleeper = Arc::new(RecordingSleeper {
             sleeps: Mutex::new(Vec::new()),
         });
@@ -787,12 +924,17 @@ mod tests {
             run(estimate_provider.estimate_gas(&request)).expect("estimate"),
             Err(Bytes::new())
         );
-        assert_eq!(stub.request_count(), 1);
+        assert_eq!(
+            stub.request_count(),
+            2,
+            "identity plus one terminal estimate"
+        );
     }
 
     #[test]
     fn reads_retry_bounded_times_with_full_jitter() {
         let stub = Stub::start(vec![
+            chainid(),
             error(-32000, "temporary"),
             error(-32000, "temporary"),
             result(json!("0x2a")),
@@ -802,11 +944,17 @@ mod tests {
         });
         let provider = make_provider(&[&stub], config(2, Arc::clone(&sleeper)));
         assert_eq!(run(provider.block_number()).expect("block number"), 42);
-        assert_eq!(stub.request_count(), 3);
-        assert!(
+        assert_eq!(
+            stub.request_count(),
+            4,
+            "one identity request plus three attempts"
+        );
+        assert_eq!(
             stub.methods()
                 .iter()
-                .all(|method| method == "eth_blockNumber")
+                .filter(|method| method.as_str() == "eth_blockNumber")
+                .count(),
+            3
         );
         let sleeps = sleeper.sleeps.lock().expect("sleeps");
         assert_eq!(sleeps.len(), 2);
@@ -816,6 +964,7 @@ mod tests {
     #[test]
     fn missing_priority_fee_method_is_terminal_legacy_zero() {
         let stub = Stub::start(vec![
+            chainid(),
             result(json!({"number": "0x1"})),
             error(-32601, "the method eth_maxPriorityFeePerGas does not exist"),
             result(json!("0x10")),
@@ -832,34 +981,38 @@ mod tests {
                 gas_price: 16,
             }
         );
-        assert_eq!(stub.request_count(), 3);
+        assert_eq!(
+            stub.request_count(),
+            4,
+            "one identity request plus three reads"
+        );
     }
 
     #[test]
     fn read_failover_uses_endpoints_in_configured_order() {
-        let first = Stub::start(vec![error(-32000, "temporary")]);
-        let second = Stub::start(vec![result(json!("0x2a"))]);
+        let first = Stub::start(vec![chainid(), error(-32000, "temporary")]);
+        let second = Stub::start(vec![chainid(), result(json!("0x2a"))]);
         let sleeper = Arc::new(RecordingSleeper {
             sleeps: Mutex::new(Vec::new()),
         });
         let provider = make_provider(&[&first, &second], config(1, sleeper));
         assert_eq!(run(provider.block_number()).expect("block number"), 42);
-        assert_eq!(first.request_count(), 1);
-        assert_eq!(second.request_count(), 1);
-        assert_eq!(first.methods(), ["eth_blockNumber"]);
-        assert_eq!(second.methods(), ["eth_blockNumber"]);
+        assert_eq!(first.request_count(), 2);
+        assert_eq!(second.request_count(), 2);
+        assert_eq!(first.methods(), ["eth_chainId", "eth_blockNumber"]);
+        assert_eq!(second.methods(), ["eth_chainId", "eth_blockNumber"]);
     }
 
     #[test]
     fn send_is_never_retried_on_the_same_endpoint() {
-        let stub = Stub::start(vec![Reply::Http(500, "secret response body")]);
+        let stub = Stub::start(vec![chainid(), Reply::Http(500, "secret response body")]);
         let sleeper = Arc::new(RecordingSleeper {
             sleeps: Mutex::new(Vec::new()),
         });
         let provider = make_provider(&[&stub], config(4, sleeper));
         let raw = Bytes::from_static(&[0xaa]);
         let fault = run(provider.send_raw(&raw)).expect_err("HTTP failure");
-        assert_eq!(stub.request_count(), 1);
+        assert_eq!(stub.request_count(), 2, "identity plus one send");
         let chain = source_chain(&fault);
         assert!(chain.contains("HTTP status 500"));
         assert!(!chain.contains("secret response body"));
@@ -874,11 +1027,137 @@ mod tests {
         let sleeper = Arc::new(RecordingSleeper {
             sleeps: Mutex::new(Vec::new()),
         });
-        let provider = RpcProvider::new(endpoints, config(0, sleeper)).expect("provider");
+        let provider =
+            RpcProvider::new(&network(), endpoints, config(0, sleeper)).expect("provider");
         let raw = Bytes::from_static(&[0xaa]);
         assert_eq!(
             run(provider.send_raw(&raw)).expect("unreachable"),
             SendOutcome::Rejected(SendRejection::Unreachable)
         );
+    }
+    fn sleeper() -> Arc<RecordingSleeper> {
+        Arc::new(RecordingSleeper {
+            sleeps: Mutex::new(Vec::new()),
+        })
+    }
+
+    #[test]
+    fn wrong_chain_endpoint_is_fenced_for_reads_and_sends() {
+        let stub = Stub::start(vec![result(json!("0x2"))]);
+        let provider = make_provider(&[&stub], config(0, sleeper()));
+        let fault = run(provider.block_number()).expect_err("fenced read");
+        assert_eq!(fault.kind(), FaultKind::ChainIdentity);
+        let raw = Bytes::from_static(&[0xaa]);
+        assert_eq!(
+            run(provider.send_raw(&raw)).expect("unreachable"),
+            SendOutcome::Rejected(SendRejection::Unreachable)
+        );
+        assert_eq!(
+            stub.methods(),
+            ["eth_chainId"],
+            "the raw transaction was never transmitted"
+        );
+    }
+
+    #[test]
+    fn wrong_and_right_endpoints_serve_only_from_the_right_one() {
+        let wrong = Stub::start(vec![result(json!("0x2"))]);
+        let right = Stub::start(vec![
+            chainid(),
+            result(json!("0x2a")),
+            result(json!(format!("0x{}", "00".repeat(32)))),
+        ]);
+        let provider = make_provider(&[&wrong, &right], config(1, sleeper()));
+        assert_eq!(run(provider.block_number()).expect("block number"), 42);
+        let raw = Bytes::from_static(&[0xaa]);
+        assert_eq!(
+            run(provider.send_raw(&raw)).expect("sent"),
+            SendOutcome::Accepted
+        );
+        assert_eq!(
+            wrong.methods(),
+            ["eth_chainId"],
+            "the wrong endpoint saw exactly one identity request"
+        );
+        assert!(
+            right
+                .methods()
+                .contains(&"eth_sendRawTransaction".to_owned()),
+            "the send reached the right endpoint: {:?}",
+            right.methods()
+        );
+    }
+
+    #[test]
+    fn identity_is_requested_once_per_endpoint_over_many_calls() {
+        let mut replies = vec![chainid()];
+        for _ in 0..5 {
+            replies.push(result(json!("0x2a")));
+        }
+        let stub = Stub::start(replies);
+        let provider = make_provider(&[&stub], config(0, sleeper()));
+        for _ in 0..5 {
+            assert_eq!(run(provider.block_number()).expect("block number"), 42);
+        }
+        assert_eq!(
+            stub.methods()
+                .iter()
+                .filter(|method| method.as_str() == "eth_chainId")
+                .count(),
+            1,
+            "one identity request over many calls: {:?}",
+            stub.methods()
+        );
+    }
+
+    #[test]
+    fn an_endpoint_unreachable_at_first_is_verified_on_a_later_use() {
+        let probe = TcpListener::bind("127.0.0.1:0").expect("probe");
+        let port = probe.local_addr().expect("port").port();
+        drop(probe);
+        let endpoint = RpcEndpoint::parse(&format!("http://127.0.0.1:{port}")).expect("endpoint");
+        let provider =
+            RpcProvider::new(&network(), vec![endpoint], config(0, sleeper())).expect("provider");
+        assert!(
+            run(provider.block_number()).is_err(),
+            "the first read fails on the refused endpoint"
+        );
+        let stub = Stub {
+            port,
+            requests: {
+                let listener = TcpListener::bind(("127.0.0.1", port)).expect("rebind");
+                let requests = Arc::new(Mutex::new(Vec::new()));
+                let replies = Arc::new(Mutex::new(VecDeque::from(vec![
+                    chainid(),
+                    result(json!("0x2a")),
+                ])));
+                let thread_requests = Arc::clone(&requests);
+                thread::spawn(move || {
+                    for stream in listener.incoming() {
+                        let Ok(stream) = stream else { continue };
+                        handle(stream, &replies, &thread_requests);
+                    }
+                });
+                requests
+            },
+        };
+        assert_eq!(run(provider.block_number()).expect("block number"), 42);
+        assert_eq!(stub.methods(), ["eth_chainId", "eth_blockNumber"]);
+    }
+
+    #[test]
+    fn balance_reads_the_full_256_bit_value() {
+        let big = format!("0x1{}", "0".repeat(32));
+        let stub = Stub::start(vec![chainid(), result(json!(big))]);
+        let provider = make_provider(&[&stub], config(0, sleeper()));
+        let balance = run(provider.balance(Address::ZERO)).expect("balance");
+        assert_eq!(balance, U256::from(1u64) << 128);
+    }
+
+    #[test]
+    fn chain_id_is_an_ordinary_read() {
+        let stub = Stub::start(vec![chainid(), chainid()]);
+        let provider = make_provider(&[&stub], config(0, sleeper()));
+        assert_eq!(run(provider.chain_id()).expect("chain id"), 1);
     }
 }

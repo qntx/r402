@@ -30,6 +30,7 @@ pub fn facilitator(
     let endpoint = RpcEndpoint::parse(&url).expect("EVM_RPC_URL must be an HTTP URL");
     let rpc = Arc::new(
         RpcProvider::new(
+            &network,
             vec![endpoint],
             RpcConfig {
                 timeout: Duration::from_secs(10),

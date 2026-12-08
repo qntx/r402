@@ -215,8 +215,15 @@ fn block_on<F: Future>(future: F) -> F::Output {
         .block_on(future)
 }
 
+fn probe_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .expect("probe client")
+}
+
 async fn rpc(url: &str, method: &str, params: Value) -> Value {
-    let response: Value = reqwest::Client::new()
+    let response: Value = probe_client()
         .post(url)
         .json(&json!({
             "jsonrpc": "2.0",
@@ -237,8 +244,8 @@ async fn rpc(url: &str, method: &str, params: Value) -> Value {
 }
 
 async fn wait_ready(anvil: &Anvil) {
-    for _ in 0..100 {
-        let client = reqwest::Client::new();
+    let client = probe_client();
+    for _ in 0..600 {
         let ready = client
             .post(&anvil.url)
             .json(&json!({
@@ -397,7 +404,7 @@ async fn install_multicall3(url: &str) {
 }
 
 async fn eth_call_reverts(url: &str, to: Address, data: &[u8]) -> bool {
-    let response: Value = reqwest::Client::new()
+    let response: Value = probe_client()
         .post(url)
         .json(&json!({
             "jsonrpc": "2.0",
@@ -472,6 +479,7 @@ impl ChainHarness {
         let clock = Arc::new(ChainClock::new());
         let rpc = Arc::new(
             RpcProvider::new(
+                &network,
                 vec![endpoint],
                 RpcConfig {
                     timeout: Duration::from_secs(5),
@@ -1954,5 +1962,177 @@ fn front_run_balance_transfer_makes_mined_settlement_revert() {
         let hash: B256 = response.transaction.parse().unwrap();
         let receipt = receipt(&harness.anvil.url, hash).await;
         assert_eq!(receipt.get("status").and_then(Value::as_str), Some("0x0"));
+    });
+}
+
+fn rpc_config(sleeper: Arc<TokioSleeper>) -> RpcConfig {
+    RpcConfig {
+        timeout: Duration::from_secs(5),
+        retries: 1,
+        backoff_initial: Duration::from_millis(10),
+        backoff_max: Duration::from_millis(50),
+        sleeper,
+        entropy: Arc::new(FixedEntropy(3)),
+    }
+}
+
+/// req: CORE-128
+#[test]
+fn provider_chain_id_and_balance_match_the_chain() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let endpoint = RpcEndpoint::parse(&harness.anvil.url).unwrap();
+        let provider = RpcProvider::new(
+            &harness.network,
+            vec![endpoint],
+            rpc_config(harness.sleeper.clone()),
+        )
+        .unwrap();
+
+        let raw_id = rpc(&harness.anvil.url, "eth_chainId", json!([])).await;
+        let raw_id = raw_id
+            .as_str()
+            .unwrap()
+            .strip_prefix("0x")
+            .unwrap()
+            .to_owned();
+        assert_eq!(
+            provider.chain_id().await.unwrap(),
+            u64::from_str_radix(&raw_id, 16).unwrap()
+        );
+        assert_eq!(provider.chain_id().await.unwrap(), CHAIN_ID);
+
+        let account = FacilitatorAccount::from_hex(FACILITATOR_KEY)
+            .unwrap()
+            .address();
+        let raw_balance = rpc(
+            &harness.anvil.url,
+            "eth_getBalance",
+            json!([account, "latest"]),
+        )
+        .await;
+        let raw_text = raw_balance
+            .as_str()
+            .unwrap()
+            .strip_prefix("0x")
+            .unwrap()
+            .to_owned();
+        let expected = U256::from_str_radix(&raw_text, 16).unwrap();
+        assert_eq!(provider.balance(account).await.unwrap(), expected);
+    });
+}
+
+/// req: CORE-128
+#[test]
+fn a_provider_on_the_wrong_chain_fails_closed() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_token().await;
+        let payer_signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let payer = payer_signer.address();
+        harness.mint(token, payer, U256::from(10_000_u64)).await;
+        let requirements = requirements(&harness.network, token, 10_000);
+        let client = ExactEvmClient::new(payer_signer, FixedEntropy(9));
+        let payload = client
+            .create_payload(
+                &requirements,
+                &PayloadContext {
+                    now: harness.clock.now(),
+                    extensions: None,
+                },
+            )
+            .await
+            .unwrap()
+            .payload;
+        let request = make_request(&requirements, payload);
+
+        let wrong_network: Network = "eip155:1".parse().unwrap();
+        let endpoint = RpcEndpoint::parse(&harness.anvil.url).unwrap();
+        let wrong_rpc = Arc::new(
+            RpcProvider::new(
+                &wrong_network,
+                vec![endpoint],
+                rpc_config(harness.sleeper.clone()),
+            )
+            .unwrap(),
+        );
+        let wrong_provider: Arc<dyn Provider> = wrong_rpc;
+        let account = FacilitatorAccount::from_hex(FACILITATOR_KEY).unwrap();
+        let fee_policy = FeePolicy {
+            max_fee_per_gas: 100_000_000_000,
+            max_priority_fee_per_gas: 2_000_000_000,
+            legacy: false,
+        };
+        let submitter: Arc<dyn Submitter> = Arc::new(
+            AccountSubmitter::new(
+                vec![account],
+                wrong_provider.clone(),
+                fee_policy,
+                &harness.network,
+            )
+            .unwrap(),
+        );
+        let facilitator = ExactEvmFacilitator::new(
+            harness.network.clone(),
+            ChainConfig {
+                provider: wrong_provider,
+                confirmations: 1,
+                legacy: false,
+                max_fee_per_gas: fee_policy.max_fee_per_gas,
+                max_priority_fee_per_gas: fee_policy.max_priority_fee_per_gas,
+                gas_cap: 2_000_000,
+            },
+            submitter,
+        )
+        .unwrap();
+
+        let verified = facilitator
+            .verify(
+                &request,
+                &r402_core::mechanism::VerifyContext {
+                    now: harness.clock.now(),
+                },
+            )
+            .await;
+        let fault = verified.expect_err("verify fails closed on the wrong chain");
+        assert_eq!(fault.kind(), r402_core::error::FaultKind::ChainIdentity);
+
+        let facilitator_account = FacilitatorAccount::from_hex(FACILITATOR_KEY)
+            .unwrap()
+            .address();
+        let nonce_before = rpc(
+            &harness.anvil.url,
+            "eth_getTransactionCount",
+            json!([facilitator_account, "latest"]),
+        )
+        .await;
+        let outcome = settle(
+            &request,
+            None,
+            &facilitator,
+            harness.ledger.as_ref(),
+            harness.clock.as_ref(),
+            harness.sleeper.as_ref(),
+            harness.clock.now().saturating_add(Duration::from_secs(10)),
+            Backoff {
+                initial: Duration::from_millis(50),
+                max: Duration::from_millis(200),
+            },
+        )
+        .await;
+        assert!(outcome.is_err(), "the settlement fails closed: {outcome:?}");
+        let nonce_after = rpc(
+            &harness.anvil.url,
+            "eth_getTransactionCount",
+            json!([facilitator_account, "latest"]),
+        )
+        .await;
+        assert_eq!(nonce_before, nonce_after, "nothing was sent");
     });
 }

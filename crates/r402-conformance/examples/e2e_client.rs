@@ -23,7 +23,11 @@ use e2e::Mechanism;
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let mechanism = match Mechanism::from_env().and_then(|kind| kind.client()) {
+    let kind = match Mechanism::from_env() {
+        Ok(kind) => kind,
+        Err(code) => return code,
+    };
+    let mechanism = match kind.client().await {
         Ok(mechanism) => mechanism,
         Err(code) => return code,
     };

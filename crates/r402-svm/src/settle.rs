@@ -69,6 +69,8 @@ pub struct ExactSvmSettlement {
     clock: Arc<dyn Clock>,
     commitment: Commitment,
     expiries: Mutex<ExpiryBook>,
+    sponsor_budget: Option<Arc<dyn crate::sponsor::SponsorBudget>>,
+    sponsor_observer: Option<Arc<dyn crate::sponsor::SponsorObserver>>,
 }
 
 impl ExactSvmSettlement {
@@ -91,7 +93,44 @@ impl ExactSvmSettlement {
                 bounds: BTreeMap::new(),
                 fifo: VecDeque::new(),
             }),
+            sponsor_budget: None,
+            sponsor_observer: None,
         }
+    }
+
+    pub(crate) fn set_sponsor_budget(&mut self, budget: Arc<dyn crate::sponsor::SponsorBudget>) {
+        self.sponsor_budget = Some(budget);
+    }
+
+    pub(crate) fn set_sponsor_observer(
+        &mut self,
+        observer: Arc<dyn crate::sponsor::SponsorObserver>,
+    ) {
+        self.sponsor_observer = Some(observer);
+    }
+
+    /// Charges the sponsored creations to the payer when a budget is
+    /// configured and reports the decision to the observer. Answers whether
+    /// the sponsorship is granted.
+    async fn charge_sponsorship(
+        &self,
+        payer: &solana_address::Address,
+        accounts: usize,
+    ) -> Result<bool, Fault> {
+        let network = &self.verifier.network;
+        let granted = match &self.sponsor_budget {
+            Some(budget) => budget.charge(network, payer, accounts).await?,
+            None => true,
+        };
+        if let Some(observer) = &self.sponsor_observer {
+            let decision = if granted {
+                crate::sponsor::Sponsorship::Granted
+            } else {
+                crate::sponsor::Sponsorship::Refused
+            };
+            observer.sponsorship(network, accounts, decision);
+        }
+        Ok(granted)
     }
 
     fn decoded(
@@ -184,6 +223,16 @@ impl Settlement for ExactSvmSettlement {
                 return Ok(Err(rejection.with_payer(checked.payer.to_string())));
             }
             let latest = self.provider.latest_blockhash().await?;
+            if !checked.inspection.created_atas.is_empty()
+                && !self
+                    .charge_sponsorship(&checked.payer, checked.inspection.created_atas.len())
+                    .await?
+            {
+                return Ok(Err(SvmErrorCode::SplitAtaCreationNotAuthorized
+                    .rejection()
+                    .with_message("ata sponsorship allowance exhausted")
+                    .with_payer(checked.payer.to_string())));
+            }
             let bound = latest.last_valid_block_height.saturating_add(150);
             if let Ok(mut expiries) = self.expiries.lock() {
                 expiries.insert(fee_signature, bound);

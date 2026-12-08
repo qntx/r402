@@ -34,7 +34,7 @@ Environment names:
 - facilitator: `SVM_NETWORK`, `SVM_RPC_URL`, `FACILITATOR_SVM_PRIVATE_KEY`;
 - server: `SVM_NETWORK`, `SERVER_SVM_ADDRESS`, optional `SVM_ASSET` and
   `SVM_AMOUNT` (default 1000);
-- client: `SVM_RPC_URL`, `CLIENT_SVM_PRIVATE_KEY`.
+- client: `SVM_RPC_URL`, `CLIENT_SVM_PRIVATE_KEY`, optional `SVM_NETWORK` (derived from the RPC's genesis hash when absent).
 
 ## EVM smoke
 

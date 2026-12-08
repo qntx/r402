@@ -4,7 +4,7 @@
 //! implement it without an Alloy RPC runtime; the JSON-RPC implementation
 //! owns timeouts, retries, failover and redaction.
 
-use alloy_primitives::{Address, B256, Bytes};
+use alloy_primitives::{Address, B256, Bytes, U256};
 use r402_core::BoxFuture;
 use r402_core::error::Fault;
 
@@ -131,4 +131,10 @@ pub trait Provider: Send + Sync {
 
     /// Current chain head block number.
     fn block_number(&self) -> BoxFuture<'_, Result<u64, Fault>>;
+
+    /// The chain id the endpoint serves.
+    fn chain_id(&self) -> BoxFuture<'_, Result<u64, Fault>>;
+
+    /// Account balance in wei at the latest block, full 256-bit value.
+    fn balance(&self, account: Address) -> BoxFuture<'_, Result<U256, Fault>>;
 }

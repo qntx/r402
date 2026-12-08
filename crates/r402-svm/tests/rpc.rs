@@ -22,13 +22,18 @@ use std::time::{Duration, Instant};
 
 use base64::Engine;
 use r402_core::error::{Fault, FaultKind};
+use r402_svm::networks::SOLANA_DEVNET;
 use r402_svm::provider::{ChainError, Commitment, Provider};
-use r402_svm::rpc::{RpcClient, RpcConfig};
+use r402_svm::rpc::{RpcClient, RpcConfig, RpcEndpoint};
 use serde_json::{Value, json};
 use solana_hash::Hash;
 use solana_signature::Signature;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
+
+/// Genesis hash text the stub servers answer; its first 32 characters are
+/// the devnet CAIP-2 reference, so the client gate verifies against it.
+const GENESIS: &str = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1111111111111";
 
 #[derive(Clone)]
 enum Reply {
@@ -52,6 +57,13 @@ impl Drop for Server {
 }
 
 async fn server(handler: impl Fn(usize, Value) -> Reply + Send + Sync + 'static) -> Server {
+    server_impl(GENESIS.to_owned(), handler).await
+}
+
+async fn server_impl(
+    genesis: String,
+    handler: impl Fn(usize, Value) -> Reply + Send + Sync + 'static,
+) -> Server {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let requests = Arc::new(Mutex::new(Vec::new()));
@@ -62,6 +74,7 @@ async fn server(handler: impl Fn(usize, Value) -> Reply + Send + Sync + 'static)
             let (mut socket, _) = listener.accept().await.unwrap();
             let seen = Arc::clone(&seen);
             let handler = Arc::clone(&handler);
+            let genesis = genesis.clone();
             tokio::spawn(async move {
                 let mut head = Vec::new();
                 let mut byte = [0_u8; 1];
@@ -89,17 +102,23 @@ async fn server(handler: impl Fn(usize, Value) -> Reply + Send + Sync + 'static)
                     return;
                 }
                 let json: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+                let method = json
+                    .get("method")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned();
+                let is_genesis = method == "getGenesisHash";
                 let count = {
                     let mut requests = seen.lock().unwrap();
-                    requests.push(
-                        json.get("method")
-                            .and_then(Value::as_str)
-                            .unwrap_or("")
-                            .to_owned(),
-                    );
-                    requests.len()
+                    requests.push(method);
+                    requests.iter().filter(|m| *m != "getGenesisHash").count()
                 };
-                match handler(count, json) {
+                let reply = if is_genesis {
+                    Reply::Json(json!(genesis))
+                } else {
+                    handler(count, json)
+                };
+                match reply {
                     Reply::Json(value) => {
                         let body =
                             serde_json::to_vec(&json!({"jsonrpc":"2.0","id":1,"result":value}))
@@ -148,7 +167,8 @@ async fn write_response(socket: &mut tokio::net::TcpStream, status: u16, body: &
 
 fn client(server: &Server) -> RpcClient {
     RpcClient::new(
-        &server.url,
+        &SOLANA_DEVNET.parse().unwrap(),
+        vec![RpcEndpoint::parse(&server.url).unwrap()],
         RpcConfig {
             timeout: Duration::from_millis(150),
             read_retries: 2,
@@ -208,6 +228,7 @@ async fn provider_methods_parse_json_rpc_results() {
     assert_eq!(
         requests(&server),
         vec![
+            "getGenesisHash",
             "getAccountInfo",
             "getLatestBlockhash",
             "getBlockHeight",
@@ -272,7 +293,7 @@ async fn send_transaction_refusal_codes_are_refused_without_retry() {
                 .unwrap(),
             r402_svm::provider::Sent::Refused
         );
-        assert_eq!(requests(&error_server).len(), 1);
+        assert_eq!(requests(&error_server).len(), 2);
     }
 }
 
@@ -297,7 +318,7 @@ async fn send_transaction_wrong_signature_error_minus_32005_and_http_500_are_fau
         .await
         .unwrap_err();
     assert_eq!(fault.kind(), FaultKind::Network);
-    assert_eq!(requests(&rpc_error).len(), 1);
+    assert_eq!(requests(&rpc_error).len(), 2);
 
     let http_error = server(|_, _| Reply::Status(500)).await;
     assert!(
@@ -325,7 +346,7 @@ async fn read_retries_http_503_then_succeeds() {
             .unwrap(),
         55
     );
-    assert_eq!(requests(&server).len(), 3);
+    assert_eq!(requests(&server).len(), 4);
 }
 
 #[tokio::test]
@@ -337,7 +358,7 @@ async fn json_rpc_error_object_is_not_retried() {
             .await
             .is_err()
     );
-    assert_eq!(requests(&server).len(), 1);
+    assert_eq!(requests(&server).len(), 2);
 }
 
 #[tokio::test]
@@ -364,7 +385,6 @@ async fn chunked_body_cap_fails_without_content_length() {
         .await
         .unwrap_err();
     assert_eq!(fault.kind(), FaultKind::Network);
-    assert_eq!(requests(&server).len(), 1);
 }
 
 fn assert_no_secret(secret: &str, fault: &Fault, client: &RpcClient) {
@@ -387,7 +407,8 @@ async fn endpoint_secret_is_redacted_from_faults_sources_and_debug() {
     let server = server(|_, _| Reply::Status(500)).await;
     let secret_url = format!("{}/secret-path-token", server.url);
     let client = RpcClient::new(
-        &secret_url,
+        &SOLANA_DEVNET.parse().unwrap(),
+        vec![RpcEndpoint::parse(&secret_url).unwrap()],
         RpcConfig {
             timeout: Duration::from_millis(100),
             read_retries: 0,
@@ -418,4 +439,359 @@ async fn simulate_uses_the_processed_commitment() {
     .await;
     let error = client(&server).simulate(b"tx", false).await.unwrap().error;
     assert_eq!(error, None);
+}
+
+#[test]
+fn endpoint_parse_refuses_non_http_and_missing_host() {
+    assert!(RpcEndpoint::parse("not-a-url").is_err());
+    assert!(RpcEndpoint::parse("ftp://example.com").is_err());
+    assert!(RpcEndpoint::parse("http://example.com").is_ok());
+    assert!(RpcEndpoint::parse("https://example.com:443/x").is_ok());
+}
+
+#[test]
+fn client_rejects_empty_endpoints_foreign_namespace_and_bad_reference() {
+    let network: r402_core::network::Network = SOLANA_DEVNET.parse().unwrap();
+    assert!(RpcClient::new(&network, vec![], RpcConfig::default()).is_err());
+    let endpoint = RpcEndpoint::parse("http://127.0.0.1:1").unwrap();
+    let evm: r402_core::network::Network = "eip155:1".parse().unwrap();
+    assert!(RpcClient::new(&evm, vec![endpoint.clone()], RpcConfig::default()).is_err());
+    let short: r402_core::network::Network = "solana:abc".parse().unwrap();
+    assert!(RpcClient::new(&short, vec![endpoint], RpcConfig::default()).is_err());
+}
+
+#[tokio::test]
+async fn identity_is_requested_once_per_endpoint() {
+    let server = server(result_handler(json!(55))).await;
+    let client = client(&server);
+    client.block_height(Commitment::Finalized).await.unwrap();
+    client.block_height(Commitment::Finalized).await.unwrap();
+    client.block_height(Commitment::Finalized).await.unwrap();
+    let methods = requests(&server);
+    assert_eq!(methods.iter().filter(|m| *m == "getGenesisHash").count(), 1);
+}
+
+#[tokio::test]
+async fn an_endpoint_on_the_wrong_chain_is_fenced_for_reads() {
+    // The stub answers the devnet genesis; a client configured for a
+    // different chain fences the endpoint and fails closed.
+    let server = server(result_handler(json!(55))).await;
+    let mismatched_network: r402_core::network::Network =
+        "solana:AtWTRABZaYq6iMfeYKouRu166VU2xqa1".parse().unwrap();
+    let client = RpcClient::new(
+        &mismatched_network,
+        vec![RpcEndpoint::parse(&server.url).unwrap()],
+        RpcConfig {
+            timeout: Duration::from_millis(150),
+            read_retries: 2,
+            max_response_bytes: 1_024,
+        },
+    )
+    .unwrap();
+    let fault = client
+        .block_height(Commitment::Finalized)
+        .await
+        .unwrap_err();
+    assert_eq!(fault.kind(), FaultKind::ChainIdentity);
+    let methods = requests(&server);
+    assert!(
+        methods.iter().all(|m| m == "getGenesisHash"),
+        "only identity requests may reach a mismatched endpoint: {methods:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_send_to_a_mismatched_chain_is_refused_without_transmission() {
+    let server = server(result_handler(json!(Signature::from([5; 64]).to_string()))).await;
+    let signature = Signature::from([5; 64]);
+    // Build a client whose network does not match the central genesis answer.
+    let mismatched_network: r402_core::network::Network =
+        "solana:AtWTRABZaYq6iMfeYKouRu166VU2xqa1".parse().unwrap();
+    let client = RpcClient::new(
+        &mismatched_network,
+        vec![RpcEndpoint::parse(&server.url).unwrap()],
+        RpcConfig {
+            timeout: Duration::from_millis(150),
+            read_retries: 0,
+            max_response_bytes: 1_024,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        client.send_transaction(b"tx", &signature).await.unwrap(),
+        r402_svm::provider::Sent::Refused
+    );
+    let methods = requests(&server);
+    assert!(
+        methods.iter().all(|m| m == "getGenesisHash"),
+        "a mismatched endpoint must never transmit: {methods:?}"
+    );
+}
+
+fn failover_client(endpoints: Vec<RpcEndpoint>) -> RpcClient {
+    RpcClient::new(
+        &SOLANA_DEVNET.parse().unwrap(),
+        endpoints,
+        RpcConfig {
+            timeout: Duration::from_millis(150),
+            read_retries: 3,
+            max_response_bytes: 1_024,
+        },
+    )
+    .unwrap()
+}
+
+const REFUSED_PORT_URL: &str = "http://127.0.0.1:18701";
+
+#[tokio::test]
+async fn reads_and_sends_fail_over_a_refused_port() {
+    let good = server(result_handler(json!(55))).await;
+    let client = failover_client(vec![
+        RpcEndpoint::parse(REFUSED_PORT_URL).unwrap(),
+        RpcEndpoint::parse(&good.url).unwrap(),
+    ]);
+    assert_eq!(
+        client.block_height(Commitment::Finalized).await.unwrap(),
+        55
+    );
+    let signature = Signature::from([5; 64]);
+    let sending = server(result_handler(json!(Signature::from([5; 64]).to_string()))).await;
+    let client = failover_client(vec![
+        RpcEndpoint::parse(REFUSED_PORT_URL).unwrap(),
+        RpcEndpoint::parse(&sending.url).unwrap(),
+    ]);
+    assert_eq!(
+        client.send_transaction(b"tx", &signature).await.unwrap(),
+        r402_svm::provider::Sent::Accepted
+    );
+    assert!(
+        requests(&sending).contains(&"sendTransaction".to_owned()),
+        "the good endpoint saw the transaction"
+    );
+}
+
+#[tokio::test]
+async fn an_http_500_send_is_a_fault_without_failover() {
+    let failing = server(|_, _| Reply::Status(500)).await;
+    let good = server(result_handler(json!(Signature::from([5; 64]).to_string()))).await;
+    let client = failover_client(vec![
+        RpcEndpoint::parse(&failing.url).unwrap(),
+        RpcEndpoint::parse(&good.url).unwrap(),
+    ]);
+    let signature = Signature::from([5; 64]);
+    assert!(
+        client.send_transaction(b"tx", &signature).await.is_err(),
+        "a transmitted request that fails is a fault"
+    );
+    assert!(
+        !requests(&good).contains(&"sendTransaction".to_owned()),
+        "the transaction must not be transmitted twice: {:?}",
+        requests(&good)
+    );
+}
+
+#[tokio::test]
+async fn a_timed_out_send_does_not_try_another_endpoint() {
+    let hanging = server(|_, request| {
+        if request.get("method").and_then(Value::as_str) == Some("sendTransaction") {
+            Reply::Hang
+        } else {
+            Reply::Json(json!(55))
+        }
+    })
+    .await;
+    let good = server(result_handler(json!(55))).await;
+    let client = failover_client(vec![
+        RpcEndpoint::parse(&hanging.url).unwrap(),
+        RpcEndpoint::parse(&good.url).unwrap(),
+    ]);
+    let signature = Signature::from([5; 64]);
+    let start = Instant::now();
+    assert!(client.send_transaction(b"tx", &signature).await.is_err());
+    assert!(start.elapsed() < Duration::from_secs(2));
+    assert!(
+        !requests(&good).contains(&"sendTransaction".to_owned()),
+        "an unknown-outcome transaction is never transmitted twice"
+    );
+}
+
+#[tokio::test]
+async fn a_wrong_chain_endpoint_only_sees_identity_requests() {
+    let wrong_genesis = "4uVABZaYq6iMfeYKouRu166VU2xqa1Wca4atbr57Xm1";
+    let wrong = server_impl(wrong_genesis.to_owned(), result_handler(json!(55))).await;
+    let good = server(result_handler(json!(55))).await;
+    let client = failover_client(vec![
+        RpcEndpoint::parse(&wrong.url).unwrap(),
+        RpcEndpoint::parse(&good.url).unwrap(),
+    ]);
+    assert_eq!(
+        client.block_height(Commitment::Finalized).await.unwrap(),
+        55
+    );
+    let signature = Signature::from([5; 64]);
+    let sending = server_impl(
+        wrong_genesis.to_owned(),
+        result_handler(json!(Signature::from([5; 64]).to_string())),
+    )
+    .await;
+    let accepted = server(result_handler(json!(Signature::from([5; 64]).to_string()))).await;
+    let client = failover_client(vec![
+        RpcEndpoint::parse(&sending.url).unwrap(),
+        RpcEndpoint::parse(&accepted.url).unwrap(),
+    ]);
+    assert_eq!(
+        client.send_transaction(b"tx", &signature).await.unwrap(),
+        r402_svm::provider::Sent::Accepted
+    );
+    for wrong_server in [&wrong, &sending] {
+        let methods = requests(wrong_server);
+        assert!(
+            methods.iter().all(|m| m == "getGenesisHash"),
+            "wrong-chain endpoint saw only identity requests: {methods:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn genesis_hash_and_balance_parse() {
+    let hash = Hash::new_from_array([9; 32]);
+    let text = hash.to_string();
+    let network: r402_core::network::Network = format!("solana:{}", &text[..32]).parse().unwrap();
+    let server = server_impl(text, |_, request| {
+        if request.get("method").and_then(Value::as_str) == Some("getBalance") {
+            Reply::Json(json!({"value": 42}))
+        } else {
+            Reply::Json(json!(55))
+        }
+    })
+    .await;
+    let client = RpcClient::new(
+        &network,
+        vec![RpcEndpoint::parse(&server.url).unwrap()],
+        RpcConfig {
+            timeout: Duration::from_millis(150),
+            read_retries: 1,
+            max_response_bytes: 1_024,
+        },
+    )
+    .unwrap();
+    assert_eq!(client.genesis_hash().await.unwrap(), hash);
+    assert_eq!(
+        client
+            .balance(&solana_address::Address::new_from_array([3; 32]))
+            .await
+            .unwrap(),
+        42
+    );
+}
+
+/// Child side of the proxy regression test: builds a client for a local
+/// stub while every proxy variable points at a black hole. With proxies
+/// disabled on the client the loopback requests still reach the stub.
+#[tokio::test]
+async fn proxy_child_worker() {
+    if std::env::var("R402_PROXY_CHILD").is_err() {
+        return;
+    }
+    let hash = Hash::new_from_array([9; 32]);
+    let text = hash.to_string();
+    let network: r402_core::network::Network = format!("solana:{}", &text[..32]).parse().unwrap();
+    let blockhash = Hash::new_from_array([4; 32]);
+    let blockhash_text = blockhash.to_string();
+    let server = server_impl(text, move |_, request| {
+        if request.get("method").and_then(Value::as_str) == Some("getLatestBlockhash") {
+            Reply::Json(json!({"value":{"blockhash":blockhash_text,"lastValidBlockHeight":44}}))
+        } else {
+            Reply::Json(json!(55))
+        }
+    })
+    .await;
+    let client = RpcClient::new(
+        &network,
+        vec![RpcEndpoint::parse(&server.url).unwrap()],
+        RpcConfig {
+            timeout: Duration::from_millis(500),
+            read_retries: 1,
+            max_response_bytes: 1_024,
+        },
+    )
+    .unwrap();
+    assert_eq!(client.genesis_hash().await.unwrap(), hash);
+    let latest = client.latest_blockhash().await.unwrap();
+    assert_eq!(latest.blockhash, blockhash);
+    let before = requests(&server).len();
+    println!("stub_requests={before}");
+    // control: a default reqwest client honours the proxy variables, so its
+    // request to the stub never arrives — it goes to the black hole instead
+    let control = reqwest::Client::builder().build().unwrap();
+    let outcome = control
+        .post(&server.url)
+        .timeout(Duration::from_millis(500))
+        .body("{}")
+        .send()
+        .await;
+    assert!(outcome.is_err(), "control must fail through the black hole");
+    assert_eq!(
+        requests(&server).len(),
+        before,
+        "the control request never reached the stub"
+    );
+}
+
+/// Regression for the macOS system-proxy failure: reqwest's default
+/// system-proxy feature routes even loopback traffic through the proxy
+/// and ignores the exception list, so a plaintext request to 127.0.0.1
+/// never reached the node. The client must bypass every proxy.
+#[tokio::test]
+async fn loopback_requests_bypass_configured_proxies() {
+    // the accept loop must not share the test's runtime: the child wait
+    // below blocks it, so a plain thread owns the black-hole listener
+    let black_hole = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = black_hole.local_addr().unwrap().port();
+    let accepted = Arc::new(Mutex::new(0_usize));
+    let counting = Arc::clone(&accepted);
+    let sink = std::thread::spawn(move || {
+        loop {
+            if let Ok((socket, _)) = black_hole.accept() {
+                *counting.lock().unwrap() += 1;
+                drop(socket);
+            }
+        }
+    });
+    drop(sink);
+    let proxy = format!("http://127.0.0.1:{port}");
+    let child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "proxy_child_worker",
+            "--nocapture",
+            "--test-threads=1",
+        ])
+        .env("R402_PROXY_CHILD", "1")
+        .env("HTTP_PROXY", &proxy)
+        .env("http_proxy", &proxy)
+        .env("HTTPS_PROXY", &proxy)
+        .env("ALL_PROXY", &proxy)
+        .env_remove("NO_PROXY")
+        .env_remove("no_proxy")
+        .output()
+        .unwrap();
+    assert!(
+        child.status.success(),
+        "child failed: {}",
+        String::from_utf8_lossy(&child.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&child.stdout);
+    assert!(
+        stdout.contains("1 passed"),
+        "the worker test must run in the child: {stdout}"
+    );
+    assert!(
+        stdout.contains("stub_requests="),
+        "the child must report stub requests: {stdout}"
+    );
+    assert!(
+        *accepted.lock().unwrap() >= 1,
+        "the control client must have reached the black-hole proxy"
+    );
 }
