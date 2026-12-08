@@ -28,8 +28,8 @@ use r402_core::network::{Network, NetworkPattern};
 use r402_core::price::{AssetAmount, Price, PriceError};
 use r402_core::scheme::Scheme;
 use r402_core::settlement::{
-    Broadcast, ClaimantKey, Completion, Lease, LedgerError, Observation, Prepared, Reservation,
-    SettleContext, SettledOutcome, Settlement, SettlementKey, SettlementLedger, TxRef,
+    Broadcast, ClaimantKey, Completion, Lease, LedgerError, LedgerStats, Observation, Prepared,
+    Reservation, SettleContext, SettledOutcome, Settlement, SettlementKey, SettlementLedger, TxRef,
 };
 use r402_core::time::UnixTime;
 use r402_core::wire::{
@@ -885,6 +885,10 @@ impl SettlementLedger for InstrumentedLedger {
             });
             result
         })
+    }
+
+    fn stats(&self) -> BoxFuture<'_, Result<LedgerStats, LedgerError>> {
+        self.inner.stats()
     }
 }
 

@@ -136,6 +136,7 @@ method settlement::Lease::key — The reserved key.
 method settlement::Lease::new — A lease for `key`; `token` must be unique per reservation of the
 method settlement::Lease::token — The ledger's token for this reservation.
 enum settlement::LedgerError — Why a ledger call failed.
+struct settlement::LedgerStats — Live records of a ledger by state, for operators. Never names keys.
 enum settlement::Observation — One bounded look at a transaction.
 struct settlement::Prepared — A signed transaction ready to send, from [`Settlement::prepare`].
 method settlement::Prepared::broadcast — The transaction reference and payer.
@@ -158,6 +159,7 @@ trait method settlement::SettlementLedger::complete — Stores the final outcome
 trait method settlement::SettlementLedger::record_broadcast — Records the transaction the lease holder is about to send, before
 trait method settlement::SettlementLedger::release — Frees the key, reserved or pending, once the holder is certain
 trait method settlement::SettlementLedger::reserve — Reserves `key` for `ttl` for `claimant` if it is free (or its
+trait method settlement::SettlementLedger::stats — Counts the live (unexpired) records by state and the age of the
 struct settlement::TxRef — A reference to a transaction (hash or signature) as it appears in
 method settlement::TxRef::as_str — The reference as written on the wire.
 method settlement::TxRef::new — A transaction reference.

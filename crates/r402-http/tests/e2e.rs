@@ -316,6 +316,7 @@ async fn harness_mode(
                 engine,
                 RouterConfig {
                     request_timeout: Duration::from_millis(500),
+                    authorize: None,
                 },
             );
             let (task, facilitator_port) = serve(router).await;
@@ -788,7 +789,7 @@ async fn restart_verify(
         .map_err(|_| r402_facilitator::TooLarge);
     let engine = current.lock().unwrap().clone();
     {
-        let reply = engine.handle_verify(body).await;
+        let reply = engine.handle_verify(body, |_, _| Ok(())).await;
         restart_reply(reply.status, serde_json::to_vec(&reply.body).unwrap())
     }
 }
@@ -811,7 +812,7 @@ async fn restart_settle(
     let key_refs: Vec<&[u8]> = idempotency_keys.iter().map(Vec::as_slice).collect();
     let engine = current.lock().unwrap().clone();
     {
-        let reply = engine.handle_settle(body, &key_refs).await;
+        let reply = engine.handle_settle(body, &key_refs, |_, _| Ok(())).await;
         restart_reply(reply.status, serde_json::to_vec(&reply.body).unwrap())
     }
 }
@@ -1812,6 +1813,7 @@ async fn timeout_seller(
         engine,
         RouterConfig {
             request_timeout: router_timeout,
+            authorize: None,
         },
     );
     let (facilitator_task, facilitator_port) = serve(router).await;

@@ -95,8 +95,8 @@ use std::time::Duration;
 pub use error::{OpenError, StorageFault};
 use r402_core::BoxFuture;
 use r402_core::settlement::{
-    Broadcast, ClaimantKey, Completion, Lease, LedgerError, Reservation, SettledOutcome,
-    SettlementKey, SettlementLedger,
+    Broadcast, ClaimantKey, Completion, Lease, LedgerError, LedgerStats, Reservation,
+    SettledOutcome, SettlementKey, SettlementLedger,
 };
 use r402_core::time::Clock;
 
@@ -223,6 +223,10 @@ impl SettlementLedger for SqliteLedger {
     fn release<'a>(&'a self, lease: &'a Lease) -> BoxFuture<'a, Result<(), LedgerError>> {
         let lease = lease.clone();
         self.writer.call(move |store| store.release(&lease))
+    }
+
+    fn stats(&self) -> BoxFuture<'_, Result<LedgerStats, LedgerError>> {
+        self.writer.call(Store::stats)
     }
 }
 

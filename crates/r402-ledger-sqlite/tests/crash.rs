@@ -56,11 +56,11 @@ fn state(path: &Path) -> State {
         return None;
     }
     let mut statement = conn
-        .prepare("SELECT key, holder, reconcile, claimant, state, tx, payer, outcome, expires FROM settlements ORDER BY key")
+        .prepare("SELECT key, holder, reconcile, claimant, state, tx, payer, outcome, expires, since FROM settlements ORDER BY key")
         .unwrap();
     let rows = statement
         .query_map([], |r| {
-            (0..9)
+            (0..10)
                 .map(|i| {
                     r.get_ref(i).map(|v| match v {
                         rusqlite::types::ValueRef::Null => None,

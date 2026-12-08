@@ -3,6 +3,10 @@
 //! The core protocol is always available as [`core`]. Buyer, server,
 //! facilitator, HTTP transport and mechanism crates are re-exported only
 //! behind their features; the facade adds no behavior of its own.
+//!
+//! The `runtime` feature exposes `r402::http::runtime::{SystemClock,
+//! TokioRuntime}`, the tokio and system-time adapters, without the seller
+//! or buyer stacks.
 #![forbid(unsafe_code)]
 
 #[cfg(feature = "client")]
@@ -12,7 +16,7 @@ pub use r402_core as core;
 pub use r402_evm as evm;
 #[cfg(feature = "facilitator")]
 pub use r402_facilitator as facilitator;
-#[cfg(any(feature = "http-client", feature = "http-server"))]
+#[cfg(any(feature = "http-client", feature = "http-server", feature = "runtime"))]
 pub use r402_http as http;
 #[cfg(feature = "ledger-sqlite")]
 pub use r402_ledger_sqlite as ledger_sqlite;

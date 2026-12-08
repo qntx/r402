@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::pin::{Pin, pin};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::task::{Context, Poll, Waker};
 use std::time::Duration;
@@ -225,6 +225,7 @@ impl FacilitatorBuilder {
                 fallback_network,
                 tracker: Arc::new(Mutex::new(Tracker::default())),
                 accepting: AtomicBool::new(true),
+                verifying: AtomicUsize::new(0),
             }),
         })
     }
@@ -242,8 +243,12 @@ pub enum Status {
     Ok,
     /// 400.
     BadRequest,
+    /// 403.
+    Forbidden,
     /// 413.
     PayloadTooLarge,
+    /// 429.
+    TooManyRequests,
     /// 500.
     InternalError,
     /// 503.
@@ -259,7 +264,9 @@ impl Status {
         match self {
             Self::Ok => 200,
             Self::BadRequest => 400,
+            Self::Forbidden => 403,
             Self::PayloadTooLarge => 413,
+            Self::TooManyRequests => 429,
             Self::InternalError => 500,
             Self::ServiceUnavailable => 503,
             Self::GatewayTimeout => 504,
@@ -282,6 +289,51 @@ pub enum Outcome {
     Fault(FaultKind),
     /// The facilitator is overloaded or shutting down.
     Unavailable,
+    /// The embedder's admission refused the request.
+    Denied,
+    /// The caller's future was dropped before the reply: HTTP timeout or
+    /// disconnect. A settlement keeps running detached.
+    Abandoned,
+}
+
+/// Why an embedder refused a decoded request. The reason is a short
+/// machine-readable token chosen by the embedder (e.g. `"forbidden_network"`);
+/// it is `'static`, so it can never carry request text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Denial {
+    /// 403: the caller may not use this scheme or network.
+    Forbidden(&'static str),
+    /// 429: the caller's allowance for this scheme or network is exhausted.
+    TooManyRequests(&'static str),
+}
+
+impl Denial {
+    /// The reply status of the denial.
+    #[must_use]
+    pub const fn status(self) -> Status {
+        match self {
+            Self::Forbidden(_) => Status::Forbidden,
+            Self::TooManyRequests(_) => Status::TooManyRequests,
+        }
+    }
+
+    /// The machine-readable reason token.
+    #[must_use]
+    pub const fn reason(self) -> &'static str {
+        match self {
+            Self::Forbidden(reason) | Self::TooManyRequests(reason) => reason,
+        }
+    }
+}
+
+/// Operations currently running in the engine.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct InFlight {
+    /// Verify operations from entry to reply (or drop).
+    pub verify: usize,
+    /// Settlements holding a slot: from the slot acquisition to the end of
+    /// the detached task, whether or not a caller still waits.
+    pub settle: usize,
 }
 
 /// One response with its transport status and outcome class.
@@ -306,12 +358,34 @@ pub enum Operation {
     Supported,
 }
 
-/// A behaviorless observation seam.
+/// One finished operation as an observer sees it. Every field is a
+/// closed value: the scheme and network are the facilitator's own
+/// registration, never text from the request.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Finished<'a> {
+    /// The operation.
+    pub operation: Operation,
+    /// The registered scheme the request named; `None` when the body did
+    /// not decode or named a scheme no registration has.
+    pub scheme: Option<&'a Scheme>,
+    /// The registration serving the request's network (`Exact` or a
+    /// `namespace:*` pattern); `None` when the body did not decode or no
+    /// registration serves the network.
+    pub network: Option<&'a NetworkPattern>,
+    /// The outcome.
+    pub outcome: Outcome,
+    /// How long the operation took at the engine's clock.
+    pub duration: Duration,
+}
+
+/// A behaviorless observation seam. Every `started` is paired with exactly
+/// one `finished`: when the caller drops the operation's future before the
+/// reply, the drop reports [`Outcome::Abandoned`].
 pub trait Observer: Send + Sync {
     /// An operation started.
     fn started(&self, operation: Operation);
-    /// An operation finished with `outcome` after `duration`.
-    fn finished(&self, operation: Operation, outcome: Outcome, duration: Duration);
+    /// An operation finished.
+    fn finished(&self, event: &Finished<'_>);
 }
 
 /// The settlements still running when shutdown finished waiting.
@@ -331,6 +405,7 @@ struct Inner {
     fallback_network: Network,
     tracker: Arc<Mutex<Tracker>>,
     accepting: AtomicBool,
+    verifying: AtomicUsize,
 }
 
 /// An x402 facilitator with an immutable mechanism registry.
@@ -347,12 +422,73 @@ impl std::fmt::Debug for Facilitator {
     }
 }
 
+/// The registration the engine resolved for a request so far, by
+/// reference into the registry keys.
+#[derive(Clone, Copy, Debug, Default)]
+struct Resolution<'r> {
+    scheme: Option<&'r Scheme>,
+    network: Option<&'r NetworkPattern>,
+}
+
+/// Pairs one `started` with exactly one `finished`: dropping it reports
+/// [`Outcome::Abandoned`] with whatever was resolved so far, and it holds
+/// the verify counter of [`InFlight`] for its operation's lifetime.
+struct Finish<'r> {
+    inner: Arc<Inner>,
+    operation: Operation,
+    start: r402_core::time::UnixTime,
+    resolution: Resolution<'r>,
+    done: bool,
+}
+
+impl Finish<'_> {
+    fn end(&mut self, outcome: Outcome) {
+        self.done = true;
+        self.report(outcome);
+    }
+
+    fn report(&self, outcome: Outcome) {
+        if let Some(observer) = &self.inner.observer {
+            let duration = self.inner.runtime.clock.now().saturating_since(self.start);
+            observer.finished(&Finished {
+                operation: self.operation,
+                scheme: self.resolution.scheme,
+                network: self.resolution.network,
+                outcome,
+                duration,
+            });
+        }
+    }
+}
+
+impl Drop for Finish<'_> {
+    fn drop(&mut self) {
+        if matches!(self.operation, Operation::Verify) {
+            self.inner.verifying.fetch_sub(1, Ordering::SeqCst);
+        }
+        if !self.done {
+            self.report(Outcome::Abandoned);
+        }
+    }
+}
+
 impl Facilitator {
     /// Handles one serialized `/verify` body.
-    pub async fn handle_verify(&self, body: Result<&[u8], TooLarge>) -> Reply<VerifyResponse> {
-        let start = self.start(Operation::Verify);
-        let reply = self.handle_verify_inner(body).await;
-        self.finish(Operation::Verify, start, reply)
+    ///
+    /// `admit` is the embedder's admission hook, called exactly once when
+    /// the body decoded and a registration serves the request's network,
+    /// before any other check or mechanism or ledger call.
+    pub async fn handle_verify(
+        &self,
+        body: Result<&[u8], TooLarge>,
+        admit: impl FnOnce(&Network, &Scheme) -> Result<(), Denial> + Send,
+    ) -> Reply<VerifyResponse> {
+        let mut finish = self.begin(Operation::Verify);
+        let reply = self
+            .handle_verify_inner(body, admit, &mut finish.resolution)
+            .await;
+        finish.end(reply.outcome);
+        reply
     }
 
     /// Handles one serialized `/settle` body.
@@ -363,20 +499,29 @@ impl Facilitator {
     ///
     /// The engine does not verify first: settlement itself establishes
     /// validity in the mechanism's `prepare` step.
+    ///
+    /// `admit` is the embedder's admission hook, called exactly once when
+    /// the body decoded and a registration serves the request's network,
+    /// before the `accepted` check, the slot acquisition and any mechanism
+    /// or ledger call.
     pub async fn handle_settle(
         &self,
         body: Result<&[u8], TooLarge>,
         idempotency_keys: &[&[u8]],
+        admit: impl FnOnce(&Network, &Scheme) -> Result<(), Denial> + Send,
     ) -> Reply<SettleResponse> {
-        let start = self.start(Operation::Settle);
-        let reply = self.handle_settle_inner(body, idempotency_keys).await;
-        self.finish(Operation::Settle, start, reply)
+        let mut finish = self.begin(Operation::Settle);
+        let reply = self
+            .handle_settle_inner(body, idempotency_keys, admit, &mut finish.resolution)
+            .await;
+        finish.end(reply.outcome);
+        reply
     }
 
     /// Handles `GET /supported`.
     #[must_use]
     pub fn handle_supported(&self) -> Reply<SupportedResponse> {
-        let start = self.start(Operation::Supported);
+        let mut finish = self.begin(Operation::Supported);
         let mut kinds = Vec::new();
         let mut signers: BTreeMap<NetworkPattern, Vec<String>> = BTreeMap::new();
         for ((scheme, pattern), mechanism) in &self.inner.registry {
@@ -407,14 +552,19 @@ impl Facilitator {
             },
             outcome: Outcome::Accepted,
         };
-        self.finish(Operation::Supported, start, reply)
+        finish.end(reply.outcome);
+        reply
     }
 
-    /// Verifies one decoded payment request.
+    /// Verifies one decoded payment request. An in-process caller already
+    /// holds the decoded request, so no admission hook runs.
     pub async fn verify(&self, request: &PaymentRequest) -> Reply<VerifyResponse> {
-        let start = self.start(Operation::Verify);
-        let reply = self.verify_inner(request).await;
-        self.finish(Operation::Verify, start, reply)
+        let mut finish = self.begin(Operation::Verify);
+        let reply = self
+            .verify_inner(request, |_, _| Ok(()), &mut finish.resolution)
+            .await;
+        finish.end(reply.outcome);
+        reply
     }
 
     /// Settles one decoded payment request for `claimant`. The returned
@@ -425,9 +575,12 @@ impl Facilitator {
         request: PaymentRequest,
         claimant: Option<ClaimantKey>,
     ) -> Reply<SettleResponse> {
-        let start = self.start(Operation::Settle);
-        let reply = self.settle_inner(request, claimant).await;
-        self.finish(Operation::Settle, start, reply)
+        let mut finish = self.begin(Operation::Settle);
+        let reply = self
+            .settle_inner(request, claimant, |_, _| Ok(()), &mut finish.resolution)
+            .await;
+        finish.end(reply.outcome);
+        reply
     }
 
     /// Stops accepting work and waits for settlements to finish or
@@ -460,27 +613,37 @@ impl Facilitator {
         self.inner.accepting.load(Ordering::SeqCst)
     }
 
-    fn start(&self, operation: Operation) -> r402_core::time::UnixTime {
+    /// Operations currently running in the engine.
+    #[must_use]
+    pub fn in_flight(&self) -> InFlight {
+        InFlight {
+            verify: self.inner.verifying.load(Ordering::SeqCst),
+            settle: lock(&self.inner.tracker).entries.len(),
+        }
+    }
+
+    fn begin(&self, operation: Operation) -> Finish<'_> {
         if let Some(observer) = &self.inner.observer {
             observer.started(operation);
         }
-        self.inner.runtime.clock.now()
-    }
-
-    fn finish<T>(
-        &self,
-        operation: Operation,
-        start: r402_core::time::UnixTime,
-        reply: Reply<T>,
-    ) -> Reply<T> {
-        if let Some(observer) = &self.inner.observer {
-            let duration = self.inner.runtime.clock.now().saturating_since(start);
-            observer.finished(operation, reply.outcome, duration);
+        if matches!(operation, Operation::Verify) {
+            self.inner.verifying.fetch_add(1, Ordering::SeqCst);
         }
-        reply
+        Finish {
+            inner: Arc::clone(&self.inner),
+            operation,
+            start: self.inner.runtime.clock.now(),
+            resolution: Resolution::default(),
+            done: false,
+        }
     }
 
-    async fn handle_verify_inner(&self, body: Result<&[u8], TooLarge>) -> Reply<VerifyResponse> {
+    async fn handle_verify_inner<'s>(
+        &'s self,
+        body: Result<&[u8], TooLarge>,
+        admit: impl FnOnce(&Network, &Scheme) -> Result<(), Denial> + Send,
+        resolution: &mut Resolution<'s>,
+    ) -> Reply<VerifyResponse> {
         let bytes = match body {
             Err(_) => return malformed_verify(Status::PayloadTooLarge, ErrorCode::InvalidPayload),
             Ok(bytes) if bytes.len() > MAX_JSON_BYTES => {
@@ -489,7 +652,7 @@ impl Facilitator {
             Ok(bytes) => bytes,
         };
         match PaymentRequest::from_json(bytes) {
-            Ok(request) => self.verify_inner(&request).await,
+            Ok(request) => self.verify_inner(&request, admit, resolution).await,
             Err(error) => {
                 let status = match error.code() {
                     ErrorCode::InvalidX402Version => Status::Ok,
@@ -500,10 +663,12 @@ impl Facilitator {
         }
     }
 
-    async fn handle_settle_inner(
-        &self,
+    async fn handle_settle_inner<'s>(
+        &'s self,
         body: Result<&[u8], TooLarge>,
         idempotency_keys: &[&[u8]],
+        admit: impl FnOnce(&Network, &Scheme) -> Result<(), Denial> + Send,
+        resolution: &mut Resolution<'s>,
     ) -> Reply<SettleResponse> {
         let bytes = match body {
             Err(_) => {
@@ -543,7 +708,10 @@ impl Facilitator {
             }
         };
         match PaymentRequest::from_json(bytes) {
-            Ok(request) => self.settle_inner(request, claimant).await,
+            Ok(request) => {
+                self.settle_inner(request, claimant, admit, resolution)
+                    .await
+            }
             Err(error) => {
                 let status = match error.code() {
                     ErrorCode::InvalidX402Version => Status::Ok,
@@ -554,14 +722,25 @@ impl Facilitator {
         }
     }
 
-    async fn verify_inner(&self, request: &PaymentRequest) -> Reply<VerifyResponse> {
+    async fn verify_inner<'s>(
+        &'s self,
+        request: &PaymentRequest,
+        admit: impl FnOnce(&Network, &Scheme) -> Result<(), Denial> + Send,
+        resolution: &mut Resolution<'s>,
+    ) -> Reply<VerifyResponse> {
         if !self.is_accepting() {
             return verify_unavailable();
         }
-        let mechanism = match self.mechanism_for(request) {
+        let mechanism = match self.resolve(request, resolution) {
             Ok(mechanism) => mechanism,
             Err(rejection) => return verify_rejection(Status::Ok, &rejection, Outcome::Rejected),
         };
+        if let Err(denial) = admit(
+            &request.payment_requirements.network,
+            &request.payment_requirements.scheme,
+        ) {
+            return verify_denial(denial);
+        }
         if let Err(rejection) = accepted(request, false) {
             return verify_rejection(Status::Ok, &rejection, Outcome::Rejected);
         }
@@ -603,10 +782,12 @@ impl Facilitator {
         }
     }
 
-    async fn settle_inner(
-        &self,
+    async fn settle_inner<'s>(
+        &'s self,
         request: PaymentRequest,
         claimant: Option<ClaimantKey>,
+        admit: impl FnOnce(&Network, &Scheme) -> Result<(), Denial> + Send,
+        resolution: &mut Resolution<'s>,
     ) -> Reply<SettleResponse> {
         if !self.is_accepting() {
             return settle_unavailable(
@@ -614,12 +795,18 @@ impl Facilitator {
                 "facilitator is shutting down",
             );
         }
-        let mechanism = match self.mechanism_for(&request) {
+        let mechanism = match self.resolve(&request, resolution) {
             Ok(mechanism) => mechanism,
             Err(rejection) => {
                 return settle_rejection(&request, &rejection, Outcome::Rejected);
             }
         };
+        if let Err(denial) = admit(
+            &request.payment_requirements.network,
+            &request.payment_requirements.scheme,
+        ) {
+            return settle_denial(&request, denial);
+        }
         if let Err(rejection) = accepted(&request, true) {
             return settle_rejection(&request, &rejection, Outcome::Rejected);
         }
@@ -680,30 +867,42 @@ impl Facilitator {
         }
     }
 
-    fn mechanism_for(
-        &self,
+    /// Resolves the serving registration, recording the registered scheme
+    /// and network pattern in `resolution` as soon as they are known.
+    fn resolve<'s>(
+        &'s self,
         request: &PaymentRequest,
+        resolution: &mut Resolution<'s>,
     ) -> Result<Arc<dyn FacilitatorMechanism>, Rejection> {
         let scheme = &request.payment_requirements.scheme;
         let network = &request.payment_requirements.network;
         let exact = (scheme.clone(), NetworkPattern::Exact(network.clone()));
-        if let Some(mechanism) = self.inner.registry.get(&exact) {
+        if let Some((key, mechanism)) = self.inner.registry.get_key_value(&exact) {
+            resolution.scheme = Some(&key.0);
+            resolution.network = Some(&key.1);
             return Ok(Arc::clone(mechanism));
         }
-        let known = self
+        let Some(known) = self
             .inner
             .registry
             .keys()
-            .any(|(registered, _)| registered == scheme);
-        if !known {
+            .find(|(registered, _)| registered == scheme)
+        else {
             return Err(Rejection::new(&ErrorCode::UnsupportedScheme));
-        }
-        self.inner
+        };
+        resolution.scheme = Some(&known.0);
+        match self
+            .inner
             .registry
             .iter()
             .find(|((registered, pattern), _)| registered == scheme && pattern.matches(network))
-            .map(|(_, mechanism)| Arc::clone(mechanism))
-            .ok_or_else(|| Rejection::new(&ErrorCode::InvalidNetwork))
+        {
+            Some((key, mechanism)) => {
+                resolution.network = Some(&key.1);
+                Ok(Arc::clone(mechanism))
+            }
+            None => Err(Rejection::new(&ErrorCode::InvalidNetwork)),
+        }
     }
 
     fn acquire_slot(&self, key: Option<SettlementKey>) -> Option<Arc<SlotGuard>> {
@@ -796,6 +995,28 @@ fn settle_rejection(
             None,
         ),
         outcome,
+    }
+}
+
+fn verify_denial(denial: Denial) -> Reply<VerifyResponse> {
+    let rejection = Rejection::new(&ErrorCode::UnexpectedVerifyError).with_message(denial.reason());
+    Reply {
+        status: denial.status(),
+        body: VerifyResponse::invalid(&rejection),
+        outcome: Outcome::Denied,
+    }
+}
+
+fn settle_denial(request: &PaymentRequest, denial: Denial) -> Reply<SettleResponse> {
+    let rejection = Rejection::new(&ErrorCode::UnexpectedSettleError).with_message(denial.reason());
+    Reply {
+        status: denial.status(),
+        body: SettleResponse::failure(
+            request.payment_requirements.network.clone(),
+            &rejection,
+            None,
+        ),
+        outcome: Outcome::Denied,
     }
 }
 

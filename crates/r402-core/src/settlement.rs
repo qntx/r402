@@ -421,6 +421,20 @@ impl From<LedgerError> for Fault {
     }
 }
 
+/// Live records of a ledger by state, for operators. Never names keys.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LedgerStats {
+    /// Reserved keys with nothing recorded.
+    pub reserved: usize,
+    /// Recorded transactions whose outcome is not known.
+    pub pending: usize,
+    /// Stored final outcomes.
+    pub settled: usize,
+    /// How long the oldest pending record has been pending (since its
+    /// `record_broadcast`), at the ledger's clock; `None` when none is.
+    pub oldest_pending: Option<Duration>,
+}
+
 /// The idempotency ledger shared by every process serving `/settle`.
 ///
 /// Implementations make each call atomic with respect to every other call
@@ -464,6 +478,12 @@ pub trait SettlementLedger: Send + Sync {
     /// nothing it recorded was sent or can land. Holder lease only; a
     /// stored outcome is never released.
     fn release<'a>(&'a self, lease: &'a Lease) -> BoxFuture<'a, Result<(), LedgerError>>;
+
+    /// Counts the live (unexpired) records by state and the age of the
+    /// oldest pending record, reading time from the ledger's injected
+    /// clock. Read-only, one bounded pass over at most the ledger's
+    /// capacity; it never lists keys.
+    fn stats(&self) -> BoxFuture<'_, Result<LedgerStats, LedgerError>>;
 }
 
 #[cfg(test)]

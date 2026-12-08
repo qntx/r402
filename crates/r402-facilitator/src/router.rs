@@ -1,5 +1,6 @@
 //! The optional axum HTTP adapter.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::to_bytes;
@@ -8,23 +9,53 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use r402_core::error::{ErrorCode, Rejection};
 use r402_core::limits::MAX_JSON_BYTES;
+use r402_core::network::Network;
+use r402_core::scheme::Scheme;
 use r402_core::settlement::ClaimantKey;
 use r402_core::wire::{SettleResponse, VerifyResponse};
 
-use crate::engine::{Either, race};
+use crate::engine::{Denial, Either, race};
 use crate::{Facilitator, Reply, Status, TooLarge};
 
+/// Authorises a decoded request before the engine acts on it.
+pub trait Authorize: Send + Sync {
+    /// `parts` are the HTTP request's head (headers, extensions set by
+    /// embedder middleware such as an authenticated key id).
+    ///
+    /// # Errors
+    ///
+    /// The [`Denial`] the request is refused with.
+    fn authorize(
+        &self,
+        parts: &http::request::Parts,
+        network: &Network,
+        scheme: &Scheme,
+    ) -> Result<(), Denial>;
+}
+
 /// Configuration of the HTTP adapter.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone)]
 pub struct RouterConfig {
     /// The most time one HTTP request waits for its engine answer.
     pub request_timeout: Duration,
+    /// The authorisation hook of `/verify` and `/settle`; `/supported` and
+    /// `/health` never call it.
+    pub authorize: Option<Arc<dyn Authorize>>,
+}
+
+impl std::fmt::Debug for RouterConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RouterConfig")
+            .field("request_timeout", &self.request_timeout)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Default for RouterConfig {
     fn default() -> Self {
         Self {
             request_timeout: Duration::from_secs(30),
+            authorize: None,
         }
     }
 }
@@ -52,10 +83,12 @@ pub fn router(facilitator: Facilitator, config: RouterConfig) -> axum::Router {
 }
 
 async fn verify(State(state): State<AppState>, request: Request) -> Response {
-    let bytes: Result<bytes::Bytes, axum::Error> =
-        to_bytes(request.into_body(), MAX_JSON_BYTES).await;
+    let (parts, incoming) = request.into_parts();
+    let bytes: Result<bytes::Bytes, axum::Error> = to_bytes(incoming, MAX_JSON_BYTES).await;
     let body = bytes.as_ref().map(AsRef::as_ref).map_err(|_| TooLarge);
-    let work = state.facilitator.handle_verify(body);
+    let work = state
+        .facilitator
+        .handle_verify(body, |n, s| authorize(&state, &parts, n, s));
     let timeout = state
         .facilitator
         .runtime()
@@ -75,20 +108,22 @@ async fn verify(State(state): State<AppState>, request: Request) -> Response {
 }
 
 async fn settle(State(state): State<AppState>, request: Request) -> Response {
-    let idempotency_keys: Vec<Vec<u8>> = request
-        .headers()
+    let (parts, incoming) = request.into_parts();
+    let idempotency_keys: Vec<Vec<u8>> = parts
+        .headers
         .get_all(ClaimantKey::HEADER)
         .iter()
         .map(|value| value.as_bytes().to_vec())
         .collect();
-    let bytes: Result<bytes::Bytes, axum::Error> =
-        to_bytes(request.into_body(), MAX_JSON_BYTES).await;
+    let bytes: Result<bytes::Bytes, axum::Error> = to_bytes(incoming, MAX_JSON_BYTES).await;
     let network = state
         .facilitator
         .network_hint(bytes.as_ref().ok().map(AsRef::as_ref));
     let body = bytes.as_ref().map(AsRef::as_ref).map_err(|_| TooLarge);
     let key_refs: Vec<&[u8]> = idempotency_keys.iter().map(Vec::as_slice).collect();
-    let work = state.facilitator.handle_settle(body, &key_refs);
+    let work = state
+        .facilitator
+        .handle_settle(body, &key_refs, |n, s| authorize(&state, &parts, n, s));
     let timeout = state
         .facilitator
         .runtime()
@@ -106,6 +141,19 @@ async fn settle(State(state): State<AppState>, request: Request) -> Response {
             )
         }
     }
+}
+
+fn authorize(
+    state: &AppState,
+    parts: &http::request::Parts,
+    network: &Network,
+    scheme: &Scheme,
+) -> Result<(), Denial> {
+    state
+        .config
+        .authorize
+        .as_ref()
+        .map_or(Ok(()), |hook| hook.authorize(parts, network, scheme))
 }
 
 async fn supported(State(state): State<AppState>) -> Response {
@@ -127,7 +175,9 @@ fn reply_response<T: WireBody>(reply: &Reply<T>) -> Response {
     let status = match reply.status {
         Status::Ok => http::StatusCode::OK,
         Status::BadRequest => http::StatusCode::BAD_REQUEST,
+        Status::Forbidden => http::StatusCode::FORBIDDEN,
         Status::PayloadTooLarge => http::StatusCode::PAYLOAD_TOO_LARGE,
+        Status::TooManyRequests => http::StatusCode::TOO_MANY_REQUESTS,
         Status::InternalError => http::StatusCode::INTERNAL_SERVER_ERROR,
         Status::ServiceUnavailable => http::StatusCode::SERVICE_UNAVAILABLE,
         Status::GatewayTimeout => http::StatusCode::GATEWAY_TIMEOUT,

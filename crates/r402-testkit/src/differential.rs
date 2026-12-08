@@ -32,7 +32,8 @@ use r402_core::mechanism::FacilitatorMechanism;
 use r402_core::network::Network;
 use r402_core::settle::{Backoff, settle};
 use r402_core::settlement::{
-    ClaimantKey, Reservation, SettledOutcome, SettlementKey, SettlementLedger, TxRef,
+    ClaimantKey, LedgerError, LedgerStats, Reservation, SettledOutcome, SettlementKey,
+    SettlementLedger, TxRef,
 };
 use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::{DecodeError, PaymentRequest, SettleResponse};
@@ -466,6 +467,7 @@ where
     ));
     let make_clock: Arc<dyn Clock> = Arc::<ManualClock>::clone(&clock);
     let inner: Arc<dyn SettlementLedger> = Arc::new(make_ledger(make_clock));
+    let raw = Arc::clone(&inner);
     let ledger: Arc<dyn SettlementLedger> = Arc::new(InstrumentedLedger::new(
         inner,
         Arc::clone(&trace),
@@ -521,7 +523,30 @@ where
     }
     scheduler.drain().map_err(RunError::Stuck)?;
 
-    check(&trace.records(), &scheduler.deadlines).map_err(RunError::Violation)
+    let at = clock.now();
+    let stats = run_stats(raw, &clock);
+    check(&trace.records(), &scheduler.deadlines, stats.as_ref(), at).map_err(RunError::Violation)
+}
+
+/// Drives the inner ledger's `stats` to completion on the run's clock;
+/// `None` when it can never progress. Ledgers whose calls complete within
+/// the poll that issued them (the contract the driver's ledger wrappers
+/// keep) answer on the first poll.
+fn run_stats(
+    ledger: Arc<dyn SettlementLedger>,
+    clock: &ManualClock,
+) -> Option<Result<LedgerStats, LedgerError>> {
+    let mut task = Task::new(async move { ledger.stats().await });
+    loop {
+        if task.flag.is_set()
+            && let Poll::Ready(result) = task.poll()
+        {
+            return Some(result);
+        }
+        if !task.flag.is_set() {
+            clock.advance_to(clock.next_wake()?);
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -979,7 +1004,7 @@ fn claimant_coverage(
 fn pending_after_crash(
     records: &[Record],
     reserve: &Record,
-    result: &Result<Reservation, r402_core::settlement::LedgerError>,
+    result: &Result<Reservation, LedgerError>,
 ) -> bool {
     match result {
         Ok(Reservation::Pending { lease, .. }) => acquirer_crashed(records, reserve, lease.key()),
@@ -1012,9 +1037,22 @@ pub fn check_success_reach(
     Ok(())
 }
 
-fn check(records: &[Record], deadlines: &BTreeMap<usize, TaskMeta>) -> Result<Summary, Violation> {
+fn check(
+    records: &[Record],
+    deadlines: &BTreeMap<usize, TaskMeta>,
+    stats: Option<&Result<LedgerStats, LedgerError>>,
+    at: UnixTime,
+) -> Result<Summary, Violation> {
     let mut model = ModelLedger::new(usize::MAX);
     records.iter().try_for_each(|record| model.apply(record))?;
+
+    let actual = stats.and_then(|stats| stats.as_ref().ok());
+    if actual != Some(&model.stats(at)) {
+        return Err(Violation {
+            rule: "ledger: stats differ from the model",
+            record: None,
+        });
+    }
 
     let scan = scan(records)?;
     let retried = retried_after_submit_rejection(records, &scan);

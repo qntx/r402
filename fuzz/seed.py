@@ -249,6 +249,7 @@ def main():
             holder.to_bytes(8, "little", signed=True)
             + reconcile.to_bytes(8, "little", signed=True)
             + expires.to_bytes(8, "little", signed=True)
+            + t0.to_bytes(8, "little", signed=True)
             + bytes([state, present])
             + "\0".join(texts).encode()
         )

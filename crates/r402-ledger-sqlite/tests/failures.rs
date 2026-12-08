@@ -230,12 +230,12 @@ fn a_schema_from_the_future_is_refused() {
     let path = dir.path().join("ledger.db");
     create_closed_ledger(&path);
     let conn = Connection::open(&path).unwrap();
-    conn.pragma_update(None, "user_version", 2).unwrap();
+    conn.pragma_update(None, "user_version", 3).unwrap();
     drop(conn);
     let observed = open_error(&path, Options::new(8));
     assert!(
-        matches!(observed, OpenError::UnsupportedVersion(2)),
-        "version 2 is refused as unsupported, got {observed:?}"
+        matches!(observed, OpenError::UnsupportedVersion(3)),
+        "version 3 is refused as unsupported, got {observed:?}"
     );
 }
 
@@ -386,6 +386,28 @@ fn a_lock_held_by_another_process_fails_closed_until_released() {
     assert!(
         matches!(after, Ok(Reservation::Acquired(_))),
         "the same ledger reserves after the lock is released, got {after:?}"
+    );
+}
+
+#[test]
+fn stats_answers_while_another_process_holds_the_write_lock() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("ledger.db");
+    let ledger = SqliteLedger::open(&path, Options::new(8), clock()).unwrap();
+    block_on(ledger.reserve(&key("counted"), None, TTL)).unwrap();
+    let holder = spawn_lock_holder(&path);
+
+    let stats = block_on(ledger.stats());
+    let status = holder.release();
+
+    assert!(
+        status.success(),
+        "the lock-holder helper exits successfully"
+    );
+    assert_eq!(
+        stats.map(|stats| stats.reserved),
+        Ok(1),
+        "stats reads while the other process holds BEGIN EXCLUSIVE"
     );
 }
 

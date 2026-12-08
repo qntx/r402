@@ -1,4 +1,4 @@
-//! The stored format: schema version 1.
+//! The stored format: schema version 2.
 //!
 //! A ledger file holds one row per settlement key in the `settlements`
 //! table and one counter row in the `ledger` table (the next lease token
@@ -18,6 +18,7 @@
 //! | `payer` | text or null | the payer of that transaction, when known |
 //! | `outcome` | text or null | the settled outcome (JSON, below); only when settled |
 //! | `expires` | integer >= 0 | expiry, nanoseconds since the Unix epoch |
+//! | `since` | integer >= 0 | when the row entered its current state, nanoseconds since the Unix epoch |
 //!
 //! The outcome is canonical JSON with a format version, the fields the
 //! transaction columns do not hold, and nothing else:
@@ -43,7 +44,7 @@ use r402_core::time::UnixTime;
 use serde::{Deserialize, Serialize};
 
 /// The schema version this crate reads and writes (`PRAGMA user_version`).
-pub const SCHEMA_VERSION: i32 = 1;
+pub const SCHEMA_VERSION: i32 = 2;
 
 /// The version of the outcome JSON (its `v` field).
 pub const OUTCOME_VERSION: u8 = 1;
@@ -74,6 +75,8 @@ pub struct Columns {
     pub outcome: Option<String>,
     /// `expires`.
     pub expires: i64,
+    /// `since`.
+    pub since: i64,
 }
 
 /// A decoded `settlements` row.
@@ -93,6 +96,10 @@ pub struct Row {
     /// the year 2262; later instants are stored as that bound, which no
     /// clock reading reaches.
     pub expires: UnixTime,
+    /// When the row entered its current state: the reserving, recording or
+    /// completing call's clock reading. An idempotent repeat that changes
+    /// nothing does not touch it.
+    pub since: UnixTime,
 }
 
 /// Where a stored settlement stands.
@@ -116,6 +123,9 @@ pub enum FormatError {
     /// The expiry is negative.
     #[error("expiry out of range")]
     Expiry,
+    /// The state timestamp is negative.
+    #[error("state timestamp out of range")]
+    Since,
     /// The state is not 0, 1 or 2.
     #[error("unknown state")]
     State,
@@ -164,9 +174,9 @@ struct StoredOutcome {
     payer: Option<String>,
 }
 
-const RESERVED: i64 = 0;
-const PENDING: i64 = 1;
-const SETTLED: i64 = 2;
+pub(crate) const RESERVED: i64 = 0;
+pub(crate) const PENDING: i64 = 1;
+pub(crate) const SETTLED: i64 = 2;
 
 /// Nanoseconds since the epoch, saturating at `i64::MAX` (the year 2262).
 #[must_use]
@@ -188,6 +198,7 @@ impl Row {
             return Err(FormatError::Tokens);
         }
         let expires = u64::try_from(columns.expires).map_err(|_| FormatError::Expiry)?;
+        let since = u64::try_from(columns.since).map_err(|_| FormatError::Since)?;
         let claimant = columns
             .claimant
             .as_deref()
@@ -217,6 +228,7 @@ impl Row {
             claimant,
             state,
             expires: UnixTime::from_duration(Duration::from_nanos(expires)),
+            since: UnixTime::from_duration(Duration::from_nanos(since)),
         })
     }
 
@@ -253,6 +265,7 @@ impl Row {
             payer: broadcast.and_then(|b| b.payer.clone()),
             outcome,
             expires: nanos(self.expires),
+            since: nanos(self.since),
         })
     }
 }

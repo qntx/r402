@@ -12,8 +12,8 @@ use std::time::Duration;
 
 use r402_core::error::{ErrorCode, Rejection};
 use r402_core::settlement::{
-    Broadcast, ClaimantKey, Completion, Lease, LedgerError, Reservation, SettledOutcome,
-    SettlementKey, SettlementLedger, TxRef,
+    Broadcast, ClaimantKey, Completion, Lease, LedgerError, LedgerStats, Reservation,
+    SettledOutcome, SettlementKey, SettlementLedger, TxRef,
 };
 use r402_core::time::{Clock, UnixTime};
 
@@ -124,7 +124,128 @@ where
     complete_reports_the_transition_once(case("complete reports the transition once")).await?;
     concurrent_completes_make_one_transition(case("concurrent completes make one transition"))
         .await?;
-    capacity_fails_closed(case("capacity fails closed"), capacity).await
+    capacity_fails_closed(case("capacity fails closed"), capacity).await?;
+    stats_count_live_records_by_state(case("stats count live records by state")).await?;
+    stats_report_the_oldest_pending(case("stats report the oldest pending")).await
+}
+
+async fn stats_count_live_records_by_state<L: SettlementLedger>(
+    c: Case<L>,
+) -> Result<(), SuiteFailure> {
+    let empty = c.ledger.stats().await;
+    c.expect(
+        empty == Ok(LedgerStats::default()),
+        ("empty ledger stats", &empty),
+    )?;
+    c.acquire(&key("a"), 60).await?;
+    let pending = c.acquire(&key("b"), 300).await?;
+    let sent = c.broadcast("tx-b")?;
+    c.expect(
+        c.ledger.record_broadcast(&pending, &sent).await.is_ok(),
+        "record_broadcast failed",
+    )?;
+    c.clock.advance(Duration::from_secs(30));
+    let settled = c.acquire(&key("c"), 300).await?;
+    let stored = c.broadcast("tx-c")?;
+    c.expect(
+        c.ledger.record_broadcast(&settled, &stored).await.is_ok(),
+        "record_broadcast failed",
+    )?;
+    c.expect(
+        c.ledger
+            .complete(
+                &settled,
+                &SettledOutcome::Confirmed {
+                    broadcast: stored,
+                    amount: None,
+                },
+            )
+            .await
+            .is_ok(),
+        "complete failed",
+    )?;
+    let one_each = LedgerStats {
+        reserved: 1,
+        pending: 1,
+        settled: 1,
+        oldest_pending: Some(Duration::from_secs(30)),
+    };
+    let stats = c.ledger.stats().await;
+    c.expect(stats == Ok(one_each), ("one record per state", &stats))?;
+    c.expect(
+        c.ledger.record_broadcast(&pending, &sent).await.is_ok(),
+        "repeated record_broadcast failed",
+    )?;
+    let repeated = c.ledger.stats().await;
+    c.expect(
+        repeated == Ok(one_each),
+        ("a repeated record does not reset the age", &repeated),
+    )?;
+    c.clock.advance(Duration::from_secs(31));
+    let expired = c.ledger.stats().await;
+    c.expect(
+        expired
+            == Ok(LedgerStats {
+                reserved: 0,
+                oldest_pending: Some(Duration::from_secs(61)),
+                ..one_each
+            }),
+        ("an expired reservation counts as absent", &expired),
+    )?;
+    c.expect(c.ledger.release(&pending).await.is_ok(), "release failed")?;
+    let released = c.ledger.stats().await;
+    c.expect(
+        released
+            == Ok(LedgerStats {
+                reserved: 0,
+                pending: 0,
+                settled: 1,
+                oldest_pending: None,
+            }),
+        ("a released record is no longer pending", &released),
+    )
+}
+
+async fn stats_report_the_oldest_pending<L: SettlementLedger>(
+    c: Case<L>,
+) -> Result<(), SuiteFailure> {
+    let first = c.acquire(&key("a"), 300).await?;
+    c.expect(
+        c.ledger
+            .record_broadcast(&first, &c.broadcast("tx-a")?)
+            .await
+            .is_ok(),
+        "record_broadcast failed",
+    )?;
+    c.clock.advance(Duration::from_secs(10));
+    let second = c.acquire(&key("b"), 300).await?;
+    c.expect(
+        c.ledger
+            .record_broadcast(&second, &c.broadcast("tx-b")?)
+            .await
+            .is_ok(),
+        "record_broadcast failed",
+    )?;
+    c.clock.advance(Duration::from_secs(5));
+    let third = c.acquire(&key("c"), 300).await?;
+    c.expect(
+        c.ledger
+            .record_broadcast(&third, &c.broadcast("tx-c")?)
+            .await
+            .is_ok(),
+        "record_broadcast failed",
+    )?;
+    let stats = c.ledger.stats().await;
+    c.expect(
+        stats
+            == Ok(LedgerStats {
+                reserved: 0,
+                pending: 3,
+                settled: 0,
+                oldest_pending: Some(Duration::from_secs(15)),
+            }),
+        ("the oldest pending record is the minimum", &stats),
+    )
 }
 
 async fn reserve_is_exclusive<L: SettlementLedger>(c: Case<L>) -> Result<(), SuiteFailure> {

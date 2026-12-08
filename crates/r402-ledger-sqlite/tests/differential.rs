@@ -30,8 +30,8 @@ use proptest::prelude::*;
 use proptest::test_runner::FileFailurePersistence;
 use r402_core::BoxFuture;
 use r402_core::settlement::{
-    Broadcast, ClaimantKey, Completion, Lease, LedgerError, Reservation, SettledOutcome,
-    SettlementKey, SettlementLedger,
+    Broadcast, ClaimantKey, Completion, Lease, LedgerError, LedgerStats, Reservation,
+    SettledOutcome, SettlementKey, SettlementLedger,
 };
 use r402_ledger_sqlite::{Options, SqliteLedger};
 use r402_testkit::differential::{Summary, run, scenarios, schedules};
@@ -80,6 +80,10 @@ impl SettlementLedger for Blocking {
 
     fn release<'a>(&'a self, lease: &'a Lease) -> BoxFuture<'a, Result<(), LedgerError>> {
         Box::pin(std::future::ready(block_on(self.0.release(lease))))
+    }
+
+    fn stats(&self) -> BoxFuture<'_, Result<LedgerStats, LedgerError>> {
+        Box::pin(std::future::ready(block_on(self.0.stats())))
     }
 }
 

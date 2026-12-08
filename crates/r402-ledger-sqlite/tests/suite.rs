@@ -28,5 +28,5 @@ fn sqlite_ledger_passes_the_suite() {
         .unwrap()
     };
     futures_executor::block_on(ledger_suite(make, 8)).unwrap();
-    assert_eq!(files.load(Ordering::SeqCst), 12, "one file per suite case");
+    assert_eq!(files.load(Ordering::SeqCst), 14, "one file per suite case");
 }
