@@ -163,6 +163,25 @@ fn chain_identity(fault: &Fault) -> bool {
     fault.kind() == FaultKind::ChainIdentity
 }
 
+async fn read_backoff(attempt: usize) {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |duration| duration.subsec_nanos());
+    let base = 50_u64.saturating_add(u64::from(nanos % 200));
+    let multiplier = u64::try_from(attempt.saturating_add(1)).unwrap_or(u64::MAX);
+    tokio::time::sleep(Duration::from_millis(base.saturating_mul(multiplier))).await;
+}
+
+fn send_refusal(fault: &Fault) -> bool {
+    let Some(source) = std::error::Error::source(fault) else {
+        return false;
+    };
+    let Some(call) = source.downcast_ref::<RpcCallError>() else {
+        return false;
+    };
+    matches!(call.code, -32600 | -32602 | -32003 | -32013)
+}
+
 fn connect_error(fault: &Fault) -> bool {
     std::error::Error::source(fault)
         .and_then(|source| source.downcast_ref::<ConnectFault>())
@@ -321,29 +340,22 @@ impl RpcClient {
     /// with that fault.
     async fn gate(&self, endpoint: &Endpoint) -> Result<(), Fault> {
         match endpoint.identity.load(Ordering::Acquire) {
-            VERIFIED => Ok(()),
-            MISMATCH => Err(chain_identity_fault()),
-            _ => {
-                let result = self.rpc_once(endpoint, "getGenesisHash", json!([])).await;
-                match result {
-                    Err(error) => Err(error),
-                    Ok(value) => {
-                        let text = value.as_str();
-                        match text {
-                            Some(hash) if hash.starts_with(&self.reference) => {
-                                endpoint.identity.store(VERIFIED, Ordering::Release);
-                                Ok(())
-                            }
-                            Some(_) => {
-                                endpoint.identity.store(MISMATCH, Ordering::Release);
-                                Err(chain_identity_fault())
-                            }
-                            None => Err(fault()),
-                        }
-                    }
-                }
-            }
+            VERIFIED => return Ok(()),
+            MISMATCH => return Err(chain_identity_fault()),
+            _ => {}
         }
+        let value = self
+            .rpc_once(endpoint, "getGenesisHash", json!([]))
+            .await?;
+        let Some(hash) = value.as_str() else {
+            return Err(fault());
+        };
+        if !hash.starts_with(&self.reference) {
+            endpoint.identity.store(MISMATCH, Ordering::Release);
+            return Err(chain_identity_fault());
+        }
+        endpoint.identity.store(VERIFIED, Ordering::Release);
+        Ok(())
     }
 
     async fn rpc_once(
@@ -389,8 +401,9 @@ impl RpcClient {
     }
 
     async fn read(&self, method: &str, params: Value) -> Result<Value, Fault> {
+        let retries = usize::from(self.config.read_retries);
         let mut last_fault = None;
-        for attempt in 0..=usize::from(self.config.read_retries) {
+        for attempt in 0..=retries {
             let Some(endpoint) = self.endpoints.get(attempt % self.endpoints.len()) else {
                 return Err(fault());
             };
@@ -398,20 +411,20 @@ impl RpcClient {
                 Ok(()) => self.rpc_once(endpoint, method, params.clone()).await,
                 Err(error) => Err(error),
             };
-            match result {
+            let error = match result {
                 Ok(value) => return Ok(value),
-                Err(error) if retryable_source(&error) || chain_identity(&error) => {
-                    last_fault = Some(error);
-                    let nanos = std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .map_or(0, |duration| duration.subsec_nanos());
-                    let base = 50_u64.saturating_add(u64::from(nanos % 200));
-                    tokio::time::sleep(Duration::from_millis(
-                        base.saturating_mul(u64::from((attempt + 1) as u8)),
-                    ))
-                    .await;
+                Err(error)
+                    if !retryable_source(&error)
+                        && !chain_identity(&error)
+                        && !connect_error(&error) =>
+                {
+                    return Err(error);
                 }
-                Err(error) => return Err(error),
+                Err(error) => error,
+            };
+            last_fault = Some(error);
+            if attempt < retries {
+                read_backoff(attempt).await;
             }
         }
         Err(last_fault.unwrap_or_else(fault))
@@ -445,15 +458,8 @@ impl RpcClient {
                     Ok(Sent::Accepted)
                 }
                 Ok(_) => Err(fault()),
-                Err(error) => {
-                    if let Some(source) = std::error::Error::source(&error)
-                        && let Some(call) = source.downcast_ref::<RpcCallError>()
-                        && matches!(call.code, -32600 | -32602 | -32003 | -32013)
-                    {
-                        return Ok(Sent::Refused);
-                    }
-                    Err(error)
-                }
+                Err(error) if send_refusal(&error) => Ok(Sent::Refused),
+                Err(error) => Err(error),
             };
         }
         Ok(Sent::Refused)
