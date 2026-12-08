@@ -36,6 +36,14 @@ pub enum PayError {
     Payment(r402_client::PayError),
     /// The 402 `PAYMENT-REQUIRED` header did not decode.
     InvalidPaymentRequired(DecodeError),
+    /// The selected payment payload did not encode.
+    ///
+    /// Encoding a payload that was itself decoded as JSON cannot fail in
+    /// practice: `serde_json::Value` cannot hold non-finite numbers or
+    /// non-string object keys. The error variant keeps the failure explicit
+    /// instead of relying on a cfg-dependent future or returning the original
+    /// 402 response across an await.
+    Encode(serde_json::Error),
     /// The request body cannot be replayed.
     NotReplayable {
         /// The decoded payment offer, when one was present and valid.
@@ -51,6 +59,7 @@ impl fmt::Display for PayError {
             Self::InvalidPaymentRequired(error) => {
                 write!(f, "PAYMENT-REQUIRED did not decode: {error}")
             }
+            Self::Encode(error) => write!(f, "payment payload did not encode: {error}"),
             Self::NotReplayable { .. } => f.write_str("request body cannot be replayed"),
         }
     }
@@ -62,6 +71,7 @@ impl Error for PayError {
             Self::Http(error) => Some(error),
             Self::Payment(error) => Some(error),
             Self::InvalidPaymentRequired(error) => Some(error),
+            Self::Encode(error) => Some(error),
             Self::NotReplayable { .. } => None,
         }
     }
@@ -99,10 +109,7 @@ pub struct PayService<S> {
     client: Arc<r402_client::Client>,
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
-#[cfg(target_arch = "wasm32")]
-type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
 
 impl<S> Service<reqwest::Request> for PayService<S>
 where
@@ -128,13 +135,6 @@ where
     }
 }
 
-#[cfg_attr(
-    target_arch = "wasm32",
-    expect(
-        clippy::future_not_send,
-        reason = "reqwest's wasm response type is not Send and the buyer is driven by the single-threaded browser runtime"
-    )
-)]
 async fn handle<S>(
     inner: &mut S,
     client: Arc<r402_client::Client>,
@@ -145,32 +145,37 @@ where
 {
     let host = host_with_port(request.url());
     let retry_request = request.try_clone();
-    let first = inner.call(request).await.map_err(PayError::Http)?;
-    if first.status() != reqwest::StatusCode::PAYMENT_REQUIRED {
-        return Ok(first);
-    }
-    let required = match decode_required(&first) {
-        Required::Present(required) => Some(required),
-        Required::Missing => None,
-        Required::Invalid(error) => return Err(PayError::InvalidPaymentRequired(error)),
-    };
-    let Some(retry_request) = retry_request else {
-        return Err(PayError::NotReplayable {
-            payment_required: required.map(Box::new),
-        });
-    };
-    let Some(required) = required else {
-        return Ok(first);
+    let (retry_request, required) = {
+        let first = inner.call(request).await.map_err(PayError::Http)?;
+        if first.status() != reqwest::StatusCode::PAYMENT_REQUIRED {
+            return Ok(first);
+        }
+        let required = match decode_required(&first) {
+            Required::Present(required) => Some(required),
+            Required::Missing => None,
+            Required::Invalid(error) => return Err(PayError::InvalidPaymentRequired(error)),
+        };
+        let Some(retry_request) = retry_request else {
+            return Err(PayError::NotReplayable {
+                payment_required: required.map(Box::new),
+            });
+        };
+        let Some(required) = required else {
+            return Ok(first);
+        };
+        (retry_request, required)
     };
     let payment = client
         .pay(&host, &required)
         .await
         .map_err(PayError::Payment)?;
-    let Ok(encoded) = header::encode(&payment.payload) else {
-        payment.release();
-        return Ok(first);
+    let encoded = match header::encode(&payment.payload) {
+        Ok(encoded) => encoded,
+        Err(error) => {
+            payment.release();
+            return Err(PayError::Encode(error));
+        }
     };
-    drop(first);
     let mut retry_request = retry_request;
     if let Ok(value) = reqwest::header::HeaderValue::from_str(&encoded) {
         retry_request.headers_mut().insert(PAYMENT_SIGNATURE, value);

@@ -14,7 +14,7 @@ categories.workspace   = true
 [features]
 default    = []
 server     = ["dep:r402-server", "dep:http", "dep:http-body", "dep:http-body-util", "dep:bytes", "dep:r402-transport", "dep:serde_json", "dep:tower", "dep:getrandom"]
-client     = ["dep:r402-client", "dep:reqwest", "dep:tower"]
+client     = ["dep:r402-client", "dep:reqwest", "dep:serde_json", "dep:tower"]
 in-process = ["server", "dep:r402-facilitator"]
 tokio      = ["dep:tokio"]
 

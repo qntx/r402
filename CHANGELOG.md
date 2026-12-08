@@ -22,7 +22,9 @@ The format is based on [Keep a Changelog]; this project follows
 - Decode buyer receipts directly from the portable `PAYMENT-RESPONSE` wire
   header rather than reqwest response extensions, which reqwest does not
   expose on wasm32; `r402_http::receipt` now returns an owned
-  `SettleResponse` and the `Receipt` extension type is removed.
+  `SettleResponse` and the `Receipt` extension type is removed. The buyer
+  drops the first 402 response before payment construction and reports the
+  practically unreachable payload-encoding failure as `PayError::Encode`.
 - Split the mechanism RPC stacks onto `r402-transport`, a redacting
   one-exchange HTTP seam with an injected transport implementation. The
   EVM `rpc` feature is now independent of `facilitator`; neither mechanism
