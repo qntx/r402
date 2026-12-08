@@ -3260,6 +3260,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "r402-transport"
+version = "1.0.0-alpha.0"
+dependencies = [
+ "futures-executor",
+ "r402-core",
+ "reqwest",
+ "thiserror",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "radium"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

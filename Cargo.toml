@@ -1,5 +1,5 @@
 [workspace]
-members  = ["crates/r402", "crates/r402-conformance", "crates/r402-core", "crates/r402-client", "crates/r402-evm", "crates/r402-facilitator", "crates/r402-http", "crates/r402-ledger-sqlite", "crates/r402-server", "crates/r402-svm", "crates/r402-testkit"]
+members  = ["crates/r402", "crates/r402-transport", "crates/r402-conformance", "crates/r402-core", "crates/r402-client", "crates/r402-evm", "crates/r402-facilitator", "crates/r402-http", "crates/r402-ledger-sqlite", "crates/r402-server", "crates/r402-svm", "crates/r402-testkit"]
 exclude  = ["fuzz"]
 resolver = "3"
 

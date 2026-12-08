@@ -1,0 +1,28 @@
+[package]
+name                   = "r402-transport"
+description            = "Redacting HTTP transport seam for r402 JSON-RPC clients"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+readme                 = "README.md"
+repository.workspace   = true
+authors.workspace      = true
+keywords.workspace     = true
+categories.workspace   = true
+
+[features]
+reqwest = ["dep:reqwest"]
+
+[dependencies]
+r402-core.workspace = true
+thiserror.workspace = true
+url                 = { workspace = true }
+reqwest             = { workspace = true, optional = true }
+
+[dev-dependencies]
+futures-executor.workspace = true
+tokio                      = { workspace = true, features = ["rt", "net", "time"] }
+
+[lints]
+workspace = true

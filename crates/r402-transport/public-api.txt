@@ -1,0 +1,18 @@
+struct BuildError — The HTTP client could not be built.
+struct Endpoint — A redacted HTTP(S) endpoint. Display and Debug show only `scheme://host[:port]`.
+method Endpoint::parse — Parses an absolute HTTP(S) endpoint with a host. The input is never echoed.
+method Endpoint::url — The parsed endpoint URL passed to transports.
+struct EndpointError — Invalid endpoint URL.
+trait HttpTransport — The HTTP transport seam.
+trait method HttpTransport::send — Sends one request and returns its complete response.
+struct Request — One outbound HTTP exchange.
+struct ReqwestTransport — The hardened native [`HttpTransport`] implementation.
+method ReqwestTransport::new — The hardened RPC client: HTTP/1.1 only, every proxy disabled (system and environment).
+method ReqwestTransport::with_client — An embedder-built client used as is.
+struct Response — A complete response of any status. Debug shows status and body length only.
+struct TransportError — A failed exchange. `status` is present only when the response head was received.
+method TransportError::kind — The failure classification.
+method TransportError::new — A failure of `kind` with no received response head.
+method TransportError::status — The response status when the head was received.
+method TransportError::with_status — Records that the response head was received with `status`.
+enum TransportErrorKind — Why an exchange produced no complete response.
