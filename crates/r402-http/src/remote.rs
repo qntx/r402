@@ -1,14 +1,17 @@
 //! The remote facilitator port.
 
 use std::fmt;
+use std::sync::Arc;
 use std::time::Duration;
 
 use r402_core::BoxFuture;
 use r402_core::error::{Fault, FaultKind};
 use r402_core::limits::MAX_JSON_BYTES;
 use r402_core::settlement::ClaimantKey;
+use r402_core::time::Sleeper;
 use r402_core::wire::{PaymentRequest, SettleResponse, SupportedResponse, VerifyResponse};
 use r402_server::FacilitatorPort;
+use r402_transport::{HttpTransport, Url};
 
 /// Remote facilitator timing and retry policy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,9 +49,9 @@ enum Endpoint {
 
 /// A `FacilitatorPort` calling a remote x402 facilitator over HTTP.
 pub struct RemoteFacilitator {
-    base_url: r402_transport::Url,
-    transport: std::sync::Arc<dyn r402_transport::HttpTransport>,
-    sleeper: std::sync::Arc<dyn r402_core::time::Sleeper>,
+    base_url: Url,
+    transport: Arc<dyn HttpTransport>,
+    sleeper: Arc<dyn Sleeper>,
     config: RemoteConfig,
 }
 
@@ -68,9 +71,9 @@ impl RemoteFacilitator {
     /// address endpoints below `/facilitator/`.
     #[must_use]
     pub fn new(
-        base_url: r402_transport::Url,
-        transport: std::sync::Arc<dyn r402_transport::HttpTransport>,
-        sleeper: std::sync::Arc<dyn r402_core::time::Sleeper>,
+        base_url: Url,
+        transport: Arc<dyn HttpTransport>,
+        sleeper: Arc<dyn Sleeper>,
         config: RemoteConfig,
     ) -> Self {
         Self {
@@ -81,7 +84,7 @@ impl RemoteFacilitator {
         }
     }
 
-    fn url(&self, endpoint: Endpoint) -> Option<r402_transport::Url> {
+    fn url(&self, endpoint: Endpoint) -> Option<Url> {
         let path = match endpoint {
             Endpoint::Verify => "verify",
             Endpoint::Settle => "settle",
@@ -143,7 +146,7 @@ impl RemoteFacilitator {
     async fn attempt<T>(
         &self,
         endpoint: Endpoint,
-        url: &r402_transport::Url,
+        url: &Url,
         timeout: Duration,
         body: Option<&PaymentRequest>,
         claimant: Option<&ClaimantKey>,
@@ -255,7 +258,7 @@ fn transport_attempt<T>(endpoint: Endpoint, error: r402_transport::TransportErro
     }
 }
 
-fn normalize_base(mut url: r402_transport::Url) -> r402_transport::Url {
+fn normalize_base(mut url: Url) -> Url {
     if !url.path().ends_with('/') {
         let mut path = url.path().to_owned();
         path.push('/');
