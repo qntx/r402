@@ -6,9 +6,9 @@
 //!
 //! The `runtime` feature exposes `r402::http::runtime::{SystemClock,
 //! TokioRuntime}`, the tokio and system-time adapters, without the seller
-//! or buyer stacks. Mechanism RPC features re-export the redacting
-//! [`transport`] seam; `transport-reqwest` additionally enables its hardened
-//! native reqwest implementation.
+//! or buyer stacks. Mechanism RPC and HTTP-server features re-export the
+//! redacting [`transport`] seam; `transport-reqwest` additionally enables its
+//! hardened native reqwest implementation.
 #![forbid(unsafe_code)]
 
 #[cfg(feature = "client")]
@@ -28,6 +28,7 @@ pub use r402_server as server;
 pub use r402_svm as svm;
 #[cfg(any(
     feature = "evm-rpc",
+    feature = "http-server",
     feature = "svm-rpc",
     feature = "transport-reqwest"
 ))]

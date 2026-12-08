@@ -68,7 +68,7 @@ solana-transaction = { version = "6.0.0", default-features = false, features = [
 solana-keypair     = { version = "4.0.1", default-features = false }
 wincode            = { version = "0.6.3", default-features = false, features = ["std"] }
 
-proptest         = "1.12.0"
+proptest         = { version = "1.12.0", default-features = false, features = ["std"] }
 toml             = { version = "1.2.3", default-features = false, features = ["parse", "serde"] }
 futures-executor = "=0.3.30"
 tempfile         = "3.27.0"
