@@ -14,6 +14,8 @@ is the foundation: only the three crates below exist so far.
 | Crate | Purpose |
 | --- | --- |
 | [`r402-core`](crates/r402-core) | Sans-IO protocol core: wire types, CAIP-2, amounts, flows, mechanism traits and the settlement state machine. No async runtime, no HTTP, no clock, no RNG; builds for wasm32. |
+| [`r402-ledger-sql`](crates/r402-ledger-sql) | Settlement ledger state machine over a synchronous SQL connection seam; no driver; builds for wasm32. |
+| [`r402-ledger-sqlite`](crates/r402-ledger-sqlite) | Native durable SQLite ledger driver: WAL, one writer thread and multi-process atomicity on one host. |
 | `r402-testkit` | Reference model, fakes, manual clock and the shared ledger suite (`publish = false`). |
 | `r402-conformance` | Vendored requirements, waivers, `reqcheck` and wire-vector replay (`publish = false`). |
 

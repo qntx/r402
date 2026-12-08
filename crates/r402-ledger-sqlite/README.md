@@ -9,10 +9,11 @@ keeps the ledger in one SQLite file: it is correct across restarts and
 across several processes on one host sharing the file, with no
 external service.
 
-- **Atomic across processes.** Every ledger call is exactly one
+- **Atomic across processes.** Every writing ledger call is exactly one
   `BEGIN IMMEDIATE` transaction, so calls on the same file are
-  serialised by SQLite's write lock whichever process makes them. The
-  clock is read once per call, after the lock is held.
+  serialised by SQLite's write lock whichever process makes them; the
+  pure stats read uses a deferred transaction. The clock is read once
+  per call, after the transaction begins.
 - **Durable.** Write-ahead logging with `synchronous = FULL`: a call
   that returned has reached the disk (on macOS, `fsync` does not flush
   the drive's cache; deploy on Linux for power-loss durability). A
