@@ -95,8 +95,11 @@ jobs:
         with:
           key: wasm32
       - run: python3 tools/wasm.py
-      - run: cargo deny check
-      - run: cargo deny --target wasm32-unknown-unknown check
+      # The native graph is checked by the ci job; this checks the wasm graph.
+      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          command: check
+          arguments: --target wasm32-unknown-unknown
 
   wasm-node:
     name: wasm transport proof under Node
