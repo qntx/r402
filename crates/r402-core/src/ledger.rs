@@ -13,15 +13,18 @@ use std::time::Duration;
 
 use crate::BoxFuture;
 use crate::settlement::{
-    Broadcast, ClaimantKey, Completion, Lease, LedgerError, Reservation, SettledOutcome,
-    SettlementKey, SettlementLedger,
+    Broadcast, ClaimantKey, Completion, Lease, LedgerError, LedgerStats, Reservation,
+    SettledOutcome, SettlementKey, SettlementLedger,
 };
 use crate::time::{Clock, UnixTime};
 
 #[derive(Debug)]
 enum State {
     Reserved,
-    Pending(Broadcast),
+    Pending {
+        broadcast: Broadcast,
+        since: UnixTime,
+    },
     Settled(SettledOutcome),
 }
 
@@ -44,7 +47,7 @@ impl Entry {
     fn reservation(&self, key: &SettlementKey) -> Reservation {
         match &self.state {
             State::Reserved => Reservation::InFlight,
-            State::Pending(broadcast) => Reservation::Pending {
+            State::Pending { broadcast, .. } => Reservation::Pending {
                 lease: Lease::new(key.clone(), self.reconcile),
                 broadcast: broadcast.clone(),
                 claimant: self.claimant.clone(),
@@ -53,6 +56,17 @@ impl Entry {
                 outcome: outcome.clone(),
                 claimant: self.claimant.clone(),
             },
+        }
+    }
+
+    fn tally(&self, stats: &mut LedgerStats, oldest: &mut Option<UnixTime>) {
+        match &self.state {
+            State::Reserved => stats.reserved += 1,
+            State::Pending { since, .. } => {
+                stats.pending += 1;
+                *oldest = Some(oldest.map_or(*since, |oldest| oldest.min(*since)));
+            }
+            State::Settled(_) => stats.settled += 1,
         }
     }
 }
@@ -158,7 +172,7 @@ impl MemoryLedger {
     fn update(
         &self,
         lease: &Lease,
-        f: impl FnOnce(&mut Entry, Role) -> Result<bool, LedgerError>,
+        f: impl FnOnce(&mut Entry, Role, UnixTime) -> Result<bool, LedgerError>,
     ) -> Result<(), LedgerError> {
         self.with(|entries, now| {
             let (entry, role) = entries
@@ -167,7 +181,7 @@ impl MemoryLedger {
                 .filter(|entry| entry.expires > now)
                 .and_then(|entry| role_of(entry, lease.token()).map(|role| (entry, role)))
                 .ok_or(LedgerError::LeaseLost)?;
-            if f(entry, role)? {
+            if f(entry, role, now)? {
                 entries.map.remove(lease.key());
             }
             Ok(())
@@ -190,12 +204,21 @@ impl SettlementLedger for MemoryLedger {
         lease: &'a Lease,
         broadcast: &'a Broadcast,
     ) -> BoxFuture<'a, Result<(), LedgerError>> {
-        let result = self.update(lease, |entry, role| match (&entry.state, role) {
+        let result = self.update(lease, |entry, role, now| match (&entry.state, role) {
             (State::Reserved, Role::Holder) => {
-                entry.state = State::Pending(broadcast.clone());
+                entry.state = State::Pending {
+                    broadcast: broadcast.clone(),
+                    since: now,
+                };
                 Ok(false)
             }
-            (State::Pending(recorded), Role::Holder) if recorded == broadcast => Ok(false),
+            (
+                State::Pending {
+                    broadcast: recorded,
+                    ..
+                },
+                Role::Holder,
+            ) if recorded == broadcast => Ok(false),
             _ => Err(LedgerError::Conflict),
         });
         Box::pin(std::future::ready(result))
@@ -214,7 +237,7 @@ impl SettlementLedger for MemoryLedger {
                 .filter(|entry| role_of(entry, lease.token()).is_some())
                 .ok_or(LedgerError::LeaseLost)?;
             match &entry.state {
-                State::Reserved | State::Pending(_) => {
+                State::Reserved | State::Pending { .. } => {
                     entry.state = State::Settled(outcome.clone());
                     Ok(Completion::Stored)
                 }
@@ -226,9 +249,22 @@ impl SettlementLedger for MemoryLedger {
     }
 
     fn release<'a>(&'a self, lease: &'a Lease) -> BoxFuture<'a, Result<(), LedgerError>> {
-        let result = self.update(lease, |entry, role| match (&entry.state, role) {
-            (State::Reserved | State::Pending(_), Role::Holder) => Ok(true),
+        let result = self.update(lease, |entry, role, _| match (&entry.state, role) {
+            (State::Reserved | State::Pending { .. }, Role::Holder) => Ok(true),
             _ => Err(LedgerError::Conflict),
+        });
+        Box::pin(std::future::ready(result))
+    }
+
+    fn stats(&self) -> BoxFuture<'_, Result<LedgerStats, LedgerError>> {
+        let result = self.with(|entries, now| {
+            let mut stats = LedgerStats::default();
+            let mut oldest: Option<UnixTime> = None;
+            for entry in entries.map.values().filter(|entry| entry.expires > now) {
+                entry.tally(&mut stats, &mut oldest);
+            }
+            stats.oldest_pending = oldest.map(|since| now.saturating_since(since));
+            Ok(stats)
         });
         Box::pin(std::future::ready(result))
     }
