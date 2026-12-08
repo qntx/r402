@@ -390,6 +390,28 @@ fn a_lock_held_by_another_process_fails_closed_until_released() {
 }
 
 #[test]
+fn stats_answers_while_another_process_holds_the_write_lock() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("ledger.db");
+    let ledger = SqliteLedger::open(&path, Options::new(8), clock()).unwrap();
+    block_on(ledger.reserve(&key("counted"), None, TTL)).unwrap();
+    let holder = spawn_lock_holder(&path);
+
+    let stats = block_on(ledger.stats());
+    let status = holder.release();
+
+    assert!(
+        status.success(),
+        "the lock-holder helper exits successfully"
+    );
+    assert_eq!(
+        stats.map(|stats| stats.reserved),
+        Ok(1),
+        "stats reads while the other process holds BEGIN EXCLUSIVE"
+    );
+}
+
+#[test]
 fn a_full_queue_refuses_more_calls_without_waiting() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("ledger.db");

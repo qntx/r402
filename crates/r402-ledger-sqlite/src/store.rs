@@ -193,6 +193,23 @@ impl Store {
         step()?
     }
 
+    /// Runs `body` in a deferred transaction: a pure read never takes the
+    /// write lock, so it answers while another process writes.
+    fn read<T>(
+        &mut self,
+        body: impl FnOnce(&Transaction<'_>, UnixTime) -> Step<T>,
+    ) -> Result<T, LedgerError> {
+        let clock = &self.clock;
+        let conn = &mut self.conn;
+        let step = || -> Step<T> {
+            let tx = conn.transaction_with_behavior(TransactionBehavior::Deferred)?;
+            let answer = body(&tx, clock.now())?;
+            tx.commit()?;
+            Ok(answer)
+        };
+        step()?
+    }
+
     /// Runs `body` on the live row `lease` names, with the lease's role;
     /// [`LedgerError::LeaseLost`] when there is none.
     fn with_lease<T>(
@@ -307,7 +324,7 @@ impl Store {
     }
 
     pub(crate) fn stats(&mut self) -> Result<LedgerStats, LedgerError> {
-        self.run(|tx, now| {
+        self.read(|tx, now| {
             let mut statement = tx.prepare(STATS)?;
             let rows = statement
                 .query_map([nanos(now)], |r| {
