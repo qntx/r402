@@ -367,10 +367,7 @@ async fn harness_mode(
 }
 
 async fn get_paid(service: &mut PayService<reqwest::Client>, url: &str) -> reqwest::Response {
-    let request = http()
-        .get(format!("{url}/paid"))
-        .build()
-        .unwrap();
+    let request = http().get(format!("{url}/paid")).build().unwrap();
     service.ready().await.unwrap().call(request).await.unwrap()
 }
 
@@ -509,10 +506,7 @@ async fn audit_srv_1_handler_failure_never_settles_even_concurrently() {
         let mut service = harness.service.clone();
         let url = harness.url.clone();
         tasks.push(tokio::spawn(async move {
-            let request = http()
-                .get(format!("{url}/failing"))
-                .build()
-                .unwrap();
+            let request = http().get(format!("{url}/failing")).build().unwrap();
             service.ready().await.unwrap().call(request).await.unwrap()
         }));
     }
@@ -1608,10 +1602,7 @@ async fn buyer_retries_an_always_402_exactly_once() {
     drop(harness);
     let (url, count, _task) = tiny_402_server(required_header).await;
     let mut service = PayLayer::new(buyer()).layer(http());
-    let request = http()
-        .get(format!("{url}/paid"))
-        .build()
-        .unwrap();
+    let request = http().get(format!("{url}/paid")).build().unwrap();
     let response = service.ready().await.unwrap().call(request).await.unwrap();
     assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
     assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 2);
@@ -1713,18 +1704,12 @@ async fn audit_arch_14_settle_concurrency_is_bounded() {
     let mut first_service = harness.service.clone();
     let first_url = harness.url.clone();
     let first = tokio::spawn(async move {
-        let request = http()
-            .get(format!("{first_url}/paid"))
-            .build()
-            .unwrap();
+        let request = http().get(format!("{first_url}/paid")).build().unwrap();
         first_service.ready().await.unwrap().call(request).await
     });
     tokio::time::sleep(Duration::from_millis(80)).await;
     let mut second_service = harness.service.clone();
-    let second_request = http()
-        .get(format!("{}/paid", harness.url))
-        .build()
-        .unwrap();
+    let second_request = http().get(format!("{}/paid", harness.url)).build().unwrap();
     let second = second_service
         .ready()
         .await
@@ -1987,10 +1972,7 @@ async fn budget_request(
     service: &mut PayService<reqwest::Client>,
     url: &str,
 ) -> Result<reqwest::Response, r402_http::PayError> {
-    let request = http()
-        .get(format!("{url}/paid"))
-        .build()
-        .unwrap();
+    let request = http().get(format!("{url}/paid")).build().unwrap();
     service.ready().await.unwrap().call(request).await
 }
 
@@ -2280,12 +2262,7 @@ async fn buyer_paid_retry_adds_exactly_payment_signature() {
         .ready()
         .await
         .unwrap()
-        .call(
-            http()
-                .get(format!("{url}/paid"))
-                .build()
-                .unwrap(),
-        )
+        .call(http().get(format!("{url}/paid")).build().unwrap())
         .await
         .unwrap();
     assert_eq!(response.status(), reqwest::StatusCode::OK);
@@ -2462,12 +2439,7 @@ async fn buyer_polls_inner_service_ready_before_the_paid_retry() {
         .ready()
         .await
         .unwrap()
-        .call(
-            http()
-                .get("http://buyer.example/paid")
-                .build()
-                .unwrap(),
-        )
+        .call(http().get("http://buyer.example/paid").build().unwrap())
         .await
         .unwrap();
     assert_eq!(response.status(), reqwest::StatusCode::OK);
@@ -2490,11 +2462,8 @@ async fn remote_facilitator_base_path_is_preserved_with_or_without_slash() {
         format!("http://127.0.0.1:{port}/facilitator"),
         format!("http://127.0.0.1:{port}/facilitator/"),
     ] {
-        let remote = RemoteFacilitator::with_client(
-            base.parse().unwrap(),
-            http(),
-            RemoteConfig::default(),
-        );
+        let remote =
+            RemoteFacilitator::with_client(base.parse().unwrap(), http(), RemoteConfig::default());
         let supported = remote.supported().await;
         assert!(supported.is_ok(), "{base}: {supported:?}");
     }

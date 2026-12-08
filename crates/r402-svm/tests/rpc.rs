@@ -750,10 +750,12 @@ async fn loopback_requests_bypass_configured_proxies() {
     let port = black_hole.local_addr().unwrap().port();
     let accepted = Arc::new(Mutex::new(0_usize));
     let counting = Arc::clone(&accepted);
-    let sink = std::thread::spawn(move || loop {
-        if let Ok((socket, _)) = black_hole.accept() {
-            *counting.lock().unwrap() += 1;
-            drop(socket);
+    let sink = std::thread::spawn(move || {
+        loop {
+            if let Ok((socket, _)) = black_hole.accept() {
+                *counting.lock().unwrap() += 1;
+                drop(socket);
+            }
         }
     });
     drop(sink);
