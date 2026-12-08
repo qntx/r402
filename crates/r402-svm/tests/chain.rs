@@ -31,6 +31,7 @@ use base64::Engine;
 use chain::{
     RPC_URL, SKIP_MESSAGE, SystemClock, TestRpc, TestToken, Validator, setup_token,
     setup_token_without_merchant, setup_transfer_fee_token, setup_transfer_hook_token,
+    validator_network,
 };
 use r402_core::error::ErrorCode;
 use r402_core::ledger::MemoryLedger;
@@ -47,7 +48,7 @@ use r402_core::wire::{
 use r402_svm::client::{ClientConfig, ExactSvmClient};
 use r402_svm::error::SvmErrorCode;
 use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
-use r402_svm::networks::SOLANA_DEVNET;
+use r402_svm::rpc::RpcEndpoint;
 use r402_svm::programs::{MEMO_PROGRAM, TOKEN_2022_PROGRAM, TOKEN_PROGRAM};
 use r402_svm::provider::{Provider, Submitter};
 use r402_svm::rpc::{RpcClient, RpcConfig, RpcSubmitter};
@@ -66,6 +67,7 @@ fn local_signer(keypair: &Keypair) -> Arc<dyn Signer> {
 }
 
 struct ChainActors {
+    network: r402_core::network::Network,
     buyer: Keypair,
     merchant: Keypair,
     fee: Keypair,
@@ -81,6 +83,7 @@ fn mechanism_for(
     fee: &Keypair,
     clock: &Arc<SystemClock>,
     config: FacilitatorConfig,
+    network: &r402_core::network::Network,
 ) -> Arc<dyn FacilitatorMechanism> {
     let provider: Arc<dyn Provider> = Arc::<RpcClient>::clone(rpc);
     let submitter: Arc<dyn Submitter> = Arc::new(RpcSubmitter::new(
@@ -90,7 +93,7 @@ fn mechanism_for(
     let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(clock);
     Arc::new(
         ExactSvmFacilitator::new(
-            SOLANA_DEVNET.parse().unwrap(),
+            network.clone(),
             provider,
             submitter,
             clock_trait,
@@ -113,13 +116,22 @@ async fn actors_with_config(config: FacilitatorConfig) -> ChainActors {
     test_rpc.airdrop(&buyer.pubkey(), 2_000_000_000).await;
     test_rpc.airdrop(&fee.pubkey(), 2_000_000_000).await;
 
-    let rpc = Arc::new(RpcClient::new(RPC_URL, RpcConfig::default()).unwrap());
+    let network = validator_network(&test_rpc).await;
+    let rpc = Arc::new(
+        RpcClient::new(
+            &network,
+            vec![RpcEndpoint::parse(RPC_URL).unwrap()],
+            RpcConfig::default(),
+        )
+        .unwrap(),
+    );
     let clock = Arc::new(SystemClock);
-    let mechanism = mechanism_for(&rpc, &fee, &clock, config);
+    let mechanism = mechanism_for(&rpc, &fee, &clock, config, &network);
     let provider: Arc<dyn Provider> = Arc::<RpcClient>::clone(&rpc);
     let client =
         ExactSvmClient::new(local_signer(&buyer), provider, ClientConfig::default()).unwrap();
     ChainActors {
+        network,
         buyer,
         merchant,
         fee,
@@ -137,6 +149,7 @@ fn fresh_mechanism(actors: &ChainActors) -> Arc<dyn FacilitatorMechanism> {
         &actors.fee,
         &actors.clock,
         FacilitatorConfig::default(),
+        &actors.network,
     )
 }
 
@@ -146,7 +159,7 @@ fn requirements(
     amount: u64,
     extra: Option<Map<String, Value>>,
 ) -> PaymentRequirements {
-    let network = SOLANA_DEVNET.parse().unwrap();
+    let network = actors.network.clone();
     let draft = PaymentRequirements {
         scheme: "exact".parse().unwrap(),
         network,
@@ -440,6 +453,150 @@ async fn ata_creation_sponsored() {
     println!(
         "scenario ata-creation-sponsored: ok transaction={transaction} ata_rent={rent} fee_delta={fee_delta}"
     );
+}
+
+/// Budget and observer wiring for sponsored ATA creation: a granting
+/// budget sees the ATA created on chain, a refusing budget fails the settle
+/// with `split_ata_creation_not_authorized` and the ATA never exists.
+async fn ata_sponsorship_budget() {
+    use r402_svm::sponsor::{SponsorBudget, SponsorObserver, Sponsorship};
+
+    struct Budget(bool);
+    impl SponsorBudget for Budget {
+        fn charge<'a>(
+            &'a self,
+            _: &'a r402_core::network::Network,
+            _: &'a Address,
+            _: usize,
+        ) -> r402_core::BoxFuture<'a, Result<bool, r402_core::error::Fault>> {
+            let answer = self.0;
+            Box::pin(async move { Ok(answer) })
+        }
+    }
+
+    #[derive(Default)]
+    struct Sightings {
+        decisions: std::sync::Mutex<Vec<(usize, Sponsorship)>>,
+    }
+    impl SponsorObserver for Sightings {
+        fn sponsorship(&self, _: &r402_core::network::Network, accounts: usize, decision: Sponsorship) {
+            self.decisions.lock().unwrap().push((accounts, decision));
+        }
+    }
+
+    async fn sponsored_actors(granting: bool, sightings: Arc<Sightings>) -> ChainActors {
+        const INITIAL_AIRDROP: u64 = 2_000_000_000;
+        let buyer = Keypair::new();
+        let merchant = Keypair::new();
+        let fee = Keypair::new();
+        let fee_address = fee.pubkey();
+        let test_rpc = TestRpc::new(RPC_URL);
+        test_rpc.airdrop(&buyer.pubkey(), INITIAL_AIRDROP).await;
+        test_rpc.airdrop(&fee.pubkey(), INITIAL_AIRDROP).await;
+        let network = validator_network(&test_rpc).await;
+        let rpc = Arc::new(
+            RpcClient::new(
+                &network,
+                vec![RpcEndpoint::parse(RPC_URL).unwrap()],
+                RpcConfig::default(),
+            )
+            .unwrap(),
+        );
+        let clock = Arc::new(SystemClock);
+        let provider: Arc<dyn Provider> = Arc::<RpcClient>::clone(&rpc);
+        let submitter: Arc<dyn Submitter> = Arc::new(RpcSubmitter::new(
+            Arc::<RpcClient>::clone(&rpc),
+            vec![local_signer(&fee)],
+        ));
+        let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&clock);
+        let mut config = FacilitatorConfig::default();
+        config.policy.ata_creation_sponsored = true;
+        let mechanism: Arc<dyn FacilitatorMechanism> = Arc::new(
+            ExactSvmFacilitator::new(network.clone(), provider, submitter, clock_trait, config)
+                .unwrap()
+                .sponsor_budget(Arc::new(Budget(granting)))
+                .sponsor_observer(sightings),
+        );
+        let provider2: Arc<dyn Provider> = Arc::<RpcClient>::clone(&rpc);
+        let client =
+            ExactSvmClient::new(local_signer(&buyer), provider2, ClientConfig::default()).unwrap();
+        ChainActors {
+            network,
+            buyer,
+            merchant,
+            fee,
+            fee_address,
+            client,
+            mechanism,
+            clock,
+            rpc,
+        }
+    }
+
+    const INITIAL: u64 = 1_000_000;
+    const AMOUNT: u64 = 75_000;
+    let rpc = TestRpc::new(RPC_URL);
+
+    // Granting: the ATA is created on chain and the observer saw Granted.
+    let sightings = Arc::new(Sightings::default());
+    let actors = sponsored_actors(true, Arc::clone(&sightings)).await;
+    let token = setup_token_without_merchant(
+        &rpc,
+        &actors.buyer,
+        &actors.merchant.pubkey(),
+        TOKEN_PROGRAM,
+        INITIAL,
+    )
+    .await;
+    let extra = Some(object(&json!({"ataCreationRequired": true})));
+    let finished = requirements(&actors, &token, AMOUNT, extra);
+    let granted_request = request(&actors, finished).await;
+    let (_payer, transaction) = settle_payment(&actors, &granted_request).await;
+    assert_eq!(rpc.token_balance(&token.merchant_ata).await, AMOUNT);
+    rpc.confirm(&transaction.parse().unwrap()).await;
+    assert_eq!(
+        sightings.decisions.lock().unwrap().as_slice(),
+        &[(1, Sponsorship::Granted)]
+    );
+    println!("scenario ata-sponsorship-granted: ok observer granted 1");
+
+    // Refusing: the settle fails with the code and the ATA never exists.
+    let sightings = Arc::new(Sightings::default());
+    let actors = sponsored_actors(false, Arc::clone(&sightings)).await;
+    let token = setup_token_without_merchant(
+        &rpc,
+        &actors.buyer,
+        &actors.merchant.pubkey(),
+        TOKEN_PROGRAM,
+        INITIAL,
+    )
+    .await;
+    let extra = Some(object(&json!({"ataCreationRequired": true})));
+    let finished = requirements(&actors, &token, AMOUNT, extra);
+    let refused_request = request(&actors, finished).await;
+    let verified = verify_payment(&actors.mechanism, &actors.clock, &refused_request)
+        .await
+        .unwrap();
+    assert!(verified.payer.is_some());
+    let clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&actors.clock);
+    let ledger = Arc::new(MemoryLedger::new(8, clock_trait));
+    let response = settle_on_ledger(&actors.mechanism, &actors.clock, &refused_request, &ledger).await;
+    assert!(!response.success, "{response:?}");
+    assert!(
+        response.error_reason.as_deref().unwrap_or("").contains("split_ata_creation_not_authorized"),
+        "got {:?}",
+        response.error_reason
+    );
+    let account = rpc
+        .call("getAccountInfo", json!([token.merchant_ata.to_string(),{"encoding":"base64"}]))
+        .await
+        .unwrap();
+    assert!(account.get("value").is_none_or(Value::is_null), "{account}");
+    assert_eq!(
+        sightings.decisions.lock().unwrap().as_slice(),
+        &[(1, Sponsorship::Refused)]
+    );
+    println!("scenario ata-sponsorship-refused: ok code split_ata_creation_not_authorized");
 }
 
 async fn recipient_ata_missing_unmarked() {
@@ -938,6 +1095,7 @@ async fn validator_chain_scenarios() {
     spl_token_happy_path().await;
     token_2022_happy_path().await;
     ata_creation_sponsored().await;
+    ata_sponsorship_budget().await;
     recipient_ata_missing_unmarked().await;
     memo_cases().await;
     replayed_transaction().await;

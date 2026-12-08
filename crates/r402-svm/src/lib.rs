@@ -38,6 +38,7 @@ pub mod server;
 #[cfg(feature = "facilitator")]
 pub mod settle;
 pub mod signer;
+pub mod sponsor;
 pub mod transaction;
 #[cfg(feature = "facilitator")]
 pub mod verify;
