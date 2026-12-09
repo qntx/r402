@@ -16,3 +16,4 @@ method TransportError::new — A failure of `kind` with no received response hea
 method TransportError::status — The response status when the head was received.
 method TransportError::with_status — Records that the response head was received with `status`.
 enum TransportErrorKind — Why an exchange produced no complete response.
+struct Url

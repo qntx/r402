@@ -1,4 +1,4 @@
-//! Fuzz target: the SQLite ledger's stored-row decoder never panics, and a
+//! Fuzz target: the shared SQL ledger's stored-row decoder never panics, and a
 //! row it accepts encodes back to exactly the same columns (the stored
 //! format is canonical).
 //!
@@ -10,7 +10,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use r402_ledger_sqlite::format::{Columns, Row};
+use r402_ledger_sql::format::{Columns, Row};
 
 fn int(data: &[u8], at: usize) -> Option<i64> {
     Some(i64::from_le_bytes(data.get(at..at + 8)?.try_into().ok()?))

@@ -3102,6 +3102,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "r402-ledger-sql"
+version = "1.0.0-alpha.0"
+dependencies = [
+ "futures-executor",
+ "proptest",
+ "r402-core",
+ "r402-testkit",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "r402-ledger-sqlite"
 version = "1.0.0-alpha.0"
 dependencies = [
@@ -3109,6 +3124,7 @@ dependencies = [
  "futures-executor",
  "proptest",
  "r402-core",
+ "r402-ledger-sql",
  "r402-testkit",
  "rusqlite",
  "serde",
@@ -3157,6 +3173,7 @@ dependencies = [
 name = "r402-testkit"
 version = "1.0.0-alpha.0"
 dependencies = [
+ "futures-executor",
  "proptest",
  "r402-core",
  "serde_json",

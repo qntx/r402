@@ -10,10 +10,11 @@ repository.workspace   = true
 authors.workspace      = true
 
 [dependencies]
-proptest.workspace   = true
-r402-core.workspace  = true
-serde_json.workspace = true
-thiserror.workspace  = true
+futures-executor.workspace = true
+proptest.workspace         = true
+r402-core.workspace        = true
+serde_json.workspace       = true
+thiserror.workspace        = true
 
 [lints]
 workspace = true

@@ -68,6 +68,7 @@ def is_public(item):
 
 def collect(data):
     index = data["index"]
+    paths = data.get("paths", {})
     out = {}
 
     def emit(kind, path, item):
@@ -110,8 +111,14 @@ def collect(data):
             reexport_path = join_path(prefix, use_name) if use_name else prefix
             if target is not None:
                 reexport(target, reexport_path, seen)
-            elif use_name and "::" not in (body.get("source") or ""):
-                emit("module", reexport_path, item)
+            else:
+                external = paths.get(str(body.get("id"))) or paths.get(body.get("id"))
+                if isinstance(external, dict):
+                    kind = ITEM_KINDS.get(external.get("kind"), external.get("kind"))
+                    if kind:
+                        emit(kind, reexport_path, item)
+                elif use_name and "::" not in (body.get("source") or ""):
+                    emit("module", reexport_path, item)
             return
         if not name:
             return

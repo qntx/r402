@@ -14,14 +14,15 @@ categories.workspace   = true
 [dependencies]
 futures-channel.workspace = true
 r402-core.workspace       = true
+r402-ledger-sql.workspace = true
 rusqlite.workspace        = true
-serde.workspace           = true
-serde_json.workspace      = true
 thiserror.workspace       = true
 
 [dev-dependencies]
 futures-executor.workspace = true
 proptest.workspace         = true
+serde.workspace            = true
+serde_json.workspace       = true
 r402-testkit.workspace     = true
 tempfile.workspace         = true
 

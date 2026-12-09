@@ -1,5 +1,5 @@
 [workspace]
-members  = ["crates/r402", "crates/r402-transport", "crates/r402-conformance", "crates/r402-core", "crates/r402-client", "crates/r402-evm", "crates/r402-facilitator", "crates/r402-http", "crates/r402-ledger-sqlite", "crates/r402-server", "crates/r402-svm", "crates/r402-testkit", "crates/r402-wasm-example"]
+members  = ["crates/r402", "crates/r402-transport", "crates/r402-conformance", "crates/r402-core", "crates/r402-client", "crates/r402-evm", "crates/r402-facilitator", "crates/r402-http", "crates/r402-ledger-sql", "crates/r402-ledger-sqlite", "crates/r402-server", "crates/r402-svm", "crates/r402-testkit", "crates/r402-wasm-example"]
 exclude  = ["fuzz"]
 resolver = "3"
 
@@ -21,6 +21,7 @@ r402-facilitator   = { path = "crates/r402-facilitator", version = "1.0.0-alpha.
 r402-server        = { path = "crates/r402-server", version = "1.0.0-alpha.0" }
 r402-client        = { path = "crates/r402-client", version = "1.0.0-alpha.0" }
 r402-http          = { path = "crates/r402-http", version = "1.0.0-alpha.0" }
+r402-ledger-sql    = { path = "crates/r402-ledger-sql", version = "1.0.0-alpha.0" }
 r402-ledger-sqlite = { path = "crates/r402-ledger-sqlite", version = "1.0.0-alpha.0" }
 r402-svm           = { path = "crates/r402-svm", version = "1.0.0-alpha.0" }
 r402-testkit       = { path = "crates/r402-testkit" }

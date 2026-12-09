@@ -34,7 +34,8 @@ ALLOWED = {
     "r402-transport": {"r402-core"},
     "r402-evm": {"r402-core", "r402-transport"},
     "r402-svm": {"r402-core", "r402-transport"},
-    "r402-ledger-sqlite": {"r402-core"},
+    "r402-ledger-sql": {"r402-core"},
+    "r402-ledger-sqlite": {"r402-core", "r402-ledger-sql"},
     "r402-testkit": {"r402-core"},
     "r402-conformance": None,  # any workspace crate
     "r402-wasm-example": None,  # any workspace crate

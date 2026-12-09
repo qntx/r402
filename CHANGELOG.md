@@ -56,3 +56,12 @@ The format is based on [Keep a Changelog]; this project follows
   across processes on one host; `Rejection::from_code` restores stored
   rejections; the testkit checks multi-process ledger histories for
   linearizability.
+
+- Split the SQLite ledger into `r402-ledger-sql` (the schema, stored row
+  format, SQL statements and settlement transitions behind a synchronous
+  connection seam, portable to wasm32) and `r402-ledger-sqlite` (the native
+  rusqlite driver with unchanged `SqliteLedger` behaviour). The seam uses
+  one statement per call, anonymous placeholders, closure transactions and
+  text-encoded integer results so a Durable Object SQL host can run the
+  identical state machine; `r402-testkit` now carries the shared
+  ledger/memory equivalence property.

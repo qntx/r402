@@ -24,7 +24,7 @@ use r402_core::settlement::{
     SettlementLedger, TxRef,
 };
 use r402_core::time::{Clock, UnixTime};
-use r402_ledger_sqlite::format::{Columns, FormatError, Row, SCHEMA_VERSION};
+use r402_ledger_sql::format::{Columns, FormatError, Row, SCHEMA_VERSION};
 use r402_ledger_sqlite::{Options, SqliteLedger};
 use r402_testkit::time::ManualClock;
 use rusqlite::Connection;
@@ -394,7 +394,7 @@ fn columns_round_trip_and_malformed_columns_are_refused() {
     let too_long = altered(settled(), |c| c.outcome = Some(" ".repeat(64 * 1024 + 1)));
     assert_eq!(Row::decode(&too_long), Err(FormatError::OutcomeTooLong));
     let unstorable = Row {
-        state: r402_ledger_sqlite::format::RowState::Settled(SettledOutcome::Failed {
+        state: r402_ledger_sql::format::RowState::Settled(SettledOutcome::Failed {
             broadcast: broadcast("0xtx", None),
             rejection: Rejection::new(&ErrorCode::InvalidTransactionState)
                 .with_message("x".repeat(64 * 1024)),
