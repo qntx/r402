@@ -12,6 +12,12 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Changed
 
+- **Breaking:** verify only ledger-owned objects when opening `r402-ledger-sql` databases.
+  Objects on other tables belong to the host or embedder and are left alone;
+  consequently, a database holding unrelated tables at schema version 0 now
+  gains the ledger tables instead of being refused as foreign. Extra indexes,
+  triggers or same-named objects on the ledger tables are still refused.
+
 - Make `wasm32-unknown-unknown` a supported target for every workspace
   crate except `r402-ledger-sqlite`; workspace tokio/axum dependencies are
   featureless and each crate declares the runtime pieces it uses.

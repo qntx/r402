@@ -11,7 +11,7 @@ method InlineLedger::sweep — Deletes at most `max_rows` expired rows and retur
 struct Ledger — The ledger state machine over one connection.
 method Ledger::complete — Stores the settled outcome of a live reservation.
 method Ledger::connection_mut — The driver's connection, for driver-level configuration and tests.
-method Ledger::open — Creates the schema on an empty database or checks an existing one,
+method Ledger::open — Creates the schema beside unrelated tables or checks the ledger-owned
 method Ledger::record_broadcast — Records a broadcast for a live reservation held by `lease`.
 method Ledger::release — Releases a live unsettled reservation held by `lease`.
 method Ledger::reserve — Reserves `key` or answers the stored state of its in-flight or
