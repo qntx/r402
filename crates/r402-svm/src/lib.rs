@@ -7,6 +7,12 @@
 //! not in this stage. Legacy and version-0 messages are accepted by
 //! inspection; address lookup tables are rejected because this layer does
 //! not resolve them.
+//!
+//! The `rpc` feature reads with bounded endpoint failover. Sends are never
+//! retried on one endpoint, but identical signed transaction bytes are
+//! rebroadcast to later endpoints after uncertain outcomes; the transaction
+//! signature and recent-blockhash deduplication rules make that rebroadcast
+//! safe, while a definitive refusal remains terminal before any uncertainty.
 #![forbid(unsafe_code)]
 #![cfg_attr(
     test,
