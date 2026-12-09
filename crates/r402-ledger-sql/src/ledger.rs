@@ -90,6 +90,15 @@ fn cells<const N: usize>(row: Vec<Option<String>>) -> Result<[Option<String>; N]
     row.try_into().map_err(|_| StorageFault::Malformed)
 }
 
+fn owned_object(row: &[Option<String>]) -> bool {
+    let name = row.get(1).and_then(Option::as_deref);
+    let table = row.get(2).and_then(Option::as_deref);
+    matches!(
+        name,
+        Some("ledger" | "settlements" | "settlements_by_expiry")
+    ) || matches!(table, Some("ledger" | "settlements"))
+}
+
 fn expected_objects() -> Vec<Vec<Option<String>>> {
     [
         ("table", "ledger", "ledger", CREATE_LEDGER),
@@ -160,8 +169,8 @@ impl<C> std::fmt::Debug for Ledger<C> {
 }
 
 impl<C: Connection> Ledger<C> {
-    /// Creates the schema on an empty database or checks an existing one,
-    /// in one write transaction.
+    /// Creates the schema beside unrelated tables or checks the ledger-owned
+    /// objects of an existing one, in one write transaction.
     ///
     /// # Errors
     ///
@@ -170,7 +179,11 @@ impl<C: Connection> Ledger<C> {
     pub fn open(mut conn: C, capacity: usize, clock: Arc<dyn Clock>) -> Result<Self, OpenError> {
         let initialised = conn.transaction(Access::Write, |conn| {
             let version = conn.schema_version()?;
-            let found = conn.query(OBJECTS, &[])?;
+            let found = conn
+                .query(OBJECTS, &[])?
+                .into_iter()
+                .filter(|row| owned_object(row))
+                .collect::<Vec<_>>();
             let outcome = match version {
                 0 if found.is_empty() => create_schema(conn).map_err(Into::into),
                 0 => Err(OpenError::NotALedger),

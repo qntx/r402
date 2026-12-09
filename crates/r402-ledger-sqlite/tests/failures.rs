@@ -239,31 +239,106 @@ fn a_schema_from_the_future_is_refused() {
     );
 }
 
-#[test]
-fn foreign_and_altered_databases_are_not_ledgers() {
-    let dir = tempfile::tempdir().unwrap();
-    let foreign = dir.path().join("foreign.db");
-    let foreign_conn = Connection::open(&foreign).unwrap();
-    foreign_conn.execute_batch("CREATE TABLE other(x)").unwrap();
-    drop(foreign_conn);
-    let foreign_observed = open_error(&foreign, Options::new(8));
-    assert!(
-        matches!(foreign_observed, OpenError::NotALedger),
-        "a foreign database is not a ledger, got {foreign_observed:?}"
-    );
+fn foreign_objects(path: &Path) -> Vec<Vec<String>> {
+    let conn = Connection::open(path).unwrap();
+    conn.prepare(concat!(
+        "SELECT type, name, tbl_name, sql FROM sqlite_schema ",
+        "WHERE tbl_name = 'other' OR name = 'other' ORDER BY name",
+    ))
+    .unwrap()
+    .query_map([], |row| {
+        Ok(vec![
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+            row.get::<_, String>(3)?,
+        ])
+    })
+    .unwrap()
+    .collect::<Result<Vec<_>, _>>()
+    .unwrap()
+}
 
-    let altered = dir.path().join("altered.db");
-    create_closed_ledger(&altered);
-    let altered_conn = Connection::open(&altered).unwrap();
-    altered_conn
-        .execute_batch("CREATE INDEX extra ON settlements(payer)")
+fn create_other_objects(conn: &Connection) {
+    conn.execute_batch("CREATE TABLE other(x); CREATE INDEX other_x ON other(x)")
         .unwrap();
-    drop(altered_conn);
-    let altered_observed = open_error(&altered, Options::new(8));
-    assert!(
-        matches!(altered_observed, OpenError::NotALedger),
-        "an altered schema is not a ledger, got {altered_observed:?}"
+}
+
+fn exercise_one_round(ledger: &SqliteLedger, name: &str) {
+    let answer = block_on(ledger.reserve(&key(name), None, TTL)).unwrap();
+    let Reservation::Acquired(lease) = answer else {
+        panic!("reservation is acquired, got {answer:?}");
+    };
+    let outcome = SettledOutcome::Confirmed {
+        broadcast: broadcast(),
+        amount: None,
+    };
+    block_on(ledger.complete(&lease, &outcome)).unwrap();
+}
+
+fn assert_unrelated_objects_are_left_alone(path: &Path, foreign_first: bool, name: &str) {
+    if foreign_first {
+        let conn = Connection::open(path).unwrap();
+        create_other_objects(&conn);
+        drop(conn);
+    } else {
+        create_closed_ledger(path);
+        let conn = Connection::open(path).unwrap();
+        create_other_objects(&conn);
+        drop(conn);
+    }
+    let before = foreign_objects(path);
+    let ledger = SqliteLedger::open(path, Options::new(8), clock()).unwrap();
+    exercise_one_round(&ledger, name);
+    drop(ledger);
+    let after = foreign_objects(path);
+    assert_eq!(
+        before, after,
+        "unrelated objects are byte-identical after the ledger round"
     );
+    drop(SqliteLedger::open(path, Options::new(8), clock()).unwrap());
+}
+
+#[test]
+fn unrelated_tables_beside_the_ledger_are_left_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_unrelated_objects_are_left_alone(
+        &dir.path().join("foreign-first.db"),
+        true,
+        "foreign-first",
+    );
+    assert_unrelated_objects_are_left_alone(
+        &dir.path().join("ledger-first.db"),
+        false,
+        "ledger-first",
+    );
+}
+
+#[test]
+fn altered_ledger_objects_are_not_ledgers() {
+    let dir = tempfile::tempdir().unwrap();
+    for (case, statement) in [
+        ("extra-index", "CREATE INDEX extra ON settlements(payer)"),
+        (
+            "ledger-trigger",
+            "CREATE TRIGGER ledger_trigger AFTER INSERT ON ledger BEGIN SELECT 1; END",
+        ),
+        (
+            "borrowed-name",
+            "CREATE TABLE other(x); CREATE TRIGGER settlements_by_expiry AFTER INSERT ON other BEGIN SELECT 1; END",
+        ),
+    ] {
+        let path = dir.path().join(format!("{case}.db"));
+        create_closed_ledger(&path);
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(statement).unwrap();
+        drop(conn);
+        let observed = open_error(&path, Options::new(8));
+        assert!(
+            matches!(observed, OpenError::NotALedger),
+            "case {case}: an altered schema is not a ledger, got {observed:?}"
+        );
+    }
 }
 
 struct LockHolder {
