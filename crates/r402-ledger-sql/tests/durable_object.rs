@@ -355,6 +355,9 @@ impl DoConnection {
         this.internal(|db| {
             db.execute_batch(
                 "CREATE TABLE IF NOT EXISTS _cf_KV (key TEXT NOT NULL PRIMARY KEY, value TEXT) WITHOUT ROWID",
+            )?;
+            db.execute_batch(
+                "CREATE TABLE IF NOT EXISTS __miniflare_do_name (id INTEGER PRIMARY KEY, name TEXT)",
             )
         })
         .unwrap();
@@ -750,9 +753,34 @@ fn native_and_durable_object_files_store_identical_rows() {
             .unwrap();
         (settlements, counters)
     };
+    let objects = |path: &Path| {
+        let conn = rusqlite::Connection::open(path).unwrap();
+        conn.prepare(concat!(
+            "SELECT type, name, tbl_name, sql FROM sqlite_schema ",
+            "WHERE name IN ('ledger', 'settlements', 'settlements_by_expiry') ",
+            "OR tbl_name IN ('ledger', 'settlements') ORDER BY name",
+        ))
+        .unwrap()
+        .query_map([], |row| {
+            Ok(vec![
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+            ])
+        })
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap()
+    };
     assert_eq!(
         rows(&dir.path().join("native.db")),
         rows(&dir.path().join("object.db")),
         "both drivers store integers as INTEGER and rows identically"
+    );
+    assert_eq!(
+        objects(&dir.path().join("native.db")),
+        objects(&dir.path().join("object.db")),
+        "both drivers store the same ledger-owned schema objects"
     );
 }

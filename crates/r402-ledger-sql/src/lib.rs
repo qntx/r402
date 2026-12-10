@@ -8,6 +8,12 @@
 //! Cloudflare Durable Object can supply its own synchronous storage while
 //! running the identical transitions.
 //!
+//! Only the objects owned by the ledger schema are verified or changed:
+//! the `ledger` and `settlements` tables and the `settlements_by_expiry`
+//! index. Unrelated tables and indexes in the same database belong to the
+//! host or embedder and are left alone, so one Durable Object database can
+//! hold both the settlement ledger and another product schema.
+//!
 //! The SQL deliberately fits the Durable Object SQL host: one statement
 //! per call, anonymous `?` placeholders only, no transaction statements,
 //! and every integer result cast to TEXT so nanosecond timestamps never
