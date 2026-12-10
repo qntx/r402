@@ -25,11 +25,14 @@
 //! redacts credentials, paths and query strings.
 //! `r402_transport::ReqwestTransport::new` enforces a per-call timeout,
 //! HTTP/1.1-only connections and disabled proxies. Reads have bounded jittered
-//! retries with ordered endpoint failover. Raw sends are never retried on one endpoint; if no endpoint can
-//! be connected, the outcome is certainly-unsent and retryable by the driver.
+//! retries with ordered endpoint failover. Raw sends are never retried on one
+//! endpoint, but identical signed bytes are rebroadcast to later endpoints after uncertain
+//! outcomes; the sender nonce and identical transaction hash deduplicate them.
+//! When every endpoint connect fails, the outcome is certainly-unsent and
+//! retryable by the driver.
 //!
-//! Stage 1 deliberately does not rebroadcast or fee-bump. If the base fee
-//! rises above a signed transaction's fee cap, that transaction can remain
+//! Stage 1 deliberately does not fee-bump or retry a send on one endpoint.
+//! If the base fee rises above a signed transaction's fee cap, that transaction can remain
 //! stuck: its settlement reports `settlement_pending` until the payment
 //! validity window ends, and later transactions of the same facilitator
 //! account queue behind it. Multiple accounts bound the blast radius. Nonce

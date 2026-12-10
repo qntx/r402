@@ -2,6 +2,12 @@
 //!
 //! `eth_getTransactionByHash` answers without a `to` address (contract creation)
 //! are decode faults here: exact settlement transactions must be contract calls.
+//! Raw sends iterate endpoints in order with identical signed bytes. A connect
+//! failure or uncertain send outcome tries the next endpoint; a later accepted
+//! answer wins. A definitive rejection is terminal only before any uncertain
+//! outcome, because after one it proves nothing about earlier delivery. The
+//! first uncertain fault is returned when no endpoint accepts. No endpoint is
+//! retried within one send.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
@@ -471,18 +477,28 @@ async fn send_once(
 }
 
 async fn send_all(provider: &RpcProvider, param: &Value) -> Result<SendOutcome, Fault> {
-    let mut endpoints = provider.endpoints.iter();
-    let mut outcome = None;
-    while outcome.is_none() {
-        let Some(endpoint) = endpoints.next() else {
-            break;
-        };
+    let mut uncertain = None;
+    for endpoint in &provider.endpoints {
         if provider.gate(endpoint).await.is_err() {
             continue;
         }
-        outcome = send_once(endpoint, param, provider).await?;
+        match send_once(endpoint, param, provider).await {
+            Ok(Some(SendOutcome::Accepted)) => return Ok(SendOutcome::Accepted),
+            Ok(Some(rejection @ SendOutcome::Rejected(_))) if uncertain.is_none() => {
+                return Ok(rejection);
+            }
+            Ok(Some(SendOutcome::Rejected(_)) | None) => {}
+            Err(error) => {
+                if uncertain.is_none() {
+                    uncertain = Some(error);
+                }
+            }
+        }
     }
-    Ok(outcome.unwrap_or(SendOutcome::Rejected(SendRejection::Unreachable)))
+    uncertain.map_or_else(
+        || Ok(SendOutcome::Rejected(SendRejection::Unreachable)),
+        Err,
+    )
 }
 
 impl Provider for RpcProvider {
@@ -1097,6 +1113,97 @@ mod tests {
         let chain = source_chain(&fault);
         assert!(chain.contains("HTTP status 500"));
         assert!(!chain.contains("secret response body"));
+    }
+
+    fn send_request(stub: &Stub) -> Value {
+        stub.requests
+            .lock()
+            .expect("requests")
+            .iter()
+            .find(|request| request["method"] == "eth_sendRawTransaction")
+            .expect("send request")
+            .clone()
+    }
+
+    #[test]
+    fn uncertain_send_rebroadcasts_identical_bytes_until_accepted() {
+        let first = Stub::start(vec![chainid(), Reply::Http(500, "unknown")]);
+        let second = Stub::start(vec![
+            chainid(),
+            result(json!(format!("0x{}", "00".repeat(32)))),
+        ]);
+        let provider = make_provider(&[&first, &second], config(0, sleeper()));
+        let raw = Bytes::from_static(&[0xaa]);
+        assert_eq!(
+            run(provider.send_raw(&raw)).expect("accepted"),
+            SendOutcome::Accepted
+        );
+        assert_eq!(
+            send_request(&first)["params"],
+            send_request(&second)["params"]
+        );
+    }
+
+    #[test]
+    fn later_rejection_does_not_erase_earlier_uncertain_send() {
+        let first = Stub::start(vec![chainid(), Reply::Http(500, "unknown")]);
+        let second = Stub::start(vec![chainid(), error(-32000, "nonce too low")]);
+        let provider = make_provider(&[&first, &second], config(0, sleeper()));
+        let raw = Bytes::from_static(&[0xaa]);
+        let fault = run(provider.send_raw(&raw)).expect_err("first fault");
+        assert!(source_chain(&fault).contains("HTTP status 500"));
+    }
+
+    #[test]
+    fn first_definitive_rejection_is_terminal() {
+        let first = Stub::start(vec![chainid(), error(-32000, "nonce too low")]);
+        let second = Stub::start(vec![
+            chainid(),
+            result(json!(format!("0x{}", "00".repeat(32)))),
+        ]);
+        let provider = make_provider(&[&first, &second], config(0, sleeper()));
+        let raw = Bytes::from_static(&[0xaa]);
+        assert_eq!(
+            run(provider.send_raw(&raw)).expect("rejected"),
+            SendOutcome::Rejected(SendRejection::NonceTooLow)
+        );
+        assert_eq!(second.request_count(), 0);
+    }
+
+    #[test]
+    fn all_uncertain_sends_return_the_first_fault() {
+        let first = Stub::start(vec![chainid(), Reply::Http(500, "first")]);
+        let second = Stub::start(vec![chainid(), Reply::Http(503, "second")]);
+        let provider = make_provider(&[&first, &second], config(0, sleeper()));
+        let raw = Bytes::from_static(&[0xaa]);
+        let fault = run(provider.send_raw(&raw)).expect_err("first fault");
+        let chain = source_chain(&fault);
+        assert!(chain.contains("HTTP status 500"));
+        assert!(!chain.contains("HTTP status 503"));
+    }
+
+    #[test]
+    fn connect_send_failure_still_fails_over() {
+        let second = Stub::start(vec![
+            chainid(),
+            result(json!(format!("0x{}", "00".repeat(32)))),
+        ]);
+        let endpoints = vec![
+            RpcEndpoint::parse("http://127.0.0.1:0").expect("endpoint"),
+            endpoint(&second),
+        ];
+        let provider = RpcProvider::new(
+            &network(),
+            endpoints,
+            Arc::new(ReqwestTransport::new().expect("transport")),
+            config(0, sleeper()),
+        )
+        .expect("provider");
+        let raw = Bytes::from_static(&[0xaa]);
+        assert_eq!(
+            run(provider.send_raw(&raw)).expect("accepted"),
+            SendOutcome::Accepted
+        );
     }
 
     #[test]

@@ -17,7 +17,10 @@ The format is based on [Keep a Changelog]; this project follows
   consequently, a database holding unrelated tables at schema version 0 now
   gains the ledger tables instead of being refused as foreign. Extra indexes,
   triggers or same-named objects on the ledger tables are still refused.
-
+- Rebroadcast identical signed EVM and Solana transactions to the next
+  configured endpoint after uncertain send outcomes, while keeping
+  definitive rejections terminal before uncertainty and never retrying a
+  send on the same endpoint.
 - Make `wasm32-unknown-unknown` a supported target for every workspace
   crate except `r402-ledger-sqlite`; workspace tokio/axum dependencies are
   featureless and each crate declares the runtime pieces it uses.

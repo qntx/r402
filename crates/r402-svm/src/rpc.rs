@@ -2,8 +2,12 @@
 //!
 //! Endpoint display redacts credentials, paths and query strings. Responses
 //! are size-limited, transport errors are classified without URL or body
-//! details, reads have bounded backoff with endpoint failover, and sends fail
-//! over only when the connection certainly was never established.
+//! details, reads have bounded backoff with endpoint failover, and sends iterate
+//! endpoints in order with identical signed bytes. A connect failure or uncertain
+//! send outcome tries the next endpoint; a later matching signature wins. A
+//! definitive refusal is terminal only before any uncertain outcome, because
+//! after one it proves nothing about earlier delivery. The first uncertain fault
+//! is returned when no endpoint accepts. No endpoint is retried within one send.
 
 use std::fmt;
 use std::sync::Arc;
@@ -155,6 +159,12 @@ fn retryable_fault() -> Fault {
         FaultKind::Network,
         RpcError::retryable("solana rpc transport failed"),
     )
+}
+
+fn remember_uncertain(uncertain: &mut Option<Fault>, error: Fault) {
+    if uncertain.is_none() {
+        *uncertain = Some(error);
+    }
 }
 
 fn retryable_source(fault: &Fault) -> bool {
@@ -393,6 +403,7 @@ impl RpcClient {
     ) -> Result<Sent, Fault> {
         let encoded = base64::engine::general_purpose::STANDARD.encode(wire);
         let params = json!([encoded,{"encoding":"base64","skipPreflight":true,"preflightCommitment":"confirmed"}]);
+        let mut uncertain = None;
         for endpoint in &self.endpoints {
             if self.gate(endpoint).await.is_err() {
                 continue;
@@ -400,21 +411,20 @@ impl RpcClient {
             let result = self
                 .rpc_once(endpoint, "sendTransaction", params.clone())
                 .await;
-            if let Err(error) = &result
-                && connect_error(error)
-            {
-                continue;
-            }
-            return match result {
+            match result {
                 Ok(value) if value.as_str() == Some(signature.to_string().as_str()) => {
-                    Ok(Sent::Accepted)
+                    return Ok(Sent::Accepted);
                 }
-                Ok(_) => Err(fault()),
-                Err(error) if send_refusal(&error) => Ok(Sent::Refused),
-                Err(error) => Err(error),
-            };
+                Ok(_) => remember_uncertain(&mut uncertain, fault()),
+                Err(error) if connect_error(&error) => {}
+                Err(error) if send_refusal(&error) && uncertain.is_none() => {
+                    return Ok(Sent::Refused);
+                }
+                Err(error) if send_refusal(&error) => {}
+                Err(error) => remember_uncertain(&mut uncertain, error),
+            }
         }
-        Ok(Sent::Refused)
+        uncertain.map_or_else(|| Ok(Sent::Refused), Err)
     }
 }
 

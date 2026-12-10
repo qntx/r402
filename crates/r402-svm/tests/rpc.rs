@@ -354,6 +354,127 @@ async fn send_transaction_wrong_signature_error_minus_32005_and_http_500_are_fau
     );
 }
 
+fn client_endpoints(endpoints: Vec<RpcEndpoint>) -> RpcClient {
+    RpcClient::new(
+        &SOLANA_DEVNET.parse().unwrap(),
+        endpoints,
+        transport(),
+        RpcConfig {
+            timeout: Duration::from_millis(150),
+            read_retries: 2,
+            max_response_bytes: 1_024,
+            sleeper: Arc::new(TokioSleeper),
+        },
+    )
+    .unwrap()
+}
+
+fn endpoint(server: &Server) -> RpcEndpoint {
+    RpcEndpoint::parse(&server.url).unwrap()
+}
+
+fn record_body(bodies: &Arc<Mutex<Vec<String>>>, request: &Value) {
+    bodies.lock().unwrap().push(
+        request
+            .pointer("/params/0")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned(),
+    );
+}
+
+#[tokio::test]
+async fn uncertain_send_rebroadcasts_identical_bytes_until_accepted() {
+    let signature = Signature::from([5; 64]);
+    let first_bodies = Arc::new(Mutex::new(Vec::new()));
+    let second_bodies = Arc::new(Mutex::new(Vec::new()));
+    let first = server({
+        let bodies = Arc::clone(&first_bodies);
+        move |_, request| {
+            record_body(&bodies, &request);
+            Reply::Status(500)
+        }
+    })
+    .await;
+    let accepted = signature.to_string();
+    let second = server({
+        let bodies = Arc::clone(&second_bodies);
+        move |_, request| {
+            record_body(&bodies, &request);
+            Reply::Json(json!(accepted))
+        }
+    })
+    .await;
+    let client = client_endpoints(vec![endpoint(&first), endpoint(&second)]);
+    assert_eq!(
+        client.send_transaction(b"tx", &signature).await.unwrap(),
+        r402_svm::provider::Sent::Accepted
+    );
+    assert_eq!(
+        first_bodies.lock().unwrap().as_slice(),
+        second_bodies.lock().unwrap().as_slice()
+    );
+}
+
+#[tokio::test]
+async fn later_refusal_does_not_erase_earlier_uncertain_send() {
+    let signature = Signature::from([5; 64]);
+    let first = server(|_, _| Reply::Status(500)).await;
+    let second = error_server(-32003).await;
+    let client = client_endpoints(vec![endpoint(&first), endpoint(&second)]);
+    assert!(client.send_transaction(b"tx", &signature).await.is_err());
+}
+
+#[tokio::test]
+async fn first_definitive_refusal_is_terminal() {
+    let signature = Signature::from([5; 64]);
+    let first = error_server(-32003).await;
+    let second = server(result_handler(json!(signature.to_string()))).await;
+    let client = client_endpoints(vec![endpoint(&first), endpoint(&second)]);
+    assert_eq!(
+        client.send_transaction(b"tx", &signature).await.unwrap(),
+        r402_svm::provider::Sent::Refused
+    );
+    assert_eq!(requests(&second), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn all_uncertain_sends_return_a_fault() {
+    let signature = Signature::from([5; 64]);
+    let first = server(|_, _| Reply::Status(500)).await;
+    let second = server(|_, _| Reply::Status(503)).await;
+    let client = client_endpoints(vec![endpoint(&first), endpoint(&second)]);
+    assert!(client.send_transaction(b"tx", &signature).await.is_err());
+    assert_eq!(requests(&first).len(), 2);
+    assert_eq!(requests(&second).len(), 2);
+}
+
+#[tokio::test]
+async fn connect_send_failure_still_fails_over() {
+    let signature = Signature::from([5; 64]);
+    let second = server(result_handler(json!(signature.to_string()))).await;
+    let client = client_endpoints(vec![
+        RpcEndpoint::parse("http://127.0.0.1:0").unwrap(),
+        endpoint(&second),
+    ]);
+    assert_eq!(
+        client.send_transaction(b"tx", &signature).await.unwrap(),
+        r402_svm::provider::Sent::Accepted
+    );
+}
+
+#[tokio::test]
+async fn wrong_signature_is_uncertain_and_fails_over() {
+    let signature = Signature::from([5; 64]);
+    let first = server(result_handler(json!(Signature::from([6; 64]).to_string()))).await;
+    let second = server(result_handler(json!(signature.to_string()))).await;
+    let client = client_endpoints(vec![endpoint(&first), endpoint(&second)]);
+    assert_eq!(
+        client.send_transaction(b"tx", &signature).await.unwrap(),
+        r402_svm::provider::Sent::Accepted
+    );
+}
+
 #[tokio::test]
 async fn read_retries_http_503_then_succeeds() {
     let server = server(|count, _| {
@@ -604,7 +725,7 @@ async fn reads_and_sends_fail_over_a_refused_port() {
 }
 
 #[tokio::test]
-async fn an_http_500_send_is_a_fault_without_failover() {
+async fn an_http_500_send_rebroadcasts_to_the_next_endpoint() {
     let failing = server(|_, _| Reply::Status(500)).await;
     let good = server(result_handler(json!(Signature::from([5; 64]).to_string()))).await;
     let client = failover_client(vec![
@@ -612,19 +733,20 @@ async fn an_http_500_send_is_a_fault_without_failover() {
         RpcEndpoint::parse(&good.url).unwrap(),
     ]);
     let signature = Signature::from([5; 64]);
-    assert!(
-        client.send_transaction(b"tx", &signature).await.is_err(),
-        "a transmitted request that fails is a fault"
+    assert_eq!(
+        client.send_transaction(b"tx", &signature).await.unwrap(),
+        r402_svm::provider::Sent::Accepted,
+        "an uncertain send is rebroadcast with identical bytes"
     );
     assert!(
-        !requests(&good).contains(&"sendTransaction".to_owned()),
-        "the transaction must not be transmitted twice: {:?}",
+        requests(&good).contains(&"sendTransaction".to_owned()),
+        "the next endpoint saw the transaction: {:?}",
         requests(&good)
     );
 }
 
 #[tokio::test]
-async fn a_timed_out_send_does_not_try_another_endpoint() {
+async fn a_timed_out_send_rebroadcasts_to_the_next_endpoint() {
     let hanging = server(|_, request| {
         if request.get("method").and_then(Value::as_str) == Some("sendTransaction") {
             Reply::Hang
@@ -633,18 +755,21 @@ async fn a_timed_out_send_does_not_try_another_endpoint() {
         }
     })
     .await;
-    let good = server(result_handler(json!(55))).await;
+    let signature = Signature::from([5; 64]);
+    let good = server(result_handler(json!(signature.to_string()))).await;
     let client = failover_client(vec![
         RpcEndpoint::parse(&hanging.url).unwrap(),
         RpcEndpoint::parse(&good.url).unwrap(),
     ]);
-    let signature = Signature::from([5; 64]);
     let start = Instant::now();
-    assert!(client.send_transaction(b"tx", &signature).await.is_err());
+    assert_eq!(
+        client.send_transaction(b"tx", &signature).await.unwrap(),
+        r402_svm::provider::Sent::Accepted
+    );
     assert!(start.elapsed() < Duration::from_secs(2));
     assert!(
-        !requests(&good).contains(&"sendTransaction".to_owned()),
-        "an unknown-outcome transaction is never transmitted twice"
+        requests(&good).contains(&"sendTransaction".to_owned()),
+        "an unknown-outcome transaction is rebroadcast with identical bytes"
     );
 }
 
