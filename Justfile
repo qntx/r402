@@ -51,6 +51,10 @@ wasm-size:
 wasm-test:
     CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner cargo test -p r402-wasm-example --target wasm32-unknown-unknown
 
+# Test the persistent requirement-ID registry
+vendor-test:
+    python3 crates/r402-conformance/vendor_test.py
+
 # Check that every in-scope requirement has a test or a waiver
 reqcheck:
     cargo run -q -p r402-conformance --bin reqcheck
@@ -90,4 +94,4 @@ fuzz-smoke secs='60':
     done
 
 # Run the full local gate in CI order
-ci: fmt-check taplo lint test features doc deny wasm reqcheck deps census readme api-check
+ci: fmt-check taplo lint test features doc deny wasm vendor-test reqcheck deps census readme api-check
