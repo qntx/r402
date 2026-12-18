@@ -181,6 +181,11 @@ pub struct ExactSvmExtra {
     /// Raw fee-payer address string.
     pub fee_payer: String,
     /// Seller-required on-chain memo.
+    ///
+    /// The memo is a reconciliation reference: every payment carrying the
+    /// same reference settles the same obligation, so the seller must
+    /// deduplicate repeated references itself instead of treating each
+    /// settled transaction as a distinct payment.
     pub memo: Option<String>,
     /// Raw blockhash construction hint.
     pub recent_blockhash: Option<String>,
