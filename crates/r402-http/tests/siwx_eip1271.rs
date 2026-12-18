@@ -71,6 +71,7 @@ fn mapped_auth_only_gate() -> SiwxGate {
         .with_chain(SiwxChain::eip191("eip155:8453"))
         .with_auth_only()
         .with_evm_rpc_map([(1u64, "http://127.0.0.1:1")], None)
+        .unwrap()
 }
 
 #[tokio::test]
@@ -95,5 +96,6 @@ async fn try_grant_uses_gate_verifier_not_verify_helper() {
 #[test]
 fn with_evm_rpc_map_applies_timeout_in_one_call() {
     let _gate = SiwxGate::new(origin(), InMemoryPaidAddressStore::new())
-        .with_evm_rpc_map([(1u64, "http://127.0.0.1:1")], Some(Duration::from_secs(1)));
+        .with_evm_rpc_map([(1u64, "http://127.0.0.1:1")], Some(Duration::from_secs(1)))
+        .unwrap();
 }

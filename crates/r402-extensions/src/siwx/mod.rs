@@ -9,13 +9,17 @@ pub mod client;
 pub mod origin;
 pub mod paid;
 pub mod proof;
+#[cfg(feature = "siwx-eip1271")]
+pub mod rpc;
 
 pub use advertise::{SiwxChain, SiwxExtension};
 pub use client::{SiwxClientExtension, SiwxSigner};
 pub use origin::{SiwxOrigin, SiwxOriginError};
 pub use paid::{InMemoryPaidAddressStore, PaidAddressStore};
 pub use proof::{SiwxProof, SiwxProofError};
-pub use siwx_evm::EvmVerifier;
+#[cfg(feature = "siwx-eip1271")]
+pub use rpc::evm_with_rpc_map;
+pub use siwx::evm::Evm;
 
 /// Wire key for the Sign-In with X extension.
 pub const SIWX_KEY: &str = "sign-in-with-x";

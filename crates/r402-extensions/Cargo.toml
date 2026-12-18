@@ -61,8 +61,6 @@ siwx                 = [
     "dep:thiserror",
     "dep:url",
     "dep:siwx",
-    "dep:siwx-evm",
-    "dep:siwx-svm",
     "dep:time",
     "dep:hex",
     "dep:rand",
@@ -70,7 +68,12 @@ siwx                 = [
     "dep:r402-client",
     "dep:http",
 ]
-siwx-eip1271         = ["siwx", "siwx-evm/eip1271", "siwx-evm/eip6492"]
+siwx-eip1271         = [
+    "siwx",
+    "siwx/rpc",
+    "dep:alloy-provider",
+    "dep:alloy-transport-http",
+]
 all-extensions       = [
     "ext-bazaar",
     "ext-payment-id",
@@ -91,9 +94,7 @@ http             = { workspace = true, optional = true }
 thiserror        = { workspace = true, optional = true }
 url              = { workspace = true, optional = true }
 reqwest          = { workspace = true, optional = true }
-siwx             = { workspace = true, optional = true }
-siwx-evm         = { workspace = true, optional = true }
-siwx-svm         = { workspace = true, optional = true }
+siwx                 = { workspace = true, optional = true }
 time             = { workspace = true, optional = true }
 hex              = { workspace = true, optional = true }
 rand             = { workspace = true, optional = true }
@@ -103,9 +104,11 @@ base64           = { workspace = true, optional = true }
 p256             = { workspace = true, optional = true }
 k256             = { workspace = true, optional = true }
 ed25519-dalek    = { workspace = true, optional = true }
-alloy-primitives = { workspace = true, optional = true }
-alloy-sol-types  = { workspace = true, optional = true }
-alloy-signer     = { workspace = true, optional = true }
+alloy-primitives     = { workspace = true, optional = true }
+alloy-sol-types      = { workspace = true, optional = true }
+alloy-signer         = { workspace = true, optional = true }
+alloy-provider       = { workspace = true, features = ["reqwest"], optional = true }
+alloy-transport-http = { workspace = true, features = ["reqwest"], optional = true }
 
 [dev-dependencies]
 serde_json         = { workspace = true }

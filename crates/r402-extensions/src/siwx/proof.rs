@@ -3,9 +3,9 @@
 use compact_str::CompactString;
 use r402_protocol::payment::Base64Bytes;
 use serde_json::Value;
-use siwx::{SiwxMessage, Verifier};
-use siwx_evm::EvmVerifier;
-use siwx_svm::Ed25519Verifier;
+use siwx::evm::Evm;
+use siwx::svm::Svm;
+use siwx::{Field, Message, MessageFields, Namespace};
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
@@ -174,17 +174,21 @@ impl SiwxProof {
 
     /// Canonical CAIP-122 signing string for this proof's fields.
     ///
-    /// Renders via [`EvmVerifier::format_message`] /
-    /// [`Ed25519Verifier::format_message`]. Timestamp fields are passed
-    /// through `*_raw` so the original RFC 3339 bytes are hashed.
+    /// Renders via [`Namespace::format`]: EIP-4361 for `eip155` chains, the
+    /// SIWS layout for `solana` chains. Timestamp fields keep their original
+    /// RFC 3339 lexemes so the exact sent bytes are hashed.
     ///
     /// # Errors
     ///
     /// [`SiwxError::ChainId`], [`SiwxError::UnsupportedChain`], or a field
-    /// error when the proof cannot be turned into a [`SiwxMessage`].
+    /// error when the proof cannot be turned into a [`Message`].
     pub fn signing_message(&self) -> Result<String, SiwxError> {
-        let (profile, message) = self.to_siwx_message()?;
-        Ok(profile.format(&message))
+        let (profile, message) = self.to_message()?;
+        match profile {
+            ChainProfile::Evm => Evm::new().format(&message),
+            ChainProfile::Svm => Svm.format(&message),
+        }
+        .map_err(|err| map_field_err(&err))
     }
 
     /// Field validation plus CAIP-122 signature verification at `now`.
@@ -197,19 +201,19 @@ impl SiwxProof {
         origin: &SiwxOrigin,
         path: &str,
         now: OffsetDateTime,
-        evm: &EvmVerifier,
+        evm: &Evm,
     ) -> Result<(), SiwxError> {
         self.validate_at(origin, path, now)?;
         self.verify_signature(evm).await
     }
 
-    /// [`Self::verify_at`] with the current UTC time and [`EvmVerifier::new`].
+    /// [`Self::verify_at`] with the current UTC time and [`Evm::new`].
     ///
     /// # Errors
     ///
     /// Spec `invalid_siwx_*` codes.
     pub async fn verify(&self, origin: &SiwxOrigin, path: &str) -> Result<(), SiwxError> {
-        self.verify_at(origin, path, OffsetDateTime::now_utc(), &EvmVerifier::new())
+        self.verify_at(origin, path, OffsetDateTime::now_utc(), &Evm::new())
             .await
     }
 
@@ -266,87 +270,54 @@ impl SiwxProof {
         Ok(Base64Bytes::encode(bytes).to_string())
     }
 
-    async fn verify_signature(&self, evm: &EvmVerifier) -> Result<(), SiwxError> {
-        let (profile, message) = self.to_siwx_message()?;
-        let raw = profile.format(&message);
+    async fn verify_signature(&self, evm: &Evm) -> Result<(), SiwxError> {
+        let (profile, message) = self.to_message()?;
+        let raw = match profile {
+            ChainProfile::Evm => evm.format(&message),
+            ChainProfile::Svm => Svm.format(&message),
+        }
+        .map_err(|err| map_field_err(&err))?;
         match profile {
             ChainProfile::Evm => {
                 let sig = decode_evm_signature(&self.signature)?;
-                map_crypto(evm.verify(&message, &raw, &sig).await, false)
+                map_crypto(evm.verify(&message, raw.as_bytes(), &sig).await, false)
             }
             ChainProfile::Svm => {
                 let sig = decode_solana_signature(&self.signature)?;
-                map_crypto(
-                    Ed25519Verifier::new().verify(&message, &raw, &sig).await,
-                    true,
-                )
+                map_crypto(Svm.verify(&message, raw.as_bytes(), &sig).await, true)
             }
         }
     }
 
-    fn to_siwx_message(&self) -> Result<(ChainProfile, SiwxMessage), SiwxError> {
+    fn to_message(&self) -> Result<(ChainProfile, Message), SiwxError> {
         if self.version != "1" {
             return Err(SiwxError::Signature);
         }
         let (profile, chain_ref) = chain_profile(&self.chain_id, &self.signature_type)?;
-        match profile {
-            ChainProfile::Evm => {
-                EvmVerifier::validate_chain_id(chain_ref).map_err(|err| map_message_err(&err))?;
-                if chain_ref == "0" {
-                    return Err(SiwxError::ChainId);
-                }
-            }
-            ChainProfile::Svm => {
-                Ed25519Verifier::validate_chain_id(chain_ref)
-                    .map_err(|err| map_message_err(&err))?;
-            }
+        if profile == ChainProfile::Evm && chain_ref == "0" {
+            return Err(SiwxError::ChainId);
         }
-        let mut message = SiwxMessage::new(
-            self.domain.as_str(),
-            self.address.as_str(),
-            self.uri.as_str(),
-            chain_ref,
-            self.nonce.as_str(),
-        )
-        .map_err(|err| map_message_err(&err))?;
-        match profile {
-            ChainProfile::Evm => {
-                EvmVerifier::validate_address(self.address.as_str())
-                    .map_err(|err| map_message_err(&err))?;
-            }
-            ChainProfile::Svm => {
-                Ed25519Verifier::validate_address(self.address.as_str())
-                    .map_err(|err| map_message_err(&err))?;
-            }
-        }
-        message = message
-            .with_issued_at_raw(self.issued_at.as_str())
-            .map_err(|_| SiwxError::IssuedAt)?;
-        if let Some(statement) = &self.statement {
-            message = message
-                .with_statement(statement.as_str())
-                .map_err(|_| SiwxError::Signature)?;
-        }
-        if let Some(exp) = &self.expiration_time {
-            message = message
-                .with_expiration_time_raw(exp.as_str())
-                .map_err(|_| SiwxError::ExpirationTime)?;
-        }
-        if let Some(nbf) = &self.not_before {
-            message = message
-                .with_not_before_raw(nbf.as_str())
-                .map_err(|_| SiwxError::NotBefore)?;
-        }
-        if let Some(rid) = &self.request_id {
-            message = message
-                .with_request_id(rid.as_str())
-                .map_err(|_| SiwxError::Signature)?;
-        }
-        if !self.resources.is_empty() {
-            message = message
-                .with_resources(self.resources.iter().map(CompactString::as_str))
-                .map_err(|_| SiwxError::Signature)?;
-        }
+        let message = Message::new(MessageFields {
+            scheme: None,
+            domain: self.domain.to_string(),
+            address: self.address.to_string(),
+            statement: self.statement.as_ref().map(CompactString::to_string),
+            uri: self.uri.to_string(),
+            version: self.version.to_string(),
+            chain_id: chain_ref.to_owned(),
+            nonce: self.nonce.to_string(),
+            issued_at: self.issued_at.to_string(),
+            expiration_time: self.expiration_time.as_ref().map(CompactString::to_string),
+            not_before: self.not_before.as_ref().map(CompactString::to_string),
+            request_id: self.request_id.as_ref().map(CompactString::to_string),
+            resources: (!self.resources.is_empty()).then(|| {
+                self.resources
+                    .iter()
+                    .map(CompactString::to_string)
+                    .collect()
+            }),
+        })
+        .map_err(|err| map_field_err(&err))?;
         Ok((profile, message))
     }
 }
@@ -355,19 +326,10 @@ fn parse_ts(raw: &str, on_err: SiwxError) -> Result<OffsetDateTime, SiwxError> {
     OffsetDateTime::parse(raw, &Rfc3339).map_err(|_| on_err)
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ChainProfile {
     Evm,
     Svm,
-}
-
-impl ChainProfile {
-    fn format(self, message: &SiwxMessage) -> String {
-        match self {
-            Self::Evm => EvmVerifier::format_message(message),
-            Self::Svm => Ed25519Verifier::format_message(message),
-        }
-    }
 }
 
 fn chain_profile<'a>(
@@ -403,25 +365,36 @@ fn decode_solana_signature(signature: &str) -> Result<Vec<u8>, SiwxError> {
         .map_err(|_| SiwxError::MalformedSignature)
 }
 
-fn map_crypto(result: Result<(), siwx::SiwxError>, solana: bool) -> Result<(), SiwxError> {
+fn map_crypto(result: Result<(), siwx::Error>, solana: bool) -> Result<(), SiwxError> {
     result.map_err(|err| match err {
-        siwx::SiwxError::InvalidSignature { .. } | siwx::SiwxError::InvalidAddress { .. } => {
-            SiwxError::MalformedSignature
-        }
-        siwx::SiwxError::VerificationFailed { .. } => SiwxError::Signature,
-        siwx::SiwxError::InvalidChainId { .. } => SiwxError::ChainId,
+        siwx::Error::InvalidSignature { .. }
+        | siwx::Error::InvalidField {
+            field: Field::Address,
+            ..
+        } => SiwxError::MalformedSignature,
+        siwx::Error::InvalidField {
+            field: Field::ChainId,
+            ..
+        } => SiwxError::ChainId,
+        siwx::Error::VerificationFailed => SiwxError::Signature,
         _ if solana => SiwxError::MalformedSignature,
         _ => SiwxError::VerifierError,
     })
 }
 
-const fn map_message_err(err: &siwx::SiwxError) -> SiwxError {
+const fn map_field_err(err: &siwx::Error) -> SiwxError {
     match err {
-        siwx::SiwxError::InvalidNonce { .. } => SiwxError::Nonce,
-        siwx::SiwxError::InvalidAddress { .. } => SiwxError::MalformedSignature,
-        siwx::SiwxError::InvalidDomain { .. } => SiwxError::DomainMismatch,
-        siwx::SiwxError::InvalidUri { .. } => SiwxError::UriMismatch,
-        siwx::SiwxError::InvalidChainId { .. } => SiwxError::ChainId,
+        siwx::Error::InvalidField { field, .. } => match field {
+            Field::Nonce => SiwxError::Nonce,
+            Field::Address => SiwxError::MalformedSignature,
+            Field::Domain | Field::Scheme => SiwxError::DomainMismatch,
+            Field::Uri => SiwxError::UriMismatch,
+            Field::ChainId => SiwxError::ChainId,
+            Field::IssuedAt => SiwxError::IssuedAt,
+            Field::ExpirationTime => SiwxError::ExpirationTime,
+            Field::NotBefore => SiwxError::NotBefore,
+            _ => SiwxError::Signature,
+        },
         _ => SiwxError::Signature,
     }
 }

@@ -15,7 +15,7 @@
 
 use alloy_signer::Signer;
 use alloy_signer_local::PrivateKeySigner;
-use r402_extensions::siwx::{EvmVerifier, SiwxError, SiwxOrigin, SiwxProof};
+use r402_extensions::siwx::{Evm, SiwxError, SiwxOrigin, SiwxProof, evm_with_rpc_map};
 use r402_protocol::payment::Base64Bytes;
 use serde_json::json;
 use time::OffsetDateTime;
@@ -59,7 +59,7 @@ async fn signed_evm_proof(origin: &SiwxOrigin, path: &str) -> SiwxProof {
 async fn verify_at_rpc_map_missing_chain_stays_191() {
     let origin = origin();
     let proof = signed_evm_proof(&origin, "/premium-data").await;
-    let evm = EvmVerifier::with_rpc_map([(1u64, "http://127.0.0.1:1")]);
+    let evm = evm_with_rpc_map([(1u64, "http://127.0.0.1:1")], None).unwrap();
     proof
         .verify_at(&origin, "/premium-data", OffsetDateTime::now_utc(), &evm)
         .await
@@ -67,7 +67,7 @@ async fn verify_at_rpc_map_missing_chain_stays_191() {
 }
 
 #[tokio::test]
-async fn eip6492_magic_without_rpc_is_malformed() {
+async fn eip6492_magic_without_rpc_is_verifier_error() {
     let origin = origin();
     let mut proof = signed_evm_proof(&origin, "/premium-data").await;
     proof.signature = format!("0x{}", hex::encode(EIP6492_MAGIC)).into();
@@ -76,9 +76,9 @@ async fn eip6492_magic_without_rpc_is_malformed() {
             &origin,
             "/premium-data",
             OffsetDateTime::now_utc(),
-            &EvmVerifier::new(),
+            &Evm::new(),
         )
         .await
         .unwrap_err();
-    assert_eq!(err, SiwxError::MalformedSignature);
+    assert_eq!(err, SiwxError::VerifierError);
 }
