@@ -57,7 +57,7 @@ use axum::routing::get;
 use r402_client::Client;
 use r402_core::BoxFuture;
 use r402_core::amount::Amount;
-use r402_core::error::{Fault, FaultKind};
+use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
 use r402_core::header;
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::{ClientMechanism, FacilitatorMechanism, ServerMechanism};
@@ -1613,6 +1613,96 @@ async fn buyer_retries_an_always_402_exactly_once() {
     let response = service.ready().await.unwrap().call(request).await.unwrap();
     assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
     assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 2);
+}
+
+async fn tiny_402_failure_server(
+    payment_required: String,
+    receipt: String,
+) -> (String, Arc<std::sync::atomic::AtomicUsize>, JoinHandle<()>) {
+    use axum::extract::State;
+    use axum::response::IntoResponse;
+
+    #[derive(Clone)]
+    struct State42 {
+        required: String,
+        receipt: String,
+        count: Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    async fn always(
+        State(state): State<State42>,
+        headers: axum::http::HeaderMap,
+    ) -> axum::response::Response {
+        state
+            .count
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let response = (
+            axum::http::StatusCode::PAYMENT_REQUIRED,
+            [("payment-required", state.required.clone())],
+            "{}",
+        )
+            .into_response();
+        if !headers.contains_key("payment-signature") {
+            return response;
+        }
+        let mut response = response;
+        response.headers_mut().insert(
+            "payment-response",
+            axum::http::HeaderValue::from_str(&state.receipt).unwrap(),
+        );
+        response
+    }
+
+    let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let app = Router::new()
+        .route("/paid", get(always).post(always))
+        .with_state(State42 {
+            required: payment_required,
+            receipt,
+            count: Arc::clone(&count),
+        });
+    let (task, port) = serve(app).await;
+    (format!("http://127.0.0.1:{port}"), count, task)
+}
+
+/// req: CORE-147
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn buyer_never_re_signs_when_the_facilitator_cannot_cover_gas() {
+    let harness = harness(Variant::InProcess, false).await;
+    let raw = http();
+    let first = raw
+        .get(format!("{}/paid", harness.url))
+        .send()
+        .await
+        .unwrap();
+    let required_header = first.headers()["payment-required"]
+        .to_str()
+        .unwrap()
+        .to_owned();
+    drop(harness);
+    let rejection = Rejection::new(&ErrorCode::InvalidExactEvmFacilitatorInsufficientBalance);
+    let failure = SettleResponse::failure(NETWORK.parse().unwrap(), &rejection, None);
+    let receipt = header::encode(&failure).unwrap();
+    let (url, count, _task) = tiny_402_failure_server(required_header, receipt).await;
+    let mut service = PayLayer::new(buyer()).layer(http());
+    let request = http().get(format!("{url}/paid")).build().unwrap();
+    let response = service.ready().await.unwrap().call(request).await.unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    assert_eq!(
+        count.load(std::sync::atomic::Ordering::SeqCst),
+        2,
+        "one unsigned request and exactly one signed retry: the payment is never re-signed"
+    );
+    let receipt = decode_receipt(&response);
+    assert!(!receipt.success);
+    assert_eq!(
+        receipt.error_reason.as_deref(),
+        Some("invalid_exact_evm_facilitator_insufficient_balance")
+    );
+    assert!(
+        receipt.transaction.is_empty(),
+        "nothing was broadcast for a facilitator-side gas shortage"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
