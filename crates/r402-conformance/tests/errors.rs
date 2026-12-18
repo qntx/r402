@@ -47,6 +47,7 @@ fn vendored_codes() -> Vec<CodeSource> {
 /// req: CORE-109
 /// req: CORE-110
 /// req: CORE-111
+/// req: CORE-145
 /// req: CORE-112
 /// req: CORE-113
 /// req: CORE-114

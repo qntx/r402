@@ -54,6 +54,9 @@ exact_evm_errors! {
     TransactionSimulationFailed = "invalid_exact_evm_transaction_simulation_failed",
     /// The receipt lacks the expected ERC-20 transfer event.
     TransferEventMismatch = "invalid_exact_evm_transfer_event_mismatch",
+    /// The facilitator's own native balance cannot cover the gas for the
+    /// settlement transaction.
+    FacilitatorInsufficientBalance = "invalid_exact_evm_facilitator_insufficient_balance",
     /// The counterfactual wallet cannot be deployed because Multicall3 is absent.
     PayloadUndeployedSmartWallet = "invalid_exact_evm_payload_undeployed_smart_wallet",
     /// The ERC-6492 factory is not facilitator-allowlisted.
