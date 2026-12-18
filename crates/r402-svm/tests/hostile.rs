@@ -177,12 +177,11 @@ fn excessive_compute_budget_is_rejected() {
     );
 }
 
-/// req: SCHEME-EXACT-050
-/// req: SCHEME-EXACT-052
+/// req: SCHEME-EXACT-SVM-049
 /// req: SCHEME-EXACT-SVM-045
 /// req: SCHEME-EXACT-SVM-048
 /// req: SCHEME-EXACT-SVM-052
-/// req: SCHEME-EXACT-SVM-116
+/// req: SCHEME-EXACT-SVM-222
 #[test]
 fn amount_mint_recipient_and_memo_mismatch_are_rejected() {
     let ctx = Ctx::new();
@@ -237,7 +236,7 @@ fn amount_mint_recipient_and_memo_mismatch_are_rejected() {
     assert_rejection(run(&ctx, &ixs, &ctx.terms()), SvmErrorCode::MemoMismatch);
 }
 
-/// req: SCHEME-EXACT-SVM-116
+/// req: SCHEME-EXACT-SVM-222
 #[test]
 fn memo_count_zero_and_two_are_rejected() {
     let ctx = Ctx::new();
@@ -386,7 +385,6 @@ fn additional_transfer_without_splits_is_order_failure() {
     );
 }
 
-/// req: SCHEME-EXACT-048
 /// req: SCHEME-EXACT-SVM-071
 /// req: SCHEME-EXACT-SVM-072
 /// req: SCHEME-EXACT-SVM-073
@@ -674,8 +672,7 @@ fn split_fixture(ctx: &Ctx) -> (Address, Vec<Instruction>, r402_svm::inspect::Te
     )
 }
 
-/// req: SCHEME-EXACT-051
-/// req: SCHEME-EXACT-053
+/// req: SCHEME-EXACT-SVM-180
 /// req: SCHEME-EXACT-SVM-035
 /// req: SCHEME-EXACT-SVM-036
 /// req: SCHEME-EXACT-SVM-053
@@ -808,7 +805,6 @@ const fn system_program_address() -> Address {
     Address::from_str_const("11111111111111111111111111111111")
 }
 
-/// req: SCHEME-EXACT-049
 /// req: SCHEME-EXACT-SVM-038
 /// req: SCHEME-EXACT-SVM-039
 /// req: SCHEME-EXACT-SVM-040
@@ -1042,7 +1038,7 @@ fn fee_payer_as_transfer_authority_is_rejected() {
     );
 }
 
-/// req: SCHEME-EXACT-050
+/// req: SCHEME-EXACT-SVM-049
 #[test]
 fn fee_payer_as_foreign_destination_owner_is_recipient_mismatch() {
     let ctx = Ctx::new();

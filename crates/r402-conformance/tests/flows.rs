@@ -207,7 +207,7 @@ fn non_authorization_flows_are_written_into_accepts() {
     assert_eq!(no_extra.extra.unwrap()["paymentFlow"], json!("upfront"));
 }
 
-/// req: CORE-094
+/// req: CORE-144
 #[test]
 fn clients_detect_flows_they_do_not_know() {
     assert_eq!(
