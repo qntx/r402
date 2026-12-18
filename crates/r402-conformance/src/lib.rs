@@ -4,12 +4,20 @@
 //! `requirements/in-scope.json` is the stage-1a slice of the research
 //! dossier's normative catalogue (every `CORE-*`, `HTTP-*` and `FAC-*`
 //! entry), vendored with its upstream commit by `vendor.py`.
+//! `requirements/ids.lock` gives every entry a persistent requirement ID:
+//! re-vendoring against a new upstream pin matches requirements by the
+//! hash of their whitespace-normalised quote, so renumbered-but-unchanged
+//! entries keep their IDs, changed text retires the old ID and allocates
+//! a fresh one (numbers are never reused), and entries absent at the pin
+//! retire as `removed` or `out-of-scope`.
 //! Tests anywhere in the workspace link to an entry with a `/// req: <ID>`
 //! line above `#[test]`; `waivers.toml` records the entries that are a
 //! real ambiguity of the specification or belong to a later stage.
 //! `cargo run -p r402-conformance --bin reqcheck` fails when an enforced
 //! entry (MUST, SHOULD, REQUIRED or implied) has neither, when a `req:` id
-//! does not exist, and when a waiver is stale.
+//! or waiver cites an ID unknown or retired in the lock (printing the
+//! retirement reason and the replacement candidates by source range), and
+//! when a waiver is stale.
 //!
 //! `vectors/` holds verbatim copies of every dossier wire-vector file with
 //! their provenance, and `vectors/verdicts.json` states for each vector how
