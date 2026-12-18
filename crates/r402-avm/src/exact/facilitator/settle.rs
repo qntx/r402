@@ -107,8 +107,7 @@ where
     let payment_txid = prepared
         .get(payment_idx)
         .and_then(|bytes| decode_signed(bytes).ok())
-        .map(|stxn| txid_str(&stxn.txn))
-        .unwrap_or_default();
+        .map_or_default(|stxn| txid_str(&stxn.txn));
 
     if let Err(err) = rpc.send_group(&prepared).await {
         return SettleResponse::Failure {

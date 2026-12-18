@@ -171,15 +171,14 @@ pub(crate) fn tonapi_message_to_toncenter(message: Option<&Value>) -> Value {
 
 pub(crate) fn tonapi_account_address(value: Option<&Value>) -> String {
     match value {
-        Some(Value::String(s)) if !s.is_empty() => normalize_address(s)
-            .map(|a| a.to_string())
-            .unwrap_or_default(),
+        Some(Value::String(s)) if !s.is_empty() => {
+            normalize_address(s).map_or_default(|a| a.to_string())
+        }
         Some(Value::Object(map)) => map
             .get("address")
             .and_then(Value::as_str)
             .and_then(|s| normalize_address(s).ok())
-            .map(|a| a.to_string())
-            .unwrap_or_default(),
+            .map_or_default(|a| a.to_string()),
         _ => String::new(),
     }
 }

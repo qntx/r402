@@ -100,11 +100,7 @@ where
     }
 
     let contract = IBatchSettlement::new(BATCH_SETTLEMENT_ADDRESS, fac.provider.inner());
-    let channel_id = payload
-        .payload
-        .voucher()
-        .map(|v| v.channel_id)
-        .unwrap_or_default();
+    let channel_id = payload.payload.voucher().map_or_default(|v| v.channel_id);
     match contract.channels(channel_id).call().await {
         Ok(ch) if ch.balance == 0 => {
             return Ok(settle_failure(REFUND_NO_BALANCE, payer, "", network));

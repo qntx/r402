@@ -170,8 +170,7 @@ where
                     .payment_payload
                     .payload
                     .channel_config()
-                    .map(|c| c.payer)
-                    .unwrap_or_default();
+                    .map_or_default(|c| c.payer);
                 Ok(VerifyResponse::valid(format!("{payer:#x}")))
             }
             BatchSettlementPayload::Refund { .. } => {

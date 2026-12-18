@@ -442,8 +442,7 @@ fn pre_to_wire(
         .header
         .sponsor
         .as_ref()
-        .map(ToString::to_string)
-        .unwrap_or_default();
+        .map_or_default(ToString::to_string);
     Ok(SignableV1Transaction {
         version: 1,
         header: SignableV1TransactionHeader {

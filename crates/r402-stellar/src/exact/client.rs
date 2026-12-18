@@ -89,14 +89,13 @@ pub async fn create_signed_payment_transaction<R: StellarRpc>(
             simulation
                 .error
                 .as_deref()
-                .map(|e| format!(" with error message: {e}"))
-                .unwrap_or_default()
+                .map_or_default(|e| format!(" with error message: {e}"))
         )));
     }
     let results = simulation
         .results()
         .map_err(|e| ClientError::Signing(e.to_string()))?;
-    let mut auth = results.first().map(|r| r.auth.clone()).unwrap_or_default();
+    let mut auth = results.first().map_or_default(|r| r.auth.clone());
     let pending = gather_auth_entry_signature_status(&auth);
     if !pending
         .pending_signature

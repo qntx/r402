@@ -219,11 +219,10 @@ fn opt_str(info: &Value, name: &str) -> Option<CompactString> {
 fn opt_str_array(info: &Value, name: &str) -> Vec<CompactString> {
     info.get(name)
         .and_then(Value::as_array)
-        .map(|arr| {
+        .map_or_default(|arr| {
             arr.iter()
                 .filter_map(Value::as_str)
                 .map(CompactString::from)
                 .collect()
         })
-        .unwrap_or_default()
 }

@@ -22,7 +22,7 @@ cargo build --workspace --all-features
 cargo test --workspace --all-features
 ```
 
-The MSRV is **Rust 1.95** (`workspace.package.rust-version` in `Cargo.toml`).
+The MSRV is **Rust 1.99** (`workspace.package.rust-version` in `Cargo.toml`).
 CI builds on stable; match that locally with `rustup`.
 
 `--all-features` (and `r402-hedera` `client`/`facilitator`/`full`) needs
@@ -31,7 +31,7 @@ CI builds on stable; match that locally with `rustup`.
 compiles `hedera-proto` at build time; there is no vendored `protoc`.
 
 CI clippy is **stable** `-D warnings` via `qntx/workflows`
-`ci-rust.yml@v2` (GitHub currently rustc 1.98). Do not add
+`ci-rust.yml` (the stable channel floats). Do not add
 `-A unknown-lints` to CI. Justfile `fmt` / `clippy` / `doc` stay
 `cargo +nightly` and are **local-only**. Install nightly once
 (`rustup toolchain install nightly`) if you run those recipes.

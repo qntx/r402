@@ -121,9 +121,7 @@ fn s_codes(info: &Value) -> Vec<CompactString> {
     if !info.is_object() {
         return Vec::new();
     }
-    info.get("s")
-        .map(normalize_service_codes)
-        .unwrap_or_default()
+    info.get("s").map_or_default(normalize_service_codes)
 }
 
 fn merge_service_codes(
