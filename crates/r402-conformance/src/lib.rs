@@ -119,7 +119,9 @@
     test,
     allow(
         unused_crate_dependencies,
-        reason = "dev-dependencies are exercised by the integration tests"
+        clippy::indexing_slicing,
+        clippy::assert_is_empty,
+        reason = "dev-dependencies are exercised by the integration tests; unit tests index fixture tables directly"
     )
 )]
 

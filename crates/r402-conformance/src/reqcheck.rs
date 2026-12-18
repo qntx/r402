@@ -293,7 +293,7 @@ pub fn check(root: &Path) -> Result<Report, ReqcheckError> {
     Ok(evaluate(&in_scope, &id_lock, &waivers, &links))
 }
 
-fn range_distance(a: [usize; 2], b: [usize; 2]) -> usize {
+const fn range_distance(a: [usize; 2], b: [usize; 2]) -> usize {
     if a[0] <= b[1] && b[0] <= a[1] {
         0
     } else if a[1] < b[0] {
