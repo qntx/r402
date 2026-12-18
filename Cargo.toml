@@ -41,7 +41,7 @@ bs58             = "0.5"
 
 # Concordium (gRPC v2). crates.io `license-file` is MPL-2.0 (already allowlisted).
 # MSRV 1.85, covered by workspace 1.99. Prefer this over hand-rolled V1 serialization.
-concordium-rust-sdk = "9.0.1"
+concordium-rust-sdk = "10.0.1"
 
 # Core
 # `async-trait` is only kept for implementing external traits (e.g. alloy
