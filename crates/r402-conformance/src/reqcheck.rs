@@ -38,6 +38,60 @@ pub struct InScope {
     pub requirements: Vec<Requirement>,
 }
 
+/// A source range in the pinned upstream tree.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct Source {
+    /// The upstream path.
+    pub file: String,
+    /// The 1-based inclusive line range.
+    pub lines: [usize; 2],
+}
+
+/// One live entry of the persistent requirement-ID registry.
+#[derive(Clone, Debug, Deserialize)]
+pub struct LiveId {
+    /// The persistent id.
+    pub id: String,
+    /// The whitespace-normalised quote hash.
+    pub quote_sha256: String,
+    /// The upstream commit where the id entered.
+    pub since: String,
+    /// The positional dossier id at the current pin.
+    pub dossier_id: String,
+    /// The source range at the current pin.
+    pub source: Source,
+}
+
+/// One retired entry of the persistent requirement-ID registry.
+#[derive(Clone, Debug, Deserialize)]
+pub struct RetiredId {
+    /// The persistent id.
+    pub id: String,
+    /// The whitespace-normalised quote hash.
+    pub quote_sha256: String,
+    /// The upstream commit where the id retired.
+    pub retired: String,
+    /// Why the id retired.
+    pub reason: String,
+    /// The positional dossier id when the id retired.
+    #[serde(default)]
+    pub dossier_id: Option<String>,
+    /// The source range when the id retired.
+    #[serde(default)]
+    pub source: Option<Source>,
+}
+
+/// The persistent requirement-ID registry.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct IdLock {
+    /// Live entries.
+    #[serde(default)]
+    pub live: Vec<LiveId>,
+    /// Retired entries.
+    #[serde(default)]
+    pub retired: Vec<RetiredId>,
+}
+
 /// One waiver from `waivers.toml`.
 #[derive(Clone, Debug, Deserialize)]
 pub struct Waiver {
@@ -69,8 +123,11 @@ pub enum ReqcheckError {
         source: std::io::Error,
     },
     /// The requirements file is malformed.
-    #[error("requirements: {0}")]
+    #[error("requirements/in-scope.json: {0}")]
     Requirements(#[from] serde_json::Error),
+    /// The persistent-ID registry is malformed.
+    #[error("requirements/ids.lock: {0}")]
+    IdLock(serde_json::Error),
     /// The waivers file is malformed.
     #[error("waivers: {0}")]
     Waivers(#[from] toml::de::Error),
@@ -85,6 +142,28 @@ pub struct Link {
     pub line: usize,
     /// Whether a `#[test]` attribute follows it.
     pub on_test: bool,
+}
+
+/// A live requirement close to a retired requirement's last source range.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReplacementCandidate {
+    /// The live persistent id.
+    pub id: String,
+    /// The upstream path.
+    pub file: String,
+    /// The 1-based inclusive line range.
+    pub lines: [usize; 2],
+}
+
+/// What the registry says about a retired citation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RetiredUse {
+    /// The upstream commit where the id retired.
+    pub retired: String,
+    /// Why the id retired.
+    pub reason: String,
+    /// Live requirements nearest to the retired source range.
+    pub candidates: Vec<ReplacementCandidate>,
 }
 
 /// The outcome of a check.
@@ -102,11 +181,15 @@ pub struct Report {
     pub waived: BTreeSet<String>,
     /// Enforced entries with neither.
     pub uncovered: Vec<String>,
-    /// `req:` ids that are not in-scope entries.
+    /// `req:` ids that are neither live registry entries nor in-scope entries.
     pub unknown_links: Vec<(String, Link)>,
+    /// `req:` ids retired in the registry.
+    pub retired_links: Vec<(String, Link, RetiredUse)>,
     /// `req:` lines not attached to a test.
     pub detached_links: Vec<(String, Link)>,
-    /// Waivers for ids that are not in-scope entries, or that also have a
+    /// Waivers for ids retired in the registry.
+    pub retired_waivers: Vec<(String, RetiredUse)>,
+    /// Waivers for ids that are not live in-scope entries, or that also have a
     /// test, or that lack a reason or date.
     pub bad_waivers: Vec<(String, &'static str)>,
 }
@@ -117,7 +200,9 @@ impl Report {
     pub const fn passed(&self) -> bool {
         self.uncovered.is_empty()
             && self.unknown_links.is_empty()
+            && self.retired_links.is_empty()
             && self.detached_links.is_empty()
+            && self.retired_waivers.is_empty()
             && self.bad_waivers.is_empty()
     }
 }
@@ -193,6 +278,8 @@ pub fn links_in(path: &Path, text: &str) -> Vec<(String, Link)> {
 pub fn check(root: &Path) -> Result<Report, ReqcheckError> {
     let here = root.join("crates/r402-conformance");
     let in_scope: InScope = serde_json::from_str(&read(&here.join("requirements/in-scope.json"))?)?;
+    let id_lock: IdLock = serde_json::from_str(&read(&here.join("requirements/ids.lock"))?)
+        .map_err(ReqcheckError::IdLock)?;
     let waivers: Waivers = toml::from_str(&read(&here.join("waivers.toml"))?)?;
     let mut files = Vec::new();
     rust_files(&root.join("crates"), &mut files)?;
@@ -203,13 +290,60 @@ pub fn check(root: &Path) -> Result<Report, ReqcheckError> {
             links.entry(id).or_default().push(link);
         }
     }
-    Ok(evaluate(&in_scope, &waivers, &links))
+    Ok(evaluate(&in_scope, &id_lock, &waivers, &links))
+}
+
+fn range_distance(a: [usize; 2], b: [usize; 2]) -> usize {
+    if a[0] <= b[1] && b[0] <= a[1] {
+        0
+    } else if a[1] < b[0] {
+        b[0] - a[1]
+    } else {
+        a[0] - b[1]
+    }
+}
+
+fn replacement_candidates(
+    retired: &RetiredId,
+    live: &BTreeMap<&str, &LiveId>,
+) -> Vec<ReplacementCandidate> {
+    let Some(source) = &retired.source else {
+        return Vec::new();
+    };
+    let mut same_file: Vec<&LiveId> = live
+        .values()
+        .copied()
+        .filter(|entry| entry.source.file == source.file)
+        .collect();
+    same_file.sort_by(|a, b| {
+        range_distance(a.source.lines, source.lines)
+            .cmp(&range_distance(b.source.lines, source.lines))
+            .then_with(|| a.id.cmp(&b.id))
+    });
+    same_file
+        .into_iter()
+        .take(3)
+        .map(|entry| ReplacementCandidate {
+            id: entry.id.clone(),
+            file: entry.source.file.clone(),
+            lines: entry.source.lines,
+        })
+        .collect()
+}
+
+fn retired_use(retired: &RetiredId, live: &BTreeMap<&str, &LiveId>) -> RetiredUse {
+    RetiredUse {
+        retired: retired.retired.clone(),
+        reason: retired.reason.clone(),
+        candidates: replacement_candidates(retired, live),
+    }
 }
 
 /// Evaluates coverage from already loaded inputs.
 #[must_use]
 pub fn evaluate(
     in_scope: &InScope,
+    id_lock: &IdLock,
     waivers: &Waivers,
     links: &BTreeMap<String, Vec<Link>>,
 ) -> Report {
@@ -218,13 +352,29 @@ pub fn evaluate(
         .iter()
         .map(|r| (r.id.as_str(), r))
         .collect();
+    let live_ids: BTreeMap<&str, &LiveId> = id_lock
+        .live
+        .iter()
+        .map(|entry| (entry.id.as_str(), entry))
+        .collect();
+    let retired_ids: BTreeMap<&str, &RetiredId> = id_lock
+        .retired
+        .iter()
+        .map(|entry| (entry.id.as_str(), entry))
+        .collect();
     let mut report = Report {
         in_scope: ids.len(),
         ..Report::default()
     };
     for (id, found) in links {
         for link in found {
-            if !ids.contains_key(id.as_str()) {
+            if let Some(retired) = retired_ids.get(id.as_str()) {
+                report.retired_links.push((
+                    id.clone(),
+                    link.clone(),
+                    retired_use(retired, &live_ids),
+                ));
+            } else if !ids.contains_key(id.as_str()) || !live_ids.contains_key(id.as_str()) {
                 report.unknown_links.push((id.clone(), link.clone()));
             } else if link.on_test {
                 report.covered.insert(id.clone());
@@ -234,8 +384,16 @@ pub fn evaluate(
         }
     }
     for waiver in &waivers.waiver {
-        let problem = if !ids.contains_key(waiver.id.as_str()) {
-            Some("waived id is not an in-scope requirement")
+        if let Some(retired) = retired_ids.get(waiver.id.as_str()) {
+            report
+                .retired_waivers
+                .push((waiver.id.clone(), retired_use(retired, &live_ids)));
+            continue;
+        }
+        let problem = if !ids.contains_key(waiver.id.as_str())
+            || !live_ids.contains_key(waiver.id.as_str())
+        {
+            Some("waived id is not a live in-scope requirement")
         } else if report.covered.contains(&waiver.id) {
             Some("waived id also has a test; remove the waiver")
         } else if waiver.reason.trim().is_empty() || waiver.decided.trim().is_empty() {
@@ -267,7 +425,10 @@ mod tests {
     use std::collections::BTreeMap;
     use std::path::Path;
 
-    use super::{InScope, Requirement, Waiver, Waivers, evaluate, links_in};
+    use super::{
+        IdLock, InScope, LiveId, Requirement, RetiredId, Source, Waiver, Waivers, evaluate,
+        links_in,
+    };
 
     fn requirement(id: &str, level: &str) -> Requirement {
         Requirement {
@@ -275,6 +436,23 @@ mod tests {
             level: level.to_owned(),
             quote: String::new(),
         }
+    }
+
+    fn live_id(id: &str, line: usize) -> LiveId {
+        LiveId {
+            id: id.to_owned(),
+            quote_sha256: String::new(),
+            since: "old".to_owned(),
+            dossier_id: id.to_owned(),
+            source: Source {
+                file: "specs/test.md".to_owned(),
+                lines: [line, line],
+            },
+        }
+    }
+
+    fn lock(live: Vec<LiveId>, retired: Vec<RetiredId>) -> IdLock {
+        IdLock { live, retired }
     }
 
     #[test]
@@ -327,7 +505,16 @@ mod tests {
                     .collect(),
             );
         }
-        let report = evaluate(&in_scope, &waivers, &links);
+        let id_lock = lock(
+            vec![
+                live_id("CORE-001", 1),
+                live_id("CORE-002", 2),
+                live_id("CORE-003", 3),
+                live_id("CORE-004", 4),
+            ],
+            Vec::new(),
+        );
+        let report = evaluate(&in_scope, &id_lock, &waivers, &links);
         assert_eq!(report.enforced, 3);
         assert_eq!(report.enforced_covered, 1);
         assert_eq!(report.uncovered, ["CORE-004"]);
@@ -338,6 +525,48 @@ mod tests {
             .map(|(id, _)| id.as_str())
             .collect();
         assert_eq!(bad, ["CORE-001", "CORE-999"]);
+        assert!(!report.passed());
+    }
+
+    #[test]
+    fn reports_retired_annotations_and_waivers() {
+        let in_scope = InScope {
+            requirements: vec![requirement("CORE-001", "MAY")],
+        };
+        let retired = RetiredId {
+            id: "CORE-009".to_owned(),
+            quote_sha256: String::new(),
+            retired: "new".to_owned(),
+            reason: "text-changed".to_owned(),
+            dossier_id: Some("CORE-009".to_owned()),
+            source: Some(Source {
+                file: "specs/test.md".to_owned(),
+                lines: [4, 4],
+            }),
+        };
+        let id_lock = lock(vec![live_id("CORE-001", 5)], vec![retired]);
+        let waivers = Waivers {
+            waiver: vec![Waiver {
+                id: "CORE-009".to_owned(),
+                reason: "old text".to_owned(),
+                decided: "2026-12-18".to_owned(),
+            }],
+        };
+        let mut links = BTreeMap::new();
+        links.insert(
+            "CORE-009".to_owned(),
+            links_in(Path::new("t.rs"), "/// req: CORE-009\n#[test]\n")
+                .into_iter()
+                .map(|(_, link)| link)
+                .collect(),
+        );
+        let report = evaluate(&in_scope, &id_lock, &waivers, &links);
+        assert_eq!(report.retired_links.len(), 1);
+        assert_eq!(report.retired_links[0].2.reason, "text-changed");
+        assert_eq!(report.retired_links[0].2.candidates[0].id, "CORE-001");
+        assert_eq!(report.retired_waivers.len(), 1);
+        assert!(report.unknown_links.is_empty());
+        assert!(report.bad_waivers.is_empty());
         assert!(!report.passed());
     }
 }
