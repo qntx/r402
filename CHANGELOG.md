@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Breaking
 
+- Workspace MSRV raised to **Rust 1.99**. `siwx` 0.8.1 is the highest
+  declared `rust-version` in the locked normal/build dependency closure.
 - SIWX migrates from `siwx` / `siwx-evm` / `siwx-svm` 0.6 to `siwx` 0.8.1
   (`evm` + `svm`). `EvmVerifier` is replaced by the re-exported
   `r402_extensions::siwx::Evm`, and `SiwxProof::verify_at` takes `&Evm`.

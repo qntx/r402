@@ -9,7 +9,7 @@ resolver        = "3"
 # matches each crate's audience.
 version      = "0.22.0"
 edition      = "2024"
-rust-version = "1.95"
+rust-version = "1.99"
 license      = "MIT OR Apache-2.0"
 repository   = "https://github.com/qntx/r402"
 
@@ -40,7 +40,7 @@ time             = { version = "0.3", features = ["parsing", "formatting"] }
 bs58             = "0.5"
 
 # Concordium (gRPC v2). crates.io `license-file` is MPL-2.0 (already allowlisted).
-# MSRV 1.85, covered by workspace 1.95. Prefer this over hand-rolled V1 serialization.
+# MSRV 1.85, covered by workspace 1.99. Prefer this over hand-rolled V1 serialization.
 concordium-rust-sdk = "9.0.1"
 
 # Core
@@ -180,7 +180,7 @@ ed25519-dalek        = "3"
 # Stellar
 #
 # stellar-rpc-client 27.0.0 declares rust-version 1.93 (covered by workspace
-# 1.95). Pin XDR 27.x to the same generation as the RPC client. stellar-xdr
+# 1.99). Pin XDR 27.x to the same generation as the RPC client. stellar-xdr
 # 28.0.0 is out; stellar-rpc-client 28 is still rc. Do not pull soroban-sdk
 # (contract wasm). Do not pin 23.x.
 stellar-rpc-client = "27.0.0"
