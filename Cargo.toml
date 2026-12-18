@@ -34,10 +34,8 @@ r402-stellar     = { version = "0.22", path = "crates/r402-stellar", default-fea
 r402-concordium  = { version = "0.22", path = "crates/r402-concordium", default-features = false }
 r402-tron        = { version = "0.22", path = "crates/r402-tron", default-features = false }
 r402-casper      = { version = "0.22", path = "crates/r402-casper", default-features = false }
-# CAIP-122 (SIWX). crates.io 0.6.1; never restore a git or path pin.
-siwx             = "0.6"
-siwx-evm         = "0.6"
-siwx-svm         = "0.6"
+# CAIP-122 (SIWX). crates.io 0.8.1; never restore a git or path pin.
+siwx             = { version = "0.8.1", features = ["evm", "svm"] }
 time             = { version = "0.3", features = ["parsing", "formatting"] }
 bs58             = "0.5"
 
@@ -381,3 +379,4 @@ cargo_common_metadata              = "allow"
 semicolon_inside_block             = "allow"
 semicolon_outside_block            = "allow"
 redundant_pub_crate                = "allow"
+

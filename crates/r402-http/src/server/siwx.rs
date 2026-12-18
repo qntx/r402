@@ -6,12 +6,13 @@
 
 use std::future::Future;
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum_core::body::Body;
 use http::Request;
 use r402_extensions::siwx::{
-    EvmVerifier, PaidAddressStore, SIWX_KEY, SiwxChain, SiwxError, SiwxExtension, SiwxOrigin,
-    SiwxProof, SiwxProofError,
+    Evm, PaidAddressStore, SIWX_KEY, SiwxChain, SiwxError, SiwxExtension, SiwxOrigin, SiwxProof,
+    SiwxProofError,
 };
 use r402_protocol::payment::ExtensionEntry;
 use time::OffsetDateTime;
@@ -24,16 +25,13 @@ pub struct SiwxGate {
     extension: SiwxExtension,
     store: Arc<dyn PaidAddressStore>,
     auth_only: bool,
-    evm: EvmVerifier,
+    evm: Evm,
 }
 
 impl Clone for SiwxGate {
     #[cfg_attr(
         not(feature = "siwx-eip1271"),
-        allow(
-            clippy::clone_on_copy,
-            reason = "EvmVerifier is Copy only without eip1271"
-        )
+        allow(clippy::clone_on_copy, reason = "Evm is Copy only without rpc")
     )]
     fn clone(&self) -> Self {
         Self {
@@ -64,7 +62,7 @@ impl SiwxGate {
             extension: SiwxExtension::new(origin),
             store: Arc::new(store),
             auth_only: false,
-            evm: EvmVerifier::new(),
+            evm: Evm::new(),
         }
     }
 
@@ -89,23 +87,23 @@ impl SiwxGate {
         self
     }
 
-    /// Server-configured per-chain RPC for EIP-1271 / EIP-6492.
+    /// Server-configured per-chain RPC for EIP-1271 / ERC-6492.
     ///
-    /// `timeout` `None` keeps siwx-evm's 5s default. `Some` is applied after
-    /// `with_rpc_map`, which resets timeout.
+    /// `timeout` bounds each provider's HTTP round trip. The caller owns
+    /// transport timeout policy; siwx applies no transport timeout itself.
+    ///
+    /// # Errors
+    ///
+    /// [`SiwxError::VerifierError`] when an RPC URL fails to parse or the
+    /// HTTP client cannot be built.
     #[cfg(feature = "siwx-eip1271")]
-    #[must_use]
     pub fn with_evm_rpc_map(
         mut self,
         map: impl IntoIterator<Item = (u64, impl Into<String>)>,
-        timeout: Option<std::time::Duration>,
-    ) -> Self {
-        let mut evm = EvmVerifier::with_rpc_map(map);
-        if let Some(timeout) = timeout {
-            evm = evm.with_rpc_timeout(timeout);
-        }
-        self.evm = evm;
-        self
+        timeout: Duration,
+    ) -> Result<Self, SiwxError> {
+        self.evm = r402_extensions::siwx::evm_with_rpc_map(map, timeout)?;
+        Ok(self)
     }
 
     /// Whether empty price tags must not bypass the gate.

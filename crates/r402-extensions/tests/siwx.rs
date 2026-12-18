@@ -445,9 +445,10 @@ fn solana_identity_address_is_malformed_signature() {
 }
 
 #[test]
-fn evm_non_eip55_address_is_malformed_signature() {
+fn evm_bad_checksum_address_is_malformed_signature() {
     let mut proof = unsigned_proof("eip155:8453", "eip191");
-    proof.address = "0xd8da6bf26964af9d7eed9e03e53415d37aa96045".into();
+    // One case-flipped nibble in the checksummed address.
+    proof.address = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aa96045".into();
     assert_eq!(
         proof.signing_message().unwrap_err(),
         SiwxError::MalformedSignature
