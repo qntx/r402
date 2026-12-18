@@ -33,7 +33,7 @@ constant networks::ERC6492_MAGIC — ERC-6492 magic suffix.
 constant networks::EXACT_PERMIT2_PROXY — Canonical x402 exact Permit2 proxy address.
 struct networks::EvmNetwork — One network row of the reference default-asset table.
 constant networks::MULTICALL3 — Canonical Multicall3 address used for atomic ERC-6492 deployment and transfer.
-constant networks::NETWORKS — Every upstream index-0 default asset, in upstream table order.
+constant networks::NETWORKS — The supported upstream index-0 default assets, in upstream table order.
 constant networks::PERMIT2 — Canonical Permit2 contract address.
 function networks::chain_id — Parses the chain id of any canonical `eip155:<decimal>` network.
 function networks::network_row — The table row of `network`, when it is one of the reference networks.
