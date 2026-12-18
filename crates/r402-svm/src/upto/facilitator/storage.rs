@@ -63,8 +63,7 @@ impl UptoChannelStorage for InMemoryChannelStorage {
     fn list(&self) -> Vec<UptoChannelRecord> {
         self.inner
             .lock()
-            .map(|guard| guard.values().cloned().collect())
-            .unwrap_or_default()
+            .map_or_default(|guard| guard.values().cloned().collect())
     }
 }
 

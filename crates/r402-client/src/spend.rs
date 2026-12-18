@@ -281,8 +281,7 @@ fn amount_cap_error(
     let symbol_note = rejects
         .usd_symbol
         .as_ref()
-        .map(|symbol| format!(", including {symbol}"))
-        .unwrap_or_default();
+        .map_or_default(|symbol| format!(", including {symbol}"));
     ClientError::SpendControls(format!(
         "all payment requirements were rejected by spendControls.maxAmountPerPayment \
          ({usd_limit}{symbol_note}). Raise maxAmountPerPayment, set it to false to disable, \

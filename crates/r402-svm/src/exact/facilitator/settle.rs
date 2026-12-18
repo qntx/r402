@@ -263,8 +263,7 @@ fn token_payer(tx: &VersionedTransaction) -> String {
     ix.accounts
         .get(3)
         .and_then(|idx| keys.get(usize::from(*idx)))
-        .map(ToString::to_string)
-        .unwrap_or_default()
+        .map_or_default(ToString::to_string)
 }
 
 /// Deduplicates, re-verifies, and submits the payment.

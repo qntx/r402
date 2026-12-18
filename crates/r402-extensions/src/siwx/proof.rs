@@ -92,13 +92,12 @@ impl SiwxProof {
         let resources = obj
             .get("resources")
             .and_then(Value::as_array)
-            .map(|arr| {
+            .map_or_default(|arr| {
                 arr.iter()
                     .filter_map(Value::as_str)
                     .map(CompactString::from)
                     .collect()
-            })
-            .unwrap_or_default();
+            });
         let version = field("version")?;
         if version != "1" {
             return Err(SiwxProofError::InvalidField);

@@ -390,7 +390,7 @@ async fn estimate_ledger_seconds_inner(
         .json::<HorizonLedgersPage>()
         .await
         .map_err(|e| StellarRpcError::Horizon(e.to_string()))?;
-    let records = page.embedded.map(|e| e.records).unwrap_or_default();
+    let records = page.embedded.map_or_default(|e| e.records);
     if records.len() < 2 {
         return Ok(DEFAULT_ESTIMATED_LEDGER_SECONDS);
     }

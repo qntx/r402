@@ -98,10 +98,7 @@ fn settlement_failure_summary(resp: &SettleResponse) -> String {
             ..
         } => format!(
             "{reason} ({network}){}",
-            message
-                .as_ref()
-                .map(|m| format!(": {m}"))
-                .unwrap_or_default(),
+            message.as_ref().map_or_default(|m| format!(": {m}")),
         ),
         SettleResponse::Success { .. } => "success returned via error path".to_owned(),
         _ => "unknown settlement variant".to_owned(),

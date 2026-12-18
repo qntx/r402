@@ -314,7 +314,7 @@ mod facilitator {
     fn reason(resp: &r402_protocol::payment::VerifyResponse) -> String {
         match resp {
             r402_protocol::payment::VerifyResponse::Invalid { reason, .. } => {
-                reason.as_ref().map(ToString::to_string).unwrap_or_default()
+                reason.as_ref().map_or_default(ToString::to_string)
             }
             _ => String::new(),
         }

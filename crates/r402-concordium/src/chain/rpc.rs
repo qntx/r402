@@ -229,10 +229,7 @@ fn parse_block_summary(
             "Transaction {tx_hash} failed on-chain"
         )));
     }
-    let sender = summary
-        .sender_account()
-        .map(|a| a.to_string())
-        .unwrap_or_default();
+    let sender = summary.sender_account().map_or_default(|a| a.to_string());
     let (recipient, amount, asset) = match summary.details.as_ref() {
         Upward::Known(BlockItemSummaryDetails::AccountTransaction(details)) => {
             match details.effects.as_ref() {

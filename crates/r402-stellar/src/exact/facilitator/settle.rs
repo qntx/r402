@@ -138,10 +138,7 @@ where
                 reason,
                 message: Some(message.into()),
                 payer: Some(payer),
-                transaction: err
-                    .transaction_hash()
-                    .map(CompactString::from)
-                    .unwrap_or_default(),
+                transaction: err.transaction_hash().map_or_default(CompactString::from),
                 network: network.into(),
                 extensions: Extensions::new(),
                 extension_responses: Extensions::new(),
