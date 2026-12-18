@@ -6,6 +6,7 @@
 
 use std::future::Future;
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum_core::body::Body;
 use http::Request;
@@ -88,8 +89,8 @@ impl SiwxGate {
 
     /// Server-configured per-chain RPC for EIP-1271 / ERC-6492.
     ///
-    /// `timeout`, when `Some`, bounds each provider's HTTP round trip —
-    /// siwx applies no transport timeouts itself.
+    /// `timeout` bounds each provider's HTTP round trip. The caller owns
+    /// transport timeout policy; siwx applies no transport timeout itself.
     ///
     /// # Errors
     ///
@@ -99,7 +100,7 @@ impl SiwxGate {
     pub fn with_evm_rpc_map(
         mut self,
         map: impl IntoIterator<Item = (u64, impl Into<String>)>,
-        timeout: Option<std::time::Duration>,
+        timeout: Duration,
     ) -> Result<Self, SiwxError> {
         self.evm = r402_extensions::siwx::evm_with_rpc_map(map, timeout)?;
         Ok(self)

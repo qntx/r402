@@ -13,6 +13,8 @@
     reason = "idiomatic test-code patterns"
 )]
 
+use std::time::Duration;
+
 use alloy_signer::Signer;
 use alloy_signer_local::PrivateKeySigner;
 use r402_extensions::siwx::{Evm, SiwxError, SiwxOrigin, SiwxProof, evm_with_rpc_map};
@@ -59,7 +61,7 @@ async fn signed_evm_proof(origin: &SiwxOrigin, path: &str) -> SiwxProof {
 async fn verify_at_rpc_map_missing_chain_stays_191() {
     let origin = origin();
     let proof = signed_evm_proof(&origin, "/premium-data").await;
-    let evm = evm_with_rpc_map([(1u64, "http://127.0.0.1:1")], None).unwrap();
+    let evm = evm_with_rpc_map([(1u64, "http://127.0.0.1:1")], Duration::from_secs(5)).unwrap();
     proof
         .verify_at(&origin, "/premium-data", OffsetDateTime::now_utc(), &evm)
         .await

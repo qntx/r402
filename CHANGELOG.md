@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Breaking
+
+- SIWX migrates from `siwx` / `siwx-evm` / `siwx-svm` 0.6 to `siwx` 0.8.1
+  (`evm` + `svm`). `EvmVerifier` is replaced by the re-exported
+  `r402_extensions::siwx::Evm`, and `SiwxProof::verify_at` takes `&Evm`.
+- Feature `siwx-eip1271` now enables `siwx/rpc` and r402-built alloy HTTP
+  providers instead of siwx-evm `eip1271` + `eip6492`.
+  `r402_extensions::siwx::evm_with_rpc_map` is the provider-construction API;
+  it and `SiwxGate::with_evm_rpc_map` return `Result` and require an explicit
+  `std::time::Duration` RPC timeout. There is no hidden default: callers own
+  transport timeout policy, and siwx applies no transport timeout itself.
+- EVM all-lowercase and all-uppercase addresses are accepted; mixed-case
+  addresses must pass the EIP-55 checksum.
+- Solana proofs without a statement now sign the SIWS layout
+  (`address\\n\\nURI:`) rather than the EIP-4361 no-statement layout.
+- ERC-6492 signatures without a configured provider now fail with
+  `invalid_siwx_verifier_error` rather than `invalid_siwx_malformed_signature`.
+
 ## [0.22.0] — 2026-11-28
 
 ### Breaking
