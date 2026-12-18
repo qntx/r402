@@ -9,7 +9,8 @@ not in `full`. **[`r402-contract`](r402-contract/)** is an unpublished
 workspace member — not on crates.io, not in `publish.yml`. crates.io
 **`r402-core` 0.17.1** is not yanked.
 
-SIWX (`siwx` / `siwx-evm` / `siwx-svm`) is crates.io **0.6.1**.
+SIWX is the unified crates.io `siwx` **0.8.1** crate (`evm` + `svm`;
+`rpc` only behind `siwx-eip1271`).
 
 | Crate | | Description |
 | --- | --- | --- |
@@ -85,7 +86,7 @@ flowchart TB
   end
 
   protocol["r402-protocol"]
-  siwx["siwx 0.6"]
+  siwx["siwx 0.8.1"]
 
   client --> protocol
   facilitator --> protocol
@@ -137,7 +138,8 @@ flowchart TB
   umbrella -.-> extra
 ```
 
-`r402-contract` has no r402 path dependency. SIWX is crates.io 0.6, not a workspace crate.
+`r402-contract` has no r402 path dependency. The unified `siwx` crate is
+crates.io 0.8.1, not a workspace crate.
 
 Publish order (crates.io): `r402-protocol` → `r402-client` → `r402-facilitator` → `r402-server` → `r402-extensions` → chain crates → `r402-http` / `r402-mcp` → `r402`. **`r402-contract` is not published.**
 

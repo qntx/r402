@@ -20,7 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - EVM all-lowercase and all-uppercase addresses are accepted; mixed-case
   addresses must pass the EIP-55 checksum.
 - Solana proofs without a statement now sign the SIWS layout
-  (`address\\n\\nURI:`) rather than the EIP-4361 no-statement layout.
+  (`address\n\nURI:`) rather than the EIP-4361 no-statement layout.
 - ERC-6492 signatures without a configured provider now fail with
   `invalid_siwx_verifier_error` rather than `invalid_siwx_malformed_signature`.
 
