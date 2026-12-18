@@ -1,7 +1,7 @@
 {
   "upstream": {
     "repo": "github.com/x402-foundation/x402",
-    "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+    "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
   },
   "generated_by": "manual extraction from upstream unit tests",
   "vectors": [
@@ -21088,7 +21088,7 @@
       "expected_error": "settlement_pending",
       "expected_error_source": {
         "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
-        "line": 87
+        "line": 90
       },
       "expected_http_status": null,
       "provenance": {
@@ -21146,7 +21146,7 @@
       "expected_error": "settlement_pending",
       "expected_error_source": {
         "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
-        "line": 87
+        "line": 90
       },
       "expected_http_status": null,
       "provenance": {
@@ -21209,8 +21209,8 @@
       "provenance": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
         "lines": [
-          828,
-          864
+          1082,
+          1118
         ]
       },
       "quote": "expect(result.invalidReason).toBe(Errors.ErrInvalidSignature);",
@@ -21232,14 +21232,14 @@
       "expected_error": "permit2_allowance_required",
       "expected_error_source": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
-        "line": 996
+        "line": 1250
       },
       "expected_http_status": null,
       "provenance": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
         "lines": [
-          945,
-          998
+          1199,
+          1252
         ]
       },
       "quote": "expect(result.invalidReason).toBe(\"permit2_allowance_required\");",
@@ -21260,14 +21260,14 @@
       "expected_error": "eip2612_spender_not_permit2",
       "expected_error_source": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
-        "line": 1045
+        "line": 1299
       },
       "expected_http_status": null,
       "provenance": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
         "lines": [
-          999,
-          1058
+          1253,
+          1312
         ]
       },
       "quote": "expect(result.invalidReason).toBe(\"eip2612_spender_not_permit2\");",
@@ -21288,14 +21288,14 @@
       "expected_error": "eip6492_factory_not_allowed",
       "expected_error_source": {
         "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
-        "line": 84
+        "line": 87
       },
       "expected_http_status": null,
       "provenance": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
         "lines": [
-          1109,
-          1121
+          1363,
+          1375
         ]
       },
       "quote": "expect(result.invalidReason).toBe(Errors.ErrFactoryNotAllowed);",
@@ -21323,8 +21323,8 @@
       "provenance": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
         "lines": [
-          1122,
-          1144
+          1376,
+          1398
         ]
       },
       "quote": "expect(result.invalidReason).toBe(Errors.ErrInvalidSignature);",
@@ -21573,7 +21573,7 @@
       "expected_error": "permit2_amount_mismatch",
       "expected_error_source": {
         "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
-        "line": 42
+        "line": 45
       },
       "expected_http_status": null,
       "provenance": {
@@ -22079,6 +22079,435 @@
       "quote": "expect(result.success).toBe(true);",
       "test_name": "should settle a structurally valid transfer after verify succeeds",
       "notes": "Asserted successful facilitator outcome extracted from the test; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "TS-0109",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": true
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          868,
+          878
+        ]
+      },
+      "quote": "expect(result.success).toBe(true);",
+      "test_name": "settles when the relayer balance covers transfer gas",
+      "notes": "Asserted successful facilitator outcome extracted from the test; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "TS-0110",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_facilitator_insufficient_balance"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_facilitator_insufficient_balance",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          880,
+          899
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrFacilitatorInsufficientBalance);",
+      "test_name": "reports a facilitator gas shortfall when the uncapped transfer fits only above the relayer balance",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 30
+      },
+      "expected_error_ref": "Errors.ErrFacilitatorInsufficientBalance"
+    },
+    {
+      "id": "TS-0111",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_signature"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_signature",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          913,
+          924
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrInvalidSignature);",
+      "test_name": "keeps invalid_exact_evm_signature when the uncapped estimate and the simulation both revert",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 15
+      },
+      "expected_error_ref": "Errors.ErrInvalidSignature"
+    },
+    {
+      "id": "TS-0112",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_transaction_failed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_transaction_failed",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          926,
+          935
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrTransactionFailed);",
+      "test_name": "reports a transaction failure when the relayer balance covers the gas and the transfer still simulates",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 26
+      },
+      "expected_error_ref": "Errors.ErrTransactionFailed"
+    },
+    {
+      "id": "TS-0113",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_signature"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_signature",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          937,
+          947
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrInvalidSignature);",
+      "test_name": "keeps invalid_exact_evm_signature when the relayer balance covers the gas and the simulation rejects the signature",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 15
+      },
+      "expected_error_ref": "Errors.ErrInvalidSignature"
+    },
+    {
+      "id": "TS-0114",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_transaction_failed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_transaction_failed",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          949,
+          956
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrTransactionFailed);",
+      "test_name": "falls back to the simulation when the signer has no balance reads",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 26
+      },
+      "expected_error_ref": "Errors.ErrTransactionFailed"
+    },
+    {
+      "id": "TS-0115",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_facilitator_insufficient_balance"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_facilitator_insufficient_balance",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          963,
+          974
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrFacilitatorInsufficientBalance);",
+      "test_name": "reports a facilitator gas shortfall when the gas allowance error comes with a short relayer balance",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 30
+      },
+      "expected_error_ref": "Errors.ErrFacilitatorInsufficientBalance"
+    },
+    {
+      "id": "TS-0116",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_transaction_failed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_transaction_failed",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          976,
+          988
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrTransactionFailed);",
+      "test_name": "keeps the generic reason when the gas allowance error comes with a sufficient relayer balance",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 26
+      },
+      "expected_error_ref": "Errors.ErrTransactionFailed"
+    },
+    {
+      "id": "TS-0117",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_transaction_failed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_transaction_failed",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          990,
+          999
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrTransactionFailed);",
+      "test_name": "keeps the generic reason when the uncapped estimate reverts too",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 26
+      },
+      "expected_error_ref": "Errors.ErrTransactionFailed"
+    },
+    {
+      "id": "TS-0118",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_transaction_failed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_transaction_failed",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          1001,
+          1008
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrTransactionFailed);",
+      "test_name": "keeps the generic reason when the signer has no balance reads",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 26
+      },
+      "expected_error_ref": "Errors.ErrTransactionFailed"
+    },
+    {
+      "id": "TS-0119",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_facilitator_insufficient_balance"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_facilitator_insufficient_balance",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          1012,
+          1023
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrFacilitatorInsufficientBalance);",
+      "test_name": "reports a facilitator gas shortfall when a bare revert comes with a short relayer balance",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 30
+      },
+      "expected_error_ref": "Errors.ErrFacilitatorInsufficientBalance"
+    },
+    {
+      "id": "TS-0120",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_transaction_failed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_transaction_failed",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          1025,
+          1036
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrTransactionFailed);",
+      "test_name": "keeps the generic reason for a bare revert when the relayer balance covers the gas",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 26
+      },
+      "expected_error_ref": "Errors.ErrTransactionFailed"
+    },
+    {
+      "id": "TS-0121",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_facilitator_insufficient_balance"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_facilitator_insufficient_balance",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          1040,
+          1050
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrFacilitatorInsufficientBalance);",
+      "test_name": "reports a facilitator gas shortfall for a transport failure when the relayer balance is short",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 30
+      },
+      "expected_error_ref": "Errors.ErrFacilitatorInsufficientBalance"
+    },
+    {
+      "id": "TS-0122",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_transaction_failed"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_transaction_failed",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          1052,
+          1062
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrTransactionFailed);",
+      "test_name": "keeps the generic reason for a transport failure when the relayer balance covers the gas",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 26
+      },
+      "expected_error_ref": "Errors.ErrTransactionFailed"
+    },
+    {
+      "id": "TS-0123",
+      "type": "SettleResponse",
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "json": {
+        "success": false,
+        "errorReason": "invalid_exact_evm_nonce_already_used"
+      },
+      "materialized": true,
+      "valid": false,
+      "expected_error": "invalid_exact_evm_nonce_already_used",
+      "expected_http_status": null,
+      "provenance": {
+        "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
+        "lines": [
+          1064,
+          1078
+        ]
+      },
+      "quote": "expect(result.errorReason).toBe(Errors.ErrEip3009NonceAlreadyUsed);",
+      "test_name": "does not read the relayer balance for failures that already have a specific reason",
+      "notes": "Asserted facilitator SettleResponse outcome extracted from the test; only assertion-provable fields are recorded.",
+      "expected_error_source": {
+        "file": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
+        "line": 36
+      },
+      "expected_error_ref": "Errors.ErrEip3009NonceAlreadyUsed"
     }
   ]
 }

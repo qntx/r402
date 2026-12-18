@@ -1,7 +1,7 @@
 {
   "upstream": {
     "repo": "github.com/x402-foundation/x402",
-    "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+    "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
   },
   "generated_by": "manual extraction from upstream unit tests",
   "vectors": [
@@ -158,7 +158,7 @@
       "notes": "A throwing before-verify hook fails closed before any facilitator verify call.",
       "expected_error_source": {
         "file": "go/server.go",
-        "line": 1290
+        "line": 1284
       }
     },
     {
@@ -540,7 +540,7 @@
       "expected_error": "eip6492_factory_not_allowed",
       "expected_error_source": {
         "file": "go/mechanisms/evm/exact/facilitator/errors.go",
-        "line": 49
+        "line": 51
       },
       "expected_http_status": null,
       "provenance": {
@@ -1545,6 +1545,29 @@
       "quote": "assertVerifyError(t, err, ErrPermit2AmountMismatch)",
       "test_name": "TestVerifyUptoPermit2_AmountMismatch",
       "notes": "Asserted upto Permit2 facilitator outcome; only assertion-provable fields are recorded."
+    },
+    {
+      "id": "GO-0054",
+      "type": "VerifyResponse",
+      "scheme": "exact",
+      "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+      "json": {
+        "isValid": true
+      },
+      "materialized": true,
+      "valid": true,
+      "expected_error": null,
+      "expected_http_status": null,
+      "provenance": {
+        "file": "go/mechanisms/svm/exact/facilitator/transaction_version_test.go",
+        "lines": [
+          386,
+          419
+        ]
+      },
+      "quote": "assert.True(t, resp.IsValid)",
+      "test_name": "TestExactSvmScheme_VerifyAcceptsAZeroComputeUnitPriceFromTheClientBuilder",
+      "notes": "Asserted successful facilitator outcome extracted from the test; only assertion-provable fields are recorded."
     }
   ]
 }

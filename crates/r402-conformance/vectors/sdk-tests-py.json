@@ -1,7 +1,7 @@
 {
   "upstream": {
     "repo": "github.com/x402-foundation/x402",
-    "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+    "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
   },
   "generated_by": "manual extraction from upstream unit tests",
   "vectors": [
@@ -216,7 +216,7 @@
       "notes": "Receipt wait AttributeError after broadcast is non-terminal settlement_pending and retains the broadcast hash.",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 344
+        "line": 346
       },
       "expected_error_ref": "ERR_SETTLEMENT_PENDING"
     },
@@ -494,7 +494,7 @@
       "expected_error": "invalid_exact_evm_token_name_mismatch",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 345
+        "line": 347
       },
       "expected_http_status": null,
       "provenance": {
@@ -523,7 +523,7 @@
       "expected_error": "invalid_exact_evm_token_version_mismatch",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 346
+        "line": 348
       },
       "expected_http_status": null,
       "provenance": {
@@ -552,7 +552,7 @@
       "expected_error": "invalid_exact_evm_transaction_simulation_failed",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 348
+        "line": 350
       },
       "expected_http_status": null,
       "provenance": {
@@ -842,7 +842,7 @@
       "expected_error": "invalid_permit2_spender",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 352
+        "line": 354
       },
       "expected_http_status": null,
       "provenance": {
@@ -871,7 +871,7 @@
       "expected_error": "invalid_permit2_spender",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 352
+        "line": 354
       },
       "expected_http_status": null,
       "provenance": {
@@ -900,7 +900,7 @@
       "expected_error": "invalid_permit2_recipient_mismatch",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 353
+        "line": 355
       },
       "expected_http_status": null,
       "provenance": {
@@ -929,7 +929,7 @@
       "expected_error": "permit2_deadline_expired",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 354
+        "line": 356
       },
       "expected_http_status": null,
       "provenance": {
@@ -958,7 +958,7 @@
       "expected_error": "permit2_not_yet_valid",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 355
+        "line": 357
       },
       "expected_http_status": null,
       "provenance": {
@@ -987,7 +987,7 @@
       "expected_error": "permit2_amount_mismatch",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 356
+        "line": 358
       },
       "expected_http_status": null,
       "provenance": {
@@ -1520,7 +1520,7 @@
       "expected_error": "invalid_upto_evm_scheme",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 369
+        "line": 371
       },
       "expected_error_ref": "ERR_UPTO_INVALID_SCHEME",
       "expected_http_status": null,
@@ -1549,7 +1549,7 @@
       "expected_error": "invalid_upto_evm_network_mismatch",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 370
+        "line": 372
       },
       "expected_error_ref": "ERR_UPTO_NETWORK_MISMATCH",
       "expected_http_status": null,
@@ -1578,7 +1578,7 @@
       "expected_error": "invalid_permit2_spender",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 352
+        "line": 354
       },
       "expected_error_ref": "ERR_PERMIT2_INVALID_SPENDER",
       "expected_http_status": null,
@@ -1607,7 +1607,7 @@
       "expected_error": "invalid_permit2_recipient_mismatch",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 353
+        "line": 355
       },
       "expected_error_ref": "ERR_PERMIT2_RECIPIENT_MISMATCH",
       "expected_http_status": null,
@@ -1636,7 +1636,7 @@
       "expected_error": "upto_facilitator_mismatch",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 368
+        "line": 370
       },
       "expected_error_ref": "ERR_UPTO_FACILITATOR_MISMATCH",
       "expected_http_status": null,
@@ -1665,7 +1665,7 @@
       "expected_error": "permit2_deadline_expired",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 354
+        "line": 356
       },
       "expected_error_ref": "ERR_PERMIT2_DEADLINE_EXPIRED",
       "expected_http_status": null,
@@ -1694,7 +1694,7 @@
       "expected_error": "permit2_amount_mismatch",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 356
+        "line": 358
       },
       "expected_error_ref": "ERR_PERMIT2_AMOUNT_MISMATCH",
       "expected_http_status": null,
@@ -1723,7 +1723,7 @@
       "expected_error": "permit2_token_mismatch",
       "expected_error_source": {
         "file": "python/x402/mechanisms/evm/constants.py",
-        "line": 357
+        "line": 359
       },
       "expected_error_ref": "ERR_PERMIT2_TOKEN_MISMATCH",
       "expected_http_status": null,
