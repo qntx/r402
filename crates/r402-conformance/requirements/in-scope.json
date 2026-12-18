@@ -6,9 +6,20 @@
  "source": "x402-research/dossier/requirements.json",
  "generated_by": "crates/r402-conformance/vendor.py",
  "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-*; SCHEME-EXACT-SVM-* (exact on Solana, r402-svm); SCHEME-EXACT-048..053 (SVM subsection of the exact scheme)",
+ "exclusions": [
+  {
+   "file": "specs/schemes/exact/scheme_exact_evm.md",
+   "lines": [
+    325,
+    489
+   ],
+   "reason": "transaction-proof is a stage-4 family; stage 1 keeps only the client skip and the /verify rejection"
+  }
+ ],
  "requirements": [
   {
    "id": "CORE-001",
+   "dossier_id": "CORE-001",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -31,6 +42,7 @@
   },
   {
    "id": "CORE-002",
+   "dossier_id": "CORE-002",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -52,6 +64,7 @@
   },
   {
    "id": "CORE-003",
+   "dossier_id": "CORE-003",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -72,6 +85,7 @@
   },
   {
    "id": "CORE-004",
+   "dossier_id": "CORE-004",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -92,6 +106,7 @@
   },
   {
    "id": "CORE-005",
+   "dossier_id": "CORE-005",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -112,6 +127,7 @@
   },
   {
    "id": "CORE-006",
+   "dossier_id": "CORE-006",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -134,6 +150,7 @@
   },
   {
    "id": "CORE-007",
+   "dossier_id": "CORE-007",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -156,6 +173,7 @@
   },
   {
    "id": "CORE-008",
+   "dossier_id": "CORE-008",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -178,6 +196,7 @@
   },
   {
    "id": "CORE-009",
+   "dossier_id": "CORE-009",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -200,6 +219,7 @@
   },
   {
    "id": "CORE-010",
+   "dossier_id": "CORE-010",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -222,6 +242,7 @@
   },
   {
    "id": "CORE-011",
+   "dossier_id": "CORE-011",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -244,6 +265,7 @@
   },
   {
    "id": "CORE-012",
+   "dossier_id": "CORE-012",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -264,6 +286,7 @@
   },
   {
    "id": "CORE-013",
+   "dossier_id": "CORE-013",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -286,6 +309,7 @@
   },
   {
    "id": "CORE-014",
+   "dossier_id": "CORE-014",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -308,6 +332,7 @@
   },
   {
    "id": "CORE-015",
+   "dossier_id": "CORE-015",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -328,6 +353,7 @@
   },
   {
    "id": "CORE-016",
+   "dossier_id": "CORE-016",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -348,6 +374,7 @@
   },
   {
    "id": "CORE-017",
+   "dossier_id": "CORE-017",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -368,6 +395,7 @@
   },
   {
    "id": "CORE-018",
+   "dossier_id": "CORE-018",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -388,6 +416,7 @@
   },
   {
    "id": "CORE-019",
+   "dossier_id": "CORE-019",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": "must",
@@ -411,6 +440,7 @@
   },
   {
    "id": "CORE-020",
+   "dossier_id": "CORE-020",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": "is required",
@@ -434,6 +464,7 @@
   },
   {
    "id": "CORE-021",
+   "dossier_id": "CORE-021",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -457,6 +488,7 @@
   },
   {
    "id": "CORE-022",
+   "dossier_id": "CORE-022",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -480,6 +512,7 @@
   },
   {
    "id": "CORE-023",
+   "dossier_id": "CORE-023",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -503,6 +536,7 @@
   },
   {
    "id": "CORE-024",
+   "dossier_id": "CORE-024",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -525,6 +559,7 @@
   },
   {
    "id": "CORE-025",
+   "dossier_id": "CORE-025",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -548,6 +583,7 @@
   },
   {
    "id": "CORE-026",
+   "dossier_id": "CORE-026",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -571,6 +607,7 @@
   },
   {
    "id": "CORE-027",
+   "dossier_id": "CORE-027",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -594,6 +631,7 @@
   },
   {
    "id": "CORE-028",
+   "dossier_id": "CORE-028",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -617,6 +655,7 @@
   },
   {
    "id": "CORE-029",
+   "dossier_id": "CORE-029",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -639,6 +678,7 @@
   },
   {
    "id": "CORE-030",
+   "dossier_id": "CORE-030",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -662,6 +702,7 @@
   },
   {
    "id": "CORE-031",
+   "dossier_id": "CORE-031",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -685,6 +726,7 @@
   },
   {
    "id": "CORE-032",
+   "dossier_id": "CORE-032",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -708,6 +750,7 @@
   },
   {
    "id": "CORE-033",
+   "dossier_id": "CORE-033",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -731,6 +774,7 @@
   },
   {
    "id": "CORE-034",
+   "dossier_id": "CORE-034",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -754,6 +798,7 @@
   },
   {
    "id": "CORE-035",
+   "dossier_id": "CORE-035",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -777,6 +822,7 @@
   },
   {
    "id": "CORE-036",
+   "dossier_id": "CORE-036",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -800,6 +846,7 @@
   },
   {
    "id": "CORE-037",
+   "dossier_id": "CORE-037",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -823,6 +870,7 @@
   },
   {
    "id": "CORE-038",
+   "dossier_id": "CORE-038",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -845,6 +893,7 @@
   },
   {
    "id": "CORE-039",
+   "dossier_id": "CORE-039",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -866,6 +915,7 @@
   },
   {
    "id": "CORE-040",
+   "dossier_id": "CORE-040",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -889,6 +939,7 @@
   },
   {
    "id": "CORE-041",
+   "dossier_id": "CORE-041",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -911,6 +962,7 @@
   },
   {
    "id": "CORE-042",
+   "dossier_id": "CORE-042",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -932,6 +984,7 @@
   },
   {
    "id": "CORE-043",
+   "dossier_id": "CORE-043",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": "must",
@@ -952,6 +1005,7 @@
   },
   {
    "id": "CORE-044",
+   "dossier_id": "CORE-044",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -972,6 +1026,7 @@
   },
   {
    "id": "CORE-045",
+   "dossier_id": "CORE-045",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -995,6 +1050,7 @@
   },
   {
    "id": "CORE-046",
+   "dossier_id": "CORE-046",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -1018,6 +1074,7 @@
   },
   {
    "id": "CORE-047",
+   "dossier_id": "CORE-047",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -1041,6 +1098,7 @@
   },
   {
    "id": "CORE-048",
+   "dossier_id": "CORE-048",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -1064,6 +1122,7 @@
   },
   {
    "id": "CORE-049",
+   "dossier_id": "CORE-049",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -1087,6 +1146,7 @@
   },
   {
    "id": "CORE-050",
+   "dossier_id": "CORE-050",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1109,6 +1169,7 @@
   },
   {
    "id": "CORE-051",
+   "dossier_id": "CORE-051",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1131,6 +1192,7 @@
   },
   {
    "id": "CORE-052",
+   "dossier_id": "CORE-052",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -1154,6 +1216,7 @@
   },
   {
    "id": "CORE-053",
+   "dossier_id": "CORE-053",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -1177,6 +1240,7 @@
   },
   {
    "id": "CORE-054",
+   "dossier_id": "CORE-054",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -1198,6 +1262,7 @@
   },
   {
    "id": "CORE-055",
+   "dossier_id": "CORE-055",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -1219,6 +1284,7 @@
   },
   {
    "id": "CORE-056",
+   "dossier_id": "CORE-056",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -1242,6 +1308,7 @@
   },
   {
    "id": "CORE-057",
+   "dossier_id": "CORE-057",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -1265,6 +1332,7 @@
   },
   {
    "id": "CORE-058",
+   "dossier_id": "CORE-058",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -1288,6 +1356,7 @@
   },
   {
    "id": "CORE-059",
+   "dossier_id": "CORE-059",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -1311,6 +1380,7 @@
   },
   {
    "id": "CORE-060",
+   "dossier_id": "CORE-060",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1331,6 +1401,7 @@
   },
   {
    "id": "CORE-061",
+   "dossier_id": "CORE-061",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -1354,6 +1425,7 @@
   },
   {
    "id": "CORE-062",
+   "dossier_id": "CORE-062",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -1377,6 +1449,7 @@
   },
   {
    "id": "CORE-063",
+   "dossier_id": "CORE-063",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -1400,6 +1473,7 @@
   },
   {
    "id": "CORE-064",
+   "dossier_id": "CORE-064",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -1421,6 +1495,7 @@
   },
   {
    "id": "CORE-065",
+   "dossier_id": "CORE-065",
    "area": "CORE",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -1444,6 +1519,7 @@
   },
   {
    "id": "CORE-066",
+   "dossier_id": "CORE-066",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -1467,6 +1543,7 @@
   },
   {
    "id": "CORE-067",
+   "dossier_id": "CORE-067",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -1490,6 +1567,7 @@
   },
   {
    "id": "CORE-068",
+   "dossier_id": "CORE-068",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -1513,6 +1591,7 @@
   },
   {
    "id": "CORE-069",
+   "dossier_id": "CORE-069",
    "area": "CORE",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -1536,6 +1615,7 @@
   },
   {
    "id": "CORE-070",
+   "dossier_id": "CORE-070",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -1559,6 +1639,7 @@
   },
   {
    "id": "CORE-071",
+   "dossier_id": "CORE-071",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -1582,6 +1663,7 @@
   },
   {
    "id": "CORE-072",
+   "dossier_id": "CORE-072",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -1603,6 +1685,7 @@
   },
   {
    "id": "CORE-073",
+   "dossier_id": "CORE-073",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -1626,6 +1709,7 @@
   },
   {
    "id": "CORE-074",
+   "dossier_id": "CORE-074",
    "area": "CORE",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -1649,6 +1733,7 @@
   },
   {
    "id": "CORE-075",
+   "dossier_id": "CORE-075",
    "area": "CORE",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -1670,6 +1755,7 @@
   },
   {
    "id": "CORE-076",
+   "dossier_id": "CORE-076",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1692,6 +1778,7 @@
   },
   {
    "id": "CORE-077",
+   "dossier_id": "CORE-077",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1714,6 +1801,7 @@
   },
   {
    "id": "CORE-078",
+   "dossier_id": "CORE-078",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1736,6 +1824,7 @@
   },
   {
    "id": "CORE-079",
+   "dossier_id": "CORE-079",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1758,6 +1847,7 @@
   },
   {
    "id": "CORE-080",
+   "dossier_id": "CORE-080",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1780,6 +1870,7 @@
   },
   {
    "id": "CORE-081",
+   "dossier_id": "CORE-081",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1802,6 +1893,7 @@
   },
   {
    "id": "CORE-082",
+   "dossier_id": "CORE-082",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1824,6 +1916,7 @@
   },
   {
    "id": "CORE-083",
+   "dossier_id": "CORE-083",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1846,6 +1939,7 @@
   },
   {
    "id": "CORE-084",
+   "dossier_id": "CORE-084",
    "area": "CORE",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -1868,6 +1962,7 @@
   },
   {
    "id": "CORE-085",
+   "dossier_id": "CORE-085",
    "area": "CORE",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -1889,6 +1984,7 @@
   },
   {
    "id": "CORE-086",
+   "dossier_id": "CORE-086",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1911,6 +2007,7 @@
   },
   {
    "id": "CORE-087",
+   "dossier_id": "CORE-087",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1933,6 +2030,7 @@
   },
   {
    "id": "CORE-088",
+   "dossier_id": "CORE-088",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1954,6 +2052,7 @@
   },
   {
    "id": "CORE-089",
+   "dossier_id": "CORE-089",
    "area": "CORE",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -1974,6 +2073,7 @@
   },
   {
    "id": "CORE-090",
+   "dossier_id": "CORE-090",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -1996,6 +2096,7 @@
   },
   {
    "id": "CORE-091",
+   "dossier_id": "CORE-091",
    "area": "CORE",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -2016,6 +2117,7 @@
   },
   {
    "id": "CORE-092",
+   "dossier_id": "CORE-092",
    "area": "CORE",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -2038,6 +2140,7 @@
   },
   {
    "id": "CORE-093",
+   "dossier_id": "CORE-093",
    "area": "CORE",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -2058,6 +2161,7 @@
   },
   {
    "id": "CORE-094",
+   "dossier_id": "CORE-094",
    "area": "CORE",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -2078,6 +2182,7 @@
   },
   {
    "id": "CORE-095",
+   "dossier_id": "CORE-095",
    "area": "CORE",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -2098,6 +2203,7 @@
   },
   {
    "id": "CORE-096",
+   "dossier_id": "CORE-096",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -2120,6 +2226,7 @@
   },
   {
    "id": "CORE-097",
+   "dossier_id": "CORE-097",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -2141,6 +2248,7 @@
   },
   {
    "id": "CORE-098",
+   "dossier_id": "CORE-098",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -2161,6 +2269,7 @@
   },
   {
    "id": "CORE-099",
+   "dossier_id": "CORE-099",
    "area": "CORE",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -2183,6 +2292,7 @@
   },
   {
    "id": "CORE-100",
+   "dossier_id": "CORE-100",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": "never",
@@ -2205,6 +2315,7 @@
   },
   {
    "id": "FAC-001",
+   "dossier_id": "FAC-001",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2225,6 +2336,7 @@
   },
   {
    "id": "FAC-002",
+   "dossier_id": "FAC-002",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2245,6 +2357,7 @@
   },
   {
    "id": "FAC-003",
+   "dossier_id": "FAC-003",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2265,6 +2378,7 @@
   },
   {
    "id": "FAC-004",
+   "dossier_id": "FAC-004",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2285,6 +2399,7 @@
   },
   {
    "id": "FAC-005",
+   "dossier_id": "FAC-005",
    "area": "FAC",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -2305,6 +2420,7 @@
   },
   {
    "id": "FAC-006",
+   "dossier_id": "FAC-006",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2326,6 +2442,7 @@
   },
   {
    "id": "FAC-007",
+   "dossier_id": "FAC-007",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2346,6 +2463,7 @@
   },
   {
    "id": "FAC-008",
+   "dossier_id": "FAC-008",
    "area": "FAC",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -2366,6 +2484,7 @@
   },
   {
    "id": "FAC-009",
+   "dossier_id": "FAC-009",
    "area": "FAC",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -2386,6 +2505,7 @@
   },
   {
    "id": "FAC-010",
+   "dossier_id": "FAC-010",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2406,6 +2526,7 @@
   },
   {
    "id": "FAC-011",
+   "dossier_id": "FAC-011",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2426,6 +2547,7 @@
   },
   {
    "id": "FAC-012",
+   "dossier_id": "FAC-012",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2446,6 +2568,7 @@
   },
   {
    "id": "FAC-013",
+   "dossier_id": "FAC-013",
    "area": "FAC",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -2466,6 +2589,7 @@
   },
   {
    "id": "FAC-014",
+   "dossier_id": "FAC-014",
    "area": "FAC",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -2486,6 +2610,7 @@
   },
   {
    "id": "FAC-015",
+   "dossier_id": "FAC-015",
    "area": "FAC",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -2508,6 +2633,7 @@
   },
   {
    "id": "FAC-016",
+   "dossier_id": "FAC-016",
    "area": "FAC",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -2529,6 +2655,7 @@
   },
   {
    "id": "FAC-017",
+   "dossier_id": "FAC-017",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2549,6 +2676,7 @@
   },
   {
    "id": "FAC-018",
+   "dossier_id": "FAC-018",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2569,6 +2697,7 @@
   },
   {
    "id": "FAC-019",
+   "dossier_id": "FAC-019",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2589,6 +2718,7 @@
   },
   {
    "id": "FAC-020",
+   "dossier_id": "FAC-020",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2609,6 +2739,7 @@
   },
   {
    "id": "FAC-021",
+   "dossier_id": "FAC-021",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2629,6 +2760,7 @@
   },
   {
    "id": "FAC-022",
+   "dossier_id": "FAC-022",
    "area": "FAC",
    "level": "implied",
    "keyword_as_written": null,
@@ -2650,6 +2782,7 @@
   },
   {
    "id": "FAC-023",
+   "dossier_id": "FAC-023",
    "area": "FAC",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -2671,6 +2804,7 @@
   },
   {
    "id": "FAC-024",
+   "dossier_id": "FAC-024",
    "area": "FAC",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -2692,6 +2826,7 @@
   },
   {
    "id": "FAC-025",
+   "dossier_id": "FAC-025",
    "area": "FAC",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -2713,6 +2848,7 @@
   },
   {
    "id": "FAC-026",
+   "dossier_id": "FAC-026",
    "area": "FAC",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -2734,6 +2870,7 @@
   },
   {
    "id": "FAC-027",
+   "dossier_id": "FAC-027",
    "area": "FAC",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -2755,6 +2892,7 @@
   },
   {
    "id": "FAC-028",
+   "dossier_id": "FAC-028",
    "area": "FAC",
    "level": "REQUIRED (table)",
    "keyword_as_written": null,
@@ -2776,6 +2914,7 @@
   },
   {
    "id": "FAC-029",
+   "dossier_id": "FAC-029",
    "area": "FAC",
    "level": "OPTIONAL (table)",
    "keyword_as_written": null,
@@ -2797,6 +2936,7 @@
   },
   {
    "id": "CORE-101",
+   "dossier_id": "CORE-101",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -2819,6 +2959,7 @@
   },
   {
    "id": "CORE-102",
+   "dossier_id": "CORE-102",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -2841,6 +2982,7 @@
   },
   {
    "id": "CORE-103",
+   "dossier_id": "CORE-103",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -2863,6 +3005,7 @@
   },
   {
    "id": "CORE-104",
+   "dossier_id": "CORE-104",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -2885,6 +3028,7 @@
   },
   {
    "id": "CORE-105",
+   "dossier_id": "CORE-105",
    "area": "CORE",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -2907,6 +3051,7 @@
   },
   {
    "id": "CORE-106",
+   "dossier_id": "CORE-106",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -2929,6 +3074,7 @@
   },
   {
    "id": "CORE-107",
+   "dossier_id": "CORE-107",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -2951,6 +3097,7 @@
   },
   {
    "id": "CORE-108",
+   "dossier_id": "CORE-108",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -2973,6 +3120,7 @@
   },
   {
    "id": "CORE-109",
+   "dossier_id": "CORE-109",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -2995,6 +3143,7 @@
   },
   {
    "id": "CORE-110",
+   "dossier_id": "CORE-110",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3017,6 +3166,7 @@
   },
   {
    "id": "CORE-111",
+   "dossier_id": "CORE-111",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3039,6 +3189,7 @@
   },
   {
    "id": "CORE-112",
+   "dossier_id": "CORE-112",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3061,6 +3212,7 @@
   },
   {
    "id": "CORE-113",
+   "dossier_id": "CORE-113",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3083,6 +3235,7 @@
   },
   {
    "id": "CORE-114",
+   "dossier_id": "CORE-114",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3105,6 +3258,7 @@
   },
   {
    "id": "CORE-115",
+   "dossier_id": "CORE-115",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3127,6 +3281,7 @@
   },
   {
    "id": "CORE-116",
+   "dossier_id": "CORE-116",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3149,6 +3304,7 @@
   },
   {
    "id": "CORE-117",
+   "dossier_id": "CORE-117",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3171,6 +3327,7 @@
   },
   {
    "id": "CORE-118",
+   "dossier_id": "CORE-118",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3193,6 +3350,7 @@
   },
   {
    "id": "CORE-119",
+   "dossier_id": "CORE-119",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3215,6 +3373,7 @@
   },
   {
    "id": "CORE-120",
+   "dossier_id": "CORE-120",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3237,6 +3396,7 @@
   },
   {
    "id": "CORE-121",
+   "dossier_id": "CORE-121",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3259,6 +3419,7 @@
   },
   {
    "id": "CORE-122",
+   "dossier_id": "CORE-122",
    "area": "CORE",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -3281,6 +3442,7 @@
   },
   {
    "id": "CORE-123",
+   "dossier_id": "CORE-123",
    "area": "CORE",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -3303,6 +3465,7 @@
   },
   {
    "id": "CORE-124",
+   "dossier_id": "CORE-124",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3325,6 +3488,7 @@
   },
   {
    "id": "CORE-125",
+   "dossier_id": "CORE-125",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3347,6 +3511,7 @@
   },
   {
    "id": "CORE-126",
+   "dossier_id": "CORE-126",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3369,6 +3534,7 @@
   },
   {
    "id": "CORE-127",
+   "dossier_id": "CORE-127",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3391,6 +3557,7 @@
   },
   {
    "id": "CORE-128",
+   "dossier_id": "CORE-128",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3411,6 +3578,7 @@
   },
   {
    "id": "CORE-129",
+   "dossier_id": "CORE-129",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3433,6 +3601,7 @@
   },
   {
    "id": "CORE-130",
+   "dossier_id": "CORE-130",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3455,6 +3624,7 @@
   },
   {
    "id": "CORE-131",
+   "dossier_id": "CORE-131",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3477,6 +3647,7 @@
   },
   {
    "id": "CORE-132",
+   "dossier_id": "CORE-132",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3499,6 +3670,7 @@
   },
   {
    "id": "CORE-133",
+   "dossier_id": "CORE-133",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3521,6 +3693,7 @@
   },
   {
    "id": "CORE-134",
+   "dossier_id": "CORE-134",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3543,6 +3716,7 @@
   },
   {
    "id": "CORE-135",
+   "dossier_id": "CORE-135",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3565,6 +3739,7 @@
   },
   {
    "id": "CORE-136",
+   "dossier_id": "CORE-136",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3587,6 +3762,7 @@
   },
   {
    "id": "CORE-137",
+   "dossier_id": "CORE-137",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3609,6 +3785,7 @@
   },
   {
    "id": "CORE-138",
+   "dossier_id": "CORE-138",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3631,6 +3808,7 @@
   },
   {
    "id": "CORE-139",
+   "dossier_id": "CORE-139",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3653,6 +3831,7 @@
   },
   {
    "id": "CORE-140",
+   "dossier_id": "CORE-140",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3675,6 +3854,7 @@
   },
   {
    "id": "CORE-141",
+   "dossier_id": "CORE-141",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3697,6 +3877,7 @@
   },
   {
    "id": "CORE-142",
+   "dossier_id": "CORE-142",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3719,6 +3900,7 @@
   },
   {
    "id": "CORE-143",
+   "dossier_id": "CORE-143",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3741,6 +3923,7 @@
   },
   {
    "id": "HTTP-001",
+   "dossier_id": "HTTP-001",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": "is required",
@@ -3761,6 +3944,7 @@
   },
   {
    "id": "HTTP-002",
+   "dossier_id": "HTTP-002",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -3781,6 +3965,7 @@
   },
   {
    "id": "HTTP-003",
+   "dossier_id": "HTTP-003",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -3801,6 +3986,7 @@
   },
   {
    "id": "HTTP-004",
+   "dossier_id": "HTTP-004",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -3821,6 +4007,7 @@
   },
   {
    "id": "HTTP-005",
+   "dossier_id": "HTTP-005",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -3841,6 +4028,7 @@
   },
   {
    "id": "HTTP-006",
+   "dossier_id": "HTTP-006",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -3861,6 +4049,7 @@
   },
   {
    "id": "HTTP-007",
+   "dossier_id": "HTTP-007",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -3881,6 +4070,7 @@
   },
   {
    "id": "HTTP-008",
+   "dossier_id": "HTTP-008",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -3902,6 +4092,7 @@
   },
   {
    "id": "HTTP-009",
+   "dossier_id": "HTTP-009",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -3923,6 +4114,7 @@
   },
   {
    "id": "HTTP-010",
+   "dossier_id": "HTTP-010",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -3944,6 +4136,7 @@
   },
   {
    "id": "HTTP-011",
+   "dossier_id": "HTTP-011",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -3964,6 +4157,7 @@
   },
   {
    "id": "HTTP-012",
+   "dossier_id": "HTTP-012",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": "cannot",
@@ -3984,6 +4178,7 @@
   },
   {
    "id": "HTTP-013",
+   "dossier_id": "HTTP-013",
    "area": "HTTP",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -4004,6 +4199,7 @@
   },
   {
    "id": "HTTP-014",
+   "dossier_id": "HTTP-014",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4024,6 +4220,7 @@
   },
   {
    "id": "HTTP-015",
+   "dossier_id": "HTTP-015",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4044,6 +4241,7 @@
   },
   {
    "id": "HTTP-016",
+   "dossier_id": "HTTP-016",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4064,6 +4262,7 @@
   },
   {
    "id": "HTTP-017",
+   "dossier_id": "HTTP-017",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4084,6 +4283,7 @@
   },
   {
    "id": "HTTP-018",
+   "dossier_id": "HTTP-018",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4104,6 +4304,7 @@
   },
   {
    "id": "HTTP-019",
+   "dossier_id": "HTTP-019",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4124,6 +4325,7 @@
   },
   {
    "id": "HTTP-020",
+   "dossier_id": "HTTP-020",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": "never",
@@ -4144,6 +4346,7 @@
   },
   {
    "id": "HTTP-021",
+   "dossier_id": "HTTP-021",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4165,6 +4368,7 @@
   },
   {
    "id": "HTTP-022",
+   "dossier_id": "HTTP-022",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4185,6 +4389,7 @@
   },
   {
    "id": "HTTP-023",
+   "dossier_id": "HTTP-023",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4205,6 +4410,7 @@
   },
   {
    "id": "HTTP-024",
+   "dossier_id": "HTTP-024",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4225,6 +4431,7 @@
   },
   {
    "id": "HTTP-025",
+   "dossier_id": "HTTP-025",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4245,6 +4452,7 @@
   },
   {
    "id": "HTTP-026",
+   "dossier_id": "HTTP-026",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": "cannot",
@@ -4265,6 +4473,7 @@
   },
   {
    "id": "HTTP-027",
+   "dossier_id": "HTTP-027",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": "cannot",
@@ -4285,6 +4494,7 @@
   },
   {
    "id": "HTTP-028",
+   "dossier_id": "HTTP-028",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4305,6 +4515,7 @@
   },
   {
    "id": "HTTP-029",
+   "dossier_id": "HTTP-029",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": "should",
@@ -4325,6 +4536,7 @@
   },
   {
    "id": "HTTP-030",
+   "dossier_id": "HTTP-030",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4345,6 +4557,7 @@
   },
   {
    "id": "HTTP-031",
+   "dossier_id": "HTTP-031",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4366,6 +4579,7 @@
   },
   {
    "id": "HTTP-032",
+   "dossier_id": "HTTP-032",
    "area": "HTTP",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -4386,6 +4600,7 @@
   },
   {
    "id": "HTTP-033",
+   "dossier_id": "HTTP-033",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4406,6 +4621,7 @@
   },
   {
    "id": "HTTP-034",
+   "dossier_id": "HTTP-034",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4426,6 +4642,7 @@
   },
   {
    "id": "HTTP-035",
+   "dossier_id": "HTTP-035",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4446,6 +4663,7 @@
   },
   {
    "id": "HTTP-036",
+   "dossier_id": "HTTP-036",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4468,6 +4686,7 @@
   },
   {
    "id": "HTTP-037",
+   "dossier_id": "HTTP-037",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4490,6 +4709,7 @@
   },
   {
    "id": "HTTP-038",
+   "dossier_id": "HTTP-038",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4512,6 +4732,7 @@
   },
   {
    "id": "HTTP-039",
+   "dossier_id": "HTTP-039",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4534,6 +4755,7 @@
   },
   {
    "id": "HTTP-040",
+   "dossier_id": "HTTP-040",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4556,6 +4778,7 @@
   },
   {
    "id": "HTTP-041",
+   "dossier_id": "HTTP-041",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4576,6 +4799,7 @@
   },
   {
    "id": "HTTP-042",
+   "dossier_id": "HTTP-042",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4598,6 +4822,7 @@
   },
   {
    "id": "SCHEME-EXACT-023",
+   "dossier_id": "SCHEME-EXACT-023",
    "area": "SCHEME-EXACT",
    "level": "implied",
    "keyword_as_written": null,
@@ -4618,6 +4843,7 @@
   },
   {
    "id": "SCHEME-EXACT-024",
+   "dossier_id": "SCHEME-EXACT-024",
    "area": "SCHEME-EXACT",
    "level": "implied",
    "keyword_as_written": null,
@@ -4638,6 +4864,7 @@
   },
   {
    "id": "SCHEME-EXACT-025",
+   "dossier_id": "SCHEME-EXACT-025",
    "area": "SCHEME-EXACT",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -4658,6 +4885,7 @@
   },
   {
    "id": "SCHEME-EXACT-048",
+   "dossier_id": "SCHEME-EXACT-048",
    "area": "SCHEME-EXACT",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -4678,6 +4906,7 @@
   },
   {
    "id": "SCHEME-EXACT-049",
+   "dossier_id": "SCHEME-EXACT-049",
    "area": "SCHEME-EXACT",
    "level": "implied",
    "keyword_as_written": null,
@@ -4700,6 +4929,7 @@
   },
   {
    "id": "SCHEME-EXACT-050",
+   "dossier_id": "SCHEME-EXACT-050",
    "area": "SCHEME-EXACT",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -4720,6 +4950,7 @@
   },
   {
    "id": "SCHEME-EXACT-051",
+   "dossier_id": "SCHEME-EXACT-051",
    "area": "SCHEME-EXACT",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -4740,6 +4971,7 @@
   },
   {
    "id": "SCHEME-EXACT-052",
+   "dossier_id": "SCHEME-EXACT-052",
    "area": "SCHEME-EXACT",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -4760,6 +4992,7 @@
   },
   {
    "id": "SCHEME-EXACT-053",
+   "dossier_id": "SCHEME-EXACT-053",
    "area": "SCHEME-EXACT",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -4780,6 +5013,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-001",
+   "dossier_id": "SCHEME-EXACT-EVM-001",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "should",
@@ -4800,6 +5034,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-002",
+   "dossier_id": "SCHEME-EXACT-EVM-002",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "should",
@@ -4822,6 +5057,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-003",
+   "dossier_id": "SCHEME-EXACT-EVM-003",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "cannot",
@@ -4842,6 +5078,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-004",
+   "dossier_id": "SCHEME-EXACT-EVM-004",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -4862,6 +5099,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-005",
+   "dossier_id": "SCHEME-EXACT-EVM-005",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -4882,6 +5120,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-006",
+   "dossier_id": "SCHEME-EXACT-EVM-006",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -4902,6 +5141,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-007",
+   "dossier_id": "SCHEME-EXACT-EVM-007",
    "area": "SCHEME-EXACT-EVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -4922,6 +5162,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-008",
+   "dossier_id": "SCHEME-EXACT-EVM-008",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -4942,6 +5183,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-009",
+   "dossier_id": "SCHEME-EXACT-EVM-009",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -4962,6 +5204,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-010",
+   "dossier_id": "SCHEME-EXACT-EVM-010",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -4982,6 +5225,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-011",
+   "dossier_id": "SCHEME-EXACT-EVM-011",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5002,6 +5246,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-012",
+   "dossier_id": "SCHEME-EXACT-EVM-012",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5022,6 +5267,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-013",
+   "dossier_id": "SCHEME-EXACT-EVM-013",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5042,6 +5288,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-014",
+   "dossier_id": "SCHEME-EXACT-EVM-014",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5062,6 +5309,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-015",
+   "dossier_id": "SCHEME-EXACT-EVM-015",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5082,6 +5330,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-016",
+   "dossier_id": "SCHEME-EXACT-EVM-016",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5102,6 +5351,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-017",
+   "dossier_id": "SCHEME-EXACT-EVM-017",
    "area": "SCHEME-EXACT-EVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -5122,6 +5372,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-018",
+   "dossier_id": "SCHEME-EXACT-EVM-018",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -5144,6 +5395,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-019",
+   "dossier_id": "SCHEME-EXACT-EVM-019",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5164,6 +5416,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-020",
+   "dossier_id": "SCHEME-EXACT-EVM-020",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5184,6 +5437,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-021",
+   "dossier_id": "SCHEME-EXACT-EVM-021",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5206,6 +5460,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-022",
+   "dossier_id": "SCHEME-EXACT-EVM-022",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5226,6 +5481,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-023",
+   "dossier_id": "SCHEME-EXACT-EVM-023",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -5246,6 +5502,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-024",
+   "dossier_id": "SCHEME-EXACT-EVM-024",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5266,6 +5523,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-025",
+   "dossier_id": "SCHEME-EXACT-EVM-025",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5286,6 +5544,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-026",
+   "dossier_id": "SCHEME-EXACT-EVM-026",
    "area": "SCHEME-EXACT-EVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -5306,6 +5565,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-027",
+   "dossier_id": "SCHEME-EXACT-EVM-027",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5326,6 +5586,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-028",
+   "dossier_id": "SCHEME-EXACT-EVM-028",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5346,6 +5607,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-029",
+   "dossier_id": "SCHEME-EXACT-EVM-029",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5366,6 +5628,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-030",
+   "dossier_id": "SCHEME-EXACT-EVM-030",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5386,6 +5649,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-031",
+   "dossier_id": "SCHEME-EXACT-EVM-031",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -5406,6 +5670,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-032",
+   "dossier_id": "SCHEME-EXACT-EVM-032",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5426,6 +5691,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-033",
+   "dossier_id": "SCHEME-EXACT-EVM-033",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5446,6 +5712,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-034",
+   "dossier_id": "SCHEME-EXACT-EVM-034",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5466,6 +5733,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-035",
+   "dossier_id": "SCHEME-EXACT-EVM-035",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5486,6 +5754,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-036",
+   "dossier_id": "SCHEME-EXACT-EVM-036",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5506,6 +5775,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-037",
+   "dossier_id": "SCHEME-EXACT-EVM-037",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "is required",
@@ -5526,6 +5796,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-038",
+   "dossier_id": "SCHEME-EXACT-EVM-038",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5546,6 +5817,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-039",
+   "dossier_id": "SCHEME-EXACT-EVM-039",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5566,6 +5838,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-040",
+   "dossier_id": "SCHEME-EXACT-EVM-040",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5586,6 +5859,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-041",
+   "dossier_id": "SCHEME-EXACT-EVM-041",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5606,6 +5880,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-042",
+   "dossier_id": "SCHEME-EXACT-EVM-042",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5626,6 +5901,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-043",
+   "dossier_id": "SCHEME-EXACT-EVM-043",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5646,6 +5922,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-044",
+   "dossier_id": "SCHEME-EXACT-EVM-044",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5666,6 +5943,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-045",
+   "dossier_id": "SCHEME-EXACT-EVM-045",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5686,6 +5964,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-046",
+   "dossier_id": "SCHEME-EXACT-EVM-046",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -5706,6 +5985,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-047",
+   "dossier_id": "SCHEME-EXACT-EVM-047",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5726,6 +6006,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-048",
+   "dossier_id": "SCHEME-EXACT-EVM-048",
    "area": "SCHEME-EXACT-EVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -5746,6 +6027,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-049",
+   "dossier_id": "SCHEME-EXACT-EVM-049",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -5768,6 +6050,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-050",
+   "dossier_id": "SCHEME-EXACT-EVM-050",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -5788,6 +6071,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-051",
+   "dossier_id": "SCHEME-EXACT-EVM-051",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -5810,6 +6094,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-052",
+   "dossier_id": "SCHEME-EXACT-EVM-052",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -5830,6 +6115,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-053",
+   "dossier_id": "SCHEME-EXACT-EVM-053",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5852,6 +6138,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-054",
+   "dossier_id": "SCHEME-EXACT-EVM-054",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5872,6 +6159,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-055",
+   "dossier_id": "SCHEME-EXACT-EVM-055",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5894,6 +6182,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-056",
+   "dossier_id": "SCHEME-EXACT-EVM-056",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5916,6 +6205,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-057",
+   "dossier_id": "SCHEME-EXACT-EVM-057",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -5936,6 +6226,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-058",
+   "dossier_id": "SCHEME-EXACT-EVM-058",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5956,6 +6247,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-059",
+   "dossier_id": "SCHEME-EXACT-EVM-059",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5976,6 +6268,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-060",
+   "dossier_id": "SCHEME-EXACT-EVM-060",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -5996,6 +6289,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-061",
+   "dossier_id": "SCHEME-EXACT-EVM-061",
    "area": "SCHEME-EXACT-EVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -6016,6 +6310,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-062",
+   "dossier_id": "SCHEME-EXACT-EVM-062",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6036,6 +6331,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-063",
+   "dossier_id": "SCHEME-EXACT-EVM-063",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6056,6 +6352,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-064",
+   "dossier_id": "SCHEME-EXACT-EVM-064",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6076,6 +6373,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-065",
+   "dossier_id": "SCHEME-EXACT-EVM-065",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6096,6 +6394,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-066",
+   "dossier_id": "SCHEME-EXACT-EVM-066",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6116,6 +6415,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-067",
+   "dossier_id": "SCHEME-EXACT-EVM-067",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6136,6 +6436,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-068",
+   "dossier_id": "SCHEME-EXACT-EVM-068",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6156,6 +6457,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-069",
+   "dossier_id": "SCHEME-EXACT-EVM-069",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6176,6 +6478,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-070",
+   "dossier_id": "SCHEME-EXACT-EVM-070",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6196,6 +6499,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-071",
+   "dossier_id": "SCHEME-EXACT-EVM-071",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6216,6 +6520,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-072",
+   "dossier_id": "SCHEME-EXACT-EVM-072",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "is required",
@@ -6236,6 +6541,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-073",
+   "dossier_id": "SCHEME-EXACT-EVM-073",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6257,6 +6563,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-074",
+   "dossier_id": "SCHEME-EXACT-EVM-074",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6277,6 +6584,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-075",
+   "dossier_id": "SCHEME-EXACT-EVM-075",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6297,6 +6605,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-076",
+   "dossier_id": "SCHEME-EXACT-EVM-076",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6317,6 +6626,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-077",
+   "dossier_id": "SCHEME-EXACT-EVM-077",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "should",
@@ -6337,6 +6647,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-078",
+   "dossier_id": "SCHEME-EXACT-EVM-078",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6357,6 +6668,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-079",
+   "dossier_id": "SCHEME-EXACT-EVM-079",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "should",
@@ -6377,6 +6689,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-080",
+   "dossier_id": "SCHEME-EXACT-EVM-080",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "cannot",
@@ -6397,6 +6710,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-001",
+   "dossier_id": "SCHEME-EXACT-SVM-001",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -6417,6 +6731,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-002",
+   "dossier_id": "SCHEME-EXACT-SVM-002",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -6438,6 +6753,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-003",
+   "dossier_id": "SCHEME-EXACT-SVM-003",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -6460,6 +6776,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-004",
+   "dossier_id": "SCHEME-EXACT-SVM-004",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6481,6 +6798,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-005",
+   "dossier_id": "SCHEME-EXACT-SVM-005",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6501,6 +6819,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-006",
+   "dossier_id": "SCHEME-EXACT-SVM-006",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -6521,6 +6840,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-007",
+   "dossier_id": "SCHEME-EXACT-SVM-007",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6542,6 +6862,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-008",
+   "dossier_id": "SCHEME-EXACT-SVM-008",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6562,6 +6883,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-009",
+   "dossier_id": "SCHEME-EXACT-SVM-009",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6582,6 +6904,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-010",
+   "dossier_id": "SCHEME-EXACT-SVM-010",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6602,6 +6925,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-011",
+   "dossier_id": "SCHEME-EXACT-SVM-011",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6623,6 +6947,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-012",
+   "dossier_id": "SCHEME-EXACT-SVM-012",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6644,6 +6969,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-013",
+   "dossier_id": "SCHEME-EXACT-SVM-013",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6666,6 +6992,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-014",
+   "dossier_id": "SCHEME-EXACT-SVM-014",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6686,6 +7013,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-015",
+   "dossier_id": "SCHEME-EXACT-SVM-015",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6707,6 +7035,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-016",
+   "dossier_id": "SCHEME-EXACT-SVM-016",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6729,6 +7058,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-017",
+   "dossier_id": "SCHEME-EXACT-SVM-017",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6749,6 +7079,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-018",
+   "dossier_id": "SCHEME-EXACT-SVM-018",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6770,6 +7101,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-019",
+   "dossier_id": "SCHEME-EXACT-SVM-019",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -6790,6 +7122,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-020",
+   "dossier_id": "SCHEME-EXACT-SVM-020",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6810,6 +7143,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-021",
+   "dossier_id": "SCHEME-EXACT-SVM-021",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6830,6 +7164,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-022",
+   "dossier_id": "SCHEME-EXACT-SVM-022",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6850,6 +7185,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-023",
+   "dossier_id": "SCHEME-EXACT-SVM-023",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -6870,6 +7206,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-024",
+   "dossier_id": "SCHEME-EXACT-SVM-024",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6890,6 +7227,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-025",
+   "dossier_id": "SCHEME-EXACT-SVM-025",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -6910,6 +7248,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-026",
+   "dossier_id": "SCHEME-EXACT-SVM-026",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6930,6 +7269,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-027",
+   "dossier_id": "SCHEME-EXACT-SVM-027",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6950,6 +7290,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-028",
+   "dossier_id": "SCHEME-EXACT-SVM-028",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6971,6 +7312,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-029",
+   "dossier_id": "SCHEME-EXACT-SVM-029",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -6991,6 +7333,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-030",
+   "dossier_id": "SCHEME-EXACT-SVM-030",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7011,6 +7354,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-031",
+   "dossier_id": "SCHEME-EXACT-SVM-031",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -7031,6 +7375,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-032",
+   "dossier_id": "SCHEME-EXACT-SVM-032",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -7051,6 +7396,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-033",
+   "dossier_id": "SCHEME-EXACT-SVM-033",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -7071,6 +7417,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-034",
+   "dossier_id": "SCHEME-EXACT-SVM-034",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -7091,6 +7438,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-035",
+   "dossier_id": "SCHEME-EXACT-SVM-035",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -7111,6 +7459,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-036",
+   "dossier_id": "SCHEME-EXACT-SVM-036",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -7131,6 +7480,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-037",
+   "dossier_id": "SCHEME-EXACT-SVM-037",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -7151,6 +7501,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-038",
+   "dossier_id": "SCHEME-EXACT-SVM-038",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -7171,6 +7522,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-039",
+   "dossier_id": "SCHEME-EXACT-SVM-039",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -7191,6 +7543,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-040",
+   "dossier_id": "SCHEME-EXACT-SVM-040",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7211,6 +7564,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-041",
+   "dossier_id": "SCHEME-EXACT-SVM-041",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -7231,6 +7585,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-042",
+   "dossier_id": "SCHEME-EXACT-SVM-042",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -7252,6 +7607,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-043",
+   "dossier_id": "SCHEME-EXACT-SVM-043",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -7272,6 +7628,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-044",
+   "dossier_id": "SCHEME-EXACT-SVM-044",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7292,6 +7649,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-045",
+   "dossier_id": "SCHEME-EXACT-SVM-045",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7312,6 +7670,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-046",
+   "dossier_id": "SCHEME-EXACT-SVM-046",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7332,6 +7691,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-047",
+   "dossier_id": "SCHEME-EXACT-SVM-047",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -7352,6 +7712,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-048",
+   "dossier_id": "SCHEME-EXACT-SVM-048",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7372,6 +7733,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-049",
+   "dossier_id": "SCHEME-EXACT-SVM-049",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7394,6 +7756,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-050",
+   "dossier_id": "SCHEME-EXACT-SVM-050",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7416,6 +7779,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-051",
+   "dossier_id": "SCHEME-EXACT-SVM-051",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7438,6 +7802,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-052",
+   "dossier_id": "SCHEME-EXACT-SVM-052",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -7458,6 +7823,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-053",
+   "dossier_id": "SCHEME-EXACT-SVM-053",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7480,6 +7846,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-054",
+   "dossier_id": "SCHEME-EXACT-SVM-054",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7501,6 +7868,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-055",
+   "dossier_id": "SCHEME-EXACT-SVM-055",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7523,6 +7891,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-056",
+   "dossier_id": "SCHEME-EXACT-SVM-056",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -7543,6 +7912,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-057",
+   "dossier_id": "SCHEME-EXACT-SVM-057",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7564,6 +7934,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-058",
+   "dossier_id": "SCHEME-EXACT-SVM-058",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -7584,6 +7955,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-059",
+   "dossier_id": "SCHEME-EXACT-SVM-059",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -7605,6 +7977,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-060",
+   "dossier_id": "SCHEME-EXACT-SVM-060",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7625,6 +7998,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-061",
+   "dossier_id": "SCHEME-EXACT-SVM-061",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7647,6 +8021,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-062",
+   "dossier_id": "SCHEME-EXACT-SVM-062",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -7669,6 +8044,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-063",
+   "dossier_id": "SCHEME-EXACT-SVM-063",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7691,6 +8067,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-064",
+   "dossier_id": "SCHEME-EXACT-SVM-064",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -7713,6 +8090,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-065",
+   "dossier_id": "SCHEME-EXACT-SVM-065",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7733,6 +8111,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-066",
+   "dossier_id": "SCHEME-EXACT-SVM-066",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -7753,6 +8132,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-067",
+   "dossier_id": "SCHEME-EXACT-SVM-067",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7775,6 +8155,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-068",
+   "dossier_id": "SCHEME-EXACT-SVM-068",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -7797,6 +8178,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-069",
+   "dossier_id": "SCHEME-EXACT-SVM-069",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD NOT",
    "keyword_as_written": "SHOULD NOT",
@@ -7817,6 +8199,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-070",
+   "dossier_id": "SCHEME-EXACT-SVM-070",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7839,6 +8222,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-071",
+   "dossier_id": "SCHEME-EXACT-SVM-071",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -7861,6 +8245,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-072",
+   "dossier_id": "SCHEME-EXACT-SVM-072",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -7883,6 +8268,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-073",
+   "dossier_id": "SCHEME-EXACT-SVM-073",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -7905,6 +8291,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-074",
+   "dossier_id": "SCHEME-EXACT-SVM-074",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -7925,6 +8312,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-075",
+   "dossier_id": "SCHEME-EXACT-SVM-075",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -7945,6 +8333,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-076",
+   "dossier_id": "SCHEME-EXACT-SVM-076",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -7967,6 +8356,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-077",
+   "dossier_id": "SCHEME-EXACT-SVM-077",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -7988,6 +8378,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-078",
+   "dossier_id": "SCHEME-EXACT-SVM-078",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -8008,6 +8399,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-079",
+   "dossier_id": "SCHEME-EXACT-SVM-079",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -8028,6 +8420,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-080",
+   "dossier_id": "SCHEME-EXACT-SVM-080",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -8050,6 +8443,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-081",
+   "dossier_id": "SCHEME-EXACT-SVM-081",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -8070,6 +8464,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-082",
+   "dossier_id": "SCHEME-EXACT-SVM-082",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8092,6 +8487,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-083",
+   "dossier_id": "SCHEME-EXACT-SVM-083",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8114,6 +8510,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-084",
+   "dossier_id": "SCHEME-EXACT-SVM-084",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8136,6 +8533,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-085",
+   "dossier_id": "SCHEME-EXACT-SVM-085",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8158,6 +8556,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-086",
+   "dossier_id": "SCHEME-EXACT-SVM-086",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -8180,6 +8579,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-087",
+   "dossier_id": "SCHEME-EXACT-SVM-087",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -8200,6 +8600,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-088",
+   "dossier_id": "SCHEME-EXACT-SVM-088",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -8220,6 +8621,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-089",
+   "dossier_id": "SCHEME-EXACT-SVM-089",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8240,6 +8642,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-090",
+   "dossier_id": "SCHEME-EXACT-SVM-090",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -8262,6 +8665,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-091",
+   "dossier_id": "SCHEME-EXACT-SVM-091",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -8284,6 +8688,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-092",
+   "dossier_id": "SCHEME-EXACT-SVM-092",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -8306,6 +8711,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-093",
+   "dossier_id": "SCHEME-EXACT-SVM-093",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8328,6 +8734,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-094",
+   "dossier_id": "SCHEME-EXACT-SVM-094",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -8350,6 +8757,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-095",
+   "dossier_id": "SCHEME-EXACT-SVM-095",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -8372,6 +8780,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-096",
+   "dossier_id": "SCHEME-EXACT-SVM-096",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -8394,6 +8803,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-097",
+   "dossier_id": "SCHEME-EXACT-SVM-097",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -8414,6 +8824,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-098",
+   "dossier_id": "SCHEME-EXACT-SVM-098",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -8436,6 +8847,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-099",
+   "dossier_id": "SCHEME-EXACT-SVM-099",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -8458,6 +8870,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-100",
+   "dossier_id": "SCHEME-EXACT-SVM-100",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8478,6 +8891,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-101",
+   "dossier_id": "SCHEME-EXACT-SVM-101",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8498,6 +8912,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-102",
+   "dossier_id": "SCHEME-EXACT-SVM-102",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -8518,6 +8933,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-103",
+   "dossier_id": "SCHEME-EXACT-SVM-103",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8538,6 +8954,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-104",
+   "dossier_id": "SCHEME-EXACT-SVM-104",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -8558,6 +8975,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-105",
+   "dossier_id": "SCHEME-EXACT-SVM-105",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8578,6 +8996,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-106",
+   "dossier_id": "SCHEME-EXACT-SVM-106",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -8598,6 +9017,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-107",
+   "dossier_id": "SCHEME-EXACT-SVM-107",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -8618,6 +9038,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-108",
+   "dossier_id": "SCHEME-EXACT-SVM-108",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8638,6 +9059,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-109",
+   "dossier_id": "SCHEME-EXACT-SVM-109",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -8658,6 +9080,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-110",
+   "dossier_id": "SCHEME-EXACT-SVM-110",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -8678,6 +9101,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-111",
+   "dossier_id": "SCHEME-EXACT-SVM-111",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -8698,6 +9122,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-112",
+   "dossier_id": "SCHEME-EXACT-SVM-112",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8718,6 +9143,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-113",
+   "dossier_id": "SCHEME-EXACT-SVM-113",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -8738,6 +9164,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-114",
+   "dossier_id": "SCHEME-EXACT-SVM-114",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -8758,6 +9185,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-115",
+   "dossier_id": "SCHEME-EXACT-SVM-115",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8778,6 +9206,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-116",
+   "dossier_id": "SCHEME-EXACT-SVM-116",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8798,6 +9227,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-117",
+   "dossier_id": "SCHEME-EXACT-SVM-117",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -8818,6 +9248,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-118",
+   "dossier_id": "SCHEME-EXACT-SVM-118",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8838,6 +9269,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-119",
+   "dossier_id": "SCHEME-EXACT-SVM-119",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -8858,6 +9290,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-120",
+   "dossier_id": "SCHEME-EXACT-SVM-120",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -8878,6 +9311,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-121",
+   "dossier_id": "SCHEME-EXACT-SVM-121",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -8898,6 +9332,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-122",
+   "dossier_id": "SCHEME-EXACT-SVM-122",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -8918,6 +9353,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-123",
+   "dossier_id": "SCHEME-EXACT-SVM-123",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -8938,6 +9374,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-124",
+   "dossier_id": "SCHEME-EXACT-SVM-124",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -8958,6 +9395,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-125",
+   "dossier_id": "SCHEME-EXACT-SVM-125",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -8978,6 +9416,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-126",
+   "dossier_id": "SCHEME-EXACT-SVM-126",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -8998,6 +9437,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-127",
+   "dossier_id": "SCHEME-EXACT-SVM-127",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -9018,6 +9458,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-128",
+   "dossier_id": "SCHEME-EXACT-SVM-128",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9038,6 +9479,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-129",
+   "dossier_id": "SCHEME-EXACT-SVM-129",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9058,6 +9500,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-130",
+   "dossier_id": "SCHEME-EXACT-SVM-130",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9078,6 +9521,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-131",
+   "dossier_id": "SCHEME-EXACT-SVM-131",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9098,6 +9542,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-132",
+   "dossier_id": "SCHEME-EXACT-SVM-132",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9118,6 +9563,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-133",
+   "dossier_id": "SCHEME-EXACT-SVM-133",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9138,6 +9584,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-134",
+   "dossier_id": "SCHEME-EXACT-SVM-134",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9158,6 +9605,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-135",
+   "dossier_id": "SCHEME-EXACT-SVM-135",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -9178,6 +9626,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-136",
+   "dossier_id": "SCHEME-EXACT-SVM-136",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9198,6 +9647,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-137",
+   "dossier_id": "SCHEME-EXACT-SVM-137",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9218,6 +9668,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-138",
+   "dossier_id": "SCHEME-EXACT-SVM-138",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9238,6 +9689,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-139",
+   "dossier_id": "SCHEME-EXACT-SVM-139",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9258,6 +9710,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-140",
+   "dossier_id": "SCHEME-EXACT-SVM-140",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9278,6 +9731,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-141",
+   "dossier_id": "SCHEME-EXACT-SVM-141",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9298,6 +9752,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-142",
+   "dossier_id": "SCHEME-EXACT-SVM-142",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9318,6 +9773,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-143",
+   "dossier_id": "SCHEME-EXACT-SVM-143",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9338,6 +9794,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-144",
+   "dossier_id": "SCHEME-EXACT-SVM-144",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9358,6 +9815,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-145",
+   "dossier_id": "SCHEME-EXACT-SVM-145",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9379,6 +9837,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-146",
+   "dossier_id": "SCHEME-EXACT-SVM-146",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9399,6 +9858,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-147",
+   "dossier_id": "SCHEME-EXACT-SVM-147",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9419,6 +9879,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-148",
+   "dossier_id": "SCHEME-EXACT-SVM-148",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9439,6 +9900,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-149",
+   "dossier_id": "SCHEME-EXACT-SVM-149",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9459,6 +9921,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-150",
+   "dossier_id": "SCHEME-EXACT-SVM-150",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9479,6 +9942,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-151",
+   "dossier_id": "SCHEME-EXACT-SVM-151",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9499,6 +9963,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-152",
+   "dossier_id": "SCHEME-EXACT-SVM-152",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9519,6 +9984,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-153",
+   "dossier_id": "SCHEME-EXACT-SVM-153",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9539,6 +10005,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-154",
+   "dossier_id": "SCHEME-EXACT-SVM-154",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9559,6 +10026,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-155",
+   "dossier_id": "SCHEME-EXACT-SVM-155",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9579,6 +10047,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-156",
+   "dossier_id": "SCHEME-EXACT-SVM-156",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9599,6 +10068,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-157",
+   "dossier_id": "SCHEME-EXACT-SVM-157",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9619,6 +10089,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-158",
+   "dossier_id": "SCHEME-EXACT-SVM-158",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -9639,6 +10110,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-159",
+   "dossier_id": "SCHEME-EXACT-SVM-159",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -9660,6 +10132,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-160",
+   "dossier_id": "SCHEME-EXACT-SVM-160",
    "area": "SCHEME-EXACT-SVM",
    "level": "OPTIONAL",
    "keyword_as_written": "OPTIONAL",
@@ -9681,6 +10154,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-161",
+   "dossier_id": "SCHEME-EXACT-SVM-161",
    "area": "SCHEME-EXACT-SVM",
    "level": "REQUIRED",
    "keyword_as_written": "REQUIRED",
@@ -9704,6 +10178,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-162",
+   "dossier_id": "SCHEME-EXACT-SVM-162",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9727,6 +10202,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-163",
+   "dossier_id": "SCHEME-EXACT-SVM-163",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9750,6 +10226,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-164",
+   "dossier_id": "SCHEME-EXACT-SVM-164",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9773,6 +10250,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-165",
+   "dossier_id": "SCHEME-EXACT-SVM-165",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -9795,6 +10273,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-166",
+   "dossier_id": "SCHEME-EXACT-SVM-166",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9817,6 +10296,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-167",
+   "dossier_id": "SCHEME-EXACT-SVM-167",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9839,6 +10319,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-168",
+   "dossier_id": "SCHEME-EXACT-SVM-168",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9859,6 +10340,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-169",
+   "dossier_id": "SCHEME-EXACT-SVM-169",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9881,6 +10363,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-170",
+   "dossier_id": "SCHEME-EXACT-SVM-170",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9903,6 +10386,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-171",
+   "dossier_id": "SCHEME-EXACT-SVM-171",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9925,6 +10409,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-172",
+   "dossier_id": "SCHEME-EXACT-SVM-172",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9945,6 +10430,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-173",
+   "dossier_id": "SCHEME-EXACT-SVM-173",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9967,6 +10453,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-174",
+   "dossier_id": "SCHEME-EXACT-SVM-174",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9989,6 +10476,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-175",
+   "dossier_id": "SCHEME-EXACT-SVM-175",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10011,6 +10499,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-176",
+   "dossier_id": "SCHEME-EXACT-SVM-176",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -10033,6 +10522,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-177",
+   "dossier_id": "SCHEME-EXACT-SVM-177",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10055,6 +10545,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-178",
+   "dossier_id": "SCHEME-EXACT-SVM-178",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10077,6 +10568,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-179",
+   "dossier_id": "SCHEME-EXACT-SVM-179",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -10099,6 +10591,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-180",
+   "dossier_id": "SCHEME-EXACT-SVM-180",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10119,6 +10612,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-181",
+   "dossier_id": "SCHEME-EXACT-SVM-181",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10141,6 +10635,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-182",
+   "dossier_id": "SCHEME-EXACT-SVM-182",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -10161,6 +10656,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-183",
+   "dossier_id": "SCHEME-EXACT-SVM-183",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -10183,6 +10679,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-184",
+   "dossier_id": "SCHEME-EXACT-SVM-184",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -10203,6 +10700,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-185",
+   "dossier_id": "SCHEME-EXACT-SVM-185",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10223,6 +10721,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-186",
+   "dossier_id": "SCHEME-EXACT-SVM-186",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10243,6 +10742,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-187",
+   "dossier_id": "SCHEME-EXACT-SVM-187",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10263,6 +10763,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-188",
+   "dossier_id": "SCHEME-EXACT-SVM-188",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10285,6 +10786,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-189",
+   "dossier_id": "SCHEME-EXACT-SVM-189",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -10307,6 +10809,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-190",
+   "dossier_id": "SCHEME-EXACT-SVM-190",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "cannot",
@@ -10328,6 +10831,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-191",
+   "dossier_id": "SCHEME-EXACT-SVM-191",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10350,6 +10854,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-192",
+   "dossier_id": "SCHEME-EXACT-SVM-192",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -10372,6 +10877,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-193",
+   "dossier_id": "SCHEME-EXACT-SVM-193",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -10392,6 +10898,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-194",
+   "dossier_id": "SCHEME-EXACT-SVM-194",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -10414,6 +10921,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-195",
+   "dossier_id": "SCHEME-EXACT-SVM-195",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10436,6 +10944,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-196",
+   "dossier_id": "SCHEME-EXACT-SVM-196",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10458,6 +10967,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-197",
+   "dossier_id": "SCHEME-EXACT-SVM-197",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -10479,6 +10989,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-198",
+   "dossier_id": "SCHEME-EXACT-SVM-198",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -10499,6 +11010,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-199",
+   "dossier_id": "SCHEME-EXACT-SVM-199",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10521,6 +11033,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-200",
+   "dossier_id": "SCHEME-EXACT-SVM-200",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10543,6 +11056,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-201",
+   "dossier_id": "SCHEME-EXACT-SVM-201",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10565,6 +11079,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-202",
+   "dossier_id": "SCHEME-EXACT-SVM-202",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10585,6 +11100,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-203",
+   "dossier_id": "SCHEME-EXACT-SVM-203",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -10605,6 +11121,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-204",
+   "dossier_id": "SCHEME-EXACT-SVM-204",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -10625,6 +11142,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-205",
+   "dossier_id": "SCHEME-EXACT-SVM-205",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10645,6 +11163,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-206",
+   "dossier_id": "SCHEME-EXACT-SVM-206",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10665,6 +11184,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-207",
+   "dossier_id": "SCHEME-EXACT-SVM-207",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10687,6 +11207,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-208",
+   "dossier_id": "SCHEME-EXACT-SVM-208",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -10709,6 +11230,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-209",
+   "dossier_id": "SCHEME-EXACT-SVM-209",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10731,6 +11253,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-210",
+   "dossier_id": "SCHEME-EXACT-SVM-210",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10751,6 +11274,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-211",
+   "dossier_id": "SCHEME-EXACT-SVM-211",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -10773,6 +11297,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-212",
+   "dossier_id": "SCHEME-EXACT-SVM-212",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10795,6 +11320,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-213",
+   "dossier_id": "SCHEME-EXACT-SVM-213",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -10815,6 +11341,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-214",
+   "dossier_id": "SCHEME-EXACT-SVM-214",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -10836,6 +11363,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-215",
+   "dossier_id": "SCHEME-EXACT-SVM-215",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -10856,6 +11384,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-216",
+   "dossier_id": "SCHEME-EXACT-SVM-216",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -10876,6 +11405,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-217",
+   "dossier_id": "SCHEME-EXACT-SVM-217",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -10896,6 +11426,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-218",
+   "dossier_id": "SCHEME-EXACT-SVM-218",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -10916,6 +11447,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-219",
+   "dossier_id": "SCHEME-EXACT-SVM-219",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "cannot",
