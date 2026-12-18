@@ -1,11 +1,11 @@
 {
  "upstream": {
   "repo": "github.com/x402-foundation/x402",
-  "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
  },
  "source": "x402-research/dossier/requirements.json",
  "generated_by": "crates/r402-conformance/vendor.py",
- "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-*; SCHEME-EXACT-SVM-* (exact on Solana, r402-svm); SCHEME-EXACT-048..053 (SVM subsection of the exact scheme)",
+ "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-* except the transaction-proof section; SCHEME-EXACT-SVM-* (exact on Solana, r402-svm)",
  "exclusions": [
   {
    "file": "specs/schemes/exact/scheme_exact_evm.md",
@@ -2160,7 +2160,7 @@
    "test": "unit-vector"
   },
   {
-   "id": "CORE-094",
+   "id": "CORE-144",
    "dossier_id": "CORE-094",
    "area": "CORE",
    "level": "MUST NOT",
@@ -2168,7 +2168,7 @@
    "roles": [
     "client"
    ],
-   "quote": "Clients MUST NOT construct a payment for a `paymentFlow` they do not recognize, and SHOULD skip such `accepts[]` entries when selecting.",
+   "quote": "Clients MUST NOT construct a payment for an `assetTransferMethod` they do not implement or a `paymentFlow` they do not recognize, and SHOULD skip such `accepts[]` entries when selecting.",
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
@@ -3188,8 +3188,31 @@
    "test": "unit-vector"
   },
   {
-   "id": "CORE-112",
+   "id": "CORE-145",
    "dossier_id": "CORE-112",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`invalid_exact_evm_facilitator_insufficient_balance`**: The facilitator's own native balance cannot cover the gas for the settlement transaction.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     603,
+     603
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "CORE-146",
+   "dossier_id": "CORE-113",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3198,7 +3221,7 @@
     "resource_server",
     "client"
    ],
-   "quote": "**`invalid_network`**: Specified blockchain network is not supported",
+   "quote": "The payment itself is valid.",
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
@@ -3211,8 +3234,31 @@
    "test": "unit-vector"
   },
   {
-   "id": "CORE-113",
-   "dossier_id": "CORE-113",
+   "id": "CORE-147",
+   "dossier_id": "CORE-114",
+   "area": "CORE",
+   "level": "SHOULD NOT",
+   "keyword_as_written": "SHOULD NOT",
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "Clients SHOULD NOT re-sign the payment; retrying later or using another facilitator may succeed.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     603,
+     603
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "CORE-112",
+   "dossier_id": "CORE-115",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3221,7 +3267,7 @@
     "resource_server",
     "client"
    ],
-   "quote": "**`invalid_payload`**: Payment payload is malformed or contains invalid data",
+   "quote": "**`invalid_network`**: Specified blockchain network is not supported",
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
@@ -3234,8 +3280,8 @@
    "test": "unit-vector"
   },
   {
-   "id": "CORE-114",
-   "dossier_id": "CORE-114",
+   "id": "CORE-113",
+   "dossier_id": "CORE-116",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3244,7 +3290,7 @@
     "resource_server",
     "client"
    ],
-   "quote": "**`invalid_payment_requirements`**: Payment requirements object is invalid or malformed",
+   "quote": "**`invalid_payload`**: Payment payload is malformed or contains invalid data",
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
@@ -3257,8 +3303,8 @@
    "test": "unit-vector"
   },
   {
-   "id": "CORE-115",
-   "dossier_id": "CORE-115",
+   "id": "CORE-114",
+   "dossier_id": "CORE-117",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3267,7 +3313,7 @@
     "resource_server",
     "client"
    ],
-   "quote": "**`invalid_scheme`**: Specified payment scheme is not supported",
+   "quote": "**`invalid_payment_requirements`**: Payment requirements object is invalid or malformed",
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
@@ -3280,8 +3326,8 @@
    "test": "unit-vector"
   },
   {
-   "id": "CORE-116",
-   "dossier_id": "CORE-116",
+   "id": "CORE-115",
+   "dossier_id": "CORE-118",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3290,7 +3336,7 @@
     "resource_server",
     "client"
    ],
-   "quote": "**`unsupported_scheme`**: Payment scheme is not supported by the facilitator",
+   "quote": "**`invalid_scheme`**: Specified payment scheme is not supported",
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
@@ -3303,8 +3349,8 @@
    "test": "unit-vector"
   },
   {
-   "id": "CORE-117",
-   "dossier_id": "CORE-117",
+   "id": "CORE-116",
+   "dossier_id": "CORE-119",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3313,7 +3359,7 @@
     "resource_server",
     "client"
    ],
-   "quote": "**`invalid_x402_version`**: Protocol version is not supported",
+   "quote": "**`unsupported_scheme`**: Payment scheme is not supported by the facilitator",
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
@@ -3326,8 +3372,8 @@
    "test": "unit-vector"
   },
   {
-   "id": "CORE-118",
-   "dossier_id": "CORE-118",
+   "id": "CORE-117",
+   "dossier_id": "CORE-120",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3336,7 +3382,7 @@
     "resource_server",
     "client"
    ],
-   "quote": "**`invalid_transaction_state`**: Blockchain transaction failed or was rejected",
+   "quote": "**`invalid_x402_version`**: Protocol version is not supported",
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
@@ -3349,8 +3395,31 @@
    "test": "unit-vector"
   },
   {
+   "id": "CORE-118",
+   "dossier_id": "CORE-121",
+   "area": "CORE",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator",
+    "resource_server",
+    "client"
+   ],
+   "quote": "**`invalid_transaction_state`**: Blockchain transaction failed or was rejected",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     610,
+     610
+    ]
+   },
+   "section": "X402 Protocol Specification > 9. Error Handling",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
    "id": "CORE-119",
-   "dossier_id": "CORE-119",
+   "dossier_id": "CORE-122",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3363,8 +3432,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     610,
-     610
+     611,
+     611
     ]
    },
    "section": "X402 Protocol Specification > 9. Error Handling",
@@ -3373,7 +3442,7 @@
   },
   {
    "id": "CORE-120",
-   "dossier_id": "CORE-120",
+   "dossier_id": "CORE-123",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3386,8 +3455,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     611,
-     611
+     612,
+     612
     ]
    },
    "section": "X402 Protocol Specification > 9. Error Handling",
@@ -3396,7 +3465,7 @@
   },
   {
    "id": "CORE-121",
-   "dossier_id": "CORE-121",
+   "dossier_id": "CORE-124",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3409,8 +3478,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     612,
-     612
+     613,
+     613
     ]
    },
    "section": "X402 Protocol Specification > 9. Error Handling",
@@ -3419,7 +3488,7 @@
   },
   {
    "id": "CORE-122",
-   "dossier_id": "CORE-122",
+   "dossier_id": "CORE-125",
    "area": "CORE",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -3432,8 +3501,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     612,
-     612
+     613,
+     613
     ]
    },
    "section": "X402 Protocol Specification > 9. Error Handling",
@@ -3442,7 +3511,7 @@
   },
   {
    "id": "CORE-123",
-   "dossier_id": "CORE-123",
+   "dossier_id": "CORE-126",
    "area": "CORE",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -3455,8 +3524,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     612,
-     612
+     613,
+     613
     ]
    },
    "section": "X402 Protocol Specification > 9. Error Handling",
@@ -3465,7 +3534,7 @@
   },
   {
    "id": "CORE-124",
-   "dossier_id": "CORE-124",
+   "dossier_id": "CORE-127",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3478,8 +3547,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     618,
-     618
+     619,
+     619
     ]
    },
    "section": "X402 Protocol Specification > 10. Security Considerations > 10.1 Replay Attack Prevention",
@@ -3488,7 +3557,7 @@
   },
   {
    "id": "CORE-125",
-   "dossier_id": "CORE-125",
+   "dossier_id": "CORE-128",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3501,8 +3570,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     620,
-     620
+     621,
+     621
     ]
    },
    "section": "X402 Protocol Specification > 10. Security Considerations > 10.1 Replay Attack Prevention",
@@ -3511,7 +3580,7 @@
   },
   {
    "id": "CORE-126",
-   "dossier_id": "CORE-126",
+   "dossier_id": "CORE-129",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3524,8 +3593,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     621,
-     621
+     622,
+     622
     ]
    },
    "section": "X402 Protocol Specification > 10. Security Considerations > 10.1 Replay Attack Prevention",
@@ -3534,7 +3603,7 @@
   },
   {
    "id": "CORE-127",
-   "dossier_id": "CORE-127",
+   "dossier_id": "CORE-130",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3547,8 +3616,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     622,
-     622
+     623,
+     623
     ]
    },
    "section": "X402 Protocol Specification > 10. Security Considerations > 10.1 Replay Attack Prevention",
@@ -3557,7 +3626,7 @@
   },
   {
    "id": "CORE-128",
-   "dossier_id": "CORE-128",
+   "dossier_id": "CORE-131",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3568,8 +3637,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     623,
-     623
+     624,
+     624
     ]
    },
    "section": "X402 Protocol Specification > 10. Security Considerations > 10.1 Replay Attack Prevention",
@@ -3578,7 +3647,7 @@
   },
   {
    "id": "CORE-129",
-   "dossier_id": "CORE-129",
+   "dossier_id": "CORE-132",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3591,8 +3660,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     627,
-     627
+     628,
+     628
     ]
    },
    "section": "X402 Protocol Specification > 10. Security Considerations > 10.2 Authentication Integration",
@@ -3601,7 +3670,7 @@
   },
   {
    "id": "CORE-130",
-   "dossier_id": "CORE-130",
+   "dossier_id": "CORE-133",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3614,8 +3683,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     633,
-     633
+     634,
+     634
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
@@ -3624,7 +3693,7 @@
   },
   {
    "id": "CORE-131",
-   "dossier_id": "CORE-131",
+   "dossier_id": "CORE-134",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3637,8 +3706,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     635,
-     635
+     636,
+     636
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
@@ -3647,7 +3716,7 @@
   },
   {
    "id": "CORE-132",
-   "dossier_id": "CORE-132",
+   "dossier_id": "CORE-135",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3660,8 +3729,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     637,
-     637
+     638,
+     638
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
@@ -3670,7 +3739,7 @@
   },
   {
    "id": "CORE-133",
-   "dossier_id": "CORE-133",
+   "dossier_id": "CORE-136",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3683,8 +3752,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     639,
-     639
+     640,
+     640
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
@@ -3693,7 +3762,7 @@
   },
   {
    "id": "CORE-134",
-   "dossier_id": "CORE-134",
+   "dossier_id": "CORE-137",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3706,8 +3775,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     641,
-     641
+     642,
+     642
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
@@ -3716,7 +3785,7 @@
   },
   {
    "id": "CORE-135",
-   "dossier_id": "CORE-135",
+   "dossier_id": "CORE-138",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3729,8 +3798,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     642,
-     642
+     643,
+     643
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
@@ -3739,7 +3808,7 @@
   },
   {
    "id": "CORE-136",
-   "dossier_id": "CORE-136",
+   "dossier_id": "CORE-139",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3752,8 +3821,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     643,
-     643
+     644,
+     644
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
@@ -3762,7 +3831,7 @@
   },
   {
    "id": "CORE-137",
-   "dossier_id": "CORE-137",
+   "dossier_id": "CORE-140",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3775,8 +3844,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     644,
-     644
+     645,
+     645
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
@@ -3785,7 +3854,7 @@
   },
   {
    "id": "CORE-138",
-   "dossier_id": "CORE-138",
+   "dossier_id": "CORE-141",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3798,8 +3867,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     645,
-     645
+     646,
+     646
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
@@ -3808,7 +3877,7 @@
   },
   {
    "id": "CORE-139",
-   "dossier_id": "CORE-139",
+   "dossier_id": "CORE-142",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3821,8 +3890,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     646,
-     646
+     647,
+     647
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.1 Network Identifiers",
@@ -3831,7 +3900,7 @@
   },
   {
    "id": "CORE-140",
-   "dossier_id": "CORE-140",
+   "dossier_id": "CORE-143",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3844,8 +3913,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     653,
-     653
+     654,
+     654
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.2 Supported Assets",
@@ -3854,7 +3923,7 @@
   },
   {
    "id": "CORE-141",
-   "dossier_id": "CORE-141",
+   "dossier_id": "CORE-144",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3867,8 +3936,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     657,
-     657
+     658,
+     658
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.2 Supported Assets",
@@ -3877,7 +3946,7 @@
   },
   {
    "id": "CORE-142",
-   "dossier_id": "CORE-142",
+   "dossier_id": "CORE-145",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3890,8 +3959,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     658,
-     658
+     659,
+     659
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.2 Supported Assets",
@@ -3900,7 +3969,7 @@
   },
   {
    "id": "CORE-143",
-   "dossier_id": "CORE-143",
+   "dossier_id": "CORE-146",
    "area": "CORE",
    "level": "implied",
    "keyword_as_written": null,
@@ -3913,8 +3982,8 @@
    "source": {
     "file": "specs/x402-specification-v2.md",
     "lines": [
-     660,
-     660
+     661,
+     661
     ]
    },
    "section": "X402 Protocol Specification > 11. Implementation Notes > 11.2 Supported Assets",
@@ -4884,134 +4953,6 @@
    "test": "onchain-simulated"
   },
   {
-   "id": "SCHEME-EXACT-048",
-   "dossier_id": "SCHEME-EXACT-048",
-   "area": "SCHEME-EXACT",
-   "level": "MUST NOT",
-   "keyword_as_written": "MUST NOT",
-   "roles": [
-    "client"
-   ],
-   "quote": "Fee payer safety: the fee payer MUST NOT appear as an account in sensitive instructions or be the transfer authority/source.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact.md",
-    "lines": [
-     64,
-     64
-    ]
-   },
-   "section": "Scheme: `exact` > Critical Validation Requirements > SVM",
-   "kind": "list",
-   "test": "facilitator-api"
-  },
-  {
-   "id": "SCHEME-EXACT-049",
-   "dossier_id": "SCHEME-EXACT-049",
-   "area": "SCHEME-EXACT",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "client",
-    "resource_server",
-    "facilitator"
-   ],
-   "quote": "The sole bounded exception is fee-payer-funded ATA creation for recipients the Resource Server marks `ataCreationRequired`, and only when the facilitator advertises that it sponsors ATA creation, in the account positions listed in `scheme_exact_svm.md` §2.1.1 (see Multi-Payee Splits below).",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact.md",
-    "lines": [
-     64,
-     64
-    ]
-   },
-   "section": "Scheme: `exact` > Critical Validation Requirements > SVM",
-   "kind": "list",
-   "test": "facilitator-api"
-  },
-  {
-   "id": "SCHEME-EXACT-050",
-   "dossier_id": "SCHEME-EXACT-050",
-   "area": "SCHEME-EXACT",
-   "level": "MUST",
-   "keyword_as_written": "MUST",
-   "roles": [
-    "resource_server"
-   ],
-   "quote": "Destination correctness: the receiver MUST match the `payTo` derived destination for the specified `asset`.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact.md",
-    "lines": [
-     65,
-     65
-    ]
-   },
-   "section": "Scheme: `exact` > Critical Validation Requirements > SVM",
-   "kind": "list",
-   "test": "facilitator-api"
-  },
-  {
-   "id": "SCHEME-EXACT-051",
-   "dossier_id": "SCHEME-EXACT-051",
-   "area": "SCHEME-EXACT",
-   "level": "MUST",
-   "keyword_as_written": "MUST",
-   "roles": [
-    "resource_server"
-   ],
-   "quote": "With splits, each leg's receiver MUST match the destination derived from that leg's `payTo`.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact.md",
-    "lines": [
-     65,
-     65
-    ]
-   },
-   "section": "Scheme: `exact` > Critical Validation Requirements > SVM",
-   "kind": "list",
-   "test": "facilitator-api"
-  },
-  {
-   "id": "SCHEME-EXACT-052",
-   "dossier_id": "SCHEME-EXACT-052",
-   "area": "SCHEME-EXACT",
-   "level": "MUST",
-   "keyword_as_written": "MUST",
-   "roles": [
-    "client"
-   ],
-   "quote": "Amount: the transfer to `payTo` MUST be at least `amount` (overpayment is tolerated for smart-wallet rounding, `scheme_exact_svm.md` §1.4).",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact.md",
-    "lines": [
-     66,
-     66
-    ]
-   },
-   "section": "Scheme: `exact` > Critical Validation Requirements > SVM",
-   "kind": "list",
-   "test": "facilitator-api"
-  },
-  {
-   "id": "SCHEME-EXACT-053",
-   "dossier_id": "SCHEME-EXACT-053",
-   "area": "SCHEME-EXACT",
-   "level": "MUST",
-   "keyword_as_written": "MUST",
-   "roles": [
-    "resource_server"
-   ],
-   "quote": "With splits, `payTo` MUST receive at least the remainder and each split recipient exactly its declared amount (see Multi-Payee Splits below).",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact.md",
-    "lines": [
-     66,
-     66
-    ]
-   },
-   "section": "Scheme: `exact` > Critical Validation Requirements > SVM",
-   "kind": "list",
-   "test": "facilitator-api"
-  },
-  {
    "id": "SCHEME-EXACT-EVM-001",
    "dossier_id": "SCHEME-EXACT-EVM-001",
    "area": "SCHEME-EXACT-EVM",
@@ -5024,8 +4965,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     15,
-     15
+     16,
+     16
     ]
    },
    "section": "Scheme: `exact` on `EVM` > Summary",
@@ -5047,8 +4988,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     15,
-     15
+     16,
+     16
     ]
    },
    "section": "Scheme: `exact` on `EVM` > Summary",
@@ -5068,8 +5009,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     17,
-     17
+     18,
+     18
     ]
    },
    "section": "Scheme: `exact` on `EVM` > Summary",
@@ -5089,8 +5030,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     27,
-     27
+     28,
+     28
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
@@ -5110,8 +5051,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     29,
-     29
+     30,
+     30
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
@@ -5131,8 +5072,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     30,
-     30
+     31,
+     31
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
@@ -5152,8 +5093,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     71,
-     71
+     72,
+     72
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
@@ -5173,8 +5114,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     72,
-     72
+     73,
+     73
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
@@ -5194,8 +5135,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     72,
-     72
+     73,
+     73
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
@@ -5215,8 +5156,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     73,
-     73
+     74,
+     74
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
@@ -5236,8 +5177,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     73,
-     73
+     74,
+     74
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
@@ -5257,8 +5198,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     77,
-     77
+     78,
+     78
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
@@ -5278,8 +5219,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     78,
-     78
+     79,
+     79
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
@@ -5299,8 +5240,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     79,
-     79
+     80,
+     80
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
@@ -5320,8 +5261,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     80,
-     80
+     81,
+     81
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
@@ -5341,8 +5282,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     81,
-     81
+     82,
+     82
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
@@ -5362,8 +5303,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     87,
-     87
+     88,
+     88
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
@@ -5385,8 +5326,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     103,
-     103
+     104,
+     104
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option A: Direct User Approval (Standard)",
@@ -5406,8 +5347,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     109,
-     109
+     110,
+     110
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option B: Sponsored ERC20 Approval (Extension: [`erc20ApprovalGasSponsoring`](../../extensions/erc20_gas_sponsoring.md))",
@@ -5427,8 +5368,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     110,
-     110
+     111,
+     111
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option B: Sponsored ERC20 Approval (Extension: [`erc20ApprovalGasSponsoring`](../../extensions/erc20_gas_sponsoring.md))",
@@ -5450,8 +5391,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     116,
-     116
+     117,
+     117
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option C: EIP2612 Permit (Extension: [`eip2612GasSponsoring`](../../extensions/eip2612_gas_sponsoring.md))",
@@ -5471,8 +5412,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     117,
-     117
+     118,
+     118
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option C: EIP2612 Permit (Extension: [`eip2612GasSponsoring`](../../extensions/eip2612_gas_sponsoring.md))",
@@ -5492,8 +5433,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     121,
-     121
+     122,
+     122
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -5513,8 +5454,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     123,
-     123
+     124,
+     124
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -5534,8 +5475,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     124,
-     124
+     125,
+     125
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -5555,8 +5496,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     170,
-     170
+     171,
+     171
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -5576,8 +5517,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     171,
-     171
+     172,
+     172
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -5597,8 +5538,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     171,
-     171
+     172,
+     172
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -5618,8 +5559,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     172,
-     172
+     173,
+     173
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -5639,8 +5580,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     172,
-     172
+     173,
+     173
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -5660,8 +5601,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     176,
-     176
+     177,
+     177
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
@@ -5681,8 +5622,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     178,
-     178
+     179,
+     179
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
@@ -5723,8 +5664,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     183,
-     183
+     182,
+     182
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
@@ -5744,8 +5685,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     184,
-     184
+     183,
+     183
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
@@ -5765,8 +5706,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     185,
-     185
+     184,
+     184
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
@@ -5786,8 +5727,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     185,
-     185
+     184,
+     184
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
@@ -5807,8 +5748,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     187,
-     187
+     185,
+     185
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
@@ -5828,8 +5769,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     189,
-     189
+     186,
+     186
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
@@ -5849,8 +5790,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     191,
-     191
+     187,
+     187
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
@@ -5870,8 +5811,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     193,
-     193
+     188,
+     188
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
@@ -5891,8 +5832,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     199,
-     199
+     192,
+     192
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
@@ -5912,8 +5853,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     200,
-     200
+     193,
+     193
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
@@ -5933,8 +5874,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     201,
-     201
+     194,
+     194
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
@@ -5942,71 +5883,29 @@
    "test": "facilitator-api"
   },
   {
-   "id": "SCHEME-EXACT-EVM-045",
+   "id": "SCHEME-EXACT-EVM-081",
    "dossier_id": "SCHEME-EXACT-EVM-045",
-   "area": "SCHEME-EXACT-EVM",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "facilitator"
-   ],
-   "quote": "**Standard Settlement:** If the user has a sufficient direct allowance, call `x402ExactPermit2Proxy.settle`.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact_evm.md",
-    "lines": [
-     207,
-     208
-    ]
-   },
-   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic",
-   "kind": "list",
-   "test": "onchain-simulated"
-  },
-  {
-   "id": "SCHEME-EXACT-EVM-046",
-   "dossier_id": "SCHEME-EXACT-EVM-046",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
    "roles": [
     "facilitator"
    ],
-   "quote": "**With Sponsored ERC20 Approval (Extension):** If `erc20ApprovalGasSponsoring` is used, the facilitator must construct a batched transaction that executes the sponsored `ERC20.approve` call strictly before the `x402ExactPermit2Proxy.settle` call.",
+   "quote": "If `erc20ApprovalGasSponsoring` is used, the facilitator must construct a batched transaction that executes the sponsored `ERC20.approve` call strictly before the `x402ExactPermit2Proxy.settle` call.",
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     210,
-     211
+     205,
+     205
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic",
-   "kind": "list",
-   "test": "onchain-simulated"
-  },
-  {
-   "id": "SCHEME-EXACT-EVM-047",
-   "dossier_id": "SCHEME-EXACT-EVM-047",
-   "area": "SCHEME-EXACT-EVM",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "facilitator"
-   ],
-   "quote": "**With EIP-2612 Permit (Extension):** If `eip2612GasSponsoring` is used, call `x402ExactPermit2Proxy.settleWithPermit`.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact_evm.md",
-    "lines": [
-     213,
-     214
-    ]
-   },
-   "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic",
-   "kind": "list",
+   "kind": "para",
    "test": "onchain-simulated"
   },
   {
    "id": "SCHEME-EXACT-EVM-048",
-   "dossier_id": "SCHEME-EXACT-EVM-048",
+   "dossier_id": "SCHEME-EXACT-EVM-046",
    "area": "SCHEME-EXACT-EVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -6017,8 +5916,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     216,
-     216
+     210,
+     210
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic",
@@ -6027,7 +5926,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-049",
-   "dossier_id": "SCHEME-EXACT-EVM-049",
+   "dossier_id": "SCHEME-EXACT-EVM-047",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -6040,8 +5939,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     226,
-     226
+     220,
+     220
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Prerequisites",
@@ -6050,7 +5949,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-050",
-   "dossier_id": "SCHEME-EXACT-EVM-050",
+   "dossier_id": "SCHEME-EXACT-EVM-048",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -6061,8 +5960,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     228,
-     228
+     222,
+     222
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Prerequisites",
@@ -6071,7 +5970,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-051",
-   "dossier_id": "SCHEME-EXACT-EVM-051",
+   "dossier_id": "SCHEME-EXACT-EVM-049",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -6084,8 +5983,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     229,
-     229
+     223,
+     223
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Prerequisites",
@@ -6094,7 +5993,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-052",
-   "dossier_id": "SCHEME-EXACT-EVM-052",
+   "dossier_id": "SCHEME-EXACT-EVM-050",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -6105,8 +6004,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     230,
-     230
+     224,
+     224
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Prerequisites",
@@ -6115,7 +6014,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-053",
-   "dossier_id": "SCHEME-EXACT-EVM-053",
+   "dossier_id": "SCHEME-EXACT-EVM-051",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6128,8 +6027,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     236,
-     236
+     230,
+     230
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 1: Obtaining a Delegation",
@@ -6138,7 +6037,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-054",
-   "dossier_id": "SCHEME-EXACT-EVM-054",
+   "dossier_id": "SCHEME-EXACT-EVM-052",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6149,8 +6048,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     237,
-     237
+     231,
+     231
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 1: Obtaining a Delegation",
@@ -6159,7 +6058,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-055",
-   "dossier_id": "SCHEME-EXACT-EVM-055",
+   "dossier_id": "SCHEME-EXACT-EVM-053",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6172,8 +6071,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     238,
-     238
+     232,
+     232
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 1: Obtaining a Delegation",
@@ -6182,7 +6081,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-056",
-   "dossier_id": "SCHEME-EXACT-EVM-056",
+   "dossier_id": "SCHEME-EXACT-EVM-054",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6195,8 +6094,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     239,
-     239
+     233,
+     233
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 1: Obtaining a Delegation",
@@ -6205,7 +6104,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-057",
-   "dossier_id": "SCHEME-EXACT-EVM-057",
+   "dossier_id": "SCHEME-EXACT-EVM-055",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "must",
@@ -6216,8 +6115,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     245,
-     245
+     239,
+     239
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -6226,7 +6125,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-058",
-   "dossier_id": "SCHEME-EXACT-EVM-058",
+   "dossier_id": "SCHEME-EXACT-EVM-056",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6237,8 +6136,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     247,
-     247
+     241,
+     241
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -6247,7 +6146,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-059",
-   "dossier_id": "SCHEME-EXACT-EVM-059",
+   "dossier_id": "SCHEME-EXACT-EVM-057",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6258,8 +6157,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     248,
-     248
+     242,
+     242
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -6268,7 +6167,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-060",
-   "dossier_id": "SCHEME-EXACT-EVM-060",
+   "dossier_id": "SCHEME-EXACT-EVM-058",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6279,8 +6178,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     249,
-     249
+     243,
+     243
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -6289,7 +6188,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-061",
-   "dossier_id": "SCHEME-EXACT-EVM-061",
+   "dossier_id": "SCHEME-EXACT-EVM-059",
    "area": "SCHEME-EXACT-EVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -6300,8 +6199,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     284,
-     284
+     278,
+     278
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -6310,7 +6209,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-062",
-   "dossier_id": "SCHEME-EXACT-EVM-062",
+   "dossier_id": "SCHEME-EXACT-EVM-060",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6321,8 +6220,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     285,
-     285
+     279,
+     279
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -6331,6 +6230,48 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-063",
+   "dossier_id": "SCHEME-EXACT-EVM-061",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Not required for ERC-7710 delegation-based transfers.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     279,
+     279
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-064",
+   "dossier_id": "SCHEME-EXACT-EVM-062",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`extra.version` (optional): The EIP-712 domain version of the token contract.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     280,
+     280
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-065",
    "dossier_id": "SCHEME-EXACT-EVM-063",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
@@ -6342,50 +6283,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     285,
-     285
-    ]
-   },
-   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
-   "kind": "list",
-   "test": "unit-vector"
-  },
-  {
-   "id": "SCHEME-EXACT-EVM-064",
-   "dossier_id": "SCHEME-EXACT-EVM-064",
-   "area": "SCHEME-EXACT-EVM",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "client"
-   ],
-   "quote": "`extra.version` (optional): The EIP-712 domain version of the token contract.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact_evm.md",
-    "lines": [
-     286,
-     286
-    ]
-   },
-   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
-   "kind": "list",
-   "test": "unit-vector"
-  },
-  {
-   "id": "SCHEME-EXACT-EVM-065",
-   "dossier_id": "SCHEME-EXACT-EVM-065",
-   "area": "SCHEME-EXACT-EVM",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "client"
-   ],
-   "quote": "Not required for ERC-7710 delegation-based transfers.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact_evm.md",
-    "lines": [
-     286,
-     286
+     280,
+     280
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -6394,7 +6293,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-066",
-   "dossier_id": "SCHEME-EXACT-EVM-066",
+   "dossier_id": "SCHEME-EXACT-EVM-064",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6405,8 +6304,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     296,
-     296
+     290,
+     290
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
@@ -6415,7 +6314,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-067",
-   "dossier_id": "SCHEME-EXACT-EVM-067",
+   "dossier_id": "SCHEME-EXACT-EVM-065",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6426,8 +6325,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     298,
-     298
+     291,
+     291
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
@@ -6436,7 +6335,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-068",
-   "dossier_id": "SCHEME-EXACT-EVM-068",
+   "dossier_id": "SCHEME-EXACT-EVM-066",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6447,8 +6346,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     300,
-     300
+     292,
+     292
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
@@ -6457,7 +6356,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-069",
-   "dossier_id": "SCHEME-EXACT-EVM-069",
+   "dossier_id": "SCHEME-EXACT-EVM-067",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6465,6 +6364,91 @@
     "facilitator"
    ],
    "quote": "The delegation is valid and authorizes the intended transfer.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     293,
+     293
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-070",
+   "dossier_id": "SCHEME-EXACT-EVM-068",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The delegator has sufficient balance of the asset.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     294,
+     294
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-071",
+   "dossier_id": "SCHEME-EXACT-EVM-069",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The transaction will succeed when executed.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     295,
+     295
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-072",
+   "dossier_id": "SCHEME-EXACT-EVM-070",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": "is required",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The simulation serves as the sole verification mechanism—no trusted list of Delegation Manager implementations is required.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     297,
+     297
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-073",
+   "dossier_id": "SCHEME-EXACT-EVM-071",
+   "area": "SCHEME-EXACT-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "facilitator"
+   ],
+   "quote": "**Race Condition Risk**: A facilitator may be vulnerable to a race condition where the client invalidates their delegation between simulation and transaction execution, causing the facilitator to pay gas for a failed transaction.",
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
@@ -6477,15 +6461,15 @@
    "test": "facilitator-api"
   },
   {
-   "id": "SCHEME-EXACT-EVM-070",
-   "dossier_id": "SCHEME-EXACT-EVM-070",
+   "id": "SCHEME-EXACT-EVM-074",
+   "dossier_id": "SCHEME-EXACT-EVM-072",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
    "roles": [
     "facilitator"
    ],
-   "quote": "The delegator has sufficient balance of the asset.",
+   "quote": "Submitting transactions via a private mempool to reduce the window for front-running.",
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
@@ -6498,15 +6482,15 @@
    "test": "facilitator-api"
   },
   {
-   "id": "SCHEME-EXACT-EVM-071",
-   "dossier_id": "SCHEME-EXACT-EVM-071",
+   "id": "SCHEME-EXACT-EVM-075",
+   "dossier_id": "SCHEME-EXACT-EVM-073",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
    "roles": [
-    "facilitator"
+    "client"
    ],
-   "quote": "The transaction will succeed when executed.",
+   "quote": "Building trust signals for client accounts (e.g., reputation systems) that can be used to flag or ban abusive behavior.",
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
@@ -6519,93 +6503,8 @@
    "test": "facilitator-api"
   },
   {
-   "id": "SCHEME-EXACT-EVM-072",
-   "dossier_id": "SCHEME-EXACT-EVM-072",
-   "area": "SCHEME-EXACT-EVM",
-   "level": "implied",
-   "keyword_as_written": "is required",
-   "roles": [
-    "facilitator"
-   ],
-   "quote": "The simulation serves as the sole verification mechanism—no trusted list of Delegation Manager implementations is required.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact_evm.md",
-    "lines": [
-     305,
-     305
-    ]
-   },
-   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
-   "kind": "para",
-   "test": "facilitator-api"
-  },
-  {
-   "id": "SCHEME-EXACT-EVM-073",
-   "dossier_id": "SCHEME-EXACT-EVM-073",
-   "area": "SCHEME-EXACT-EVM",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "client",
-    "facilitator"
-   ],
-   "quote": "**Race Condition Risk**: A facilitator may be vulnerable to a race condition where the client invalidates their delegation between simulation and transaction execution, causing the facilitator to pay gas for a failed transaction.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact_evm.md",
-    "lines": [
-     309,
-     309
-    ]
-   },
-   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
-   "kind": "list",
-   "test": "facilitator-api"
-  },
-  {
-   "id": "SCHEME-EXACT-EVM-074",
-   "dossier_id": "SCHEME-EXACT-EVM-074",
-   "area": "SCHEME-EXACT-EVM",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "facilitator"
-   ],
-   "quote": "Submitting transactions via a private mempool to reduce the window for front-running.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact_evm.md",
-    "lines": [
-     310,
-     310
-    ]
-   },
-   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
-   "kind": "list",
-   "test": "facilitator-api"
-  },
-  {
-   "id": "SCHEME-EXACT-EVM-075",
-   "dossier_id": "SCHEME-EXACT-EVM-075",
-   "area": "SCHEME-EXACT-EVM",
-   "level": "implied",
-   "keyword_as_written": null,
-   "roles": [
-    "client"
-   ],
-   "quote": "Building trust signals for client accounts (e.g., reputation systems) that can be used to flag or ban abusive behavior.",
-   "source": {
-    "file": "specs/schemes/exact/scheme_exact_evm.md",
-    "lines": [
-     311,
-     311
-    ]
-   },
-   "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
-   "kind": "list",
-   "test": "facilitator-api"
-  },
-  {
    "id": "SCHEME-EXACT-EVM-076",
-   "dossier_id": "SCHEME-EXACT-EVM-076",
+   "dossier_id": "SCHEME-EXACT-EVM-074",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6616,8 +6515,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     313,
-     313
+     304,
+     304
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
@@ -6626,7 +6525,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-077",
-   "dossier_id": "SCHEME-EXACT-EVM-077",
+   "dossier_id": "SCHEME-EXACT-EVM-075",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "should",
@@ -6637,8 +6536,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     314,
-     314
+     305,
+     305
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
@@ -6647,7 +6546,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-078",
-   "dossier_id": "SCHEME-EXACT-EVM-078",
+   "dossier_id": "SCHEME-EXACT-EVM-076",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -6658,8 +6557,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     315,
-     315
+     306,
+     306
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
@@ -6668,7 +6567,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-079",
-   "dossier_id": "SCHEME-EXACT-EVM-079",
+   "dossier_id": "SCHEME-EXACT-EVM-077",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "should",
@@ -6679,8 +6578,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     316,
-     316
+     307,
+     307
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 3: Verification Logic",
@@ -6689,7 +6588,7 @@
   },
   {
    "id": "SCHEME-EXACT-EVM-080",
-   "dossier_id": "SCHEME-EXACT-EVM-080",
+   "dossier_id": "SCHEME-EXACT-EVM-101",
    "area": "SCHEME-EXACT-EVM",
    "level": "implied",
    "keyword_as_written": "cannot",
@@ -6700,8 +6599,8 @@
    "source": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     356,
-     356
+     512,
+     512
     ]
    },
    "section": "Scheme: `exact` on `EVM` > Annex > Reference Implementation: `x402ExactPermit2Proxy`",
@@ -9163,7 +9062,7 @@
    "test": "facilitator-api"
   },
   {
-   "id": "SCHEME-EXACT-SVM-114",
+   "id": "SCHEME-EXACT-SVM-220",
    "dossier_id": "SCHEME-EXACT-SVM-114",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
@@ -9171,7 +9070,7 @@
    "roles": [
     "facilitator"
    ],
-   "quote": "The Memo instruction ensures transaction uniqueness across concurrent payments with identical parameters.",
+   "quote": "When `extra.memo` is absent, the Memo instruction's random nonce ensures transaction uniqueness across concurrent payments with identical parameters.",
    "source": {
     "file": "specs/schemes/exact/scheme_exact_svm.md",
     "lines": [
@@ -9205,15 +9104,57 @@
    "test": "facilitator-api"
   },
   {
-   "id": "SCHEME-EXACT-SVM-116",
+   "id": "SCHEME-EXACT-SVM-221",
    "dossier_id": "SCHEME-EXACT-SVM-116",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "If `extra.memo` is present, the Memo is a reconciliation reference.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     397,
+     397
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-222",
+   "dossier_id": "SCHEME-EXACT-SVM-117",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
    "roles": [
     "facilitator"
    ],
-   "quote": "If `extra.memo` is present, the facilitator MUST verify that exactly one Memo instruction exists (`invalid_exact_svm_payload_memo_count` otherwise) and that its data matches `extra.memo` encoded as UTF-8.",
+   "quote": "The facilitator MUST verify that exactly one Memo instruction exists (`invalid_exact_svm_payload_memo_count` otherwise) and that its data matches `extra.memo` encoded as UTF-8.",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     397,
+     397
+    ]
+   },
+   "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > 3. Reference Verification Implementation (Two-Path) > 3.1 Path 1 — Static Layout Verification (standard wallets)",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-223",
+   "dossier_id": "SCHEME-EXACT-SVM-118",
+   "area": "SCHEME-EXACT-SVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "The seller MUST deduplicate repeated references itself.",
    "source": {
     "file": "specs/schemes/exact/scheme_exact_svm.md",
     "lines": [
@@ -9227,7 +9168,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-117",
-   "dossier_id": "SCHEME-EXACT-SVM-117",
+   "dossier_id": "SCHEME-EXACT-SVM-119",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9248,7 +9189,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-118",
-   "dossier_id": "SCHEME-EXACT-SVM-118",
+   "dossier_id": "SCHEME-EXACT-SVM-120",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9269,7 +9210,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-119",
-   "dossier_id": "SCHEME-EXACT-SVM-119",
+   "dossier_id": "SCHEME-EXACT-SVM-121",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9290,7 +9231,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-120",
-   "dossier_id": "SCHEME-EXACT-SVM-120",
+   "dossier_id": "SCHEME-EXACT-SVM-122",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -9311,7 +9252,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-121",
-   "dossier_id": "SCHEME-EXACT-SVM-121",
+   "dossier_id": "SCHEME-EXACT-SVM-123",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9332,7 +9273,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-122",
-   "dossier_id": "SCHEME-EXACT-SVM-122",
+   "dossier_id": "SCHEME-EXACT-SVM-124",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -9353,7 +9294,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-123",
-   "dossier_id": "SCHEME-EXACT-SVM-123",
+   "dossier_id": "SCHEME-EXACT-SVM-125",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -9374,7 +9315,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-124",
-   "dossier_id": "SCHEME-EXACT-SVM-124",
+   "dossier_id": "SCHEME-EXACT-SVM-126",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9395,7 +9336,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-125",
-   "dossier_id": "SCHEME-EXACT-SVM-125",
+   "dossier_id": "SCHEME-EXACT-SVM-127",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9416,7 +9357,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-126",
-   "dossier_id": "SCHEME-EXACT-SVM-126",
+   "dossier_id": "SCHEME-EXACT-SVM-128",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9437,7 +9378,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-127",
-   "dossier_id": "SCHEME-EXACT-SVM-127",
+   "dossier_id": "SCHEME-EXACT-SVM-129",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -9458,7 +9399,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-128",
-   "dossier_id": "SCHEME-EXACT-SVM-128",
+   "dossier_id": "SCHEME-EXACT-SVM-130",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9479,7 +9420,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-129",
-   "dossier_id": "SCHEME-EXACT-SVM-129",
+   "dossier_id": "SCHEME-EXACT-SVM-131",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9500,7 +9441,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-130",
-   "dossier_id": "SCHEME-EXACT-SVM-130",
+   "dossier_id": "SCHEME-EXACT-SVM-132",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9521,7 +9462,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-131",
-   "dossier_id": "SCHEME-EXACT-SVM-131",
+   "dossier_id": "SCHEME-EXACT-SVM-133",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9542,7 +9483,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-132",
-   "dossier_id": "SCHEME-EXACT-SVM-132",
+   "dossier_id": "SCHEME-EXACT-SVM-134",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9563,7 +9504,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-133",
-   "dossier_id": "SCHEME-EXACT-SVM-133",
+   "dossier_id": "SCHEME-EXACT-SVM-135",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9584,7 +9525,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-134",
-   "dossier_id": "SCHEME-EXACT-SVM-134",
+   "dossier_id": "SCHEME-EXACT-SVM-136",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9605,7 +9546,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-135",
-   "dossier_id": "SCHEME-EXACT-SVM-135",
+   "dossier_id": "SCHEME-EXACT-SVM-137",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -9626,7 +9567,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-136",
-   "dossier_id": "SCHEME-EXACT-SVM-136",
+   "dossier_id": "SCHEME-EXACT-SVM-138",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9647,7 +9588,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-137",
-   "dossier_id": "SCHEME-EXACT-SVM-137",
+   "dossier_id": "SCHEME-EXACT-SVM-139",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9668,7 +9609,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-138",
-   "dossier_id": "SCHEME-EXACT-SVM-138",
+   "dossier_id": "SCHEME-EXACT-SVM-140",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9689,7 +9630,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-139",
-   "dossier_id": "SCHEME-EXACT-SVM-139",
+   "dossier_id": "SCHEME-EXACT-SVM-141",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9710,7 +9651,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-140",
-   "dossier_id": "SCHEME-EXACT-SVM-140",
+   "dossier_id": "SCHEME-EXACT-SVM-142",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9731,7 +9672,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-141",
-   "dossier_id": "SCHEME-EXACT-SVM-141",
+   "dossier_id": "SCHEME-EXACT-SVM-143",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9752,7 +9693,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-142",
-   "dossier_id": "SCHEME-EXACT-SVM-142",
+   "dossier_id": "SCHEME-EXACT-SVM-144",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9773,7 +9714,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-143",
-   "dossier_id": "SCHEME-EXACT-SVM-143",
+   "dossier_id": "SCHEME-EXACT-SVM-145",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9794,7 +9735,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-144",
-   "dossier_id": "SCHEME-EXACT-SVM-144",
+   "dossier_id": "SCHEME-EXACT-SVM-146",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9815,7 +9756,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-145",
-   "dossier_id": "SCHEME-EXACT-SVM-145",
+   "dossier_id": "SCHEME-EXACT-SVM-147",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9837,7 +9778,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-146",
-   "dossier_id": "SCHEME-EXACT-SVM-146",
+   "dossier_id": "SCHEME-EXACT-SVM-148",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9858,7 +9799,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-147",
-   "dossier_id": "SCHEME-EXACT-SVM-147",
+   "dossier_id": "SCHEME-EXACT-SVM-149",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9879,7 +9820,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-148",
-   "dossier_id": "SCHEME-EXACT-SVM-148",
+   "dossier_id": "SCHEME-EXACT-SVM-150",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9900,7 +9841,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-149",
-   "dossier_id": "SCHEME-EXACT-SVM-149",
+   "dossier_id": "SCHEME-EXACT-SVM-151",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9921,7 +9862,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-150",
-   "dossier_id": "SCHEME-EXACT-SVM-150",
+   "dossier_id": "SCHEME-EXACT-SVM-152",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -9942,7 +9883,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-151",
-   "dossier_id": "SCHEME-EXACT-SVM-151",
+   "dossier_id": "SCHEME-EXACT-SVM-153",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -9963,7 +9904,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-152",
-   "dossier_id": "SCHEME-EXACT-SVM-152",
+   "dossier_id": "SCHEME-EXACT-SVM-154",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -9984,7 +9925,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-153",
-   "dossier_id": "SCHEME-EXACT-SVM-153",
+   "dossier_id": "SCHEME-EXACT-SVM-155",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -10005,7 +9946,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-154",
-   "dossier_id": "SCHEME-EXACT-SVM-154",
+   "dossier_id": "SCHEME-EXACT-SVM-156",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -10026,7 +9967,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-155",
-   "dossier_id": "SCHEME-EXACT-SVM-155",
+   "dossier_id": "SCHEME-EXACT-SVM-157",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -10047,7 +9988,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-156",
-   "dossier_id": "SCHEME-EXACT-SVM-156",
+   "dossier_id": "SCHEME-EXACT-SVM-158",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10068,7 +10009,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-157",
-   "dossier_id": "SCHEME-EXACT-SVM-157",
+   "dossier_id": "SCHEME-EXACT-SVM-159",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10089,7 +10030,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-158",
-   "dossier_id": "SCHEME-EXACT-SVM-158",
+   "dossier_id": "SCHEME-EXACT-SVM-160",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -10110,7 +10051,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-159",
-   "dossier_id": "SCHEME-EXACT-SVM-159",
+   "dossier_id": "SCHEME-EXACT-SVM-161",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -10132,7 +10073,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-160",
-   "dossier_id": "SCHEME-EXACT-SVM-160",
+   "dossier_id": "SCHEME-EXACT-SVM-162",
    "area": "SCHEME-EXACT-SVM",
    "level": "OPTIONAL",
    "keyword_as_written": "OPTIONAL",
@@ -10154,7 +10095,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-161",
-   "dossier_id": "SCHEME-EXACT-SVM-161",
+   "dossier_id": "SCHEME-EXACT-SVM-163",
    "area": "SCHEME-EXACT-SVM",
    "level": "REQUIRED",
    "keyword_as_written": "REQUIRED",
@@ -10178,7 +10119,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-162",
-   "dossier_id": "SCHEME-EXACT-SVM-162",
+   "dossier_id": "SCHEME-EXACT-SVM-164",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10202,7 +10143,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-163",
-   "dossier_id": "SCHEME-EXACT-SVM-163",
+   "dossier_id": "SCHEME-EXACT-SVM-165",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10226,7 +10167,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-164",
-   "dossier_id": "SCHEME-EXACT-SVM-164",
+   "dossier_id": "SCHEME-EXACT-SVM-166",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10250,7 +10191,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-165",
-   "dossier_id": "SCHEME-EXACT-SVM-165",
+   "dossier_id": "SCHEME-EXACT-SVM-167",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -10273,7 +10214,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-166",
-   "dossier_id": "SCHEME-EXACT-SVM-166",
+   "dossier_id": "SCHEME-EXACT-SVM-168",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -10296,7 +10237,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-167",
-   "dossier_id": "SCHEME-EXACT-SVM-167",
+   "dossier_id": "SCHEME-EXACT-SVM-169",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10319,7 +10260,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-168",
-   "dossier_id": "SCHEME-EXACT-SVM-168",
+   "dossier_id": "SCHEME-EXACT-SVM-170",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -10340,7 +10281,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-169",
-   "dossier_id": "SCHEME-EXACT-SVM-169",
+   "dossier_id": "SCHEME-EXACT-SVM-171",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -10363,7 +10304,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-170",
-   "dossier_id": "SCHEME-EXACT-SVM-170",
+   "dossier_id": "SCHEME-EXACT-SVM-172",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -10386,7 +10327,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-171",
-   "dossier_id": "SCHEME-EXACT-SVM-171",
+   "dossier_id": "SCHEME-EXACT-SVM-173",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10409,7 +10350,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-172",
-   "dossier_id": "SCHEME-EXACT-SVM-172",
+   "dossier_id": "SCHEME-EXACT-SVM-174",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -10430,7 +10371,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-173",
-   "dossier_id": "SCHEME-EXACT-SVM-173",
+   "dossier_id": "SCHEME-EXACT-SVM-175",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -10453,7 +10394,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-174",
-   "dossier_id": "SCHEME-EXACT-SVM-174",
+   "dossier_id": "SCHEME-EXACT-SVM-176",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10476,7 +10417,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-175",
-   "dossier_id": "SCHEME-EXACT-SVM-175",
+   "dossier_id": "SCHEME-EXACT-SVM-177",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10499,7 +10440,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-176",
-   "dossier_id": "SCHEME-EXACT-SVM-176",
+   "dossier_id": "SCHEME-EXACT-SVM-178",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -10522,7 +10463,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-177",
-   "dossier_id": "SCHEME-EXACT-SVM-177",
+   "dossier_id": "SCHEME-EXACT-SVM-179",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10545,7 +10486,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-178",
-   "dossier_id": "SCHEME-EXACT-SVM-178",
+   "dossier_id": "SCHEME-EXACT-SVM-180",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10568,7 +10509,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-179",
-   "dossier_id": "SCHEME-EXACT-SVM-179",
+   "dossier_id": "SCHEME-EXACT-SVM-181",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -10591,7 +10532,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-180",
-   "dossier_id": "SCHEME-EXACT-SVM-180",
+   "dossier_id": "SCHEME-EXACT-SVM-182",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10612,7 +10553,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-181",
-   "dossier_id": "SCHEME-EXACT-SVM-181",
+   "dossier_id": "SCHEME-EXACT-SVM-183",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10635,7 +10576,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-182",
-   "dossier_id": "SCHEME-EXACT-SVM-182",
+   "dossier_id": "SCHEME-EXACT-SVM-184",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -10656,7 +10597,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-183",
-   "dossier_id": "SCHEME-EXACT-SVM-183",
+   "dossier_id": "SCHEME-EXACT-SVM-185",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -10679,7 +10620,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-184",
-   "dossier_id": "SCHEME-EXACT-SVM-184",
+   "dossier_id": "SCHEME-EXACT-SVM-186",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -10700,7 +10641,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-185",
-   "dossier_id": "SCHEME-EXACT-SVM-185",
+   "dossier_id": "SCHEME-EXACT-SVM-187",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10721,7 +10662,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-186",
-   "dossier_id": "SCHEME-EXACT-SVM-186",
+   "dossier_id": "SCHEME-EXACT-SVM-188",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10742,7 +10683,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-187",
-   "dossier_id": "SCHEME-EXACT-SVM-187",
+   "dossier_id": "SCHEME-EXACT-SVM-189",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10763,7 +10704,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-188",
-   "dossier_id": "SCHEME-EXACT-SVM-188",
+   "dossier_id": "SCHEME-EXACT-SVM-190",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10786,7 +10727,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-189",
-   "dossier_id": "SCHEME-EXACT-SVM-189",
+   "dossier_id": "SCHEME-EXACT-SVM-191",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -10809,7 +10750,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-190",
-   "dossier_id": "SCHEME-EXACT-SVM-190",
+   "dossier_id": "SCHEME-EXACT-SVM-192",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "cannot",
@@ -10831,7 +10772,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-191",
-   "dossier_id": "SCHEME-EXACT-SVM-191",
+   "dossier_id": "SCHEME-EXACT-SVM-193",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10854,7 +10795,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-192",
-   "dossier_id": "SCHEME-EXACT-SVM-192",
+   "dossier_id": "SCHEME-EXACT-SVM-194",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -10877,7 +10818,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-193",
-   "dossier_id": "SCHEME-EXACT-SVM-193",
+   "dossier_id": "SCHEME-EXACT-SVM-195",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -10898,7 +10839,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-194",
-   "dossier_id": "SCHEME-EXACT-SVM-194",
+   "dossier_id": "SCHEME-EXACT-SVM-196",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -10921,7 +10862,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-195",
-   "dossier_id": "SCHEME-EXACT-SVM-195",
+   "dossier_id": "SCHEME-EXACT-SVM-197",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10944,7 +10885,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-196",
-   "dossier_id": "SCHEME-EXACT-SVM-196",
+   "dossier_id": "SCHEME-EXACT-SVM-198",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -10967,7 +10908,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-197",
-   "dossier_id": "SCHEME-EXACT-SVM-197",
+   "dossier_id": "SCHEME-EXACT-SVM-199",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -10989,7 +10930,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-198",
-   "dossier_id": "SCHEME-EXACT-SVM-198",
+   "dossier_id": "SCHEME-EXACT-SVM-200",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST NOT",
    "keyword_as_written": "MUST NOT",
@@ -11010,7 +10951,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-199",
-   "dossier_id": "SCHEME-EXACT-SVM-199",
+   "dossier_id": "SCHEME-EXACT-SVM-201",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -11033,7 +10974,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-200",
-   "dossier_id": "SCHEME-EXACT-SVM-200",
+   "dossier_id": "SCHEME-EXACT-SVM-202",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -11056,7 +10997,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-201",
-   "dossier_id": "SCHEME-EXACT-SVM-201",
+   "dossier_id": "SCHEME-EXACT-SVM-203",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -11079,7 +11020,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-202",
-   "dossier_id": "SCHEME-EXACT-SVM-202",
+   "dossier_id": "SCHEME-EXACT-SVM-204",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -11100,7 +11041,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-203",
-   "dossier_id": "SCHEME-EXACT-SVM-203",
+   "dossier_id": "SCHEME-EXACT-SVM-205",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -11121,7 +11062,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-204",
-   "dossier_id": "SCHEME-EXACT-SVM-204",
+   "dossier_id": "SCHEME-EXACT-SVM-206",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -11142,7 +11083,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-205",
-   "dossier_id": "SCHEME-EXACT-SVM-205",
+   "dossier_id": "SCHEME-EXACT-SVM-207",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -11163,7 +11104,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-206",
-   "dossier_id": "SCHEME-EXACT-SVM-206",
+   "dossier_id": "SCHEME-EXACT-SVM-208",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -11184,7 +11125,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-207",
-   "dossier_id": "SCHEME-EXACT-SVM-207",
+   "dossier_id": "SCHEME-EXACT-SVM-209",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -11207,7 +11148,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-208",
-   "dossier_id": "SCHEME-EXACT-SVM-208",
+   "dossier_id": "SCHEME-EXACT-SVM-210",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -11230,7 +11171,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-209",
-   "dossier_id": "SCHEME-EXACT-SVM-209",
+   "dossier_id": "SCHEME-EXACT-SVM-211",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -11253,7 +11194,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-210",
-   "dossier_id": "SCHEME-EXACT-SVM-210",
+   "dossier_id": "SCHEME-EXACT-SVM-212",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -11274,7 +11215,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-211",
-   "dossier_id": "SCHEME-EXACT-SVM-211",
+   "dossier_id": "SCHEME-EXACT-SVM-213",
    "area": "SCHEME-EXACT-SVM",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -11297,7 +11238,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-212",
-   "dossier_id": "SCHEME-EXACT-SVM-212",
+   "dossier_id": "SCHEME-EXACT-SVM-214",
    "area": "SCHEME-EXACT-SVM",
    "level": "MUST",
    "keyword_as_written": "MUST",
@@ -11320,7 +11261,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-213",
-   "dossier_id": "SCHEME-EXACT-SVM-213",
+   "dossier_id": "SCHEME-EXACT-SVM-215",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "never",
@@ -11341,7 +11282,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-214",
-   "dossier_id": "SCHEME-EXACT-SVM-214",
+   "dossier_id": "SCHEME-EXACT-SVM-216",
    "area": "SCHEME-EXACT-SVM",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -11363,7 +11304,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-215",
-   "dossier_id": "SCHEME-EXACT-SVM-215",
+   "dossier_id": "SCHEME-EXACT-SVM-217",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -11384,7 +11325,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-216",
-   "dossier_id": "SCHEME-EXACT-SVM-216",
+   "dossier_id": "SCHEME-EXACT-SVM-218",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -11405,7 +11346,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-217",
-   "dossier_id": "SCHEME-EXACT-SVM-217",
+   "dossier_id": "SCHEME-EXACT-SVM-219",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -11426,7 +11367,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-218",
-   "dossier_id": "SCHEME-EXACT-SVM-218",
+   "dossier_id": "SCHEME-EXACT-SVM-220",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": null,
@@ -11447,7 +11388,7 @@
   },
   {
    "id": "SCHEME-EXACT-SVM-219",
-   "dossier_id": "SCHEME-EXACT-SVM-219",
+   "dossier_id": "SCHEME-EXACT-SVM-221",
    "area": "SCHEME-EXACT-SVM",
    "level": "implied",
    "keyword_as_written": "cannot",
@@ -11497,6 +11438,11 @@
    "code": "invalid_exact_evm_payload_recipient_mismatch",
    "requirement": "CORE-111",
    "quote": "**`invalid_exact_evm_payload_recipient_mismatch`**: Recipient address does not match payment requirements"
+  },
+  {
+   "code": "invalid_exact_evm_facilitator_insufficient_balance",
+   "requirement": "CORE-145",
+   "quote": "**`invalid_exact_evm_facilitator_insufficient_balance`**: The facilitator's own native balance cannot cover the gas for the settlement transaction."
   },
   {
    "code": "invalid_network",
@@ -11567,8 +11513,8 @@
   },
   {
    "code": "invalid_exact_svm_payload_memo_count",
-   "requirement": "SCHEME-EXACT-SVM-116",
-   "quote": "If `extra.memo` is present, the facilitator MUST verify that exactly one Memo instruction exists (`invalid_exact_svm_payload_memo_count` otherwise) and that its data matches `extra.memo` encoded as UTF-8."
+   "requirement": "SCHEME-EXACT-SVM-222",
+   "quote": "The facilitator MUST verify that exactly one Memo instruction exists (`invalid_exact_svm_payload_memo_count` otherwise) and that its data matches `extra.memo` encoded as UTF-8."
   },
   {
    "code": "invalid_exact_svm_payload_no_transfer_instruction",

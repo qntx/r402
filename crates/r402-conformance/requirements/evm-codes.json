@@ -1,13 +1,13 @@
 {
  "upstream": {
   "repo": "github.com/x402-foundation/x402",
-  "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
  },
  "generated_by": "crates/r402-conformance/vendor.py",
  "spec_source": "specs/x402-specification-v2.md and specs/schemes/exact/scheme_exact_evm.md",
  "reference_source": {
   "path": "typescript/packages/mechanisms/evm/src/exact/facilitator/errors.ts",
-  "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
  },
  "spec_codes": [
   {
@@ -67,6 +67,18 @@
     "lines": [
      602,
      602
+    ]
+   }
+  },
+  {
+   "code": "invalid_exact_evm_facilitator_insufficient_balance",
+   "requirement": "CORE-145",
+   "quote": "**`invalid_exact_evm_facilitator_insufficient_balance`**: The facilitator's own native balance cannot cover the gas for the settlement transaction.",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     603,
+     603
     ]
    }
   }
@@ -139,6 +151,10 @@
   {
    "constant": "ErrTransferEventMismatch",
    "code": "invalid_exact_evm_transfer_event_mismatch"
+  },
+  {
+   "constant": "ErrFacilitatorInsufficientBalance",
+   "code": "invalid_exact_evm_facilitator_insufficient_balance"
   },
   {
    "constant": "ErrEip3009TokenNameMismatch",
