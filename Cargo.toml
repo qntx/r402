@@ -56,7 +56,7 @@ web-sys              = { version = "0.3.107", default-features = false }
 wasm-bindgen-test    = "0.3.80"
 getrandom02          = { package = "getrandom", version = "0.2.17", default-features = false }
 getrandom03          = { package = "getrandom", version = "0.3.4", default-features = false }
-rusqlite             = { version = "0.43.0", default-features = false, features = ["bundled"] }
+rusqlite             = { version = "0.44.0", default-features = false, features = ["bundled"] }
 reqwest              = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
 tower                = { version = "0.5.3", default-features = false }
 tower-http           = { version = "0.6.11", default-features = false, features = ["cors"] }
