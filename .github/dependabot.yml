@@ -1,7 +1,7 @@
 # Version updates. A release must be at least seven days old before
 # Dependabot proposes it (the repository's supply-chain rule); security
 # updates are not delayed. A maintainer reviews each Dependabot pull
-# request (changelog read) and adds it to the merge queue manually.
+# request (changelog read) and merges it after review and green CI.
 
 version: 2
 updates:
@@ -11,6 +11,9 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    groups:
+      alloy:
+        patterns: ["alloy-*"]
   - package-ecosystem: "rust-toolchain"
     directory: "/"
     schedule:
