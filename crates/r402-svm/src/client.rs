@@ -55,6 +55,9 @@ pub struct ExactSvmClient {
 /// Invalid client-mechanism configuration.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ConfigError {
+    /// The compute-unit price exceeds the sponsor ceiling.
+    #[error("compute unit price exceeds the sponsor ceiling")]
+    ComputeUnitPriceTooHigh,
     /// The fixed scheme literal failed core validation.
     #[error("invalid exact scheme literal")]
     Scheme,
@@ -71,12 +74,16 @@ impl ExactSvmClient {
     /// Creates a client mechanism.
     ///
     /// # Errors
-    /// Returns [`ConfigError`] if the fixed scheme literal is invalid.
+    /// Returns [`ConfigError`] if the compute-unit price is above the sponsor
+    /// ceiling or the fixed scheme literal is invalid.
     pub fn new(
         signer: Arc<dyn Signer>,
         provider: Arc<dyn Provider>,
         config: ClientConfig,
     ) -> Result<Self, ConfigError> {
+        if config.compute_unit_price > crate::MAX_SPONSORED_COMPUTE_UNIT_PRICE {
+            return Err(ConfigError::ComputeUnitPriceTooHigh);
+        }
         Ok(Self {
             scheme: "exact".parse().map_err(|_| ConfigError::Scheme)?,
             signer,

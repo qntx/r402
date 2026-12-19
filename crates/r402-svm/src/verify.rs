@@ -39,7 +39,7 @@ impl Default for Policy {
     fn default() -> Self {
         Self {
             max_compute_units: 400_000,
-            max_compute_unit_price: 5_000_000,
+            max_compute_unit_price: crate::MAX_SPONSORED_COMPUTE_UNIT_PRICE,
             max_signers: 2,
             max_splits: 0,
             ata_creation_sponsored: false,
