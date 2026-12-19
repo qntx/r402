@@ -717,16 +717,6 @@ impl UptoEvmPayload {
             Self::Permit2(payload) => payload.permit2_authorization.from,
         }
     }
-
-    /// Canonical payload object.
-    #[must_use]
-    #[cfg(test)]
-    pub(crate) fn to_object(&self) -> Object {
-        match self {
-            Self::Eip3009(payload) => payload.to_object(),
-            Self::Permit2(payload) => payload.to_object(),
-        }
-    }
 }
 
 fn invalid_payload(message: &'static str) -> Rejection {

@@ -405,7 +405,7 @@ mod tests {
             .payload;
         let decoded = UptoEip3009Payload::decode(&payload).unwrap();
         let auth = decoded.authorization;
-        assert_eq!(auth.to, crate::networks::UPTO_ERC3009_PROXY);
+        assert_eq!(auth.to, UPTO_ERC3009_PROXY);
         assert_eq!(auth.from, client.signer.address());
         assert_eq!(auth.value, U256::from(10_000_u64));
         assert_eq!(auth.valid_after, U256::from(9_400_u64));
@@ -413,7 +413,7 @@ mod tests {
         assert_eq!(decoded.salt, B256::from([7; 32]));
         assert_eq!(
             auth.nonce,
-            crate::wire::upto_eip3009_nonce_commitment(
+            upto_eip3009_nonce_commitment(
                 84532,
                 address(&requirements(None).asset, "asset").unwrap(),
                 address(&requirements(None).pay_to, "payTo").unwrap(),

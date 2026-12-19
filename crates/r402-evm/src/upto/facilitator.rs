@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use alloy_primitives::{Address, B256, U256};
+use alloy_primitives::{Address, B256, Bytes, U256};
 use r402_core::BoxFuture;
 use r402_core::amount::Amount;
 use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
@@ -19,9 +19,12 @@ use crate::error::{ExactEvmError, UptoEvmError};
 use crate::networks::PERMIT2;
 use crate::provider::{CallRequest, SendRejection};
 use crate::submitter::{SignedTx, TxRequest};
-use crate::upto::settle::{decode_upto_transfer_expectation, proven_settled_amount};
+use crate::upto::settle::{
+    decode_upto_eip3009_expectation, decode_upto_transfer_expectation, eip3009_settlement_proven,
+    proven_settled_amount,
+};
 use crate::upto::verify::{UptoEvmFacilitator, UptoVerifyPhase, decode_pure};
-use crate::wire::UptoPermit2Payload;
+use crate::wire::{UptoEvmPayload, UptoPermit2Payload};
 
 #[derive(Debug, thiserror::Error)]
 enum SettlementFault {
@@ -35,7 +38,9 @@ enum SettlementFault {
 
 struct UptoPrepared {
     tx: SignedTx,
+    /// The first instant at which the payment can no longer land.
     valid_until: u64,
+    eip3009: bool,
 }
 
 fn unexpected(message: &'static str) -> Rejection {
@@ -70,7 +75,7 @@ fn invalid_payload() -> Rejection {
 
 fn payload_parts(
     request: &PaymentRequest,
-) -> Result<(u64, UptoPermit2Payload, Address), Rejection> {
+) -> Result<(u64, UptoEvmPayload, Address), Rejection> {
     let network = &request.payment_requirements.network;
     let chain_id = crate::networks::chain_id(network).ok_or_else(invalid_payload)?;
     let decoded = decode_pure(request, chain_id)?;
@@ -87,6 +92,67 @@ fn deadline(payload: &UptoPermit2Payload) -> u64 {
         .permit2_authorization
         .deadline
         .saturating_to::<u64>()
+}
+
+/// The first instant at which the payment can no longer land on chain:
+/// `deadline + 1` for the inclusive Permit2 deadline, `validBefore` itself
+/// for the exclusive ERC-3009 bound.
+fn first_invalid_instant(payload: &UptoEvmPayload) -> u64 {
+    match payload {
+        UptoEvmPayload::Permit2(payload) => deadline(payload).saturating_add(1),
+        UptoEvmPayload::Eip3009(payload) => payload.authorization.valid_before.saturating_to::<u64>(),
+    }
+}
+
+/// The facilitator account the method binds as settler.
+const fn bound_facilitator(payload: &UptoEvmPayload, declared: Address) -> Address {
+    match payload {
+        UptoEvmPayload::Permit2(payload) => payload.permit2_authorization.witness.facilitator,
+        UptoEvmPayload::Eip3009(_) => declared,
+    }
+}
+
+/// The settlement expectation of one mined upto transaction, keyed by the
+/// canonical proxy it calls.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum UptoExpectation {
+    Permit2(crate::upto::settle::UptoTransferExpectation),
+    Eip3009(crate::upto::settle::UptoEip3009Expectation),
+}
+
+impl UptoExpectation {
+    fn decode(target: Address, input: &Bytes) -> Option<Self> {
+        decode_upto_transfer_expectation(target, input)
+            .map(Self::Permit2)
+            .or_else(|| decode_upto_eip3009_expectation(target, input).map(Self::Eip3009))
+    }
+
+    const fn payer(&self) -> Address {
+        match self {
+            Self::Permit2(expectation) => expectation.payer,
+            Self::Eip3009(expectation) => expectation.payer,
+        }
+    }
+
+    /// The amount the receipt proves, if and only if it exactly matches the
+    /// method's receipt-proof ruling.
+    fn proven_amount(&self, receipt: &crate::provider::Receipt) -> Option<U256> {
+        match self {
+            Self::Permit2(expectation) => proven_settled_amount(receipt, expectation)
+                .filter(|value| *value == expectation.amount),
+            Self::Eip3009(expectation) => {
+                eip3009_settlement_proven(receipt, expectation).then_some(expectation.amount)
+            }
+        }
+    }
+}
+
+fn expiry_rejection(eip3009: bool) -> Rejection {
+    if eip3009 {
+        Rejection::new(&ExactEvmError::AuthorizationValidBefore)
+    } else {
+        Rejection::new(&ExactEvmError::Permit2DeadlineExpired)
+    }
 }
 
 fn upto_kind_extra(account: Address) -> Object {
@@ -139,12 +205,23 @@ impl FacilitatorMechanism for UptoEvmFacilitator {
 impl Settlement for UptoEvmFacilitator {
     fn key(&self, request: &PaymentRequest) -> Result<SettlementKey, Rejection> {
         let (chain_id, payload, payer) = payload_parts(request)?;
-        Ok(SettlementKey::new(format!(
-            "upto-evm-permit2:{chain_id}:{}:{}:{}",
-            PERMIT2.to_string().to_ascii_lowercase(),
-            hex_address(payer),
-            payload.permit2_authorization.nonce
-        )))
+        let key = match &payload {
+            UptoEvmPayload::Permit2(payload) => format!(
+                "upto-evm-permit2:{chain_id}:{}:{}:{}",
+                PERMIT2.to_string().to_ascii_lowercase(),
+                hex_address(payer),
+                payload.permit2_authorization.nonce
+            ),
+            UptoEvmPayload::Eip3009(payload) => format!(
+                "upto-evm-eip3009:{chain_id}:{}:{}:{:#x}",
+                hex_address(crate::wire::requirements_address(
+                    &request.payment_requirements.asset
+                )?),
+                hex_address(payer),
+                payload.authorization.nonce
+            ),
+        };
+        Ok(SettlementKey::new(key))
     }
 
     fn valid_until(
@@ -152,8 +229,9 @@ impl Settlement for UptoEvmFacilitator {
         request: &PaymentRequest,
     ) -> Result<r402_core::time::UnixTime, Rejection> {
         let (_, payload, _) = payload_parts(request)?;
-        Ok(r402_core::time::UnixTime::from_secs(deadline(&payload))
-            .saturating_add(std::time::Duration::from_secs(1)))
+        Ok(r402_core::time::UnixTime::from_secs(
+            first_invalid_instant(&payload),
+        ))
     }
 
     fn prepare<'a>(
@@ -182,12 +260,10 @@ impl Settlement for UptoEvmFacilitator {
             let chain = &self.chain;
             let provider = Arc::clone(&chain.provider);
             let submitter = Arc::clone(&self.submitter);
-            let facilitator = verification
-                .decoded
-                .payload
-                .permit2_authorization
-                .witness
-                .facilitator;
+            let facilitator = bound_facilitator(
+                &verification.decoded.payload,
+                verification.decoded.facilitator,
+            );
             let call = verification.settlement;
             let gas_request = CallRequest {
                 from: Some(facilitator),
@@ -221,13 +297,18 @@ impl Settlement for UptoEvmFacilitator {
                 .await?;
             let reference = TxRef::new(tx.hash().to_string())
                 .map_err(|_| Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference))?;
-            let valid_until = deadline(&verification.decoded.payload);
+            let valid_until = first_invalid_instant(&verification.decoded.payload);
+            let eip3009 = matches!(verification.decoded.payload, UptoEvmPayload::Eip3009(_));
             Ok(Ok(Prepare::Transaction(Prepared::new(
                 Broadcast {
                     tx: reference,
                     payer: Some(payer.to_string()),
                 },
-                UptoPrepared { tx, valid_until },
+                UptoPrepared {
+                    tx,
+                    valid_until,
+                    eip3009,
+                },
             ))))
         })
     }
@@ -241,8 +322,8 @@ impl Settlement for UptoEvmFacilitator {
             let Some(payload) = prepared.payload::<UptoPrepared>() else {
                 return Ok(Err(unexpected("prepared payload type is not upto EVM")));
             };
-            if ctx.now.as_secs() > payload.valid_until {
-                return Ok(Err(Rejection::new(&ExactEvmError::Permit2DeadlineExpired)));
+            if ctx.now.as_secs() >= payload.valid_until {
+                return Ok(Err(expiry_rejection(payload.eip3009)));
             }
             let submitter = Arc::clone(&self.submitter);
             match submitter.send(&payload.tx, ctx).await? {
@@ -275,26 +356,27 @@ impl Settlement for UptoEvmFacilitator {
                 return Ok(Observation::NotYet);
             }
             let input = provider.transaction_input(hash).await?;
-            let decoded = input
-                .as_ref()
-                .and_then(|(target, input)| decode_upto_transfer_expectation(*target, input));
-            let rejection = || {
+            let rejection = |payer: Option<Address>| {
                 let base = Rejection::new(&ErrorCode::InvalidTransactionState);
-                match decoded {
-                    Some(expectation) => base.with_payer(expectation.payer.to_string()),
+                match payer {
+                    Some(payer) => base.with_payer(payer.to_string()),
                     None => base,
                 }
             };
+            // The method is identified by the proxy the transaction calls:
+            // the targets are distinct canonical singletons.
+            let decoded = input
+                .as_ref()
+                .and_then(|(target, input)| UptoExpectation::decode(*target, input));
+            let payer = decoded.as_ref().map(UptoExpectation::payer);
             if !receipt.status {
-                return Ok(Observation::Failed(rejection()));
+                return Ok(Observation::Failed(rejection(payer)));
             }
             let Some(expectation) = decoded else {
-                return Ok(Observation::Failed(rejection()));
+                return Ok(Observation::Failed(rejection(None)));
             };
-            let valid = proven_settled_amount(&receipt, &expectation)
-                .filter(|value| *value == expectation.amount);
-            let Some(value) = valid else {
-                return Ok(Observation::Failed(rejection()));
+            let Some(value) = expectation.proven_amount(&receipt) else {
+                return Ok(Observation::Failed(rejection(Some(expectation.payer()))));
             };
             let amount = value
                 .to_string()
@@ -378,7 +460,10 @@ mod tests {
         );
         let upto = prepared.payload::<UptoPrepared>().unwrap();
         assert_eq!(upto.tx.account(), FACILITATOR);
-        assert_eq!(upto.valid_until, 200);
+        assert_eq!(
+            upto.valid_until, 201,
+            "the inclusive deadline 200 first becomes invalid at 201"
+        );
         let requests = submitter.requests();
         assert_eq!(requests.len(), 1);
         assert_eq!(requests[0].from, Some(FACILITATOR));
@@ -618,11 +703,11 @@ mod tests {
         assert_invalid_receipt(wrong_token, 7_000);
 
         let mut wrong_payer = valid_receipt(7_000);
-        wrong_payer.logs[1].topics[1] = crate::upto::testutil::topic(OTHER_ACCOUNT);
+        wrong_payer.logs[1].topics[1] = topic(OTHER_ACCOUNT);
         assert_invalid_receipt(wrong_payer, 7_000);
 
         let mut wrong_recipient = valid_receipt(7_000);
-        wrong_recipient.logs[1].topics[2] = crate::upto::testutil::topic(OTHER_ACCOUNT);
+        wrong_recipient.logs[1].topics[2] = topic(OTHER_ACCOUNT);
         assert_invalid_receipt(wrong_recipient, 7_000);
 
         let mut short_data = valid_receipt(7_000);
@@ -664,4 +749,358 @@ mod tests {
         assert_eq!(rejection.code(), UptoEvmError::TransactionFailed.as_str());
         assert_eq!(rejection.payer(), Some(PAYER.to_string().as_str()));
     }
+    use crate::upto::testutil::{
+        EIP3009_SALT, eip3009_authorization, eip3009_input, eip3009_payload, eip3009_receipt,
+        eip3009_request, eip3009_settled_log, eip3009_settle_request, eip3009_valid_receipt,
+        topic,
+    };
+
+    fn eip3009_prepare(
+        facilitator: &UptoEvmFacilitator,
+        amount: &str,
+        now: u64,
+    ) -> Result<Prepare, Rejection> {
+        prepare_outcome(facilitator, &eip3009_settle_request(eip3009_payload(), amount), now)
+    }
+
+    /// req: SCHEME-UPTO-EVM-030, SCHEME-UPTO-EVM-031
+    #[test]
+    fn eip3009_key_and_valid_until_use_the_committed_nonce_and_exclusive_bound() {
+        let provider = Arc::new(TestProvider::default());
+        let (facilitator, _) = make_facilitator(provider);
+        let request = eip3009_request(eip3009_payload());
+        assert_eq!(
+            facilitator.key(&request).unwrap().as_str(),
+            format!(
+                "upto-evm-eip3009:84532:{}:{}:{:#x}",
+                ASSET.to_string().to_ascii_lowercase(),
+                PAYER.to_string().to_ascii_lowercase(),
+                eip3009_authorization().nonce,
+            )
+        );
+        assert_eq!(
+            facilitator.valid_until(&request).unwrap().as_secs(),
+            200,
+            "the exclusive validBefore is itself the first invalid instant: no +1"
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-042, SCHEME-UPTO-EVM-043, SCHEME-UPTO-EVM-044, SCHEME-UPTO-EVM-142, SCHEME-UPTO-EVM-143
+    #[test]
+    fn eip3009_prepare_signs_from_the_bound_account_with_the_charge() {
+        let provider = Arc::new(TestProvider::default());
+        let (facilitator, submitter) = make_facilitator(provider.clone());
+        let prepared = match eip3009_prepare(&facilitator, "7000", NOW) {
+            Ok(Prepare::Transaction(prepared)) => prepared,
+            other => panic!("expected a transaction, got {other:?}"),
+        };
+        let upto = prepared.payload::<UptoPrepared>().unwrap();
+        assert_eq!(upto.tx.account(), FACILITATOR);
+        assert_eq!(upto.valid_until, 200);
+        assert!(upto.eip3009);
+        let requests = submitter.requests();
+        assert_eq!(requests.len(), 1);
+        assert_eq!(requests[0].from, Some(FACILITATOR));
+        assert_eq!(requests[0].to, crate::networks::UPTO_ERC3009_PROXY);
+        assert_eq!(
+            provider.state().estimate_froms,
+            vec![Some(FACILITATOR)],
+            "gas estimation must use the bound facilitator as msg.sender"
+        );
+        let expectation =
+            decode_upto_eip3009_expectation(requests[0].to, &requests[0].data)
+                .expect("signed calldata must decode");
+        assert_eq!(expectation.amount, U256::from(7_000_u64));
+        assert_eq!(expectation.value, U256::from(10_000_u64));
+        assert_eq!(expectation.facilitator, FACILITATOR);
+        assert_eq!(expectation.token, ASSET);
+        assert_eq!(expectation.pay_to, PAY_TO);
+        assert_eq!(expectation.nonce, eip3009_authorization().nonce);
+    }
+
+    /// req: SCHEME-UPTO-EVM-041, SCHEME-UPTO-EVM-135
+    #[test]
+    fn eip3009_zero_prepare_is_no_charge_and_never_signs() {
+        let provider = Arc::new(TestProvider::default());
+        let (facilitator, submitter) = make_facilitator(provider.clone());
+        match eip3009_prepare(&facilitator, "0", NOW) {
+            Ok(Prepare::NoCharge { payer }) => {
+                assert_eq!(payer, Some(PAYER.to_string()));
+            }
+            other => panic!("expected no-charge preparation, got {other:?}"),
+        }
+        assert!(submitter.requests().is_empty());
+        assert_eq!(provider.state().estimate_calls, 0);
+    }
+
+    /// req: SCHEME-UPTO-EVM-030, SCHEME-UPTO-EVM-031
+    #[test]
+    fn eip3009_submit_refuses_at_valid_before_itself() {
+        let provider = Arc::new(TestProvider::default());
+        let (facilitator, _) = make_facilitator(provider.clone());
+        let prepared = match eip3009_prepare(&facilitator, "1", NOW) {
+            Ok(Prepare::Transaction(prepared)) => prepared,
+            other => panic!("expected a transaction, got {other:?}"),
+        };
+        assert!(
+            block_on(facilitator.submit(&prepared, &settle_ctx(199)))
+                .unwrap()
+                .is_ok(),
+            "validBefore - 1 still lands"
+        );
+        let outcome = block_on(facilitator.submit(&prepared, &settle_ctx(200))).unwrap();
+        let Err(rejection) = outcome else {
+            panic!("submission at validBefore accepted")
+        };
+        assert_eq!(
+            rejection.code(),
+            ExactEvmError::AuthorizationValidBefore.as_str(),
+            "validBefore is exclusive: the first invalid instant is validBefore itself"
+        );
+    }
+
+    fn observe_eip3009(
+        receipt_value: Option<crate::provider::Receipt>,
+        input: Option<(Address, Bytes)>,
+    ) -> Observation {
+        let provider = Arc::new(TestProvider::default());
+        provider.state.lock().unwrap().receipt = receipt_value;
+        provider.state.lock().unwrap().input = input;
+        let (facilitator, _) = make_facilitator(provider);
+        let tx = TxRef::new(B256::ZERO.to_string()).unwrap();
+        block_on(facilitator.observe(&tx, &settle_ctx(NOW))).unwrap()
+    }
+
+    fn valid_eip3009_input(amount: u64) -> (Address, Bytes) {
+        (
+            crate::networks::UPTO_ERC3009_PROXY,
+            eip3009_input(U256::from(amount)),
+        )
+    }
+
+    fn assert_eip3009_invalid(receipt_value: crate::provider::Receipt, amount: u64) {
+        let outcome = observe_eip3009(Some(receipt_value), Some(valid_eip3009_input(amount)));
+        let Observation::Failed(rejection) = outcome else {
+            panic!("invalid receipt shape confirmed: {outcome:?}")
+        };
+        assert_eq!(
+            rejection.code(),
+            ErrorCode::InvalidTransactionState.as_str()
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-047, SCHEME-UPTO-EVM-050, SCHEME-UPTO-EVM-156
+    #[test]
+    fn eip3009_observe_confirms_full_partial_and_self_pay_amounts() {
+        for (amount, note) in [(7_000_u64, "partial"), (10_000_u64, "full")] {
+            let outcome = observe_eip3009(
+                Some(eip3009_valid_receipt(amount)),
+                Some(valid_eip3009_input(amount)),
+            );
+            assert_eq!(
+                outcome,
+                Observation::Confirmed {
+                    amount: Some(amount.to_string().parse().unwrap())
+                },
+                "{note} charge"
+            );
+        }
+
+        // payTo == payer at amount == value / 2: the payment and refund legs
+        // are both proxy -> payer with the same value, and the multiset
+        // still matches exactly.
+        let half = U256::from(5_000_u64);
+        let value = U256::from(10_000_u64);
+        let nonce = crate::wire::upto_eip3009_nonce_commitment(
+            84_532,
+            ASSET,
+            PAYER,
+            FACILITATOR,
+            EIP3009_SALT,
+        );
+        let mut authorization = eip3009_authorization();
+        authorization.nonce = nonce;
+        let input = crate::upto::settle::upto_eip3009_settle(
+            ASSET,
+            &authorization,
+            PAYER,
+            FACILITATOR,
+            EIP3009_SALT,
+            half,
+            Bytes::from(vec![7; 65]),
+        );
+        let receipt = eip3009_receipt(vec![
+            eip3009_settled_log(ASSET, PAYER, PAYER, nonce, half, half),
+            transfer_log(ASSET, PAYER, crate::networks::UPTO_ERC3009_PROXY, value),
+            transfer_log(ASSET, crate::networks::UPTO_ERC3009_PROXY, PAYER, half),
+            transfer_log(ASSET, crate::networks::UPTO_ERC3009_PROXY, PAYER, half),
+        ]);
+        let outcome = observe_eip3009(
+            Some(receipt),
+            Some((crate::networks::UPTO_ERC3009_PROXY, input)),
+        );
+        assert_eq!(
+            outcome,
+            Observation::Confirmed {
+                amount: Some("5000".parse().unwrap())
+            },
+            "self-payment at exactly half the maximum confirms"
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-047, SCHEME-UPTO-EVM-048
+    #[test]
+    fn eip3009_observe_receipt_envelope_mismatches_fail() {
+        // Reverted transaction.
+        let mut reverted = eip3009_valid_receipt(7_000);
+        reverted.status = false;
+        assert_eip3009_invalid(reverted, 7_000);
+
+        // Wrong proxy target.
+        let mut wrong_target = eip3009_valid_receipt(7_000);
+        wrong_target.to = Some(PAY_TO);
+        assert_eip3009_invalid(wrong_target, 7_000);
+
+        // Wrong sender: not the bound facilitator.
+        let mut wrong_sender = eip3009_valid_receipt(7_000);
+        wrong_sender.from = OTHER_ACCOUNT;
+        assert_eip3009_invalid(wrong_sender, 7_000);
+
+        // No Settled at all.
+        let missing = eip3009_receipt(
+            eip3009_valid_receipt(7_000).logs[1..].to_vec(),
+        );
+        assert_eip3009_invalid(missing, 7_000);
+
+        // Two Settled events.
+        let mut doubled = eip3009_valid_receipt(7_000);
+        let duplicate = doubled.logs[0].clone();
+        doubled.logs.push(duplicate);
+        assert_eip3009_invalid(doubled, 7_000);
+
+        // A non-Settled proxy log instead.
+        let other_proxy_log = crate::provider::Log {
+            address: crate::networks::UPTO_ERC3009_PROXY,
+            topics: vec![B256::ZERO],
+            data: Bytes::new(),
+        };
+        let mut foreign = eip3009_valid_receipt(7_000);
+        foreign.logs[0] = other_proxy_log;
+        assert_eip3009_invalid(foreign, 7_000);
+    }
+
+    /// req: SCHEME-UPTO-EVM-156
+    #[test]
+    fn eip3009_observe_settled_field_mismatches_fail() {
+        let amount = U256::from(7_000_u64);
+        let refund = U256::from(3_000_u64);
+        let nonce = eip3009_authorization().nonce;
+        let transfers = eip3009_valid_receipt(7_000).logs[1..].to_vec();
+        let wrong_cases: Vec<crate::provider::Log> = vec![
+            eip3009_settled_log(PAY_TO, PAYER, PAY_TO, nonce, amount, refund),
+            eip3009_settled_log(ASSET, PAY_TO, PAY_TO, nonce, amount, refund),
+            eip3009_settled_log(ASSET, PAYER, PAYER, nonce, amount, refund),
+            eip3009_settled_log(ASSET, PAYER, PAY_TO, B256::ZERO, amount, refund),
+            eip3009_settled_log(ASSET, PAYER, PAY_TO, nonce, U256::from(6_999_u64), refund),
+            eip3009_settled_log(ASSET, PAYER, PAY_TO, nonce, amount, U256::from(2_999_u64)),
+        ];
+        for (index, log) in wrong_cases.into_iter().enumerate() {
+            let mut logs = vec![log];
+            logs.extend(transfers.clone());
+            assert_eip3009_invalid(eip3009_receipt(logs), 7_000);
+            eprintln!("settled field mismatch {index} failed as required");
+        }
+    }
+
+    /// req: SCHEME-UPTO-EVM-050, SCHEME-UPTO-EVM-053, SCHEME-UPTO-EVM-138
+    #[test]
+    fn eip3009_observe_transfer_multiset_mismatches_fail() {
+        let value = U256::from(10_000_u64);
+        let amount = U256::from(7_000_u64);
+        let refund = U256::from(3_000_u64);
+        let proxy = crate::networks::UPTO_ERC3009_PROXY;
+        let settled = eip3009_settled_log(
+            ASSET,
+            PAYER,
+            PAY_TO,
+            eip3009_authorization().nonce,
+            amount,
+            refund,
+        );
+        let pull = transfer_log(ASSET, PAYER, proxy, value);
+        let payment = transfer_log(ASSET, proxy, PAY_TO, amount);
+        let refund_leg = transfer_log(ASSET, proxy, PAYER, refund);
+
+        // Each leg missing.
+        assert_eip3009_invalid(
+            eip3009_receipt(vec![settled.clone(), payment.clone(), refund_leg.clone()]),
+            7_000,
+        );
+        assert_eip3009_invalid(
+            eip3009_receipt(vec![settled.clone(), pull.clone(), refund_leg.clone()]),
+            7_000,
+        );
+        assert_eip3009_invalid(
+            eip3009_receipt(vec![settled.clone(), pull.clone(), payment.clone()]),
+            7_000,
+        );
+
+        // An extra token Transfer anywhere in the receipt.
+        let mut extra = vec![
+            settled.clone(),
+            pull.clone(),
+            payment.clone(),
+            refund_leg.clone(),
+        ];
+        extra.push(transfer_log(ASSET, PAYER, OTHER_ACCOUNT, U256::from(1_u64)));
+        assert_eip3009_invalid(eip3009_receipt(extra), 7_000);
+
+        // Wrong values in each leg.
+        for leg in [
+            transfer_log(ASSET, PAYER, proxy, value - U256::from(1_u64)),
+            transfer_log(ASSET, proxy, PAY_TO, amount - U256::from(1_u64)),
+            transfer_log(ASSET, proxy, PAYER, refund - U256::from(1_u64)),
+        ] {
+            let mut logs = vec![settled.clone(), pull.clone(), payment.clone(), refund_leg.clone()];
+            let position = if leg.topics.get(1) == Some(&topic(PAYER)) && leg.topics.get(2) == Some(&topic(proxy)) {
+                1
+            } else if leg.topics.get(2) == Some(&topic(PAY_TO)) {
+                2
+            } else {
+                3
+            };
+            logs[position] = leg;
+            assert_eip3009_invalid(eip3009_receipt(logs), 7_000);
+        }
+
+        // A refund leg when the charge is full and no refund exists.
+        let mut full = eip3009_valid_receipt(10_000);
+        full.logs
+            .push(transfer_log(ASSET, proxy, PAYER, U256::from(1_u64)));
+        assert_eip3009_invalid(full, 10_000);
+
+        // Transfer logs from OTHER contracts are ignored, as are
+        // non-Transfer token logs.
+        let mut benign = eip3009_valid_receipt(7_000);
+        benign.logs.push(transfer_log(
+            OTHER_ACCOUNT,
+            PAYER,
+            OTHER_ACCOUNT,
+            U256::from(1_u64),
+        ));
+        benign.logs.push(crate::provider::Log {
+            address: ASSET,
+            topics: vec![B256::ZERO],
+            data: Bytes::new(),
+        });
+        let outcome = observe_eip3009(Some(benign), Some(valid_eip3009_input(7_000)));
+        assert_eq!(
+            outcome,
+            Observation::Confirmed {
+                amount: Some("7000".parse().unwrap())
+            },
+            "foreign-contract transfers and non-Transfer token logs are ignored"
+        );
+    }
+
 }

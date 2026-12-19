@@ -208,6 +208,10 @@ impl TypedData {
 
     /// The `eth_signTypedData_v4` JSON representation.
     #[must_use]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the JSON shape of each typed-data variant is kept linear and auditable in one function"
+    )]
     pub fn to_json(&self) -> Value {
         match self {
             Self::Eip3009 { domain, message } => json!({
