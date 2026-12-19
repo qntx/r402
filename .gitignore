@@ -6,4 +6,3 @@ fuzz/coverage/
 fuzz/corpus/*/*
 !fuzz/corpus/*/seed-*
 .DS_Store
-docs/

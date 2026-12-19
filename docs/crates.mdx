@@ -1,0 +1,24 @@
+---
+title: Crates
+description: Every r402 workspace member, its publication status, and its purpose.
+---
+
+The workspace members are listed in the order they appear in the root
+`Cargo.toml`. Purposes summarize each crate's crate-level documentation.
+
+| Crate | Publication | Purpose |
+| --- | --- | --- |
+| [`r402`](https://github.com/qntx/r402/tree/main/crates/r402) | publishable | Facade crate for the x402 protocol SDK. |
+| [`r402-transport`](https://github.com/qntx/r402/tree/main/crates/r402-transport) | publishable | The redacting HTTP transport seam used by r402 RPC clients. |
+| [`r402-conformance`](https://github.com/qntx/r402/tree/main/crates/r402-conformance) | `publish = false` | Requirement-linked tests and wire-vector replay for r402. |
+| [`r402-core`](https://github.com/qntx/r402/tree/main/crates/r402-core) | publishable | Sans-IO core of the x402 v2 payment protocol. |
+| [`r402-client`](https://github.com/qntx/r402/tree/main/crates/r402-client) | publishable | The runtime-agnostic x402 buyer engine. |
+| [`r402-evm`](https://github.com/qntx/r402/tree/main/crates/r402-evm) | publishable | The x402 `exact` scheme on EVM networks. |
+| [`r402-facilitator`](https://github.com/qntx/r402/tree/main/crates/r402-facilitator) | publishable | The runtime-agnostic x402 facilitator engine. |
+| [`r402-http`](https://github.com/qntx/r402/tree/main/crates/r402-http) | publishable | x402 HTTP transport adapters. |
+| [`r402-ledger-sql`](https://github.com/qntx/r402/tree/main/crates/r402-ledger-sql) | publishable | The settlement ledger state machine over a synchronous SQL connection seam. |
+| [`r402-ledger-sqlite`](https://github.com/qntx/r402/tree/main/crates/r402-ledger-sqlite) | publishable | A durable settlement ledger on SQLite. |
+| [`r402-server`](https://github.com/qntx/r402/tree/main/crates/r402-server) | publishable | The runtime-agnostic x402 resource-server engine. |
+| [`r402-svm`](https://github.com/qntx/r402/tree/main/crates/r402-svm) | publishable | The Solana `exact` payment mechanism for x402. |
+| [`r402-testkit`](https://github.com/qntx/r402/tree/main/crates/r402-testkit) | `publish = false` | Test support for r402. |
+| [`r402-wasm-example`](https://github.com/qntx/r402/tree/main/crates/r402-wasm-example) | `publish = false` | Proof that the r402 RPC stacks run on `wasm32-unknown-unknown`. |
