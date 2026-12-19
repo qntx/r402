@@ -26,6 +26,7 @@ confidence-threshold   = 0.93
 [bans]
 multiple-versions = "warn"
 wildcards         = "deny"
+highlight         = "all"
 # Cooldown exception: pin-project-lite 0.2.19, published 2026-12-02, is
 # accepted before the usual seven-day cooldown because every earlier 0.2.x
 # release was yanked on 2026-12-02 for soundness
