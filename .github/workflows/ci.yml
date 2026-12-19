@@ -184,8 +184,14 @@ jobs:
         env:
           R402_REQUIRE_ANVIL: "1"
         run: cargo test -p r402-evm --all-features --test chain -- --nocapture
+      - name: Run the upto EVM chain tests
+        env:
+          R402_REQUIRE_ANVIL: "1"
+        run: cargo test -p r402-evm --all-features --test upto_chain -- --nocapture
       - name: Run the EVM e2e smoke
         run: R402_E2E_MECHANISM=evm bash e2e/smoke.sh
+      - name: Run the upto EVM e2e smoke
+        run: R402_E2E_MECHANISM=evm R402_E2E_SCHEME=upto bash e2e/smoke.sh
 
   svm-chain:
     name: SVM validator chain tests
