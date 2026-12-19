@@ -127,3 +127,12 @@ The format is based on [Keep a Changelog]; this project follows
   decimal-string amount form: zero in any leading-zero form, and the numeric
   ordering of values up to 78 digits. `Amount` still does not implement
   `Ord`/`PartialOrd`, because equality is on the string form.
+
+### Fixed
+
+- Align exact EVM Permit2 ledger retention with Permit2's inclusive deadline
+  by keeping keys through `deadline + 1` (saturating) instead of expiring at
+  the start of the final valid second. The double-settlement boundary is
+  latent rather than reachable in the current exact facilitator because exact
+  verification keeps the reference implementations' six-second propagation
+  margin and rejects new preparations within that window.

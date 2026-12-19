@@ -24,7 +24,7 @@ use crate::upto::settle::{
     proven_settled_amount,
 };
 use crate::upto::verify::{UptoEvmFacilitator, UptoVerifyPhase, decode_pure};
-use crate::wire::{UptoEvmPayload, UptoPermit2Payload};
+use crate::wire::UptoEvmPayload;
 
 #[derive(Debug, thiserror::Error)]
 enum SettlementFault {
@@ -85,19 +85,14 @@ fn hex_address(address: Address) -> String {
     address.to_string().to_ascii_lowercase()
 }
 
-fn deadline(payload: &UptoPermit2Payload) -> u64 {
-    payload
-        .permit2_authorization
-        .deadline
-        .saturating_to::<u64>()
-}
-
 /// The first instant at which the payment can no longer land on chain:
 /// `deadline + 1` for the inclusive Permit2 deadline, `validBefore` itself
 /// for the exclusive ERC-3009 bound.
 fn first_invalid_instant(payload: &UptoEvmPayload) -> u64 {
     match payload {
-        UptoEvmPayload::Permit2(payload) => deadline(payload).saturating_add(1),
+        UptoEvmPayload::Permit2(payload) => {
+            crate::permit2::valid_until(payload.permit2_authorization.deadline)
+        }
         UptoEvmPayload::Eip3009(payload) => {
             payload.authorization.valid_before.saturating_to::<u64>()
         }
