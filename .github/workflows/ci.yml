@@ -131,6 +131,16 @@ jobs:
       rust-version: ${{ needs.toolchain.outputs.nightly }}
 
   conformance:
+    uses: qntx/workflows/.github/workflows/ci-conformance.yml@76ec0e17dfd0d8ebada5dbb7e995a67f6dfb80ea # main (pre-v4.1.0; replace with the v4.1.0 release commit before merge)
+    permissions:
+      contents: read
+    with:
+      languages: rust
+      license-policy: rust-dual
+      release-kinds: crates
+      strictness: enforce
+
+  repo-checks:
     name: reqcheck, dep direction, readme, census, public API
     needs: toolchain
     runs-on: ubuntu-latest
@@ -207,7 +217,7 @@ jobs:
 
   gate:
     if: always()
-    needs: [taplo, ci, toolchain, nightly-lint, wasm32, wasm-node, fuzz, conformance, evm-chain, svm-chain]
+    needs: [taplo, ci, toolchain, nightly-lint, wasm32, wasm-node, fuzz, conformance, repo-checks, evm-chain, svm-chain]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
