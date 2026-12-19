@@ -47,6 +47,7 @@ use r402_core::wire::{
 use r402_evm::client::{ExactEvmClient, LocalSigner, Signer as _};
 use r402_evm::eip712::TypedData;
 use r402_evm::entropy::Entropy;
+use r402_evm::error::ExactEvmError;
 use r402_evm::networks::{ERC6492_MAGIC, EXACT_PERMIT2_PROXY, MULTICALL3, PERMIT2};
 use r402_evm::provider::Provider;
 use r402_evm::rpc::{RpcConfig, RpcProvider};
@@ -1607,8 +1608,9 @@ fn permit2_proxy_rejects_an_altered_witness_recipient() {
     });
 }
 
+/// req: CORE-145, CORE-061, CORE-062, CORE-065
 #[test]
-fn node_insufficient_funds_rejection_releases_key_and_retry_succeeds() {
+fn facilitator_insufficient_balance_is_rejected_and_the_nonce_is_reused() {
     block_on(async {
         let Some(harness) = ChainHarness::start().await else {
             skipped_or_required();
@@ -1619,10 +1621,12 @@ fn node_insufficient_funds_rejection_releases_key_and_retry_succeeds() {
         let payer = signer.address();
         let amount = U256::from(10_000_u64);
         harness.mint(token, payer, amount).await;
+        let facilitator = DEPLOYER_ACCOUNT;
+        let before = transaction_count(&harness.anvil.url, facilitator, true).await;
         rpc(
             &harness.anvil.url,
             "anvil_setBalance",
-            json!([DEPLOYER_ACCOUNT.to_string(), "0x0"]),
+            json!([facilitator.to_string(), "0x0"]),
         )
         .await;
         let requirements = requirements(&harness.network, token, 10_000);
@@ -1630,20 +1634,27 @@ fn node_insufficient_funds_rejection_releases_key_and_retry_succeeds() {
         let request = make_request(&requirements, payload);
         let rejected = harness.settle_once(&request, 10).await;
         assert!(!rejected.success, "unexpected success: {rejected:?}");
-        assert_eq!(error_code(&rejected), "unexpected_settle_error");
         assert_eq!(
-            rejected.error_message.as_deref(),
-            Some("send rejected: insufficient funds")
+            error_code(&rejected),
+            ExactEvmError::FacilitatorInsufficientBalance.as_str()
         );
+        assert_eq!(rejected.error_message, None);
+        assert_eq!(rejected.payer.as_deref(), Some(payer.to_string().as_str()));
         assert!(rejected.transaction.is_empty());
+        assert_eq!(
+            transaction_count(&harness.anvil.url, facilitator, true).await,
+            before
+        );
 
         rpc(
             &harness.anvil.url,
             "anvil_setBalance",
-            json!([DEPLOYER_ACCOUNT.to_string(), "0xde0b6b3a7640000"]),
+            json!([facilitator.to_string(), "0xde0b6b3a7640000"]),
         )
         .await;
-        assert_settled_transfer(&harness, &request, token, payer, amount).await;
+        let settled = assert_settled_transfer(&harness, &request, token, payer, amount).await;
+        let hash = settled.transaction.parse().unwrap();
+        assert_eq!(transaction_nonce(&harness.anvil.url, hash).await, before);
     });
 }
 
