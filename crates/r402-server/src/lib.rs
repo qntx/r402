@@ -33,5 +33,6 @@ mod engine;
 
 pub use engine::{
     Authorized, Begin, BuildError, CacheConfig, FacilitatorPort, Offer, Presented, Randomness,
-    ResourceServer, ResourceServerBuilder, Route, ServerConfig, Settled, Settlement,
+    ResourceServer, ResourceServerBuilder, Route, ServerConfig, SettleAmountError, Settled,
+    Settlement,
 };

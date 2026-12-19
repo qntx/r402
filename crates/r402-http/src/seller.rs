@@ -13,6 +13,7 @@ use http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use http::{HeaderMap, HeaderName, HeaderValue, Method, Request, Response, StatusCode};
 use http_body::Body;
 use http_body_util::{BodyExt, Full, Limited};
+use r402_core::amount::Amount;
 use r402_core::error::ErrorCode;
 use r402_core::header;
 use r402_core::limits::MAX_HEADER_BYTES;
@@ -25,6 +26,17 @@ pub type BoxError = Box<dyn Error + Send + Sync + 'static>;
 
 /// The uniform response body type of the layer.
 pub type ResponseBody = http_body_util::combinators::UnsyncBoxBody<Bytes, BoxError>;
+
+/// The actual amount an authorization-flow handler chooses to settle.
+///
+/// A handler inserts this extension into its response. The payment layer
+/// always removes it before the response leaves the layer, so it never
+/// reaches the buyer, and passes it to `Authorized::settle`. Outside the
+/// authorization flow (an upfront payment, already settled before the
+/// handler runs) the value is removed and ignored. The amount is in atomic
+/// units only; string price forms are not involved.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SettleAmount(pub Amount);
 
 /// `PAYMENT-SIGNATURE`.
 pub(crate) const PAYMENT_SIGNATURE: HeaderName = HeaderName::from_static("payment-signature");
@@ -286,10 +298,14 @@ where
             Ok(empty_response(StatusCode::INTERNAL_SERVER_ERROR))
         }
         Begin::Authorized(authorized) => {
-            let response = match call_inner_raw(inner, request).await {
+            let mut response = match call_inner_raw(inner, request).await {
                 Ok(response) => response,
                 Err(error) => return Err(error),
             };
+            let settle_amount = response
+                .extensions_mut()
+                .remove::<SettleAmount>()
+                .map(|amount| amount.0);
             if response.status().is_client_error() || response.status().is_server_error() {
                 authorized.abandon();
                 return Ok(touched(box_response(response)));
@@ -299,7 +315,10 @@ where
                 authorized.abandon();
                 return Ok(empty_response(StatusCode::INTERNAL_SERVER_ERROR));
             };
-            match authorized.settle().await {
+            let Ok(settlement) = authorized.settle(settle_amount).await else {
+                return Ok(empty_response(StatusCode::INTERNAL_SERVER_ERROR));
+            };
+            match settlement {
                 Settlement::Settled(receipt) => Ok(paid_response(parts, bytes, &receipt)),
                 Settlement::Refused(settlement) | Settlement::Pending(settlement) => {
                     let status = if settlement.error_reason.as_deref()
@@ -316,10 +335,11 @@ where
         }
         Begin::Settled(settled) => {
             let receipt = settled.receipt().clone();
-            let response = match call_inner_raw(inner, request).await {
+            let mut response = match call_inner_raw(inner, request).await {
                 Ok(response) => response,
                 Err(error) => return Err(error),
             };
+            let _ignored_settle_amount = response.extensions_mut().remove::<SettleAmount>();
             let (parts, body) = response.into_parts();
             if binding.streaming {
                 let mut streaming_response = Response::from_parts(parts, body);

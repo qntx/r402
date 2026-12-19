@@ -64,5 +64,5 @@ pub use remote::{RemoteConfig, RemoteFacilitator};
 #[cfg(feature = "server")]
 pub use seller::{
     ALLOW_HEADERS, BoxError, EXPOSE_HEADERS, LayerConfig, PaymentLayer, PaymentService,
-    ResponseBody, Routes,
+    ResponseBody, Routes, SettleAmount,
 };

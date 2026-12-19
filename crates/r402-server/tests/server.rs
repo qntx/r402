@@ -27,6 +27,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use r402_core::BoxFuture;
+use r402_core::amount::Amount;
 use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
 use r402_core::flow::{FlowDeclaration, MethodFlows, PaymentFlow};
 use r402_core::mechanism::{FacilitatorMechanism, RequirementsError, ServerMechanism};
@@ -43,8 +44,8 @@ use r402_core::wire::{
 };
 use r402_facilitator::{Facilitator, FacilitatorBuilder, Reply, Runtime};
 use r402_server::{
-    Begin, BuildError, CacheConfig, FacilitatorPort, Offer, Presented, Randomness, ResourceServer,
-    Route, ServerConfig, Settlement,
+    Authorized, Begin, BuildError, CacheConfig, FacilitatorPort, Offer, Presented, Randomness,
+    ResourceServer, Route, ServerConfig, SettleAmountError, Settlement,
 };
 use r402_testkit::fake::{FakeMechanism, FakeServer, NETWORK, request};
 use r402_testkit::runtime::{ManualRuntime, yield_now};
@@ -185,6 +186,7 @@ struct Port {
     settle_calls: AtomicUsize,
     settle_times: Mutex<Vec<UnixTime>>,
     settle_keys: Mutex<Vec<String>>,
+    settle_requests: Mutex<Vec<PaymentRequest>>,
     clock: Arc<ManualClock>,
 }
 
@@ -199,6 +201,7 @@ impl Port {
             settle_calls: AtomicUsize::new(0),
             settle_times: Mutex::new(Vec::new()),
             settle_keys: Mutex::new(Vec::new()),
+            settle_requests: Mutex::new(Vec::new()),
             clock,
         }
     }
@@ -240,7 +243,7 @@ impl FacilitatorPort for Port {
 
     fn settle<'a>(
         &'a self,
-        _request: &'a PaymentRequest,
+        request: &'a PaymentRequest,
         claimant: &'a ClaimantKey,
     ) -> BoxFuture<'a, Result<SettleResponse, Fault>> {
         self.settle_calls.fetch_add(1, Ordering::SeqCst);
@@ -249,6 +252,7 @@ impl FacilitatorPort for Port {
             .lock()
             .unwrap()
             .push(claimant.as_str().to_owned());
+        self.settle_requests.lock().unwrap().push(request.clone());
         let step = self.settle.lock().unwrap().pop_front();
         Box::pin(answer(step, settle_success()))
     }
@@ -272,12 +276,20 @@ fn make_fixture(route: Route) -> Fixture {
 }
 
 fn fixture_with_config(route: Route, config: ServerConfig) -> Fixture {
+    fixture_with_mechanism(route, config, Arc::new(FakeServer::new().unwrap()))
+}
+
+fn fixture_with_mechanism(
+    route: Route,
+    config: ServerConfig,
+    mechanism: Arc<dyn ServerMechanism>,
+) -> Fixture {
     let clock = Arc::new(ManualClock::new(START));
     let runtime = ManualRuntime::new(clock.clone());
     let port = Arc::new(Port::new(clock.clone()));
     let server = ResourceServer::builder(port.clone(), clock.clone(), clock.clone(), randomness())
         .config(config)
-        .mechanism(Arc::new(FakeServer::new().unwrap()))
+        .mechanism(mechanism)
         .route("r", route)
         .build()
         .unwrap();
@@ -573,8 +585,8 @@ fn authorization_verify_outcomes_and_authorized_lifecycle() {
             panic!("expected authorized");
         };
         assert_eq!(authorized.requirements().amount.as_str(), "1000");
-        let settlement = authorized.settle().await;
-        assert!(matches!(settlement, Settlement::Settled(_)));
+        let settlement = authorized.settle(None).await;
+        assert!(matches!(settlement, Ok(Settlement::Settled(_))));
         server
             .begin("r", Presented::Payload(payload("abandon")))
             .await
@@ -597,6 +609,94 @@ fn authorization_verify_outcomes_and_authorized_lifecycle() {
     let calls = fixture.port.settle_calls.load(Ordering::SeqCst);
     drop(authorized);
     assert_eq!(fixture.port.settle_calls.load(Ordering::SeqCst), calls);
+}
+
+fn authorized_begin(fixture: &Fixture, nonce: &str) -> Authorized {
+    let server = fixture.server.clone();
+    let payment = matched_payload(fixture, nonce);
+    fixture.runtime.block_on(async move {
+        let begin = server.begin("r", Presented::Payload(payment)).await;
+        let Begin::Authorized(authorized) = begin else {
+            panic!("expected authorized");
+        };
+        authorized
+    })
+}
+
+#[test]
+fn authorized_settle_none_charges_the_matched_maximum() {
+    let fixture = make_fixture(route(PaymentFlow::Authorization));
+    let authorized = authorized_begin(&fixture, "settle-maximum");
+    let settlement = fixture
+        .runtime
+        .block_on(async move { authorized.settle(None).await })
+        .unwrap();
+    assert!(matches!(settlement, Settlement::Settled(_)));
+    let requests = fixture.port.settle_requests.lock().unwrap();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0].payment_requirements.amount.as_str(), "1000");
+    assert_eq!(requests[0].payment_payload.accepted.amount.as_str(), "1000");
+}
+
+#[test]
+fn upto_settle_amount_reaches_the_facilitator_and_the_retry_reuses_it() {
+    let fixture = fixture_with_mechanism(
+        route(PaymentFlow::Authorization),
+        ServerConfig::default(),
+        Arc::new(FakeServer::upto().unwrap()),
+    );
+    fixture
+        .port
+        .push_settle(Step::Value(settle_failure(ErrorCode::SettlementPending)));
+    let authorized = authorized_begin(&fixture, "settle-amount");
+    let settlement = fixture
+        .runtime
+        .block_on(async move { authorized.settle(Some(Amount::from(250_u64))).await })
+        .unwrap();
+    assert!(matches!(settlement, Settlement::Settled(_)));
+    let requests = fixture.port.settle_requests.lock().unwrap();
+    assert_eq!(requests.len(), 2, "the pending answer is reconciled once");
+    assert_eq!(
+        requests[0], requests[1],
+        "the retry reuses the same request"
+    );
+    for request in requests.iter() {
+        assert_eq!(request.payment_requirements.amount.as_str(), "250");
+        assert_eq!(request.payment_payload.accepted.amount.as_str(), "1000");
+    }
+}
+
+#[test]
+fn invalid_settle_amounts_error_before_any_facilitator_call() {
+    let fixed = make_fixture(route(PaymentFlow::Authorization));
+    let authorized = authorized_begin(&fixed, "fixed-amount");
+    let error = fixed
+        .runtime
+        .block_on(async move { authorized.settle(Some(Amount::from(1_u64))).await })
+        .unwrap_err();
+    assert_eq!(error, SettleAmountError::NotUpTo);
+    assert_eq!(fixed.port.settle_calls.load(Ordering::SeqCst), 0);
+
+    let upto = fixture_with_mechanism(
+        route(PaymentFlow::Authorization),
+        ServerConfig::default(),
+        Arc::new(FakeServer::upto().unwrap()),
+    );
+    let authorized = authorized_begin(&upto, "above-maximum");
+    let requested: Amount = "01001".parse().unwrap();
+    let requested_input = requested.clone();
+    let error = upto
+        .runtime
+        .block_on(async move { authorized.settle(Some(requested_input)).await })
+        .unwrap_err();
+    assert_eq!(
+        error,
+        SettleAmountError::AboveMaximum {
+            maximum: Amount::from(1000_u64),
+            requested,
+        }
+    );
+    assert_eq!(upto.port.settle_calls.load(Ordering::SeqCst), 0);
 }
 
 #[test]
