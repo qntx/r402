@@ -2,14 +2,14 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use r402_core::amount::Amount;
-use r402_core::mechanism::{ClientMechanism, FacilitatorMechanism, ServerMechanism};
+use r402_core::mechanism::ClientMechanism;
 use r402_core::network::Network;
 use r402_core::price::{AssetAmount, Price};
 use r402_core::time::Clock;
 use r402_server::Offer;
 use zeroize::Zeroizing;
 
-use super::required;
+use super::{FacilitatorRegistrations, HarnessRoute, ServerHarness, required};
 
 fn svm_rpc_config() -> r402_svm::rpc::RpcConfig {
     r402_svm::rpc::RpcConfig {
@@ -20,9 +20,7 @@ fn svm_rpc_config() -> r402_svm::rpc::RpcConfig {
     }
 }
 
-pub fn facilitator(
-    clock: Arc<dyn Clock>,
-) -> Result<(Network, Arc<dyn FacilitatorMechanism>), ExitCode> {
+pub fn facilitator(clock: Arc<dyn Clock>) -> Result<FacilitatorRegistrations, ExitCode> {
     use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
     use r402_svm::rpc::{RpcClient, RpcSubmitter};
     use r402_svm::signer::LocalSigner;
@@ -55,10 +53,10 @@ pub fn facilitator(
         FacilitatorConfig::default(),
     )
     .expect("svm facilitator mechanism");
-    Ok((network, Arc::new(mechanism)))
+    Ok(vec![(network, Arc::new(mechanism))])
 }
 
-pub fn server() -> Result<(Arc<dyn ServerMechanism>, Offer), ExitCode> {
+pub fn server() -> Result<ServerHarness, ExitCode> {
     use r402_svm::networks::default_asset;
     use r402_svm::server::ExactSvmServer;
 
@@ -89,7 +87,14 @@ pub fn server() -> Result<(Arc<dyn ServerMechanism>, Offer), ExitCode> {
         max_timeout_seconds: 60,
         extra: None,
     };
-    Ok((Arc::new(mechanism), offer))
+    Ok(ServerHarness {
+        mechanisms: vec![Arc::new(mechanism)],
+        routes: vec![HarnessRoute {
+            path: "/protected",
+            offer,
+            settle_amount: None,
+        }],
+    })
 }
 
 /// Derives the network the configured RPC serves from its genesis hash:
@@ -127,7 +132,7 @@ async fn derive_network(url: &str) -> Result<Network, ExitCode> {
     format!("solana:{reference}").parse().map_err(|_| failure())
 }
 
-pub async fn client() -> Result<Arc<dyn ClientMechanism>, ExitCode> {
+pub async fn client() -> Result<Vec<Arc<dyn ClientMechanism>>, ExitCode> {
     use r402_svm::client::{ClientConfig, ExactSvmClient};
     use r402_svm::rpc::RpcClient;
     use r402_svm::signer::LocalSigner;
@@ -153,5 +158,5 @@ pub async fn client() -> Result<Arc<dyn ClientMechanism>, ExitCode> {
     );
     let mechanism = ExactSvmClient::new(signer, provider, ClientConfig::default())
         .expect("svm client mechanism");
-    Ok(Arc::new(mechanism))
+    Ok(vec![Arc::new(mechanism)])
 }

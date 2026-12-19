@@ -10,6 +10,7 @@
 use std::process::ExitCode;
 use std::sync::Arc;
 
+use r402_core::amount::Amount;
 use r402_core::mechanism::{ClientMechanism, FacilitatorMechanism, ServerMechanism};
 use r402_core::network::Network;
 use r402_core::time::Clock;
@@ -18,6 +19,30 @@ use r402_server::Offer;
 pub mod evm;
 pub mod fake;
 pub mod svm;
+
+/// One paid HTTP surface of the process harness.
+pub struct HarnessRoute {
+    /// Path mounted by the server process.
+    pub path: &'static str,
+    /// Payment offer served at the path.
+    pub offer: Offer,
+    /// Actual upto charge inserted by the handler.
+    pub settle_amount: Option<Amount>,
+}
+
+/// Server mechanisms and paid routes of one mechanism family.
+pub struct ServerHarness {
+    /// Server mechanism registrations.
+    pub mechanisms: Vec<Arc<dyn ServerMechanism>>,
+    /// Paid HTTP routes.
+    pub routes: Vec<HarnessRoute>,
+}
+
+/// One facilitator mechanism registration and the network it serves.
+pub type FacilitatorRegistration = (Network, Arc<dyn FacilitatorMechanism>);
+
+/// Facilitator mechanism registrations of one mechanism family.
+pub type FacilitatorRegistrations = Vec<FacilitatorRegistration>;
 
 pub enum Mechanism {
     Fake,
@@ -41,10 +66,7 @@ impl Mechanism {
         }
     }
 
-    pub fn facilitator(
-        &self,
-        clock: Arc<dyn Clock>,
-    ) -> Result<(Network, Arc<dyn FacilitatorMechanism>), ExitCode> {
+    pub fn facilitator(&self, clock: Arc<dyn Clock>) -> Result<FacilitatorRegistrations, ExitCode> {
         match self {
             Self::Fake => fake::facilitator(clock),
             Self::Evm => evm::facilitator(clock),
@@ -52,7 +74,7 @@ impl Mechanism {
         }
     }
 
-    pub fn server(&self) -> Result<(Arc<dyn ServerMechanism>, Offer), ExitCode> {
+    pub fn server(&self) -> Result<ServerHarness, ExitCode> {
         match self {
             Self::Fake => fake::server(),
             Self::Evm => evm::server(),
@@ -60,7 +82,7 @@ impl Mechanism {
         }
     }
 
-    pub async fn client(&self) -> Result<Arc<dyn ClientMechanism>, ExitCode> {
+    pub async fn client(&self) -> Result<Vec<Arc<dyn ClientMechanism>>, ExitCode> {
         match self {
             Self::Fake => fake::client(),
             Self::Evm => evm::client(),

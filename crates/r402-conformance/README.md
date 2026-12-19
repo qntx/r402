@@ -3,9 +3,10 @@
 `r402-conformance` — requirement-linked tests and wire-vector replay
 for r402 (`publish = false`).
 
-`requirements/in-scope.json` is the stage-1a slice of the research
-dossier's normative catalogue (every `CORE-*`, `HTTP-*` and `FAC-*`
-entry), vendored with its upstream commit by `vendor.py`.
+`requirements/in-scope.json` is the current implementation slice of the
+research dossier's normative catalogue (every `CORE-*`, `HTTP-*` and
+`FAC-*` entry plus the exact-EVM, exact-SVM, generic-upto and upto-EVM
+slices selected by `vendor.py`), vendored with its upstream commit.
 `requirements/ids.lock` gives every entry a persistent requirement ID:
 re-vendoring against a new upstream pin matches requirements by the
 hash of their whitespace-normalised quote, so renumbered-but-unchanged
@@ -47,6 +48,8 @@ example inconsistent) or that this implementation judges differently:
 | `GO-0039` | invalid | accept | invalid_exact_solana_payload_transaction_instructions_order -> invalid_exact_svm_payload_transaction_instructions_order: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
 | `GO-0040` | invalid | accept | invalid_exact_solana_payload_unknown_instruction -> invalid_exact_svm_payload_unknown_instruction: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
 | `GO-0041` | invalid | accept | invalid_exact_solana_payload_amount_mismatch -> invalid_exact_svm_payload_amount_mismatch: Go spelling of the invalid_exact_svm_ prefix (scheme_exact_svm.md §3.1) |
+| `GO-0047` | invalid | evm_outcome | reference-only code; r402-evm uses the core unsupported_scheme rejection |
+| `GO-0048` | invalid | evm_outcome | reference-only code; r402-evm uses the core invalid_network rejection |
 | `PY-0006` | invalid | evm_outcome | reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch |
 | `PY-0016` | invalid | evm_outcome | reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code |
 | `PY-0017` | invalid | evm_outcome | reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code |
@@ -56,6 +59,8 @@ example inconsistent) or that this implementation judges differently:
 | `PY-0041` | invalid | accept | invalid_exact_svm_payload_unknown_optional_instruction -> invalid_exact_svm_payload_unknown_instruction: deprecated positional TypeScript code (errors.ts: no longer returned); identity classification answers unknown_instruction |
 | `PY-0047` | invalid | accept | invalid_exact_svm_smart_wallet_fee_payer_not_isolated -> invalid_exact_svm_payload_transaction_fee_payer_transferring_funds: Python's static split path emits the Path 2 code; r402 Path 1 uses the Path 1 isolation code |
 | `PY-0048` | invalid | accept | transaction_simulation_failed -> invalid_exact_svm_transaction_simulation_failed: Python spelling |
+| `PY-0052` | invalid | evm_outcome | reference-only code; r402-evm uses the core unsupported_scheme rejection |
+| `PY-0053` | invalid | evm_outcome | reference-only code; r402-evm uses the core invalid_network rejection |
 | `TS-0001` | valid | reject (`invalid_payment_requirements`) | protocol v1 shape; v1 is a non-goal |
 | `TS-0005` | valid | reject (`invalid_x402_version`) | protocol v1 shape; v1 is a non-goal |
 | `TS-0008` | valid | reject (`invalid_payload`) | protocol v1 shape; v1 is a non-goal |
@@ -72,6 +77,8 @@ example inconsistent) or that this implementation judges differently:
 | `TS-0074` | invalid | evm_outcome | reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast |
 | `TS-0077` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
 | `TS-0081` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
+| `TS-0082` | invalid | evm_outcome | reference-only code; r402-evm uses the core unsupported_scheme rejection |
+| `TS-0083` | invalid | evm_outcome | reference-only code; r402-evm uses the core invalid_network rejection |
 | `TS-0091` | invalid | accept | invalid_exact_svm_network_mismatch -> invalid_payment_requirements: core check_accepted answers invalid_payment_requirements for an accepted/requirements network mismatch (Q5) |
 | `TS-0111` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
 | `TS-0112` | invalid | evm_outcome | reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast |
@@ -122,6 +129,7 @@ example inconsistent) or that this implementation judges differently:
 | `SPEC-SCHEME-EXACT-TRANSACTION-PROOF-005` | valid | reject (`invalid_payload`) | protocol v1 shape; v1 is a non-goal |
 | `SPEC-SCHEME-EXACT-XRPL-002` | valid | reject (`invalid_payment_requirements`) | amount `10.5` is not an atomic-unit integer string (open question Q9; XRPL IOU decimals are an open point for the XRPL stage) |
 | `SPEC-SCHEME-EXACT-XRPL-004` | inconsistent | reject (`invalid_payload`) | dossier: contains elided placeholder values ("0x..."/"..."); structural vector only; accepted: amount '10.5' is not a decimal atomic-unit string |
+| `SPEC-SCHEME-UPTO-EVM-004` | valid | reject | the spec example violates the spec's own Permit2 wire format: permit2Authorization.nonce is a 0x-hex string while uint256 fields are decimal strings, and witness.facilitator `0xFacilitatorAddress1234567890123456789012` is not a hex address; the reference TypeScript validator rejects it for the same reasons |
 | `SPEC-SCHEME-UPTO-SVM-003` | inconsistent | reject (`invalid_payment_requirements`) | dossier: paymentRequirements: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2); paymentPayload.accepted differs from paymentRequirements in \`'amount', 'asset', 'payTo'\` |
 <!-- disputed:end -->
 

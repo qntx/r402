@@ -1,3 +1,20 @@
+deploy_create2() {
+  local artifact="$1"
+  local salt="$2"
+  local expected="$3"
+  local initcode data code
+  initcode="$(tr -d ' \n' < "crates/r402-evm/tests/contracts/artefacts/$artifact")"
+  code="$(cast code "$expected" --rpc-url "$RPC_URL" 2>/dev/null || echo 0x)"
+  if [ "$code" != "0x" ]; then
+    return 0
+  fi
+  data="0x${salt}${initcode}"
+  cast send "$CREATE2_DEPLOYER" --private-key "$DEPLOYER_KEY" --rpc-url "$RPC_URL" \
+    --gas-limit 8000000 --data "$data" >/dev/null
+  code="$(cast code "$expected" --rpc-url "$RPC_URL")"
+  [ "$code" != "0x" ] || { echo "$artifact was not deployed at $expected" >&2; exit 1; }
+}
+
 wallet_new() {
   cast wallet new --json | python3 -c 'import json,sys; x=json.load(sys.stdin)["data"][0]; print(x["private_key"],x["address"])'
 }
@@ -44,6 +61,20 @@ chain_up() {
   cast send --private-key "$DEPLOYER_KEY" --rpc-url "$RPC_URL" --json "$TOKEN" \
     'mint(address,uint256)' "$CLIENT_ADDR" 1000000 >/dev/null
 
+  if [ "${R402_E2E_SCHEME:-exact}" = upto ]; then
+    CREATE2_DEPLOYER=0x4e59b44847b379578588920cA78FbF26c0B4956C
+    PERMIT2=0x000000000022D473030F116dDEE9F6B43aC78BA3
+    UPTO_PROXY=0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002
+    deploy_create2 Permit2.hex \
+      0000000000000000000000000000000000000000d3af2663da51c10215000000 "$PERMIT2"
+    deploy_create2 UptoProxy.hex \
+      000000000000000000000000000000000000000000000000b000000001db633d "$UPTO_PROXY"
+    cast send --private-key "$CLIENT_KEY" --rpc-url "$RPC_URL" --json "$TOKEN" \
+      'approve(address,uint256)' "$PERMIT2" \
+      115792089237316195423570985008687907853269984665640564039457584007913129639935 \
+      >/dev/null
+  fi
+
   EXPECTED_NETWORK="eip155:31337"
   EVM_AMOUNT=1000
   FACILITATOR_ENV=(
@@ -55,6 +86,7 @@ chain_up() {
     "EVM_NETWORK=$EXPECTED_NETWORK"
     "SERVER_EVM_ADDRESS=$MERCHANT_ADDR"
     "EVM_ASSET=$TOKEN"
+    "EVM_PERMIT2_ASSET=$TOKEN"
     "EVM_ASSET_NAME=USDC"
     "EVM_ASSET_VERSION=2"
     "EVM_AMOUNT=$EVM_AMOUNT"

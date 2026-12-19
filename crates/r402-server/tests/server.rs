@@ -638,6 +638,7 @@ fn authorized_settle_none_charges_the_matched_maximum() {
     assert_eq!(requests[0].payment_payload.accepted.amount.as_str(), "1000");
 }
 
+/// req: SCHEME-UPTO-016, SCHEME-UPTO-019, SCHEME-UPTO-EVM-091, SCHEME-UPTO-EVM-106, SCHEME-UPTO-EVM-115
 #[test]
 fn upto_settle_amount_reaches_the_facilitator_and_the_retry_reuses_it() {
     let fixture = fixture_with_mechanism(
@@ -666,6 +667,7 @@ fn upto_settle_amount_reaches_the_facilitator_and_the_retry_reuses_it() {
     }
 }
 
+/// req: SCHEME-UPTO-012, SCHEME-UPTO-013
 #[test]
 fn invalid_settle_amounts_error_before_any_facilitator_call() {
     let fixed = make_fixture(route(PaymentFlow::Authorization));

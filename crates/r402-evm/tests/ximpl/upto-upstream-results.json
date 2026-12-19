@@ -1,0 +1,17 @@
+{
+  "metadata": {
+    "upstreamCommit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+    "verificationPath": "@x402/evm UptoEvmScheme.verify with a deterministic offline FacilitatorEvmSigner stub",
+    "node": "v22.23.5",
+    "fixedClockSeconds": 10000
+  },
+  "results": [
+    {
+      "id": "rust-upto-permit2",
+      "valid": true,
+      "invalidReason": null,
+      "invalidMessage": null,
+      "payer": "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF"
+    }
+  ]
+}

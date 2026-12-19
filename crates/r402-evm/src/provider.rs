@@ -44,6 +44,10 @@ pub struct Log {
 pub struct Receipt {
     /// Whether the transaction succeeded.
     pub status: bool,
+    /// Transaction sender.
+    pub from: Address,
+    /// Transaction destination; absent for contract creation.
+    pub to: Option<Address>,
     /// Block number containing it.
     pub block_number: u64,
     /// Bounded receipt logs.

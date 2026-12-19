@@ -3,6 +3,7 @@ set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 MECHANISM="${R402_E2E_MECHANISM:-fake}"
+SCHEME="${R402_E2E_SCHEME:-exact}"
 case "$MECHANISM" in
   fake|evm|svm) ;;
   *)
@@ -10,7 +11,19 @@ case "$MECHANISM" in
     exit 1
     ;;
 esac
-LOG_DIR="${R402_E2E_LOG_DIR:-$ROOT/target/e2e-smoke/$MECHANISM}"
+case "$SCHEME" in
+  exact) PAID_PATH=/protected ;;
+  upto) PAID_PATH=/upto/evm/permit2 ;;
+  *)
+    echo "payment scheme not available in this build" >&2
+    exit 1
+    ;;
+esac
+if [ "$SCHEME" = upto ] && [ "$MECHANISM" != evm ]; then
+  echo "upto smoke is available only for the evm mechanism family" >&2
+  exit 1
+fi
+LOG_DIR="${R402_E2E_LOG_DIR:-$ROOT/target/e2e-smoke/$MECHANISM-$SCHEME}"
 mkdir -p "$LOG_DIR"
 
 pick_ports() {
@@ -61,7 +74,7 @@ env ${FACILITATOR_ENV[@]+"${FACILITATOR_ENV[@]}"} \
   >"$LOG_DIR/facilitator.log" 2>&1 &
 FACILITATOR_PID=$!
 env ${SERVER_ENV[@]+"${SERVER_ENV[@]}"} \
-  R402_E2E_MECHANISM="$MECHANISM" PORT="$SERVER_PORT" \
+  R402_E2E_MECHANISM="$MECHANISM" R402_E2E_SCHEME="$SCHEME" PORT="$SERVER_PORT" \
   FACILITATOR_URL="http://127.0.0.1:$FACILITATOR_PORT" \
   cargo run -q -p r402-conformance --example e2e_server \
   >"$LOG_DIR/server.log" 2>&1 &
@@ -86,14 +99,15 @@ chain_balances before
 
 set +e
 env ${CLIENT_ENV[@]+"${CLIENT_ENV[@]}"} R402_E2E_MECHANISM="$MECHANISM" \
-  RESOURCE_SERVER_URL="http://127.0.0.1:$SERVER_PORT" ENDPOINT_PATH=/protected \
+  R402_E2E_SCHEME="$SCHEME" \
+  RESOURCE_SERVER_URL="http://127.0.0.1:$SERVER_PORT" ENDPOINT_PATH="$PAID_PATH" \
   cargo run -q -p r402-conformance --example e2e_client \
   >"$LOG_DIR/client.log" 2>&1
 CLIENT_RC=$?
 set -e
 LINE="$(grep '^{' "$LOG_DIR/client.log" | head -1 || true)"
 chain_balances after
-PARSED="$(LINE="$LINE" EXPECTED_NETWORK="$EXPECTED_NETWORK" python3 - <<'PY'
+PARSED="$(LINE="$LINE" EXPECTED_NETWORK="$EXPECTED_NETWORK" SCHEME="$SCHEME" python3 - <<'PY'
 import json
 import os
 
@@ -112,6 +126,8 @@ assert network == os.environ["EXPECTED_NETWORK"], (
     os.environ["EXPECTED_NETWORK"],
 )
 assert transaction, result
+if os.environ["SCHEME"] == "upto":
+    assert receipt.get("amount") == "1000", result
 print(transaction)
 print(network)
 PY
@@ -128,7 +144,7 @@ chain_down
 trap - EXIT
 
 {
-  echo "$MECHANISM smoke ok"
+  echo "$MECHANISM $SCHEME smoke ok"
   echo "  transaction: $TX"
   echo "  network: $NETWORK"
   chain_summary

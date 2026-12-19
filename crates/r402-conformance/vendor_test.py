@@ -150,6 +150,45 @@ class RegistryTests(unittest.TestCase):
         )
         self.assertEqual(retired[0]["reason"], "out-of-scope")
 
+    def test_upto_scope_is_generic_and_evm_only(self):
+        rows = [
+            requirement("SCHEME-UPTO-001", "Generic upto requirement."),
+            requirement("SCHEME-UPTO-EVM-001", "EVM upto requirement."),
+            requirement("SCHEME-UPTO-SVM-001", "SVM upto requirement."),
+            requirement("SCHEME-UPTO-XRPL-001", "XRPL upto requirement."),
+            requirement("SCHEME-UPTO-CASPER-001", "Casper upto requirement."),
+        ]
+        scoped = vendor.scope_requirements(rows)
+        self.assertEqual(
+            [r["id"] for r in scoped],
+            ["SCHEME-UPTO-001", "SCHEME-UPTO-EVM-001"],
+        )
+
+    def test_typescript_upto_outcome_is_an_evm_outcome_fragment(self):
+        vector = {
+            "id": "TS-0082",
+            "type": "VerifyResponse",
+            "valid": False,
+            "expected_error": "invalid_upto_evm_scheme",
+            "json": {
+                "isValid": False,
+                "invalidReason": "invalid_upto_evm_scheme",
+                "payer": "0x857b06519E91e3A54538791bDbb0E22373e36b66",
+            },
+            "provenance": {
+                "file": "typescript/packages/mechanisms/evm/test/unit/upto/facilitator.test.ts"
+            },
+        }
+        verdict = vendor.outcome(
+            {"id": vector["id"], "file": "sdk-tests-ts.json"},
+            "VerifyResponse",
+            vector["json"],
+            vector,
+        )
+        self.assertEqual(verdict["kind"], "evm_outcome")
+        self.assertEqual(verdict["scheme_code"], "invalid_upto_evm_scheme")
+        self.assertIn("unsupported_scheme", verdict["differs"])
+
     def test_identical_quotes_keep_their_order(self):
         quote = "The same sentence appears twice."
         scoped = [

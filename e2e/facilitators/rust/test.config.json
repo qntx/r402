@@ -3,18 +3,49 @@
   "type": "facilitator",
   "enabled": true,
   "language": "rust",
-  "protocolFamilies": ["evm", "svm"],
-  "x402Versions": [2],
-  "schemes": ["exact"],
+  "protocolFamilies": [
+    "evm",
+    "svm"
+  ],
+  "x402Versions": [
+    2
+  ],
+  "schemes": [
+    "exact",
+    "upto"
+  ],
   "evm": {
-    "assetTransferMethods": ["eip3009", "permit2"]
+    "assetTransferMethods": [
+      "eip3009",
+      "permit2"
+    ]
   },
   "endpoints": [
-    {"path": "/health", "method": "GET", "description": "health", "health": true},
-    {"path": "/close", "method": "POST", "description": "close", "close": true}
+    {
+      "path": "/health",
+      "method": "GET",
+      "description": "health",
+      "health": true
+    },
+    {
+      "path": "/close",
+      "method": "POST",
+      "description": "close",
+      "close": true
+    }
   ],
   "environment": {
-    "required": ["PORT", "EVM_NETWORK", "SVM_NETWORK", "FACILITATOR_EVM_PRIVATE_KEY", "FACILITATOR_SVM_PRIVATE_KEY"],
-    "optional": ["R402_E2E_MECHANISM", "EVM_RPC_URL", "SVM_RPC_URL"]
+    "required": [
+      "PORT",
+      "FACILITATOR_EVM_PRIVATE_KEY"
+    ],
+    "optional": [
+      "R402_E2E_MECHANISM",
+      "EVM_NETWORK",
+      "EVM_RPC_URL",
+      "SVM_NETWORK",
+      "SVM_RPC_URL",
+      "FACILITATOR_SVM_PRIVATE_KEY"
+    ]
   }
 }
