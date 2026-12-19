@@ -33,12 +33,14 @@ for `TestUSDC`, `TestWallet` and `TestWalletFactory`.
 Hashes are Ethereum keccak-256 of the raw bytes decoded from each complete
 hex artefact.
 
-- `TestUSDC.hex`: `0x7392479ee52acec560ec089569dc4820d8967e73871975517871fc7b2415d86e`
+- `TestUSDC.hex`: `0x51793d95700215e4aa7a63c54108f6e4f69153beb57733016ce8d2247ec552b6`
 - `TestWallet.hex`: `0x165431c7f02bb00486b013c7ee113f0aed4bd782cd6109bb17a8040f2e8d0194`
 - `TestWalletFactory.hex`: `0x04201120029276882a9dd6d1dfc4f369d5cda0d0c3fcf6449bba2c5014023124`
 
 `TestUSDC` implements the ERC-20 surface needed by settlement plus both
-EIP-3009 `transferWithAuthorization` overloads. Its EIP-712 domain uses
+EIP-3009 `transferWithAuthorization` and `receiveWithAuthorization` overloads.
+The `receiveWithAuthorization` overloads enforce `msg.sender == to`, matching
+the caller check of production ERC-3009 tokens such as USDC. Its EIP-712 domain uses
 `EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)`
 with constructor-supplied name/version, and ECDSA signatures enforce low-`s`
 and `v` 27/28. Contract signers are accepted through ERC-1271.
@@ -100,6 +102,25 @@ with the canonical Permit2 address as the constructor argument.
 Rebuilding at the pinned commit with the same compiler reproduces the artefact
 byte for byte; the harness asserts the CREATE2 prediction equals the canonical
 address before deploying, which is the required byte-identity check.
+
+### Upto ERC-3009 proxy
+
+`x402UptoERC3009Proxy` is stateless and has no constructor; the artefact is
+the bare creation code. The upstream deploy script pins the expected initcode
+hash `UPTO_ERC3009_INIT_CODE_HASH`, which the build below reproduces exactly.
+
+- Source repository: upstream x402 `contracts/evm`
+- Commit: `b2028c6ab75149c8baaf6bcb9195bbd74452bcdf` (the pinned upstream)
+- Configuration: the repository's own `contracts/evm/foundry.toml`
+  (`evm_version = "cancun"`, optimizer enabled, 200 runs, `via_ir = false`,
+  `cbor_metadata = false`, `bytecode_hash = "none"`)
+- solc: `0.8.28+commit.7893614a`
+- Build command run in the upstream tree: `~/.foundry/bin/forge build src/x402UptoERC3009Proxy.sol --use 0.8.28`
+- Artefact source: `out/x402UptoERC3009Proxy.sol/x402UptoERC3009Proxy.json`, `.bytecode.object` (no constructor arguments)
+- `UptoERC3009Proxy.hex` keccak-256: `0x67e9be896442100f53169be97953ce811ce19bce9a97ac088d4d91580892e9b7`, equal to `UPTO_ERC3009_INIT_CODE_HASH` in upstream `contracts/evm/script/Deploy.s.sol`
+- CREATE2 salt: `0x00000000000000000000000000000000000000000000000080000000107b139b` from upstream `contracts/evm/script/Deploy.s.sol` (`UPTO_ERC3009_SALT`)
+- CREATE2 deployer: `0x4e59b44847b379578588920cA78FbF26c0B4956C`, predeployed by anvil
+- Canonical address asserted by the chain harness: `0x4020ddd34dA855d0f7C1ab62f92C304015840006`
 
 ### Multicall3
 
