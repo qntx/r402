@@ -1703,6 +1703,19 @@ async fn buyer_never_re_signs_when_the_facilitator_cannot_cover_gas() {
         receipt.transaction.is_empty(),
         "nothing was broadcast for a facilitator-side gas shortage"
     );
+
+    let prepaid = http()
+        .get(format!("{url}/paid"))
+        .header("payment-signature", "already-paid")
+        .build()
+        .unwrap();
+    let response = service.ready().await.unwrap().call(prepaid).await.unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
+    assert_eq!(
+        count.load(std::sync::atomic::Ordering::SeqCst),
+        3,
+        "a request that already carried PAYMENT-SIGNATURE is returned unpaid"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

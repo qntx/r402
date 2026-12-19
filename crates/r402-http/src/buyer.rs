@@ -144,10 +144,11 @@ where
     S: Service<reqwest::Request, Response = reqwest::Response, Error = reqwest::Error>,
 {
     let host = host_with_port(request.url());
+    let had_payment_signature = request.headers().contains_key(PAYMENT_SIGNATURE);
     let retry_request = request.try_clone();
     let (retry_request, required) = {
         let first = inner.call(request).await.map_err(PayError::Http)?;
-        if first.status() != reqwest::StatusCode::PAYMENT_REQUIRED {
+        if had_payment_signature || first.status() != reqwest::StatusCode::PAYMENT_REQUIRED {
             return Ok(first);
         }
         let required = match decode_required(&first) {
