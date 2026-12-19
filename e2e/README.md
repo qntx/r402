@@ -29,6 +29,11 @@ binary; `solana`, `solana-keygen` and `spl-token` are read from the same
 directory. The validator uses RPC port 18500, faucet 18502, gossip 18503 and
 dynamic ports 18504–18530.
 
+For the Rust validator-backed tests, an explicitly set non-empty
+`R402_SOLANA_TEST_VALIDATOR` is a requirement: a missing binary panics
+rather than skipping. CI's `svm-chain` job sets the pinned path for the
+chain tests, this smoke and the live TypeScript SVM interop test.
+
 Environment names:
 
 - facilitator: `SVM_NETWORK`, `SVM_RPC_URL`, `FACILITATOR_SVM_PRIVATE_KEY`;

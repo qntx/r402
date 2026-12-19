@@ -93,6 +93,16 @@ inputs as seeds.
 - Unit tests live inline in `#[cfg(test)]` modules next to the code.
 - Behaviour tests live in `tests/` per topic.
 - proptest regression files are committed.
+- The SVM chain tests use a local validator. `R402_SOLANA_TEST_VALIDATOR`
+  may be unset, in which case `solana-test-validator` is resolved from
+  `PATH`; once set and non-empty it is a requirement, and a missing binary
+  panics rather than skipping.
+- `typescript_exact_svm_interop` is skipped only while
+  `R402_TS_INTEROP_DIR` is unset. When set, it must name the upstream x402
+  `typescript` workspace containing `packages/mechanisms/svm/package.json`,
+  and a usable validator is required. CI runs this live interop in
+  `svm-chain` using the SDK commit, Node.js and pnpm metadata from
+  `crates/r402-svm/tests/vectors/ts-client.json`.
 - `r402-core` non-test code contains no `unwrap`/`expect`/`panic!`,
   indexing or slicing that can fail, no lossy `as` casts, no `unsafe`
   (`#![forbid(unsafe_code)]` in every crate), no `async-trait`.
