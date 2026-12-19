@@ -21,7 +21,7 @@ terms.
 
 | Tool | Notes |
 | --- | --- |
-| Rust | The pinned toolchain (`rust-toolchain.toml`, 1.100.0) plus `.github/nightly-toolchain` for rustfmt, clippy and fuzz |
+| Rust | The pinned toolchain (`rust-toolchain.toml`, 1.100.1) plus `.github/nightly-toolchain` for rustfmt, clippy and fuzz |
 | `cargo-deny` | License, ban, and advisory checks |
 | `cargo-hack` | Feature-matrix check (`just features`) |
 | `cargo-fuzz` | Fuzz targets under `fuzz/` |
