@@ -84,12 +84,31 @@ fn a_foreign_caller_returning_success_is_a_task_violation() {
 #[test]
 fn two_open_successes_of_one_payment_are_a_global_violation() {
     let mut successes = BTreeMap::new();
-    successes.insert(0, vec![None, None]);
+    successes.insert(0, vec![(None, true), (None, true)]);
     let violation = check_success_reach(&successes).unwrap_err();
     assert_eq!(
         violation.rule,
-        "a payment's success reached more than one claimant"
+        "a payment's nonzero success reached more than one claimant"
     );
+}
+
+#[test]
+fn no_charge_successes_never_count_as_charges() {
+    let mut successes = BTreeMap::new();
+    successes.insert(
+        0_usize,
+        vec![
+            (None, false),
+            (Some(claimant("A")), false),
+            (Some(claimant("B")), false),
+        ],
+    );
+    assert!(check_success_reach(&successes).is_ok());
+    successes.insert(
+        1_usize,
+        vec![(None, false), (Some(claimant("A")), false), (None, true)],
+    );
+    assert!(check_success_reach(&successes).is_ok());
 }
 
 #[test]

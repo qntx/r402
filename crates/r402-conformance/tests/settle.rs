@@ -21,19 +21,20 @@ use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
 use r402_core::BoxFuture;
+use r402_core::amount::Amount;
 use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::FacilitatorMechanism;
 use r402_core::settle::{Backoff, SettleJob, settle, spawn_settle};
 use r402_core::settlement::{
-    ClaimantKey, Completion, Observation, Prepared, Reservation, SettleContext, Settlement,
-    SettlementKey, SettlementLedger, TxRef,
+    ClaimantKey, Completion, Observation, Prepare, Prepared, Reservation, SettleContext,
+    Settlement, SettlementKey, SettlementLedger, TxRef,
 };
 use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::{PaymentRequest, SettleResponse};
 use r402_testkit::fake::{
     ChainScript, FakeMechanism, InstrumentedLedger, InstrumentedSettlement, ObserveStep, PAYER,
-    PrepareStep, SubmitStep, request,
+    PrepareStep, SubmitStep, request, request_with_settle_amount,
 };
 use r402_testkit::runtime::ManualRuntime;
 use r402_testkit::time::ManualClock;
@@ -278,6 +279,127 @@ fn script(prepare: PrepareStep, submit: &[SubmitStep], observe: &[ObserveStep]) 
     }
 }
 
+fn settle_amount_request(nonce: &str, amount: u64) -> PaymentRequest {
+    request_with_settle_amount(nonce, valid(60), Amount::from(amount)).unwrap()
+}
+
+fn assert_no_charge(response: &SettleResponse) {
+    assert!(response.success, "{response:?}");
+    assert_eq!(response.transaction, "", "no transaction exists");
+    assert_eq!(
+        response.amount,
+        Some(Amount::from(0_u64)),
+        "the charge is zero"
+    );
+    assert_eq!(response.payer.as_deref(), Some(PAYER), "the payer is kept");
+}
+
+#[test]
+fn no_charge_zero_then_nonzero_settles_the_same_key_once() {
+    let world = World::new(&[], &[]);
+    let zero = settle_amount_request("a", 0);
+    let no_charge = world.settle(&zero, None, 10).unwrap();
+    assert_no_charge(&no_charge);
+    assert_eq!(world.prepared("a"), 0, "a zero charge signs nothing");
+    assert_eq!(world.landed("a"), 0, "a zero charge sends nothing");
+
+    let nonzero = world
+        .settle(&request("a", valid(60)).unwrap(), None, 10)
+        .unwrap();
+    assert!(nonzero.success, "{nonzero:?}");
+    assert_eq!(nonzero.transaction, "tx-a-1");
+    assert_eq!(world.prepared("a"), 1, "the key is free after no charge");
+    assert_eq!(world.landed("a"), 1, "the nonzero payment lands once");
+    let submits = world.events(|event| matches!(event, Event::Submit { .. }));
+    assert_eq!(submits.len(), 1, "exactly one transaction was sent");
+}
+
+#[test]
+fn no_charge_after_a_confirmed_nonzero_replays_the_claimants_stored_success() {
+    let world = World::new(&[], &[]);
+    let claimant = key("A");
+    let paid = request("a", valid(60)).unwrap();
+    let first = world.settle(&paid, Some(&claimant), 10).unwrap();
+    assert!(first.success, "{first:?}");
+
+    let zero = settle_amount_request("a", 0);
+    let replay = world.settle(&zero, Some(&claimant), 10).unwrap();
+    assert_eq!(replay, first, "the reservation step answers before prepare");
+    let foreign = world.settle(&zero, Some(&key("B")), 10).unwrap();
+    assert_duplicate(&foreign, "tx-a-1");
+    assert_eq!(world.prepared("a"), 1, "no second transaction is prepared");
+    assert_eq!(world.landed("a"), 1);
+}
+
+#[test]
+fn no_charge_while_a_nonzero_settle_is_in_flight_gets_duplicate_and_sends_nothing() {
+    let world = World::new(&[], &[]);
+    let paid = request("a", valid(60)).unwrap();
+    let mut driver = pin!(world.driver(&paid, None, valid(10)));
+    while world
+        .events(|event| matches!(event, Event::Reserve { .. }))
+        .is_empty()
+    {
+        assert!(poll_once(driver.as_mut()).is_pending());
+    }
+    assert!(
+        matches!(world.reserve("a"), Reservation::InFlight),
+        "the nonzero settle holds the reservation before prepare"
+    );
+
+    let zero = settle_amount_request("a", 0);
+    let response = world.settle(&zero, None, 10).unwrap();
+    assert_eq!(
+        response.error_reason.as_deref(),
+        Some(ErrorCode::DuplicateSettlement.as_str())
+    );
+    assert_eq!(
+        response.transaction, "",
+        "the duplicate has no transaction yet"
+    );
+    assert_eq!(world.prepared("a"), 0, "neither settle prepared yet");
+    assert_eq!(world.landed("a"), 0, "nothing was sent");
+
+    let first = loop {
+        if let Poll::Ready(result) = poll_once(driver.as_mut()) {
+            break result.unwrap();
+        }
+    };
+    assert!(first.success, "{first:?}");
+    assert_eq!(first.transaction, "tx-a-1");
+    assert_eq!(world.prepared("a"), 1, "only the nonzero payment prepared");
+    assert_eq!(world.landed("a"), 1, "only the nonzero payment was sent");
+}
+
+#[test]
+fn no_charge_leaves_no_ledger_record_and_frees_the_key() {
+    let world = World::new(&[], &[]);
+    let response = world
+        .settle(&settle_amount_request("a", 0), None, 10)
+        .unwrap();
+    assert_no_charge(&response);
+    let ledger = Arc::clone(&world.ledger);
+    let stats = world
+        .runtime
+        .block_on(async move { ledger.stats().await })
+        .unwrap();
+    assert_eq!(
+        (
+            stats.reserved,
+            stats.pending,
+            stats.settled,
+            stats.oldest_pending
+        ),
+        (0, 0, 0, None)
+    );
+    assert!(
+        matches!(world.reserve("a"), Reservation::Acquired(_)),
+        "the key is free immediately afterwards"
+    );
+    assert_eq!(world.prepared("a"), 0);
+    assert_eq!(world.landed("a"), 0);
+}
+
 /// req: CORE-124
 #[test]
 fn rule_1_a_settled_payment_is_replayed() {
@@ -325,11 +447,14 @@ fn rule_1_a_pending_payment_is_reconciled_not_rebroadcast() {
     let prepared = world.runtime.block_on({
         let (settlement, paid) = (Arc::clone(&settlement), paid.clone());
         async move {
-            let prepared = settlement
+            let prepare = settlement
                 .prepare(&paid, &ctx)
                 .await
                 .unwrap()
                 .unwrap_or_else(|rejection| panic!("prepare rejected: {rejection:?}"));
+            let Prepare::Transaction(prepared) = prepare else {
+                panic!("the nonzero fake payment prepares a transaction")
+            };
             settlement.submit(&prepared, &ctx).await.unwrap().unwrap();
             prepared
         }
@@ -536,7 +661,7 @@ impl Settlement for BusyObservation {
         &'a self,
         request: &'a PaymentRequest,
         ctx: &'a SettleContext,
-    ) -> BoxFuture<'a, Result<Result<Prepared, Rejection>, Fault>> {
+    ) -> BoxFuture<'a, Result<Result<Prepare, Rejection>, Fault>> {
         self.inner.prepare(request, ctx)
     }
 

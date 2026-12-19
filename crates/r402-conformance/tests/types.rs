@@ -400,6 +400,30 @@ fn settle_response_optional_fields() {
     );
 }
 
+#[test]
+fn no_charge_serializes_an_empty_transaction_zero_amount_and_no_null() {
+    let response =
+        SettleResponse::no_charge("eip155:84532".parse().unwrap(), Some("0xabc".to_owned()));
+    let value = serde_json::to_value(&response).unwrap();
+    assert_eq!(
+        value,
+        json!({
+            "success": true,
+            "payer": "0xabc",
+            "transaction": "",
+            "network": "eip155:84532",
+            "amount": "0"
+        })
+    );
+    let text = serde_json::to_string(&response).unwrap();
+    assert!(!text.contains("null"), "serialisation emitted null: {text}");
+    assert_eq!(
+        SettleResponse::from_json(text.as_bytes()).unwrap(),
+        response,
+        "the no-charge success round-trips"
+    );
+}
+
 /// req: CORE-069
 /// req: CORE-070
 /// req: CORE-071

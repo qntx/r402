@@ -6,7 +6,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
-use r402_core::settlement::{Broadcast, Observation, Prepared, Settlement, SettlementKey, TxRef};
+use r402_core::settlement::{
+    Broadcast, Observation, Prepare, Prepared, Settlement, SettlementKey, TxRef,
+};
 use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::PaymentRequest;
 use solana_signature::Signature;
@@ -192,7 +194,7 @@ impl Settlement for ExactSvmSettlement {
         &'a self,
         request: &'a PaymentRequest,
         _ctx: &'a r402_core::settlement::SettleContext,
-    ) -> r402_core::BoxFuture<'a, Result<Result<Prepared, Rejection>, Fault>> {
+    ) -> r402_core::BoxFuture<'a, Result<Result<Prepare, Rejection>, Fault>> {
         Box::pin(async move {
             let checked = match self.verifier.check(request).await? {
                 Ok(checked) => checked,
@@ -245,7 +247,7 @@ impl Settlement for ExactSvmSettlement {
                 },
                 SignedTx { wire },
             );
-            Ok(Ok(prepared))
+            Ok(Ok(Prepare::Transaction(prepared)))
         })
     }
 

@@ -37,7 +37,7 @@ use r402_core::mechanism::{ClientMechanism as _, PayloadContext};
 use r402_core::network::Network;
 use r402_core::settle::{Backoff, settle};
 use r402_core::settlement::{
-    ClaimantKey, Observation, Prepared, SettleContext, Settlement, SettlementKey, TxRef,
+    ClaimantKey, Observation, Prepare, Prepared, SettleContext, Settlement, SettlementKey, TxRef,
 };
 use r402_core::time::{Clock, Sleeper, UnixTime};
 use r402_core::version::X402Version;
@@ -119,7 +119,7 @@ impl Settlement for HangingSubmit {
         &'a self,
         request: &'a PaymentRequest,
         ctx: &'a SettleContext,
-    ) -> r402_core::BoxFuture<'a, Result<Result<Prepared, Rejection>, Fault>> {
+    ) -> r402_core::BoxFuture<'a, Result<Result<Prepare, Rejection>, Fault>> {
         self.inner.prepare(request, ctx)
     }
 

@@ -381,6 +381,11 @@ async fn release_frees_before_broadcast<L: SettlementLedger>(
 ) -> Result<(), SuiteFailure> {
     let lease = c.acquire(&key("a"), 60).await?;
     c.expect(c.ledger.release(&lease).await.is_ok(), "release failed")?;
+    let empty = c.ledger.stats().await;
+    c.expect(
+        empty == Ok(LedgerStats::default()),
+        ("released reservation leaves a ledger record", &empty),
+    )?;
     let again = c.acquire(&key("a"), 60).await?;
     let stale = c.ledger.release(&lease).await;
     c.expect(

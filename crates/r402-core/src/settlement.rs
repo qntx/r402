@@ -207,6 +207,20 @@ impl std::fmt::Debug for Prepared {
     }
 }
 
+/// What [`Settlement::prepare`] validated and built. Sends nothing.
+#[derive(Debug)]
+pub enum Prepare {
+    /// A signed transaction ready for [`Settlement::submit`].
+    Transaction(Prepared),
+    /// A validated zero charge. Nothing is sent, no transaction reference
+    /// exists and the state machine stores nothing in the ledger. Only a
+    /// mechanism whose scheme defines a zero settlement may return this.
+    NoCharge {
+        /// The payer, when the mechanism knows it.
+        payer: Option<String>,
+    },
+}
+
 /// One bounded look at a transaction.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Observation {
@@ -272,17 +286,20 @@ pub trait Settlement: Send + Sync {
     /// A [`Rejection`] when the payload is malformed for this mechanism.
     fn valid_until(&self, request: &PaymentRequest) -> Result<UnixTime, Rejection>;
 
-    /// Re-checks the payment, builds and signs the transaction. Sends
-    /// nothing. Must return within a bound of its own.
+    /// Re-checks the payment and either builds and signs its transaction
+    /// or validates a zero charge defined by the scheme. Sends nothing.
+    /// Must return within a bound of its own.
     ///
     /// Because nothing is sent, neither outcome is an unknown state: on a
     /// [`Rejection`] or a [`Fault`] the reservation is released and the
-    /// payment may be settled again.
+    /// payment may be settled again. [`Prepare::NoCharge`] is a validated
+    /// zero charge, never a way to skip validation or transmission of a
+    /// nonzero payment.
     fn prepare<'a>(
         &'a self,
         request: &'a PaymentRequest,
         ctx: &'a SettleContext,
-    ) -> BoxFuture<'a, Result<Result<Prepared, Rejection>, Fault>>;
+    ) -> BoxFuture<'a, Result<Result<Prepare, Rejection>, Fault>>;
 
     /// Sends a prepared transaction and returns as soon as it is handed to
     /// the network. Must return within a bound of its own.

@@ -85,6 +85,16 @@ pub enum RequirementsError {
     },
 }
 
+/// How the settled amount of a mechanism is determined.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AmountRule {
+    /// The requirements amount is the exact charge.
+    Fixed,
+    /// The requirements amount is a maximum; the server chooses the actual
+    /// charge, at most that maximum, when settling.
+    UpTo,
+}
+
 /// The resource-server side of a mechanism.
 pub trait ServerMechanism: Send + Sync {
     /// The scheme this mechanism serves.
@@ -99,6 +109,14 @@ pub trait ServerMechanism: Send + Sync {
     ///
     /// A [`PriceError`] when the price cannot be represented.
     fn parse_price(&self, price: &Price, network: &Network) -> Result<AssetAmount, PriceError>;
+
+    /// How the settled amount is determined.
+    ///
+    /// Engines must use this rule rather than branching on scheme names.
+    /// Mechanisms whose scheme has one exact charge use the default.
+    fn amount_rule(&self) -> AmountRule {
+        AmountRule::Fixed
+    }
 
     /// Adds facilitator-provided data (fee payer, domain, ...) from the
     /// matching `/supported` kind.

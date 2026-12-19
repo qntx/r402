@@ -415,7 +415,12 @@ impl ScriptedChain for SvmChain {
         &self.mechanism
     }
 
-    fn request(&self, index: usize, valid_until: UnixTime) -> Result<PaymentRequest, DecodeError> {
+    fn request(
+        &self,
+        index: usize,
+        valid_until: UnixTime,
+        _settle_amount: Option<u64>,
+    ) -> Result<PaymentRequest, DecodeError> {
         let blockhash = Self::blockhash(index);
         lock(&self.shared.blockhashes).insert(blockhash.clone(), (index, valid_until));
         let transaction = self.payment_transaction(index, blockhash);

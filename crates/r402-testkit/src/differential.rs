@@ -44,7 +44,7 @@ use crate::fake::{
 use crate::model::{ModelLedger, Violation, check_task};
 use crate::runtime::Task;
 use crate::time::ManualClock;
-use crate::trace::{Event, Record, Trace};
+use crate::trace::{Event, PrepareTrace, Record, Trace};
 
 /// The start of the scenario clock.
 pub const START: UnixTime = UnixTime::from_secs(1_000_000);
@@ -72,12 +72,20 @@ pub trait ScriptedChain: Send + Sync + 'static {
     /// The mechanism under test.
     fn mechanism(&self) -> &dyn FacilitatorMechanism;
     /// A request for payment `index` of the scripts the chain was built
-    /// with.
+    /// with. `settle_amount` is the scenario's settlement-time amount, or
+    /// `None` for the chain's default; fixed-price chains may ignore it
+    /// because their signed authorization and `accepted` amount must
+    /// remain the chain fixture's amount.
     ///
     /// # Errors
     ///
     /// A [`DecodeError`] when the index makes the request undecodable.
-    fn request(&self, index: usize, valid_until: UnixTime) -> Result<PaymentRequest, DecodeError>;
+    fn request(
+        &self,
+        index: usize,
+        valid_until: UnixTime,
+        settle_amount: Option<u64>,
+    ) -> Result<PaymentRequest, DecodeError>;
     /// Whether the chain accepted `tx`, so that it can land.
     fn landed(&self, tx: &TxRef) -> bool;
 }
@@ -87,6 +95,8 @@ pub trait ScriptedChain: Send + Sync + 'static {
 pub struct Payment {
     /// Seconds after [`START`] until the payment can no longer land.
     pub valid_for: u64,
+    /// The settlement-time amount, or `None` for the chain's default.
+    pub settle_amount: Option<u64>,
     /// How the chain treats it.
     pub script: ChainScript,
 }
@@ -488,7 +498,13 @@ where
         .payments
         .iter()
         .enumerate()
-        .map(|(i, p)| chain.request(i, START.saturating_add(Duration::from_secs(p.valid_for))))
+        .map(|(i, p)| {
+            chain.request(
+                i,
+                START.saturating_add(Duration::from_secs(p.valid_for)),
+                p.settle_amount,
+            )
+        })
         .collect::<Result<Vec<_>, _>>()?;
 
     let start = |id: usize| -> Option<Running> {
@@ -695,7 +711,7 @@ fn scan(records: &[Record]) -> Result<Scan, Violation> {
     for record in records {
         if let Event::Prepare {
             key,
-            result: Ok(Ok(broadcast)),
+            result: Ok(Ok(PrepareTrace::Transaction(broadcast))),
         } = &record.event
         {
             prepared_keys.insert(broadcast.tx.as_str().to_owned(), key.clone());
@@ -1012,29 +1028,43 @@ fn pending_after_crash(
     }
 }
 
-/// Checks the payment-level success invariant: one payment's success may
-/// reach at most one claimant, however many times that claimant retries.
+/// Checks that one payment's nonzero success reaches at most one claimant.
+///
+/// Values are `(claimant, counts_as_charge)`; no-charge successes are
+/// deliveryless zero outcomes and never count as charges.
 ///
 /// # Errors
 ///
 /// A [`Violation`] when distinct claimants (or distinct keyless winners)
-/// received success for one payment.
+/// received a nonzero success for one payment.
 pub fn check_success_reach(
-    successes: &BTreeMap<usize, Vec<Option<ClaimantKey>>>,
+    successes: &BTreeMap<usize, Vec<(Option<ClaimantKey>, bool)>>,
 ) -> Result<(), Violation> {
-    for claimants in successes.values() {
+    for outcomes in successes.values() {
+        let claimants: Vec<Option<ClaimantKey>> = outcomes
+            .iter()
+            .filter(|(_, counts_as_charge)| *counts_as_charge)
+            .map(|(claimant, _)| claimant.clone())
+            .collect();
         let unique = claimants.len() <= 1;
         let same_keyed = claimants
             .first()
             .is_some_and(|first| first.is_some() && claimants.iter().all(|key| key == first));
         if !unique && !same_keyed {
             return Err(Violation {
-                rule: "a payment's success reached more than one claimant",
+                rule: "a payment's nonzero success reached more than one claimant",
                 record: None,
             });
         }
     }
     Ok(())
+}
+
+fn counts_as_charge(response: &SettleResponse) -> bool {
+    response
+        .amount
+        .as_ref()
+        .is_none_or(|amount| amount.as_str().bytes().any(|digit| digit != b'0'))
 }
 
 fn check(
@@ -1058,7 +1088,7 @@ fn check(
     let retried = retried_after_submit_rejection(records, &scan);
 
     let mut summary = Summary::default();
-    let mut successes: BTreeMap<usize, Vec<Option<ClaimantKey>>> = BTreeMap::new();
+    let mut successes: BTreeMap<usize, Vec<(Option<ClaimantKey>, bool)>> = BTreeMap::new();
     for (&task, meta) in deadlines {
         let own: Vec<Record> = records.iter().filter(|r| r.task == task).cloned().collect();
         behavior(&mut summary, &own);
@@ -1073,7 +1103,7 @@ fn check(
                     successes
                         .entry(meta.payment)
                         .or_default()
-                        .push(meta.claimant.clone());
+                        .push((meta.claimant.clone(), counts_as_charge(&response)));
                 }
                 claimant_coverage(&mut summary, records, &own, &response);
                 outcome_class(&mut summary, &response, &scan);
@@ -1122,6 +1152,14 @@ fn claimant_key(value: &'static str) -> impl Strategy<Value = ClaimantKey> {
     Just(value).prop_filter_map("a valid claimant key", |value| ClaimantKey::new(value).ok())
 }
 
+fn settle_amount_strategy() -> impl Strategy<Value = Option<u64>> {
+    prop_oneof![
+        6 => Just(None),
+        1 => Just(Some(0_u64)),
+        2 => (1_u64..1000).prop_map(Some),
+    ]
+}
+
 fn claimant_strategy() -> impl Strategy<Value = Option<ClaimantKey>> {
     prop_oneof![
         1 => Just(None),
@@ -1136,7 +1174,7 @@ fn call_strategy(payments: usize) -> impl Strategy<Value = Call> {
 
 /// The scenario strategy of the differential test.
 pub fn scenarios() -> impl Strategy<Value = Scenario> {
-    proptest::collection::vec((2_u64..25, chain_script()), 1..4)
+    proptest::collection::vec((2_u64..25, chain_script(), settle_amount_strategy()), 1..4)
         .prop_flat_map(|payments| {
             let n = payments.len();
             (
@@ -1151,7 +1189,11 @@ pub fn scenarios() -> impl Strategy<Value = Scenario> {
             |(payments, settles, deadline, ledger_faults, crashes)| Scenario {
                 payments: payments
                     .into_iter()
-                    .map(|(valid_for, script)| Payment { valid_for, script })
+                    .map(|(valid_for, script, settle_amount)| Payment {
+                        valid_for,
+                        settle_amount,
+                        script,
+                    })
                     .collect(),
                 settles,
                 deadline,

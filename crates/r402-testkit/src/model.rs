@@ -20,7 +20,7 @@ use r402_core::settlement::{
 use r402_core::time::UnixTime;
 use r402_core::wire::SettleResponse;
 
-use crate::trace::{Event, Record};
+use crate::trace::{Event, PrepareTrace, Record};
 
 /// A broken rule, with the offending event.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -691,7 +691,13 @@ fn advance(step: Step, record: &Record, network: &Network) -> Result<Step, Viola
         (Step::Preparing(lease, claim), Event::Prepare { result, .. }) => Ok(match result {
             Err(kind) => Step::Releasing(lease, Err(*kind)),
             Ok(Err(rejection)) => Step::Releasing(lease, Ok(failure(network, rejection, ""))),
-            Ok(Ok(broadcast)) => Step::Recording(lease, broadcast.clone(), claim),
+            Ok(Ok(PrepareTrace::NoCharge { payer })) => Step::Releasing(
+                lease,
+                Ok(SettleResponse::no_charge(network.clone(), payer.clone())),
+            ),
+            Ok(Ok(PrepareTrace::Transaction(broadcast))) => {
+                Step::Recording(lease, broadcast.clone(), claim)
+            }
         }),
         (
             Step::Recording(lease, broadcast, claim),

@@ -18,18 +18,20 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use r402_core::BoxFuture;
+use r402_core::amount::Amount;
 use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
 use r402_core::flow::{FlowDeclaration, FlowError, MethodFlows, PaymentFlow};
 use r402_core::mechanism::{
-    ClientMechanism, CreatePayloadError, FacilitatorMechanism, PayloadContext, RequirementsError,
-    SchemePayload, ServerMechanism, Verified, VerifyContext,
+    AmountRule, ClientMechanism, CreatePayloadError, FacilitatorMechanism, PayloadContext,
+    RequirementsError, SchemePayload, ServerMechanism, Verified, VerifyContext,
 };
 use r402_core::network::{Network, NetworkPattern};
 use r402_core::price::{AssetAmount, Price, PriceError};
 use r402_core::scheme::Scheme;
 use r402_core::settlement::{
-    Broadcast, ClaimantKey, Completion, Lease, LedgerError, LedgerStats, Observation, Prepared,
-    Reservation, SettleContext, SettledOutcome, Settlement, SettlementKey, SettlementLedger, TxRef,
+    Broadcast, ClaimantKey, Completion, Lease, LedgerError, LedgerStats, Observation, Prepare,
+    Prepared, Reservation, SettleContext, SettledOutcome, Settlement, SettlementKey,
+    SettlementLedger, TxRef,
 };
 use r402_core::time::UnixTime;
 use r402_core::wire::{
@@ -40,7 +42,7 @@ use serde_json::{Value, json};
 
 use crate::differential::ScriptedChain;
 use crate::runtime::yield_now;
-use crate::trace::{Event, Trace};
+use crate::trace::{Event, PrepareTrace, Trace};
 
 /// The network of every fake request.
 pub const NETWORK: &str = "fake:1";
@@ -137,6 +139,22 @@ pub fn request(nonce: &str, valid_until: UnixTime) -> Result<PaymentRequest, Dec
     let body =
         json!({"x402Version": 2, "paymentPayload": payload, "paymentRequirements": requirements});
     PaymentRequest::from_json(body.to_string().as_bytes())
+}
+
+/// A fake request whose settlement-time requirements carry `amount` while
+/// its payload still authorizes the maximum of `1000`, as `upto` does.
+///
+/// # Errors
+///
+/// A [`DecodeError`] when `nonce` makes the request exceed a decode limit.
+pub fn request_with_settle_amount(
+    nonce: &str,
+    valid_until: UnixTime,
+    amount: Amount,
+) -> Result<PaymentRequest, DecodeError> {
+    let mut request = request(nonce, valid_until)?;
+    request.payment_requirements.amount = amount;
+    Ok(request)
 }
 
 fn field<'a>(payload: &'a PaymentPayload, name: &str) -> Option<&'a str> {
@@ -247,7 +265,7 @@ impl FakeMechanism {
         &self,
         request: &PaymentRequest,
         now: UnixTime,
-    ) -> Result<Result<Prepared, Rejection>, Fault> {
+    ) -> Result<Result<Prepare, Rejection>, Fault> {
         let nonce = Self::nonce(request).map_err(|_| Fault::bare(FaultKind::Network))?;
         let valid_until = self
             .valid_until(request)
@@ -256,6 +274,17 @@ impl FakeMechanism {
             return Ok(Err(Rejection::new(
                 &ErrorCode::InvalidExactEvmPayloadAuthorizationValidBefore,
             )));
+        }
+        if request
+            .payment_requirements
+            .amount
+            .as_str()
+            .bytes()
+            .all(|digit| digit == b'0')
+        {
+            return Ok(Ok(Prepare::NoCharge {
+                payer: Some(PAYER.to_owned()),
+            }));
         }
         match self.script(nonce).prepare {
             PrepareStep::Reject => Ok(Err(
@@ -278,13 +307,13 @@ impl FakeMechanism {
                     nonce: nonce.to_owned(),
                     valid_until,
                 };
-                Ok(Ok(Prepared::new(
+                Ok(Ok(Prepare::Transaction(Prepared::new(
                     Broadcast {
                         tx,
                         payer: Some(PAYER.to_owned()),
                     },
                     payload,
-                )))
+                ))))
             }
         }
     }
@@ -366,7 +395,7 @@ impl Settlement for FakeMechanism {
         &'a self,
         request: &'a PaymentRequest,
         ctx: &'a SettleContext,
-    ) -> BoxFuture<'a, Result<Result<Prepared, Rejection>, Fault>> {
+    ) -> BoxFuture<'a, Result<Result<Prepare, Rejection>, Fault>> {
         Box::pin(std::future::ready(self.do_prepare(request, ctx.now)))
     }
 
@@ -435,8 +464,17 @@ impl ScriptedChain for FakeMechanism {
         self
     }
 
-    fn request(&self, index: usize, valid_until: UnixTime) -> Result<PaymentRequest, DecodeError> {
-        request(&index.to_string(), valid_until)
+    fn request(
+        &self,
+        index: usize,
+        valid_until: UnixTime,
+        settle_amount: Option<u64>,
+    ) -> Result<PaymentRequest, DecodeError> {
+        let mut request = request(&index.to_string(), valid_until)?;
+        if let Some(amount) = settle_amount {
+            request.payment_requirements.amount = Amount::from(amount);
+        }
+        Ok(request)
     }
 
     fn landed(&self, tx: &TxRef) -> bool {
@@ -555,6 +593,7 @@ pub enum FakeServerError {
 pub struct FakeServer {
     scheme: Scheme,
     flows: FlowDeclaration,
+    amount_rule: AmountRule,
 }
 
 impl std::fmt::Debug for FakeServer {
@@ -570,6 +609,19 @@ impl FakeServer {
     ///
     /// Never in practice: both fixed declarations are valid.
     pub fn new() -> Result<Self, FakeServerError> {
+        Self::with_amount_rule(AmountRule::Fixed)
+    }
+
+    /// A server mechanism whose amount is a settle-time maximum.
+    ///
+    /// # Errors
+    ///
+    /// Never in practice: both fixed declarations are valid.
+    pub fn upto() -> Result<Self, FakeServerError> {
+        Self::with_amount_rule(AmountRule::UpTo)
+    }
+
+    fn with_amount_rule(amount_rule: AmountRule) -> Result<Self, FakeServerError> {
         let flows = FlowDeclaration::new(
             "fake",
             vec![MethodFlows {
@@ -581,6 +633,7 @@ impl FakeServer {
         Ok(Self {
             scheme: requirements()?.scheme,
             flows,
+            amount_rule,
         })
     }
 }
@@ -592,6 +645,10 @@ impl ServerMechanism for FakeServer {
 
     fn flows(&self) -> &FlowDeclaration {
         &self.flows
+    }
+
+    fn amount_rule(&self) -> AmountRule {
+        self.amount_rule
     }
 
     fn parse_price(&self, price: &Price, _network: &Network) -> Result<AssetAmount, PriceError> {
@@ -675,7 +732,7 @@ impl<C: ScriptedChain> Settlement for InstrumentedSettlement<C> {
         &'a self,
         request: &'a PaymentRequest,
         ctx: &'a SettleContext,
-    ) -> BoxFuture<'a, Result<Result<Prepared, Rejection>, Fault>> {
+    ) -> BoxFuture<'a, Result<Result<Prepare, Rejection>, Fault>> {
         Box::pin(async move {
             yield_now().await;
             let result = self.settlement().prepare(request, ctx).await;
@@ -684,7 +741,12 @@ impl<C: ScriptedChain> Settlement for InstrumentedSettlement<C> {
                 .key(request)
                 .unwrap_or_else(|_| SettlementKey::new(""));
             let traced = match &result {
-                Ok(Ok(prepared)) => Ok(Ok(prepared.broadcast().clone())),
+                Ok(Ok(Prepare::Transaction(prepared))) => {
+                    Ok(Ok(PrepareTrace::Transaction(prepared.broadcast().clone())))
+                }
+                Ok(Ok(Prepare::NoCharge { payer })) => Ok(Ok(PrepareTrace::NoCharge {
+                    payer: payer.clone(),
+                })),
                 Ok(Err(rejection)) => Ok(Err(rejection.clone())),
                 Err(fault) => Err(fault.kind()),
             };

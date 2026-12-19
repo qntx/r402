@@ -26,7 +26,9 @@ use common::{
     good_payment_request, payment_request,
 };
 use r402_core::error::ErrorCode;
-use r402_core::settlement::{Broadcast, Observation, Prepared, SettleContext, Settlement, TxRef};
+use r402_core::settlement::{
+    Broadcast, Observation, Prepare, Prepared, SettleContext, Settlement, TxRef,
+};
 use r402_core::time::{Clock, UnixTime};
 use r402_svm::error::SvmErrorCode;
 use r402_svm::provider::{
@@ -105,12 +107,16 @@ const fn context(now: u64) -> SettleContext {
 }
 
 async fn prepared(fixture: &Fixture) -> Prepared {
-    fixture
+    let prepare = fixture
         .settlement
         .prepare(&fixture.request, &context(START))
         .await
         .unwrap()
-        .unwrap()
+        .unwrap();
+    let Prepare::Transaction(prepared) = prepare else {
+        panic!("exact SVM always prepares a transaction")
+    };
+    prepared
 }
 
 fn prepared_signature(prepared: &Prepared) -> Signature {
