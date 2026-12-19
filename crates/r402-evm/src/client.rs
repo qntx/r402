@@ -2,6 +2,7 @@
 
 use alloy_primitives::{Address, B256, U256};
 use r402_core::BoxFuture;
+use r402_core::flow::PaymentFlow;
 use r402_core::mechanism::{ClientMechanism, CreatePayloadError, PayloadContext, SchemePayload};
 use r402_core::scheme::Scheme;
 use r402_core::wire::PaymentRequirements;
@@ -63,10 +64,34 @@ fn entropy32<E: Entropy>(entropy: &E) -> Result<[u8; 32], CreatePayloadError> {
     Ok(bytes)
 }
 
-impl<S: Signer, E: Entropy> ClientMechanism for ExactEvmClient<S, E> {
+fn supported_flow(requirements: &PaymentRequirements) -> bool {
+    requirements
+        .payment_flow()
+        .is_ok_and(|flow| matches!(flow, PaymentFlow::Authorization | PaymentFlow::Upfront))
+}
+
+impl<S: Signer + 'static, E: Entropy + 'static> ClientMechanism for ExactEvmClient<S, E> {
     fn scheme(&self) -> &Scheme {
         static SCHEME: std::sync::OnceLock<Scheme> = std::sync::OnceLock::new();
         SCHEME.get_or_init(|| "exact".parse().unwrap_or_else(|_| unreachable!()))
+    }
+
+    fn supports(&self, requirements: &PaymentRequirements) -> bool {
+        if requirements.scheme.as_str() != "exact"
+            || crate::networks::chain_id(&requirements.network).is_none()
+        {
+            return false;
+        }
+        if !supported_flow(requirements) {
+            return false;
+        }
+        let Ok(extra) = ExactEvmExtra::decode(requirements.extra.as_ref()) else {
+            return false;
+        };
+        match extra.method() {
+            AssetTransferMethod::Eip3009 => extra.has_eip712_domain(),
+            AssetTransferMethod::Permit2 => true,
+        }
     }
 
     fn create_payload<'a>(
@@ -77,6 +102,9 @@ impl<S: Signer, E: Entropy> ClientMechanism for ExactEvmClient<S, E> {
         Box::pin(async move {
             if requirements.scheme.as_str() != "exact" {
                 return Err(unsupported("scheme is not exact"));
+            }
+            if !supported_flow(requirements) {
+                return Err(unsupported("payment flow is not supported"));
             }
             if !requirements.network.as_str().starts_with("eip155:") {
                 return Err(unsupported("network is not eip155"));
@@ -337,6 +365,58 @@ mod tests {
 
     #[cfg(feature = "local-signer")]
     #[test]
+    fn supports_only_implemented_methods_on_canonical_evm_networks() {
+        let client = client();
+        assert!(client.supports(&requirements(Some("eip3009"))));
+        assert!(client.supports(&requirements(Some("permit2"))));
+
+        let mut upfront = requirements(Some("eip3009"));
+        upfront
+            .extra
+            .as_mut()
+            .unwrap()
+            .insert("paymentFlow".to_owned(), serde_json::Value::from("upfront"));
+        assert!(client.supports(&upfront));
+
+        let mut permit2_without_domain = requirements(Some("permit2"));
+        let extra = permit2_without_domain.extra.as_mut().unwrap();
+        extra.remove("name");
+        extra.remove("version");
+        assert!(client.supports(&permit2_without_domain));
+
+        for method in ["erc7710", "transaction-proof"] {
+            assert!(
+                !client.supports(&requirements(Some(method))),
+                "{method} is not implemented"
+            );
+        }
+
+        let mut missing_domain = requirements(Some("eip3009"));
+        let extra = missing_domain.extra.as_mut().unwrap();
+        extra.remove("name");
+        assert!(!client.supports(&missing_domain));
+
+        let mut escrow = requirements(Some("eip3009"));
+        escrow
+            .extra
+            .as_mut()
+            .unwrap()
+            .insert("paymentFlow".to_owned(), serde_json::Value::from("escrow"));
+        assert!(!client.supports(&escrow));
+
+        let mut leading_zero = requirements(Some("eip3009"));
+        leading_zero.network = "eip155:084532".parse().unwrap();
+        assert!(!client.supports(&leading_zero));
+        let mut wrong_network = requirements(Some("eip3009"));
+        wrong_network.network = "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1".parse().unwrap();
+        assert!(!client.supports(&wrong_network));
+        let mut wrong_scheme = requirements(Some("eip3009"));
+        wrong_scheme.scheme = "upto".parse().unwrap();
+        assert!(!client.supports(&wrong_scheme));
+    }
+
+    #[cfg(feature = "local-signer")]
+    #[test]
     fn client_refuses_wrong_scheme_network_method_and_missing_domain() {
         let mut bad = requirements(None);
         bad.scheme = "upto".parse().unwrap();
@@ -352,6 +432,21 @@ mod tests {
         );
         let mut bad = requirements(None);
         bad.network = "other:1".parse().unwrap();
+        assert!(
+            block_on(client().create_payload(
+                &bad,
+                &PayloadContext {
+                    now: UnixTime::from_secs(1),
+                    extensions: None,
+                },
+            ))
+            .is_err()
+        );
+        let mut bad = requirements(Some("eip3009"));
+        bad.extra
+            .as_mut()
+            .unwrap()
+            .insert("paymentFlow".to_owned(), serde_json::Value::from("escrow"));
         assert!(
             block_on(client().create_payload(
                 &bad,

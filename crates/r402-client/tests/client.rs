@@ -26,6 +26,7 @@ use std::time::Duration;
 
 use r402_client::{AssetKey, Budget, BuildError, Client, PayError, Policy, Refusal};
 use r402_core::BoxFuture;
+use r402_core::flow::PaymentFlow;
 use r402_core::mechanism::{ClientMechanism, CreatePayloadError, PayloadContext, SchemePayload};
 use r402_core::scheme::Scheme;
 use r402_core::settle::Spawn;
@@ -124,6 +125,10 @@ impl ClientMechanism for YieldClient {
         self.inner.scheme()
     }
 
+    fn supports(&self, requirements: &PaymentRequirements) -> bool {
+        self.inner.supports(requirements)
+    }
+
     fn create_payload<'a>(
         &'a self,
         requirements: &'a PaymentRequirements,
@@ -146,11 +151,73 @@ impl ClientMechanism for NamedClient {
         &self.scheme
     }
 
+    fn supports(&self, requirements: &PaymentRequirements) -> bool {
+        self.inner.supports(requirements)
+    }
+
     fn create_payload<'a>(
         &'a self,
         requirements: &'a PaymentRequirements,
         ctx: &'a PayloadContext<'a>,
     ) -> BoxFuture<'a, Result<SchemePayload, CreatePayloadError>> {
+        self.inner.create_payload(requirements, ctx)
+    }
+}
+
+struct MarkerClient<const N: usize> {
+    inner: FakeClient,
+}
+
+impl<const N: usize> ClientMechanism for MarkerClient<N> {
+    fn scheme(&self) -> &Scheme {
+        self.inner.scheme()
+    }
+
+    fn supports(&self, requirements: &PaymentRequirements) -> bool {
+        self.inner.supports(requirements)
+    }
+
+    fn create_payload<'a>(
+        &'a self,
+        requirements: &'a PaymentRequirements,
+        ctx: &'a PayloadContext<'a>,
+    ) -> BoxFuture<'a, Result<SchemePayload, CreatePayloadError>> {
+        Box::pin(async move {
+            let mut created = self.inner.create_payload(requirements, ctx).await?;
+            created
+                .payload
+                .insert("mechanism".to_owned(), Value::from(format!("marker-{N}")));
+            Ok(created)
+        })
+    }
+}
+
+struct EscrowClient {
+    inner: FakeClient,
+}
+
+impl ClientMechanism for EscrowClient {
+    fn scheme(&self) -> &Scheme {
+        self.inner.scheme()
+    }
+
+    fn supports(&self, requirements: &PaymentRequirements) -> bool {
+        self.inner.supports(requirements)
+            || (requirements.scheme.as_str() == self.scheme().as_str()
+                && requirements.network.as_str() == NETWORK
+                && requirements.payment_flow() == Ok(PaymentFlow::Escrow))
+    }
+
+    fn create_payload<'a>(
+        &'a self,
+        requirements: &'a PaymentRequirements,
+        ctx: &'a PayloadContext<'a>,
+    ) -> BoxFuture<'a, Result<SchemePayload, CreatePayloadError>> {
+        if requirements.payment_flow() == Ok(PaymentFlow::Escrow) {
+            return Box::pin(std::future::ready(Ok(SchemePayload {
+                payload: Object::from_iter([("nonce".to_owned(), Value::from("escrow"))]),
+            })));
+        }
         self.inner.create_payload(requirements, ctx)
     }
 }
@@ -171,6 +238,17 @@ fn builder_rejects_empty_duplicate_and_zero_budget_bounds() {
             .build(),
         Err(BuildError::Duplicate { .. })
     ));
+    let marker: Arc<dyn ClientMechanism> = Arc::new(MarkerClient::<1> {
+        inner: FakeClient::new().unwrap(),
+    });
+    assert!(
+        Client::builder(clock.clone())
+            .mechanism(one.clone())
+            .mechanism(marker)
+            .build()
+            .is_ok(),
+        "different mechanism types may share one scheme"
+    );
     for (window, max_hosts, expected) in [
         (Duration::ZERO, 10, BuildError::ZeroWindow),
         (Duration::from_secs(1), 0, BuildError::ZeroHostLimit),
@@ -190,6 +268,43 @@ fn builder_rejects_empty_duplicate_and_zero_budget_bounds() {
                 .build()
                 .unwrap_err(),
             expected
+        );
+    }
+}
+
+#[test]
+fn registration_order_decides_between_two_supporting_mechanisms() {
+    for reverse in [false, true] {
+        let clock = Arc::new(ManualClock::new(START));
+        let runtime = ManualRuntime::new(clock.clone());
+        let one: Arc<dyn ClientMechanism> = Arc::new(MarkerClient::<1> {
+            inner: FakeClient::new().unwrap(),
+        });
+        let two: Arc<dyn ClientMechanism> = Arc::new(MarkerClient::<2> {
+            inner: FakeClient::new().unwrap(),
+        });
+        let (first, second, expected) = if reverse {
+            (two.clone(), one.clone(), "marker-2")
+        } else {
+            (one.clone(), two.clone(), "marker-1")
+        };
+        let client = Client::builder(clock.clone())
+            .mechanism(first)
+            .mechanism(second)
+            .build()
+            .unwrap();
+        let required = make_required(vec![requirements("10")]);
+        let client2 = client.clone();
+        let required2 = required.clone();
+        let payment =
+            runtime.block_on(async move { client2.pay("host", &required2).await.unwrap() });
+        assert_eq!(
+            payment
+                .payload
+                .payload
+                .get("mechanism")
+                .and_then(Value::as_str),
+            Some(expected)
         );
     }
 }
@@ -282,6 +397,52 @@ fn unregistered_asset_above_maximum_and_bad_amount_are_reported() {
             Refusal::AboveMaximum,
             Refusal::BadAmount,
         ]
+    );
+}
+
+/// req: CORE-144
+#[test]
+fn unknown_payment_flow_entry_is_skipped() {
+    let mut unknown = requirements("10");
+    unknown.pay_to = "unknown".to_owned();
+    unknown.extra = Some(Object::from_iter([(
+        "paymentFlow".to_owned(),
+        Value::from("mystery"),
+    )]));
+    let mut supported = requirements("10");
+    supported.pay_to = "supported".to_owned();
+    let required = make_required(vec![unknown, supported.clone()]);
+    let (client, _, runtime) = make_client(Policy::default());
+    let client2 = client.clone();
+    let required2 = required.clone();
+    let payment = runtime.block_on(async move { client2.pay("host", &required2).await.unwrap() });
+    assert_eq!(payment.requirements, supported);
+}
+
+/// req: CORE-144
+#[test]
+fn unsupported_entry_reserves_no_budget() {
+    let mut unsupported = requirements("10");
+    unsupported.extra = Some(Object::from_iter([(
+        "assetTransferMethod".to_owned(),
+        Value::from("not-fake"),
+    )]));
+    let required = make_required(vec![unsupported]);
+    let (client, _, runtime) = make_client(budget_policy("10", 16));
+    let error = payment_error(&client, &runtime, &required);
+    assert!(matches!(
+        error,
+        PayError::NothingAcceptable(refusals) if refusals == vec![Refusal::Unsupported]
+    ));
+
+    let supported = make_required(vec![requirements("10")]);
+    let client2 = client.clone();
+    let required2 = supported.clone();
+    assert!(
+        runtime
+            .block_on(async move { client2.pay("host", &required2).await })
+            .is_ok(),
+        "the unsupported entry must not have spent the budget"
     );
 }
 
@@ -497,7 +658,10 @@ fn tie_break_prefers_upfront_over_escrow() {
         Value::from("escrow"),
     )]));
     let required = make_required(vec![upfront.clone(), escrow]);
-    let (client, _, runtime) = make_client(Policy::default());
+    let mechanism: Arc<dyn ClientMechanism> = Arc::new(EscrowClient {
+        inner: FakeClient::new().unwrap(),
+    });
+    let (client, _, runtime) = client_with_mechanism(Policy::default(), mechanism);
     let client2 = client.clone();
     let required2 = required.clone();
     let payment = runtime.block_on(async move { client2.pay("host", &required2).await.unwrap() });

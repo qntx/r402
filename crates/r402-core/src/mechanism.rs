@@ -49,9 +49,20 @@ pub enum CreatePayloadError {
 }
 
 /// The buyer side of a mechanism.
-pub trait ClientMechanism: Send + Sync {
+///
+/// The [`std::any::Any`] supertrait lets a client distinguish concrete
+/// mechanism types when applying its duplicate-registration rule, so
+/// implementors must be `'static`.
+pub trait ClientMechanism: Send + Sync + std::any::Any {
     /// The scheme this mechanism pays.
     fn scheme(&self) -> &Scheme;
+
+    /// Whether this mechanism can build a payload for these requirements.
+    ///
+    /// This predicate is pure and synchronous: it checks the network,
+    /// `extra.assetTransferMethod` and `extra.paymentFlow` without signing,
+    /// performing I/O or consulting chain state.
+    fn supports(&self, requirements: &PaymentRequirements) -> bool;
 
     /// Builds the scheme payload for the requirements the engine selected.
     fn create_payload<'a>(

@@ -54,7 +54,7 @@ pub struct Policy {
 pub enum BuildError {
     /// No client mechanism was registered.
     Empty,
-    /// Two mechanisms use the same scheme.
+    /// Two mechanisms of the same type use the same scheme.
     Duplicate {
         /// The duplicated scheme.
         scheme: Scheme,
@@ -69,7 +69,9 @@ impl fmt::Display for BuildError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Empty => f.write_str("no client mechanism registered"),
-            Self::Duplicate { scheme } => write!(f, "duplicate mechanism for scheme {scheme}"),
+            Self::Duplicate { scheme } => {
+                write!(f, "duplicate mechanism type for scheme {scheme}")
+            }
             Self::ZeroWindow => f.write_str("budget window must be positive"),
             Self::ZeroHostLimit => f.write_str("budget max_hosts must be positive"),
         }
@@ -85,6 +87,8 @@ pub enum Refusal {
     UnknownFlow,
     /// No mechanism is registered for the scheme.
     UnregisteredScheme,
+    /// No registered mechanism of the scheme supports the requirements.
+    Unsupported,
     /// Policy does not allow the scheme.
     SchemeNotAllowed,
     /// Policy does not allow the network.
@@ -212,7 +216,7 @@ impl Payment {
 
 struct Inner {
     clock: Arc<dyn Clock>,
-    mechanisms: BTreeMap<Scheme, Arc<dyn ClientMechanism>>,
+    mechanisms: BTreeMap<Scheme, Vec<Arc<dyn ClientMechanism>>>,
     policy: Policy,
     windows: Arc<Mutex<Windows>>,
 }
@@ -236,7 +240,11 @@ impl fmt::Debug for Client {
     reason = "private per-entry evaluation keeps the parsed amount"
 )]
 enum Evaluation {
-    Acceptable(PaymentFlow, u128),
+    Acceptable {
+        flow: PaymentFlow,
+        amount: u128,
+        mechanism: Arc<dyn ClientMechanism>,
+    },
     Refused(Refusal),
 }
 
@@ -267,7 +275,7 @@ impl Client {
         let mut candidates: Vec<(usize, PaymentFlow)> = outcomes
             .iter()
             .filter_map(|(index, evaluation)| match evaluation {
-                Evaluation::Acceptable(flow, _) => Some((*index, *flow)),
+                Evaluation::Acceptable { flow, .. } => Some((*index, *flow)),
                 Evaluation::Refused(_) => None,
             })
             .collect();
@@ -280,8 +288,10 @@ impl Client {
                 continue;
             };
             let key = asset_key(requirements);
-            let amount = match outcomes.get(index).map(|(_, evaluation)| evaluation) {
-                Some(Evaluation::Acceptable(_, amount)) => *amount,
+            let (amount, mechanism) = match outcomes.get(index).map(|(_, evaluation)| evaluation) {
+                Some(Evaluation::Acceptable {
+                    amount, mechanism, ..
+                }) => (*amount, Arc::clone(mechanism)),
                 _ => continue,
             };
             let reserved = self.reserve(host, &key, amount);
@@ -289,9 +299,6 @@ impl Client {
                 Reserved::Yes(reservation) => ReservationGuard(reservation),
                 Reserved::Exhausted => continue,
                 Reserved::TooManyHosts => return Err(PayError::TooManyHosts),
-            };
-            let Some(mechanism) = self.inner.mechanisms.get(&requirements.scheme) else {
-                continue;
             };
             let ctx = PayloadContext {
                 now: self.inner.clock.now(),
@@ -325,9 +332,9 @@ impl Client {
         let Ok(flow) = requirements.payment_flow() else {
             return Evaluation::Refused(Refusal::UnknownFlow);
         };
-        if !self.inner.mechanisms.contains_key(&requirements.scheme) {
+        let Some(mechanisms) = self.inner.mechanisms.get(&requirements.scheme) else {
             return Evaluation::Refused(Refusal::UnregisteredScheme);
-        }
+        };
         if self
             .inner
             .policy
@@ -365,7 +372,18 @@ impl Client {
                 return Evaluation::Refused(Refusal::AboveMaximum);
             }
         }
-        Evaluation::Acceptable(flow, amount)
+        let Some(mechanism) = mechanisms
+            .iter()
+            .find(|mechanism| mechanism.supports(requirements))
+            .cloned()
+        else {
+            return Evaluation::Refused(Refusal::Unsupported);
+        };
+        Evaluation::Acceptable {
+            flow,
+            amount,
+            mechanism,
+        }
     }
 
     fn reserve(&self, host: &str, key: &AssetKey, amount: u128) -> Reserved {
@@ -455,7 +473,7 @@ fn refusals(outcomes: &[(usize, Evaluation)]) -> Vec<Refusal> {
         .iter()
         .map(|(_, evaluation)| match evaluation {
             Evaluation::Refused(refusal) => *refusal,
-            Evaluation::Acceptable(_, _) => Refusal::BudgetExhausted,
+            Evaluation::Acceptable { .. } => Refusal::BudgetExhausted,
         })
         .collect()
 }
@@ -465,7 +483,7 @@ fn budget_refusals(outcomes: &[(usize, Evaluation)]) -> Vec<Refusal> {
         .iter()
         .map(|(_, evaluation)| match evaluation {
             Evaluation::Refused(refusal) => *refusal,
-            Evaluation::Acceptable(_, _) => Refusal::BudgetExhausted,
+            Evaluation::Acceptable { .. } => Refusal::BudgetExhausted,
         })
         .collect()
 }
@@ -473,7 +491,7 @@ fn budget_refusals(outcomes: &[(usize, Evaluation)]) -> Vec<Refusal> {
 /// Builds an immutable buyer client.
 pub struct ClientBuilder {
     clock: Arc<dyn Clock>,
-    mechanisms: BTreeMap<Scheme, Arc<dyn ClientMechanism>>,
+    mechanisms: BTreeMap<Scheme, Vec<Arc<dyn ClientMechanism>>>,
     duplicate: Option<Scheme>,
     policy: Policy,
 }
@@ -496,13 +514,22 @@ impl ClientBuilder {
         }
     }
 
-    /// Registers a client mechanism.
+    /// Registers a client mechanism in per-scheme registration order.
+    ///
+    /// Registering the same concrete mechanism type twice for one scheme
+    /// makes [`build`](Self::build) fail with [`BuildError::Duplicate`].
     #[must_use]
     pub fn mechanism(mut self, mechanism: Arc<dyn ClientMechanism>) -> Self {
         let scheme = mechanism.scheme().clone();
-        if self.mechanisms.insert(scheme.clone(), mechanism).is_some() {
+        let type_id = mechanism.as_ref().type_id();
+        let registered = self.mechanisms.entry(scheme.clone()).or_default();
+        if registered
+            .iter()
+            .any(|existing| existing.as_ref().type_id() == type_id)
+        {
             self.duplicate = Some(scheme);
         }
+        registered.push(mechanism);
         self
     }
 
@@ -517,7 +544,7 @@ impl ClientBuilder {
     ///
     /// # Errors
     ///
-    /// A [`BuildError`] for no or duplicate mechanisms, or a zero budget
+    /// A [`BuildError`] for no mechanisms, a duplicate mechanism type, or a zero budget
     /// window or host bound.
     pub fn build(self) -> Result<Client, BuildError> {
         if self.mechanisms.is_empty() {
