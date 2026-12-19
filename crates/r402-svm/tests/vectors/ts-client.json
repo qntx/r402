@@ -1,84 +1,84 @@
 {
   "cases": [
     {
-      "buyer": "EkGvBsgDwiUMuWTLjsi2JG5z6Ed9TkepHRoC8ExSYtxC",
-      "feePayer": "CTwgMawzvJQRPcx99zUJRiCsZ6Pk3WEWKbFm1KKVumqe",
+      "buyer": "H8jQHHE3uBepb37ocfDCJJDJfUd9KY5EemBYwkY1R6if",
+      "feePayer": "DmCzXeSTYNccnbfw9jYBAmRG8HRiSivLqtkEg4np7dxF",
       "mint": {
-        "address": "AFBB97cfsuZGVoDNuNEELfjt8hPGLtpTjREdtdG9tzsX",
+        "address": "HKrDfjCxeaEdkV1tfzGDSs1MnhQH2kBtSemi74HPtUKT",
         "decimals": 6,
         "program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
       },
       "name": "spl-plain",
       "payload": {
-        "transaction": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABcl6frNcwMYSRkdait7cHhTa4+e9H+FRx6Pbn2dBDdnVkpdL7jkPcsysH9I6b20tPj8B2zgIvCC5dtp47TlKIIgAIBBAiqV3uBNQU1QgT52ELQnhS7NcLS/M/sSHhcXdsr016g1cw95vs5xMiYS/jtfkoy1qg+OGfq7UTYTVgYN9+Kt4M1J3YSotGErc/Ya0KncgGMsQ4B5fwKRP35QLg06yO782LSJKeRo4OI/k1e4r28NZ4nUznWZD7y7UipGeaBHNgthIla0YEegTbkByBJQt4lpcemmpaXTG52vCkf0ATNhbnOAwZGb+UhFzL/7K26csOb57yM5bvF9xJrLEObOkAAAAAFSlNamSkhBk0k6HFg2jh8fDW13bySu4HkH6hAQQVEjQbd9uHXZaGT2cvhRs7reawctIXtX1s3kTqM9YV+/wCpCrmac3LwInh0l1ZfY45I/G+rWxVk9Tvf8FZUSjYwHqAEBQAFAiBOAAAFAAkDAQAAAAAAAAAHBAMEAgEKDCigAAAAAAAABgYAIDU4ZDM2OTIwZTM0MjhjY2I2NmE0MDA3MzUxMDg4Y2RmAA=="
+        "transaction": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKBKnxkY+3NiN1B2UnfAWNEgnIwV3b+mgqvG0zxfXLS5hmtKl0ZXJtpgyTB9dg5tSpiE4ksi4RSkei7vtLrLkHgAIBBAi9n1ujjnwgk26tflUQcZykxH1sIfA/9IBujVrFbYhI1O+1//jagEkixoY9iS1H0WCjqhVIOfy27dDK77pa2+wESLqNiAUMdEwXRhhaSAFYCVbU0m57n6agOsA3WsKnhM4M+JPTebN70Jul3cTegFJbp8vX+edI+We9Rc47R+HCAwMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAA8o8YyQZ8kOBreFNtrRgnGj+AdOCdI07bp+Bs/XaV9RIFSlNamSkhBk0k6HFg2jh8fDW13bySu4HkH6hAQQVEjQbd9uHXZaGT2cvhRs7reawctIXtX1s3kTqM9YV+/wCpt1fXrRE0HIcsnCg8QW1/W7WZU0+Ayn2J4EdlZPgF34EEBAAFAiBOAAAEAAkDAQAAAAAAAAAHBAMFAgEKDCigAAAAAAAABgYAIGY3MGU2MDUwMjlkYzM4YmQyNWM1OTNjMTE3ZmFkMDU5AA=="
       },
       "requirements": {
         "amount": "41000",
-        "asset": "AFBB97cfsuZGVoDNuNEELfjt8hPGLtpTjREdtdG9tzsX",
+        "asset": "HKrDfjCxeaEdkV1tfzGDSs1MnhQH2kBtSemi74HPtUKT",
         "extra": {
-          "feePayer": "CTwgMawzvJQRPcx99zUJRiCsZ6Pk3WEWKbFm1KKVumqe",
+          "feePayer": "DmCzXeSTYNccnbfw9jYBAmRG8HRiSivLqtkEg4np7dxF",
           "transactionVersions": [
             0
           ]
         },
         "maxTimeoutSeconds": 60,
         "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
-        "payTo": "6LkdEgjqzjo3sdsZ9YdRvGMHsD4rTuX77bGdVrt5toXY",
+        "payTo": "BQJKF7K3LCo5nNhqNpW2K7AQ2117SxjPNgifs1oTDYie",
         "scheme": "exact"
       },
       "tsVerificationOfRustPayload": {
         "isValid": true,
-        "payer": "EkGvBsgDwiUMuWTLjsi2JG5z6Ed9TkepHRoC8ExSYtxC"
+        "payer": "H8jQHHE3uBepb37ocfDCJJDJfUd9KY5EemBYwkY1R6if"
       }
     },
     {
-      "buyer": "EkGvBsgDwiUMuWTLjsi2JG5z6Ed9TkepHRoC8ExSYtxC",
-      "feePayer": "CTwgMawzvJQRPcx99zUJRiCsZ6Pk3WEWKbFm1KKVumqe",
+      "buyer": "H8jQHHE3uBepb37ocfDCJJDJfUd9KY5EemBYwkY1R6if",
+      "feePayer": "DmCzXeSTYNccnbfw9jYBAmRG8HRiSivLqtkEg4np7dxF",
       "mint": {
-        "address": "4C7LcTE5QZd9Geoc5FGbV3NocrqVPMG2BYBSHk9g8nVU",
+        "address": "FazLzkSs9yqW9acXtWnXuRzJW4zD8DaDzhP3apsmCFsF",
         "decimals": 6,
         "program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
       },
       "name": "token-2022-plain",
       "payload": {
-        "transaction": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABN1V0zNGTx2xXTHFeksPrrqJA0kxGBixyuKbsEo1NMxLwp/jMzy1VkMrQbODt4Uq3mYRLEpShEFy7XPB1MrBsJgAIBBAiqV3uBNQU1QgT52ELQnhS7NcLS/M/sSHhcXdsr016g1cw95vs5xMiYS/jtfkoy1qg+OGfq7UTYTVgYN9+Kt4M1Zteu7VhV23MXlDfLHLU9rz3ACTpPPuY9hx0RKzq7EdgMdAJNHhPFngN9S4dH1keCS/C1n7dCAlfCFKfUMV8Rky9rncCQj+mlRoSjmB3G+CHdSURAjCaFOOG0VsJ05KUPAwZGb+UhFzL/7K26csOb57yM5bvF9xJrLEObOkAAAAAFSlNamSkhBk0k6HFg2jh8fDW13bySu4HkH6hAQQVEjQbd9uHudY/eGEJdvORszdq2GvxNg7kNJ/69+SjYoYv8Crmac3LwInh0l1ZfY45I/G+rWxVk9Tvf8FZUSjYwHqAEBQAFAiBOAAAFAAkDAQAAAAAAAAAHBAMEAgEKDBCkAAAAAAAABgYAIDZhN2Q5OWJhM2JiYjhhZTcwMTZlNmFkMzVjMzg4ZmQzAA=="
+        "transaction": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADJmAejIX6pgSUTOTgI9GETFOUbo152v71tYGhDPap2mqYWebZAdG85U7CCVWFEPNj57XgqizpGOm8NLzoHkLICgAIBBAi9n1ujjnwgk26tflUQcZykxH1sIfA/9IBujVrFbYhI1O+1//jagEkixoY9iS1H0WCjqhVIOfy27dDK77pa2+wEdc/NAjbLu7aWVwJRCXkNBxDvHic8khLm/Fh1bvamCx+rQq09OICQayxWRJEVsh49IuBkE0Gbcw4sgp1s69g9LAMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAA2Lifo2tb0FbHE/PgY3GYL3+ADbT9DHUy/2gzUJK84VIFSlNamSkhBk0k6HFg2jh8fDW13bySu4HkH6hAQQVEjQbd9uHudY/eGEJdvORszdq2GvxNg7kNJ/69+SjYoYv8t1fXrRE0HIcsnCg8QW1/W7WZU0+Ayn2J4EdlZPgF34EEBAAFAiBOAAAEAAkDAQAAAAAAAAAHBAMFAgEKDBCkAAAAAAAABgYAIGVhZDQzZjY2M2UwNzA5ODljNjgxZTlkMzdjOGE1Y2IzAA=="
       },
       "requirements": {
         "amount": "42000",
-        "asset": "4C7LcTE5QZd9Geoc5FGbV3NocrqVPMG2BYBSHk9g8nVU",
+        "asset": "FazLzkSs9yqW9acXtWnXuRzJW4zD8DaDzhP3apsmCFsF",
         "extra": {
-          "feePayer": "CTwgMawzvJQRPcx99zUJRiCsZ6Pk3WEWKbFm1KKVumqe",
+          "feePayer": "DmCzXeSTYNccnbfw9jYBAmRG8HRiSivLqtkEg4np7dxF",
           "transactionVersions": [
             0
           ]
         },
         "maxTimeoutSeconds": 60,
         "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
-        "payTo": "6LkdEgjqzjo3sdsZ9YdRvGMHsD4rTuX77bGdVrt5toXY",
+        "payTo": "BQJKF7K3LCo5nNhqNpW2K7AQ2117SxjPNgifs1oTDYie",
         "scheme": "exact"
       },
       "tsVerificationOfRustPayload": {
         "isValid": true,
-        "payer": "EkGvBsgDwiUMuWTLjsi2JG5z6Ed9TkepHRoC8ExSYtxC"
+        "payer": "H8jQHHE3uBepb37ocfDCJJDJfUd9KY5EemBYwkY1R6if"
       }
     },
     {
-      "buyer": "EkGvBsgDwiUMuWTLjsi2JG5z6Ed9TkepHRoC8ExSYtxC",
-      "feePayer": "CTwgMawzvJQRPcx99zUJRiCsZ6Pk3WEWKbFm1KKVumqe",
+      "buyer": "H8jQHHE3uBepb37ocfDCJJDJfUd9KY5EemBYwkY1R6if",
+      "feePayer": "DmCzXeSTYNccnbfw9jYBAmRG8HRiSivLqtkEg4np7dxF",
       "mint": {
-        "address": "AFBB97cfsuZGVoDNuNEELfjt8hPGLtpTjREdtdG9tzsX",
+        "address": "HKrDfjCxeaEdkV1tfzGDSs1MnhQH2kBtSemi74HPtUKT",
         "decimals": 6,
         "program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
       },
       "name": "spl-memo",
       "payload": {
-        "transaction": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABDE4RBSauphAtycY5qM/xENYwe7qvu4yEiDsZzXn/JwDIHNnXDKhkYAL0QWjagawmTGpIK97AtEz/lpUQCZI8LgAIBBAiqV3uBNQU1QgT52ELQnhS7NcLS/M/sSHhcXdsr016g1cw95vs5xMiYS/jtfkoy1qg+OGfq7UTYTVgYN9+Kt4M1J3YSotGErc/Ya0KncgGMsQ4B5fwKRP35QLg06yO782LSJKeRo4OI/k1e4r28NZ4nUznWZD7y7UipGeaBHNgthIla0YEegTbkByBJQt4lpcemmpaXTG52vCkf0ATNhbnOAwZGb+UhFzL/7K26csOb57yM5bvF9xJrLEObOkAAAAAFSlNamSkhBk0k6HFg2jh8fDW13bySu4HkH6hAQQVEjQbd9uHXZaGT2cvhRs7reawctIXtX1s3kTqM9YV+/wCpCrmac3LwInh0l1ZfY45I/G+rWxVk9Tvf8FZUSjYwHqAEBQAFAiBOAAAFAAkDAQAAAAAAAAAHBAMEAgEKDPinAAAAAAAABgYAGHRzLWludGVyb3AtcmVxdWlyZWQtbWVtbwA="
+        "transaction": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACbZk3xHZdoK1lXfWhmd/9SHHVhuay4qzgDk5GKiM43dxPUMuUFxkOyscdWug8jHrlEOsUGRfKaKzjYwctsH0gDgAIBBAi9n1ujjnwgk26tflUQcZykxH1sIfA/9IBujVrFbYhI1O+1//jagEkixoY9iS1H0WCjqhVIOfy27dDK77pa2+wESLqNiAUMdEwXRhhaSAFYCVbU0m57n6agOsA3WsKnhM4M+JPTebN70Jul3cTegFJbp8vX+edI+We9Rc47R+HCAwMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAA8o8YyQZ8kOBreFNtrRgnGj+AdOCdI07bp+Bs/XaV9RIFSlNamSkhBk0k6HFg2jh8fDW13bySu4HkH6hAQQVEjQbd9uHXZaGT2cvhRs7reawctIXtX1s3kTqM9YV+/wCpt1fXrRE0HIcsnCg8QW1/W7WZU0+Ayn2J4EdlZPgF34EEBAAFAiBOAAAEAAkDAQAAAAAAAAAHBAMFAgEKDPinAAAAAAAABgYAGHRzLWludGVyb3AtcmVxdWlyZWQtbWVtbwA="
       },
       "requirements": {
         "amount": "43000",
-        "asset": "AFBB97cfsuZGVoDNuNEELfjt8hPGLtpTjREdtdG9tzsX",
+        "asset": "HKrDfjCxeaEdkV1tfzGDSs1MnhQH2kBtSemi74HPtUKT",
         "extra": {
-          "feePayer": "CTwgMawzvJQRPcx99zUJRiCsZ6Pk3WEWKbFm1KKVumqe",
+          "feePayer": "DmCzXeSTYNccnbfw9jYBAmRG8HRiSivLqtkEg4np7dxF",
           "memo": "ts-interop-required-memo",
           "transactionVersions": [
             0
@@ -86,21 +86,21 @@
         },
         "maxTimeoutSeconds": 60,
         "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
-        "payTo": "6LkdEgjqzjo3sdsZ9YdRvGMHsD4rTuX77bGdVrt5toXY",
+        "payTo": "BQJKF7K3LCo5nNhqNpW2K7AQ2117SxjPNgifs1oTDYie",
         "scheme": "exact"
       },
       "tsVerificationOfRustPayload": {
         "isValid": true,
-        "payer": "EkGvBsgDwiUMuWTLjsi2JG5z6Ed9TkepHRoC8ExSYtxC"
+        "payer": "H8jQHHE3uBepb37ocfDCJJDJfUd9KY5EemBYwkY1R6if"
       }
     }
   ],
   "metadata": {
     "@solana/kit": "8.4.0",
     "@x402/svm": "2.34.0",
-    "generatedAt": 1797670805,
+    "generatedAt": 1797674865,
     "node": "26.14.0",
-    "note": "@x402/svm accepts only mainnet/devnet/testnet; the live harness labels requirements as devnet for the TypeScript side and executes against a local solana-test-validator; Solana transactions carry no chain id; r402 verified and settled each payload under the validator's genesis network.",
+    "note": "@x402/svm accepts only mainnet/devnet/testnet; the live harness labels requirements as devnet for the TypeScript side and executes against a local solana-test-validator; Solana transactions carry no chain id; r402 verified every payload and settled the spl-plain payload under the validator's genesis network.",
     "pnpm": "11.1.1",
     "x402Commit": "6db240ae6b70fd8b5bc9eb02b9224c53a9d664da"
   }

@@ -461,7 +461,7 @@ async fn typescript_exact_svm_interop() {
                 "@x402/svm":"2.34.0",
                 "@solana/kit":"8.4.0",
                 "generatedAt":generation_unix(),
-                "note":"@x402/svm accepts only mainnet/devnet/testnet; the live harness labels requirements as devnet for the TypeScript side and executes against a local solana-test-validator; Solana transactions carry no chain id; r402 verified and settled each payload under the validator's genesis network."
+                "note":"@x402/svm accepts only mainnet/devnet/testnet; the live harness labels requirements as devnet for the TypeScript side and executes against a local solana-test-validator; Solana transactions carry no chain id; r402 verified every payload and settled the spl-plain payload under the validator's genesis network."
             },
             "cases":vector_cases,
         });
