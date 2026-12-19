@@ -131,7 +131,7 @@ jobs:
       rust-version: ${{ needs.toolchain.outputs.nightly }}
 
   conformance:
-    uses: qntx/workflows/.github/workflows/ci-conformance.yml@76ec0e17dfd0d8ebada5dbb7e995a67f6dfb80ea # main (pre-v4.1.0; replace with the v4.1.0 release commit before merge)
+    uses: qntx/workflows/.github/workflows/ci-conformance.yml@a4d30143c131c2220153323fd3090cac9c65e5e2 # v4.1.0
     permissions:
       contents: read
     with:
