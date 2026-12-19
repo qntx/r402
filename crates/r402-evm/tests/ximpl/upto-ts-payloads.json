@@ -1,0 +1,67 @@
+{
+  "metadata": {
+    "upstreamCommit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+    "upstreamPackages": {
+      "@x402/core": "2.34.0",
+      "@x402/evm": "2.34.0"
+    },
+    "node": "v22.23.5",
+    "fixedClockSeconds": 10000,
+    "fixedKey": "0x0000000000000000000000000000000000000000000000000000000000000002",
+    "fixedFacilitatorKey": "0x0000000000000000000000000000000000000000000000000000000000000003",
+    "deterministicRandomBytes": [
+      "0x70 repeated 32 times"
+    ]
+  },
+  "payloads": [
+    {
+      "id": "ts-upto-permit2",
+      "method": "permit2",
+      "paymentPayload": {
+        "x402Version": 2,
+        "accepted": {
+          "scheme": "upto",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount": "10000",
+          "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+          "maxTimeoutSeconds": 60,
+          "extra": {
+            "assetTransferMethod": "permit2",
+            "facilitatorAddress": "0x6813Eb9362372EEF6200f3b1dbC3f819671cBA69"
+          }
+        },
+        "payload": {
+          "signature": "0xdb82136f22f4047a98f095c97da2cc9c832574e44bed19019880527e04cec68843e1c0a2182d4be31f04bddbd4f09c072b4298aaf0bc6e714b82e52885b557431b",
+          "permit2Authorization": {
+            "from": "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF",
+            "permitted": {
+              "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+              "amount": "10000"
+            },
+            "spender": "0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002",
+            "nonce": "50857701939527113284078236552835473253200934441379384989879409446612825567344",
+            "deadline": "10060",
+            "witness": {
+              "to": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+              "facilitator": "0x6813Eb9362372EEF6200f3b1dbC3f819671cBA69",
+              "validAfter": "0"
+            }
+          }
+        }
+      },
+      "requirements": {
+        "scheme": "upto",
+        "network": "eip155:84532",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "amount": "10000",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "maxTimeoutSeconds": 60,
+        "extra": {
+          "assetTransferMethod": "permit2",
+          "facilitatorAddress": "0x6813Eb9362372EEF6200f3b1dbC3f819671cBA69"
+        }
+      }
+    }
+  ]
+}

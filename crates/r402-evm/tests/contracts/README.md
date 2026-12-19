@@ -76,6 +76,31 @@ byte-identity check.
 - CREATE2 deployer: `0x4e59b44847b379578588920cA78FbF26c0B4956C`, predeployed by anvil
 - Canonical address asserted by the chain harness: `0x402085c248EeA27D92E8b30b2C58ed07f9E20001`
 
+### Upto Permit2 proxy
+
+Upstream ships no pre-built initcode for `x402UptoPermit2Proxy`; the deploy
+script builds it from source (`cbor_metadata = false` makes the build
+deterministic). The artefact is the full CREATE2 initcode:
+`abi.encodePacked(type(x402UptoPermit2Proxy).creationCode, abi.encode(permit2))`
+with the canonical Permit2 address as the constructor argument.
+
+- Source repository: upstream x402 `contracts/evm`
+- Commit: `b2028c6ab75149c8baaf6bcb9195bbd74452bcdf` (the pinned upstream)
+- Configuration: the repository's own `contracts/evm/foundry.toml`
+  (`evm_version = "cancun"`, optimizer enabled, 200 runs, `via_ir = false`,
+  `cbor_metadata = false`, `bytecode_hash = "none"`)
+- solc: `0.8.28+commit.7893614a`
+- Build command run in the upstream tree: `~/.foundry/bin/forge build src/x402UptoPermit2Proxy.sol --use 0.8.28`
+- Artefact source: `out/x402UptoPermit2Proxy.sol/x402UptoPermit2Proxy.json`, `.bytecode.object`, plus the 32-byte ABI-encoded canonical Permit2 constructor argument
+- `UptoProxy.hex` keccak-256: `0x74f7a29cbc3c55f87cdef7f7c551643189e8bb62eed9de67753aebc402b83797`
+- CREATE2 salt: `0x000000000000000000000000000000000000000000000000b000000001db633d` from upstream `contracts/evm/script/Deploy.s.sol` (`UPTO_SALT`)
+- CREATE2 deployer: `0x4e59b44847b379578588920cA78FbF26c0B4956C`, predeployed by anvil
+- Canonical address asserted by the chain harness: `0x4020a4f3b7b90ccA423B9fabCc0CE57C6C240002`
+
+Rebuilding at the pinned commit with the same compiler reproduces the artefact
+byte for byte; the harness asserts the CREATE2 prediction equals the canonical
+address before deploying, which is the required byte-identity check.
+
 ### Multicall3
 
 Anvil v1.8.6 does not predeploy Multicall3 (`eth_getCode` at the canonical
