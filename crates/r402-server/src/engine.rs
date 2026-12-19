@@ -1,5 +1,6 @@
 //! The transport-free resource-server engine.
 
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
@@ -318,7 +319,7 @@ impl Authorized {
                 return Err(SettleAmountError::NotUpTo);
             }
             let maximum = self.requirements.amount.clone();
-            if !amount_at_most(&amount, &maximum) {
+            if amount.cmp_value(&maximum) == Ordering::Greater {
                 return Err(SettleAmountError::AboveMaximum {
                     maximum,
                     requested: amount,
@@ -701,16 +702,6 @@ fn store_required(route: &PreparedRoute, generation: u64, required: &BuiltRequir
 fn with_error(mut required: PaymentRequired, error: &str) -> PaymentRequired {
     required.error = Some(error.to_owned());
     required
-}
-
-fn normalized(amount: &Amount) -> &str {
-    let digits = amount.as_str().trim_start_matches('0');
-    if digits.is_empty() { "0" } else { digits }
-}
-
-fn amount_at_most(requested: &Amount, maximum: &Amount) -> bool {
-    let (requested, maximum) = (normalized(requested), normalized(maximum));
-    requested.len() < maximum.len() || (requested.len() == maximum.len() && requested <= maximum)
 }
 
 fn buyer_response(mut response: SettleResponse) -> SettleResponse {

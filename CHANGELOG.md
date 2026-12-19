@@ -104,3 +104,7 @@ The format is based on [Keep a Changelog]; this project follows
   settlement amounts, `SettleAmountError` for invalid server-provided settle
   amounts, the HTTP seller `SettleAmount` response extension, and
   `SettleResponse::no_charge` for validated zero charges.
+- `Amount::is_zero` and `Amount::cmp_value` for the numeric meaning of the
+  decimal-string amount form: zero in any leading-zero form, and the numeric
+  ordering of values up to 78 digits. `Amount` still does not implement
+  `Ord`/`PartialOrd`, because equality is on the string form.

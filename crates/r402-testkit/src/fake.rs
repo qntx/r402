@@ -275,13 +275,7 @@ impl FakeMechanism {
                 &ErrorCode::InvalidExactEvmPayloadAuthorizationValidBefore,
             )));
         }
-        if request
-            .payment_requirements
-            .amount
-            .as_str()
-            .bytes()
-            .all(|digit| digit == b'0')
-        {
+        if request.payment_requirements.amount.is_zero() {
             return Ok(Ok(Prepare::NoCharge {
                 payer: Some(PAYER.to_owned()),
             }));

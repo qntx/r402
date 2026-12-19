@@ -2,6 +2,8 @@ type alias BoxFuture — A boxed, sendable future: the return type of every asyn
 module amount — Atomic token amounts as they appear in `amount` fields.
 struct amount::Amount — A non-negative integer amount in atomic units, kept in its decimal
 method amount::Amount::as_str — The decimal string as written on the wire.
+method amount::Amount::cmp_value — Compares the numeric values of two amounts of any length up to
+method amount::Amount::is_zero — Whether the numeric value is zero, however many digits the string
 method amount::Amount::to_u128 — The value as a `u128`.
 enum amount::AmountError — Why a string is not an atomic amount.
 module error — Wire error codes, business rejections and infrastructure faults.

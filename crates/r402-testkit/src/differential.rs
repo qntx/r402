@@ -1064,7 +1064,7 @@ fn counts_as_charge(response: &SettleResponse) -> bool {
     response
         .amount
         .as_ref()
-        .is_none_or(|amount| amount.as_str().bytes().any(|digit| digit != b'0'))
+        .is_none_or(|amount| !amount.is_zero())
 }
 
 fn check(
