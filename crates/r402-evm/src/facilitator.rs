@@ -16,7 +16,7 @@ use r402_core::wire::{Object, PaymentRequest};
 
 use crate::error::ExactEvmError;
 use crate::networks::PERMIT2;
-use crate::provider::CallRequest;
+use crate::provider::{CallRequest, SendRejection};
 use crate::submitter::{SignedTx, TxRequest};
 use crate::verify::{ExactEvmFacilitator, decode_pure};
 use crate::wire::ExactEvmPayload;
@@ -50,6 +50,30 @@ fn invalid_payload() -> Rejection {
 
 fn unexpected(message: &'static str) -> Rejection {
     Rejection::new(&ErrorCode::UnexpectedSettleError).with_message(message)
+}
+
+pub(crate) fn send_rejection(rejection: SendRejection, payer: Option<&str>) -> Rejection {
+    let message = match rejection {
+        SendRejection::InsufficientFunds => {
+            let result = Rejection::new(&ExactEvmError::FacilitatorInsufficientBalance);
+            return match payer {
+                Some(payer) => result.with_payer(payer),
+                None => result,
+            };
+        }
+        SendRejection::NonceTooLow => "send rejected: nonce too low",
+        SendRejection::ReplacementUnderpriced => {
+            "send rejected: replacement transaction underpriced"
+        }
+        SendRejection::IntrinsicGasTooLow => "send rejected: intrinsic gas too low",
+        SendRejection::ExceedsBlockGasLimit => "send rejected: exceeds block gas limit",
+        SendRejection::Underpriced => "send rejected: underpriced",
+        SendRejection::InvalidSender => "send rejected: invalid sender",
+        SendRejection::UnsupportedType => "send rejected: unsupported type",
+        SendRejection::GasLimitReached => "send rejected: gas limit reached",
+        SendRejection::Unreachable => "send rejected: endpoint unreachable",
+    };
+    unexpected(message)
 }
 
 fn payload_parts(request: &PaymentRequest) -> Result<(u64, ExactEvmPayload, Address), Rejection> {
@@ -234,34 +258,10 @@ impl Settlement for ExactEvmFacilitator {
             let submitter = Arc::clone(&self.submitter);
             match submitter.send(&payload.tx, ctx).await? {
                 Ok(()) => Ok(Ok(())),
-                Err(rejection) => Ok(Err(unexpected(match rejection {
-                    crate::provider::SendRejection::NonceTooLow => "send rejected: nonce too low",
-                    crate::provider::SendRejection::ReplacementUnderpriced => {
-                        "send rejected: replacement transaction underpriced"
-                    }
-                    crate::provider::SendRejection::InsufficientFunds => {
-                        "send rejected: insufficient funds"
-                    }
-                    crate::provider::SendRejection::IntrinsicGasTooLow => {
-                        "send rejected: intrinsic gas too low"
-                    }
-                    crate::provider::SendRejection::ExceedsBlockGasLimit => {
-                        "send rejected: exceeds block gas limit"
-                    }
-                    crate::provider::SendRejection::Underpriced => "send rejected: underpriced",
-                    crate::provider::SendRejection::InvalidSender => {
-                        "send rejected: invalid sender"
-                    }
-                    crate::provider::SendRejection::UnsupportedType => {
-                        "send rejected: unsupported type"
-                    }
-                    crate::provider::SendRejection::GasLimitReached => {
-                        "send rejected: gas limit reached"
-                    }
-                    crate::provider::SendRejection::Unreachable => {
-                        "send rejected: endpoint unreachable"
-                    }
-                }))),
+                Err(rejection) => Ok(Err(send_rejection(
+                    rejection,
+                    prepared.broadcast().payer.as_deref(),
+                ))),
             }
         })
     }
@@ -390,13 +390,17 @@ mod tests {
     use std::sync::Mutex;
 
     use alloy_primitives::{address, b256};
+    use alloy_signer::SignerSync as _;
+    use alloy_signer_local::PrivateKeySigner;
     use futures_executor::block_on;
     use r402_core::time::UnixTime;
     use r402_core::wire::Message as _;
     use serde_json::json;
 
     use super::*;
-    use crate::provider::{CallOutcome, FeeData, Log, Provider, Receipt, SendOutcome};
+    use crate::provider::{
+        CallOutcome, FeeData, Log, Provider, Receipt, SendOutcome, SendRejection,
+    };
     use crate::signature::{ClassifiedSignature, classify};
     use crate::submitter::{AccountSubmitter, FacilitatorAccount, FeePolicy};
     use crate::verify::ChainConfig;
@@ -410,6 +414,7 @@ mod tests {
     const PAY_TO: Address = address!("209693Bc6afc0C5328bA36FaF03C514EF312287C");
     const SIG: &str = "0x608386f624d709dbef9605b946269f99c5e6d8b8feaa76a22159373ca33d85d956ecd7585354362f393e91d3f69ed83ffebe7c553a58e1f39ccd47d5781b145b1c";
     const WRONG_SIG: &str = "0x608386f624d709dbef9605b946269f99c5e6d8b8feaa76a22159373ca33d85da56ecd7585354362f393e91d3f69ed83ffebe7c553a58e1f39ccd47d5781b145b1c";
+    const PAYER_KEY: &str = "ac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
 
     struct State {
         estimate: Option<Result<u64, Bytes>>,
@@ -618,6 +623,34 @@ mod tests {
         )
     }
 
+    fn signed_permit2_request() -> PaymentRequest {
+        let authorization = Permit2Authorization {
+            permitted: TokenPermissions {
+                token: ASSET,
+                amount: U256::from(10_000),
+            },
+            from: PAYER,
+            spender: crate::networks::EXACT_PERMIT2_PROXY,
+            nonce: U256::from(7),
+            deadline: U256::from(200),
+            witness: Permit2Witness {
+                to: PAY_TO,
+                valid_after: U256::from(90),
+            },
+        };
+        let typed = crate::eip712::TypedData::permit2(84532, &authorization);
+        let key = alloy_primitives::hex::decode_to_array::<_, 32>(PAYER_KEY).unwrap();
+        let signer = PrivateKeySigner::from_slice(&key).unwrap();
+        let signature = signer.sign_hash_sync(&typed.signing_hash()).unwrap();
+        request_for(
+            ExactEvmPayload::Permit2(Permit2Payload {
+                signature: Bytes::copy_from_slice(&signature.as_bytes()),
+                permit2_authorization: authorization,
+            }),
+            "permit2",
+        )
+    }
+
     fn request() -> PaymentRequest {
         eip3009_request(SIG)
     }
@@ -781,6 +814,27 @@ mod tests {
             .unwrap()
             .unwrap_err();
         assert!(rejection.is(&ErrorCode::UnexpectedSettleError));
+    }
+
+    /// req: CORE-145
+    #[test]
+    fn insufficient_funds_send_rejection_is_facilitator_balance_for_both_methods() {
+        for request in [request(), signed_permit2_request()] {
+            let provider = Arc::new(TestProvider::default());
+            provider.state.lock().unwrap().send_outcome =
+                SendOutcome::Rejected(SendRejection::InsufficientFunds);
+            let facilitator = make_facilitator(Arc::clone(&provider));
+            let prepared = block_on(facilitator.prepare(&request, &ctx(100)))
+                .unwrap()
+                .unwrap();
+            let rejection = block_on(facilitator.submit(&prepared, &ctx(100)))
+                .unwrap()
+                .unwrap_err();
+            assert!(rejection.is(&ExactEvmError::FacilitatorInsufficientBalance));
+            assert_eq!(rejection.payer(), Some(PAYER.to_string().as_str()));
+            assert_eq!(rejection.message(), None);
+            assert_eq!(provider.state.lock().unwrap().sent, 1);
+        }
     }
 
     fn transfer_input() -> Bytes {
