@@ -674,7 +674,7 @@ pub fn upto_eip3009_nonce_commitment(
 }
 
 /// A decoded upto-EVM payload.
-#[cfg(any(feature = "client", feature = "server", feature = "facilitator"))]
+#[cfg(feature = "facilitator")]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum UptoEvmPayload {
     /// EIP-3009 through the canonical upto ERC-3009 proxy.
@@ -683,7 +683,7 @@ pub(crate) enum UptoEvmPayload {
     Permit2(UptoPermit2Payload),
 }
 
-#[cfg(any(feature = "client", feature = "server", feature = "facilitator"))]
+#[cfg(feature = "facilitator")]
 impl UptoEvmPayload {
     /// Decodes `PaymentPayload.payload` for `method`.
     ///

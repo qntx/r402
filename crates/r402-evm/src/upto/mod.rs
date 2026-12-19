@@ -1,4 +1,4 @@
-//! EVM `upto` payment scheme with the Permit2 asset-transfer method.
+//! EVM `upto` payment scheme with the Permit2 and EIP-3009 asset-transfer methods.
 //!
 //! The implementation covers the authorization flow only. A requirements
 //! amount is the signed maximum; settlement chooses an actual amount up to
