@@ -340,7 +340,7 @@ async fn invalid_pay_to_string_is_invalid_payment_requirements() {
 }
 
 /// req: SCHEME-EXACT-SVM-024
-/// req: SCHEME-EXACT-SVM-116
+/// req: SCHEME-EXACT-SVM-222
 #[tokio::test]
 async fn svm_2_memo_comes_from_requirements_not_accepted() {
     let fixture = make_fixture();

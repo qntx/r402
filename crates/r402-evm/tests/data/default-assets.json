@@ -1,12 +1,12 @@
 {
  "upstream": {
   "repo": "github.com/x402-foundation/x402",
-  "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
  },
  "generated_by": "crates/r402-conformance/vendor.py",
  "source": {
   "path": "typescript/packages/mechanisms/evm/src/defaultAssets.ts",
-  "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
   "selection": "index-0 entry per network"
  },
  "networks": [
@@ -355,6 +355,28 @@
    "network": "eip155:5042002",
    "chainId": 5042002,
    "asset": "0x3600000000000000000000000000000000000000",
+   "name": "USDC",
+   "version": "2",
+   "decimals": 6,
+   "symbol": "USDC",
+   "assetTransferMethod": "eip3009",
+   "supportsEip2612": false
+  },
+  {
+   "network": "eip155:1776",
+   "chainId": 1776,
+   "asset": "0xa00C59fF5a080D2b954d0c75e46E22a0c371235a",
+   "name": "USDC",
+   "version": "2",
+   "decimals": 6,
+   "symbol": "USDC",
+   "assetTransferMethod": "eip3009",
+   "supportsEip2612": false
+  },
+  {
+   "network": "eip155:1439",
+   "chainId": 1439,
+   "asset": "0x0C382e685bbeeFE5d3d9C29e29E341fEE8E84C5d",
    "name": "USDC",
    "version": "2",
    "decimals": 6,

@@ -556,6 +556,16 @@
   "scheme_code": "permit2_amount_mismatch"
  },
  {
+  "id": "GO-0054",
+  "file": "sdk-tests-go.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "outcome": true,
+  "upstream": true,
+  "note": "SDK outcome assertion: valid is the payment outcome, the message itself is well formed",
+  "expect": "accept"
+ },
+ {
   "id": "PY-0001",
   "file": "sdk-tests-py.json",
   "kind": "decode",
@@ -2219,6 +2229,164 @@
   "reason": "assertion fragment without the required transaction and network; the full response is the mechanism's (stage 1); reviewed for r402-svm: the fragment carries no SVM data to replay"
  },
  {
+  "id": "TS-0109",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": true,
+  "upstream": true,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment"
+ },
+ {
+  "id": "TS-0110",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_facilitator_insufficient_balance"
+ },
+ {
+  "id": "TS-0111",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_signature",
+  "differs": "TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature"
+ },
+ {
+  "id": "TS-0112",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_transaction_failed",
+  "differs": "reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast"
+ },
+ {
+  "id": "TS-0113",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_signature",
+  "differs": "TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature"
+ },
+ {
+  "id": "TS-0114",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_transaction_failed",
+  "differs": "reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast"
+ },
+ {
+  "id": "TS-0115",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_facilitator_insufficient_balance"
+ },
+ {
+  "id": "TS-0116",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_transaction_failed",
+  "differs": "reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast"
+ },
+ {
+  "id": "TS-0117",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_transaction_failed",
+  "differs": "reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast"
+ },
+ {
+  "id": "TS-0118",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_transaction_failed",
+  "differs": "reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast"
+ },
+ {
+  "id": "TS-0119",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_facilitator_insufficient_balance"
+ },
+ {
+  "id": "TS-0120",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_transaction_failed",
+  "differs": "reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast"
+ },
+ {
+  "id": "TS-0121",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_facilitator_insufficient_balance"
+ },
+ {
+  "id": "TS-0122",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_transaction_failed",
+  "differs": "reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast"
+ },
+ {
+  "id": "TS-0123",
+  "file": "sdk-tests-ts.json",
+  "kind": "evm_outcome",
+  "type": "SettleResponse",
+  "outcome": false,
+  "upstream": false,
+  "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment",
+  "scheme_code": "invalid_exact_evm_nonce_already_used"
+ },
+ {
   "id": "SPEC-X402-SPECIFICATION-V2-001",
   "file": "spec-examples.json",
   "kind": "decode",
@@ -3063,6 +3231,42 @@
   "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
  },
  {
+  "id": "SPEC-SCHEME-CLEARING-BASE-001",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-CLEARING-BASE-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-CLEARING-BASE-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-CLEARING-BASE-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-CLEARING-BASE-005",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
   "id": "SPEC-SCHEME-EXACT-ALGO-001",
   "file": "spec-examples.json",
   "kind": "excluded",
@@ -3129,6 +3333,44 @@
  },
  {
   "id": "SPEC-SCHEME-EXACT-APTOS-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-ATTO-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-ATTO-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-ATTO-003",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "VerifyResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-ATTO-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-ATTO-005",
   "file": "spec-examples.json",
   "kind": "decode",
   "type": "SettleResponse",
@@ -3249,6 +3491,40 @@
   "file": "spec-examples.json",
   "kind": "excluded",
   "reason": "ERC-7710 exact-EVM example; ERC-7710 is not shipped in the reference facilitator (dossier Q20) and the payload contains elided placeholder values"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-EVM-004",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-EVM-005",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-EVM-006",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-EVM-007",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-EVM-008",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
  },
  {
   "id": "SPEC-SCHEME-EXACT-HEDERA-001",
@@ -3419,6 +3695,80 @@
  },
  {
   "id": "SPEC-SCHEME-EXACT-NEAR-005",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEARINTENTS-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEARINTENTS-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequirements",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEARINTENTS-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEARINTENTS-004",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: accepted: missing core-required field `scheme` (core v2 5.1.2); accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEARINTENTS-005",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": null,
+  "disputed": "dossier: accepted: missing core-required field `scheme` (core v2 5.1.2); accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEARINTENTS-006",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEARINTENTS-007",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEARINTENTS-008",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-NEARINTENTS-009",
   "file": "spec-examples.json",
   "kind": "decode",
   "type": "SettleResponse",
@@ -3599,6 +3949,62 @@
   "upstream": true
  },
  {
+  "id": "SPEC-SCHEME-EXACT-TRANSACTION-PROOF-001",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-TRANSACTION-PROOF-002",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-TRANSACTION-PROOF-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-TRANSACTION-PROOF-004",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-TRANSACTION-PROOF-005",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "reject",
+  "code": "invalid_payload",
+  "upstream": true,
+  "differs": "protocol v1 shape; v1 is a non-goal"
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-TRON-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-TRON-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-EXACT-TRON-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)"
+ },
+ {
   "id": "SPEC-SCHEME-EXACT-XRPL-001",
   "file": "spec-examples.json",
   "kind": "decode",
@@ -3642,6 +4048,36 @@
  },
  {
   "id": "SPEC-SCHEME-EXACT-XRPL-006",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "SettleResponse",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-CASPER-001",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentRequired",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-CASPER-002",
+  "file": "spec-examples.json",
+  "kind": "decode",
+  "type": "PaymentPayload",
+  "expect": "accept",
+  "upstream": true
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-CASPER-003",
+  "file": "spec-examples.json",
+  "kind": "excluded",
+  "reason": "not JSON: a documentation block with elisions or comments, not a wire message"
+ },
+ {
+  "id": "SPEC-SCHEME-UPTO-CASPER-004",
   "file": "spec-examples.json",
   "kind": "decode",
   "type": "SettleResponse",

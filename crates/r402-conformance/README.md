@@ -6,12 +6,20 @@ for r402 (`publish = false`).
 `requirements/in-scope.json` is the stage-1a slice of the research
 dossier's normative catalogue (every `CORE-*`, `HTTP-*` and `FAC-*`
 entry), vendored with its upstream commit by `vendor.py`.
+`requirements/ids.lock` gives every entry a persistent requirement ID:
+re-vendoring against a new upstream pin matches requirements by the
+hash of their whitespace-normalised quote, so renumbered-but-unchanged
+entries keep their IDs, changed text retires the old ID and allocates
+a fresh one (numbers are never reused), and entries absent at the pin
+retire as `removed` or `out-of-scope`.
 Tests anywhere in the workspace link to an entry with a `/// req: <ID>`
 line above `#`test``; `waivers.toml` records the entries that are a
 real ambiguity of the specification or belong to a later stage.
 `cargo run -p r402-conformance --bin reqcheck` fails when an enforced
 entry (MUST, SHOULD, REQUIRED or implied) has neither, when a `req:` id
-does not exist, and when a waiver is stale.
+or waiver cites an ID unknown or retired in the lock (printing the
+retirement reason and the replacement candidates by source range), and
+when a waiver is stale.
 
 `vectors/` holds verbatim copies of every dossier wire-vector file with
 their provenance, and `vectors/verdicts.json` states for each vector how
@@ -65,6 +73,15 @@ example inconsistent) or that this implementation judges differently:
 | `TS-0077` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
 | `TS-0081` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
 | `TS-0091` | invalid | accept | invalid_exact_svm_network_mismatch -> invalid_payment_requirements: core check_accepted answers invalid_payment_requirements for an accepted/requirements network mismatch (Q5) |
+| `TS-0111` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
+| `TS-0112` | invalid | evm_outcome | reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast |
+| `TS-0113` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
+| `TS-0114` | invalid | evm_outcome | reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast |
+| `TS-0116` | invalid | evm_outcome | reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast |
+| `TS-0117` | invalid | evm_outcome | reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast |
+| `TS-0118` | invalid | evm_outcome | reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast |
+| `TS-0120` | invalid | evm_outcome | reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast |
+| `TS-0122` | invalid | evm_outcome | reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast |
 | `SPEC-X402-SPECIFICATION-V2-004` | inconsistent | reject (`invalid_payment_requirements`) | dossier: block is tagged json but only parses after stripping comments/trailing commas (Expecting property name enclosed in double quotes); paymentRequirements: missing core-required field `scheme` (core v2 5.1.2); paymentRequirements: missing core-required field `network` (core v2 5.1.2); paymentRequirements: missing core-required field `amount` (core v2 5.1.2); paymentRequirements: missing core-required field `asset` (core v2 5.1.2); paymentRequirements: missing core-required field `payTo` (core v2 5.1.2); paymentRequirements: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
 | `SPEC-EIP2612-GAS-SPONSORING-001` | inconsistent | reject (`invalid_x402_version`) | dossier: block is tagged json but only parses after stripping comments/trailing commas (Expecting ',' delimiter); x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2) |
 | `SPEC-EIP2612-GAS-SPONSORING-002` | inconsistent | reject (`invalid_x402_version`) | dossier: x402Version is '2', core v2 requires 2; missing required `resource` (core v2 5.1.2) |
@@ -100,6 +117,9 @@ example inconsistent) or that this implementation judges differently:
 | `SPEC-SCHEME-EXACT-CANTON-004` | inconsistent | reject (`invalid_payload`) | dossier: missing required `network` (core v2 5.3.2) |
 | `SPEC-SCHEME-EXACT-HEDERA-001` | inconsistent | accept | facilitator clients parse /supported leniently: missing extensions and signers read as empty (open question Q12) |
 | `SPEC-SCHEME-EXACT-HEDERA-005` | inconsistent | reject (`invalid_payload`) | dossier: missing required `transaction` (core v2 5.3.2) |
+| `SPEC-SCHEME-EXACT-NEARINTENTS-004` | inconsistent | reject (`invalid_payload`) | dossier: accepted: missing core-required field `scheme` (core v2 5.1.2); accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
+| `SPEC-SCHEME-EXACT-NEARINTENTS-005` | inconsistent | reject (`invalid_payload`) | dossier: accepted: missing core-required field `scheme` (core v2 5.1.2); accepted: missing core-required field `network` (core v2 5.1.2); accepted: missing core-required field `amount` (core v2 5.1.2); accepted: missing core-required field `asset` (core v2 5.1.2); accepted: missing core-required field `payTo` (core v2 5.1.2); accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2) |
+| `SPEC-SCHEME-EXACT-TRANSACTION-PROOF-005` | valid | reject (`invalid_payload`) | protocol v1 shape; v1 is a non-goal |
 | `SPEC-SCHEME-EXACT-XRPL-002` | valid | reject (`invalid_payment_requirements`) | amount `10.5` is not an atomic-unit integer string (open question Q9; XRPL IOU decimals are an open point for the XRPL stage) |
 | `SPEC-SCHEME-EXACT-XRPL-004` | inconsistent | reject (`invalid_payload`) | dossier: contains elided placeholder values ("0x..."/"..."); structural vector only; accepted: amount '10.5' is not a decimal atomic-unit string |
 | `SPEC-SCHEME-UPTO-SVM-003` | inconsistent | reject (`invalid_payment_requirements`) | dossier: paymentRequirements: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2); paymentPayload.accepted differs from paymentRequirements in \`'amount', 'asset', 'payTo'\` |

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Vendor the stage-0 slice of the x402 research dossier into this crate.
 
-Usage: python3 crates/r402-conformance/vendor.py <dossier-dir>
+Usage: python3 crates/r402-conformance/vendor.py <dossier-dir> [upstream-tree]
 
 Writes, relative to this file:
 
-- requirements/in-scope.json: the in-scope requirement entries (verbatim
-  from dossier/requirements.json) and the sources of the error-code table.
+- requirements/in-scope.json: the in-scope requirement entries with their
+  persistent IDs and dossier provenance, plus the sources of the error-code
+  table.
+- requirements/ids.lock: the persistent requirement-ID registry. It is
+  written only by this script; never edit it by hand.
 - vectors/<file>.json: verbatim copies of every dossier/wire-vectors file,
   plus vectors/provenance.json (upstream commit, sha256 of each copy).
 - vectors/verdicts.json: one entry per vector stating how the replay test
@@ -24,16 +27,87 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ID_LOCK = HERE / "requirements" / "ids.lock"
+
+EXACT_SCHEME_FILE = "specs/schemes/exact/scheme_exact.md"
+EXACT_EVM_FILE = "specs/schemes/exact/scheme_exact_evm.md"
+SVM_SPEC_FILE = "specs/schemes/exact/scheme_exact_svm.md"
+
+
+def normalize_quote(quote):
+    """The whitespace-insensitive form whose hash keys the ID registry."""
+    return re.sub(r"\s+", " ", quote).strip()
+
+
+def quote_sha256(quote):
+    return hashlib.sha256(normalize_quote(quote).encode()).hexdigest()
+
+
+def anchor_matches(requirement, anchors):
+    key = (requirement["source"]["file"], normalize_quote(requirement["quote"]))
+    return key in anchors
+
+
+def anchored_quote(requirements, file, quote):
+    matches = [
+        r
+        for r in requirements
+        if r["source"]["file"] == file and normalize_quote(r["quote"]) == normalize_quote(quote)
+    ]
+    if len(matches) != 1:
+        raise SystemExit(f"quote anchor matched {len(matches)} entries in {file}: {quote[:80]}")
+    return matches[0]
+
 
 # Stage-1a scope: every CORE, HTTP transport and facilitator API entry,
-# plus the exact-scheme settlement de-duplication requirements.
-DEDUP_IDS = ("SCHEME-EXACT-023", "SCHEME-EXACT-024", "SCHEME-EXACT-025")
+# plus the exact-scheme settlement de-duplication requirements. Quote anchors
+# are deliberate re-curation points: when upstream edits one, vendor.py fails
+# or retires the old ID instead of silently following a positional number.
+DEDUP_ANCHORS = {
+    (EXACT_SCHEME_FILE, normalize_quote(q))
+    for q in (
+        "**Duplicate delivery**: the network primitive prevents double-spend, not double-delivery.",
+        "Where a resubmission is indistinguishable from the original, submission returns success to every caller and one payment yields several resources.",
+        "Such methods MUST deduplicate settlements atomically across every process serving `/settle`, retaining each key until its payment can no longer land.",
+    )
+}
 
-# Codes outside core section 9 that core must know by name, with the entry
-# that defines each.
+# The generic exact scheme's SVM safety summary. The normative implementation
+# requirements live in scheme_exact_svm.md and enter scope through the
+# SCHEME-EXACT-SVM family; these quotes keep the summary in scope only while
+# upstream carries it verbatim in the generic document.
+SVM_SCHEME_EXACT_ANCHORS = {
+    (EXACT_SCHEME_FILE, normalize_quote(q))
+    for q in (
+        "Fee payer safety: the fee payer MUST NOT appear as an account in sensitive instructions or be the transfer authority/source.",
+        "The sole bounded exception is fee-payer-funded ATA creation for recipients the Resource Server marks `ataCreationRequired`, and only when the facilitator advertises that it sponsors ATA creation, in the account positions listed in `scheme_exact_svm.md` §2.1.1 (see Multi-Payee Splits below).",
+        "Destination correctness: the receiver MUST match the `payTo` derived destination for the specified `asset`.",
+        "With splits, each leg's receiver MUST match the destination derived from that leg's `payTo`.",
+        "Amount: the transfer to `payTo` MUST be at least `amount` (overpayment is tolerated for smart-wallet rounding, `scheme_exact_svm.md` §1.4).",
+        "With splits, `payTo` MUST receive at least the remainder and each split recipient exactly its declared amount (see Multi-Payee Splits below).",
+    )
+}
+
+# ARCHITECTURE §12 (2026-12-18): transaction-proof is a stage-4 family.
+# The line range is the section boundary at the baseline pin and is a
+# curation anchor, not a positional requirement ID.
+TRANSACTION_PROOF_EXCLUSION = {
+    "file": EXACT_EVM_FILE,
+    "lines": [325, 489],
+    "reason": "transaction-proof is a stage-4 family; stage 1 keeps only the client skip and the /verify rejection",
+}
+
+# Codes outside core section 9 that core must know by name, each anchored to
+# the exact upstream sentence that defines it.
 EXTRA_CODES = {
-    "duplicate_settlement": "SCHEME-EXACT-SVM-216",
-    "permit2_allowance_required": "SCHEME-EXACT-EVM-036",
+    "duplicate_settlement": (
+        SVM_SPEC_FILE,
+        'If the key is already present in the cache, reject the settlement with a `"duplicate_settlement"` error.',
+    ),
+    "permit2_allowance_required": (
+        EXACT_EVM_FILE,
+        "**If neither exists:** Return `412 Precondition Failed` (Error Code: `PERMIT2_ALLOWANCE_REQUIRED`).",
+    ),
 }
 
 CORE_TYPES = {"PaymentRequired", "PaymentRequirements", "PaymentPayload", "VerifyRequest",
@@ -58,30 +132,36 @@ ACCEPT_OVERRIDES = {
 CORE_CODES = None
 
 
-# r402-svm: the SVM subsection of the generic exact scheme (Critical
-# Validation Requirements > SVM) and the exact-SVM vectors.
-SVM_SCHEME_EXACT = {f"SCHEME-EXACT-{n:03d}" for n in range(48, 54)}
-
 SVM_CODE = re.compile(r"`((?:invalid_exact_svm_[a-z0-9_]+)|(?:split_[a-z_]+)|(?:smart_wallet_[a-z_]+)|unsupported_transaction_version)`")
 # Codes the SVM scheme names in text the dossier folds into a parent entry.
+# The requirement anchor is the introducing sentence; the source note names
+# the line of the bullet that carries the code itself.
 SVM_EXTRA_CODES = {
-    "split_count_exceeded": ("SCHEME-EXACT-SVM-199",
-                             "scheme_exact_svm.md:583, a bullet of the list introduced by SCHEME-EXACT-SVM-199"),
+    "split_count_exceeded": (
+        SVM_SPEC_FILE,
+        "A Sponsor that signs a split transaction as `feePayer` MUST, in addition to the baseline in §2.1:",
+        "scheme_exact_svm.md:583, a bullet of the list introduced by {requirement}",
+    ),
 }
 
 
-def svm_codes(reqs):
+def svm_codes(reqs, assignments):
     out = {}
     for r in reqs:
         if r["id"].startswith("SCHEME-EXACT-SVM-"):
             for m in SVM_CODE.finditer(r["quote"]):
-                out.setdefault(m.group(1), {"code": m.group(1), "requirement": r["id"], "quote": r["quote"]})
-    by_id = {r["id"]: r for r in reqs}
-    for code, (rid, where) in SVM_EXTRA_CODES.items():
-        out.setdefault(code, {"code": code, "requirement": rid, "quote": by_id[rid]["quote"], "source": where})
+                requirement = assignments[r["id"]]
+                out.setdefault(m.group(1), {"code": m.group(1), "requirement": requirement, "quote": r["quote"]})
+    for code, (file, quote, where) in SVM_EXTRA_CODES.items():
+        r = anchored_quote(reqs, file, quote)
+        requirement = assignments[r["id"]]
+        out.setdefault(code, {
+            "code": code,
+            "requirement": requirement,
+            "quote": r["quote"],
+            "source": where.format(requirement=requirement),
+        })
     return sorted(out.values(), key=lambda c: c["code"])
-
-SVM_SPEC_FILE = "specs/schemes/exact/scheme_exact_svm.md"
 
 
 def exact_svm(v):
@@ -178,27 +258,218 @@ def section9_codes(requirements):
     return codes
 
 
+def split_numbered_id(identifier):
+    match = re.fullmatch(r"(.+)-(\d+)", identifier)
+    if not match:
+        raise ValueError(f"not a numbered requirement ID: {identifier}")
+    return match.group(1), int(match.group(2))
+
+
+def id_sort_key(identifier):
+    family, number = split_numbered_id(identifier)
+    return (family, number)
+
+
+def empty_id_lock():
+    return {"generated_by": "crates/r402-conformance/vendor.py", "live": [], "retired": []}
+
+
+def load_id_lock():
+    if not ID_LOCK.exists():
+        return empty_id_lock()
+    lock = json.loads(ID_LOCK.read_text())
+    seen = set()
+    for state in ("live", "retired"):
+        for entry in lock.get(state, []):
+            identifier = entry["id"]
+            if identifier in seen:
+                raise SystemExit(f"{ID_LOCK}: duplicate requirement ID {identifier}")
+            seen.add(identifier)
+    return lock
+
+
+def match_rank(entry, requirement):
+    entry_family, entry_number = split_numbered_id(entry["id"])
+    requirement_family, _ = split_numbered_id(requirement["id"])
+    same_file = entry["source"]["file"] == requirement["source"]["file"]
+    return (
+        entry_family != requirement_family,
+        not same_file,
+        entry["dossier_id"] != requirement["id"],
+        entry_number,
+        entry["id"],
+    )
+
+
+def retirement_reason(entry, scoped_hashes, all_hashes, all_ids):
+    if entry["quote_sha256"] not in scoped_hashes and entry["quote_sha256"] in all_hashes:
+        return "out-of-scope"
+    if entry["dossier_id"] in all_ids:
+        return "text-changed"
+    return "removed"
+
+
+def migrate_registry(lock, scoped_requirements, all_requirements, commit):
+    """Match a pin's in-scope slice against the lock and allocate/retire IDs."""
+    live_in = sorted(lock.get("live", []), key=lambda entry: id_sort_key(entry["id"]))
+    retired_in = sorted(lock.get("retired", []), key=lambda entry: id_sort_key(entry["id"]))
+    seeding = not live_in and not retired_in
+    highest = {}
+    for entry in live_in + retired_in:
+        family, number = split_numbered_id(entry["id"])
+        highest[family] = max(highest.get(family, 0), number)
+
+    available = list(live_in)
+    assignments = {}
+    live = []
+    allocated = []
+    for requirement in scoped_requirements:
+        qhash = quote_sha256(requirement["quote"])
+        candidates = [
+            (index, entry)
+            for index, entry in enumerate(available)
+            if entry["quote_sha256"] == qhash
+        ]
+        if candidates:
+            index, matched = min(candidates, key=lambda pair: match_rank(pair[1], requirement))
+            available.pop(index)
+            persistent = matched["id"]
+            since = matched["since"]
+        else:
+            family, dossier_number = split_numbered_id(requirement["id"])
+            if seeding:
+                number = dossier_number
+                highest[family] = max(highest.get(family, 0), number)
+                persistent = requirement["id"]
+            else:
+                number = highest.get(family, 0) + 1
+                highest[family] = number
+                persistent = f"{family}-{number:03d}"
+                allocated.append(persistent)
+            since = commit
+        assignments[requirement["id"]] = persistent
+        live.append({
+            "id": persistent,
+            "quote_sha256": qhash,
+            "since": since,
+            "dossier_id": requirement["id"],
+            "source": requirement["source"],
+        })
+
+    scoped_hashes = {quote_sha256(r["quote"]) for r in scoped_requirements}
+    all_hashes = {quote_sha256(r["quote"]) for r in all_requirements}
+    all_ids = {r["id"] for r in all_requirements}
+    retired_now = []
+    for entry in sorted(available, key=lambda item: id_sort_key(item["id"])):
+        retired = {
+            "id": entry["id"],
+            "quote_sha256": entry["quote_sha256"],
+            "retired": commit,
+            "reason": retirement_reason(entry, scoped_hashes, all_hashes, all_ids),
+            "dossier_id": entry["dossier_id"],
+            "source": entry["source"],
+        }
+        retired_now.append(retired)
+
+    out = {
+        "generated_by": "crates/r402-conformance/vendor.py",
+        "live": sorted(live, key=lambda entry: id_sort_key(entry["id"])),
+        "retired": sorted(retired_in + retired_now, key=lambda entry: id_sort_key(entry["id"])),
+    }
+    return out, assignments, allocated, retired_now
+
+
+def excluded_by_section(requirement, exclusion):
+    if requirement["source"]["file"] != exclusion["file"]:
+        return False
+    if "AssetTransferMethod: `transaction-proof`" not in requirement["section"]:
+        return False
+    start, end = requirement["source"]["lines"]
+    excluded_start, excluded_end = exclusion["lines"]
+    return start <= excluded_end and excluded_start <= end
+
+
+def scope_requirements(requirements):
+    return [
+        r
+        for r in requirements
+        if not excluded_by_section(r, TRANSACTION_PROOF_EXCLUSION)
+        and (
+            r["id"].startswith(("CORE-", "HTTP-", "FAC-", "SCHEME-EXACT-EVM-", "SCHEME-EXACT-SVM-"))
+            or anchor_matches(r, DEDUP_ANCHORS)
+            or anchor_matches(r, SVM_SCHEME_EXACT_ANCHORS)
+        )
+    ]
+
+
+def positional_label(requirements, anchors):
+    matched = [r["id"] for r in requirements if anchor_matches(r, anchors)]
+    if not matched:
+        return None
+    numbered = [split_numbered_id(identifier) for identifier in matched]
+    family = numbered[0][0]
+    numbers = [number for _, number in numbered]
+    if all(f == family for f, _ in numbered) and numbers == list(range(numbers[0], numbers[-1] + 1)):
+        if len(numbers) == 1:
+            return matched[0]
+        return f"{family}-{numbers[0]:03d}..{numbers[-1]:03d}"
+    return ", ".join(matched)
+
+
+def scope_description(requirements):
+    parts = ["CORE-*", "HTTP-*", "FAC-*"]
+    dedup = positional_label(requirements, DEDUP_ANCHORS)
+    if dedup:
+        parts.append(f"{dedup} (settlement de-duplication)")
+    evm = "SCHEME-EXACT-EVM-*"
+    if any(excluded_by_section(r, TRANSACTION_PROOF_EXCLUSION) for r in requirements):
+        evm += " except the transaction-proof section"
+    parts.append(evm)
+    parts.append("SCHEME-EXACT-SVM-* (exact on Solana, r402-svm)")
+    svm = positional_label(requirements, SVM_SCHEME_EXACT_ANCHORS)
+    if svm:
+        parts.append(f"{svm} (SVM subsection of the exact scheme)")
+    return "; ".join(parts)
+
+
+def persistent_entry(requirement, persistent):
+    out = {"id": persistent, "dossier_id": requirement["id"]}
+    for key, value in requirement.items():
+        if key != "id":
+            out[key] = value
+    return out
+
+
+def persistent_requirement(assignments, requirement):
+    try:
+        return assignments[requirement["id"]]
+    except KeyError as error:
+        raise SystemExit(f"error-code source is outside the vendored scope: {requirement['id']}") from error
+
+
 def vendor_requirements(dossier):
     data = json.loads((dossier / "requirements.json").read_text())
     reqs = data["requirements"]
-    by_id = {r["id"]: r for r in reqs}
-    scope = [
-        r
-        for r in reqs
-        if r["id"].startswith(("CORE-", "HTTP-", "FAC-")) or r["id"] in DEDUP_IDS or r["id"].startswith("SCHEME-EXACT-EVM-") or r["id"].startswith("SCHEME-EXACT-SVM-") or r["id"] in SVM_SCHEME_EXACT
+    commit = data["upstream"]["commit"]
+    scope = scope_requirements(reqs)
+    lock, assignments, _, _ = migrate_registry(load_id_lock(), scope, reqs, commit)
+    write_json(ID_LOCK, lock)
+    codes = [
+        {"code": c, "requirement": persistent_requirement(assignments, r), "quote": r["quote"]}
+        for c, r in section9_codes(reqs)
     ]
-    codes = [{"code": c, "requirement": r["id"], "quote": r["quote"]} for c, r in section9_codes(reqs)]
-    for code, rid in EXTRA_CODES.items():
-        r = by_id[rid]
-        codes.append({"code": code, "requirement": rid, "quote": r["quote"]})
+    for code, (file, quote) in EXTRA_CODES.items():
+        r = anchored_quote(reqs, file, quote)
+        codes.append({"code": code, "requirement": persistent_requirement(assignments, r), "quote": r["quote"]})
     out = {
         "upstream": data["upstream"],
         "source": "x402-research/dossier/requirements.json",
         "generated_by": "crates/r402-conformance/vendor.py",
-        "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-*; SCHEME-EXACT-SVM-* (exact on Solana, r402-svm); SCHEME-EXACT-048..053 (SVM subsection of the exact scheme)",
-        "requirements": scope,
+        "scope": scope_description(reqs),
+        "exclusions": [TRANSACTION_PROOF_EXCLUSION],
+        "requirements": [persistent_entry(r, assignments[r["id"]]) for r in scope],
         "error_codes": codes,
-        "svm_error_codes": svm_codes(reqs),
+        "svm_error_codes": svm_codes(reqs, assignments),
     }
     write_json(HERE / "requirements" / "in-scope.json", out)
     global CORE_CODES
@@ -206,11 +477,12 @@ def vendor_requirements(dossier):
     return out
 
 
-def upstream_tree(dossier):
-    """The pinned upstream checkout beside the dossier, verified by commit."""
+def upstream_tree(dossier, tree=None):
+    """The pinned upstream checkout, verified by commit."""
     data = json.loads((dossier / "requirements.json").read_text())
     expected = data["upstream"]["commit"]
-    tree = dossier.parent / "x402"
+    if tree is None:
+        tree = dossier.parent / "x402"
     import subprocess
     actual = subprocess.run(
         ["git", "-C", str(tree), "rev-parse", "HEAD"],
@@ -221,14 +493,14 @@ def upstream_tree(dossier):
     return tree, actual, data
 
 
-def vendor_evm_codes(dossier):
-    tree, commit, data = upstream_tree(dossier)
+def vendor_evm_codes(dossier, assignments, upstream=None):
+    tree, commit, data = upstream_tree(dossier, upstream)
     spec = []
     for r in data["requirements"]:
         for code in re.findall(r"`(invalid_exact_evm_[a-z0-9_]+)`", r["quote"]):
             spec.append({
                 "code": code,
-                "requirement": r["id"],
+                "requirement": persistent_requirement(assignments, r),
                 "quote": r["quote"],
                 "source": r["source"],
             })
@@ -236,7 +508,7 @@ def vendor_evm_codes(dossier):
     text = (tree / rel).read_text()
     reference = [
         {"constant": name, "code": code}
-        for name, code in re.findall(r"export const (\w+) = \"([^\"]+)\";", text)
+        for name, code in re.findall(r"export const (\w+)\s*=\s*\"([^\"]+)\"\s*;", text)
     ]
     out = {
         "upstream": {"repo": data["upstream"]["repo"], "commit": commit},
@@ -250,8 +522,8 @@ def vendor_evm_codes(dossier):
     write_json(HERE.parent / "r402-evm" / "tests" / "data" / "evm-codes.json", out)
 
 
-def vendor_evm_default_assets(dossier):
-    tree, commit, data = upstream_tree(dossier)
+def vendor_evm_default_assets(dossier, upstream=None):
+    tree, commit, data = upstream_tree(dossier, upstream)
     rel = "typescript/packages/mechanisms/evm/src/defaultAssets.ts"
     text = (tree / rel).read_text()
     entries = []
@@ -568,14 +840,16 @@ def write_table(verdicts):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
     dossier = Path(sys.argv[1]).resolve()
-    vendor_requirements(dossier)
+    upstream = Path(sys.argv[2]).resolve() if len(sys.argv) == 3 else None
+    requirements = vendor_requirements(dossier)
+    assignments = {r["dossier_id"]: r["id"] for r in requirements["requirements"]}
     verdicts = vendor_vectors(dossier)
     write_table(verdicts)
-    vendor_evm_codes(dossier)
-    vendor_evm_default_assets(dossier)
+    vendor_evm_codes(dossier, assignments, upstream)
+    vendor_evm_default_assets(dossier, upstream)
     kinds = {}
     for v in verdicts:
         kinds[v["kind"]] = kinds.get(v["kind"], 0) + 1

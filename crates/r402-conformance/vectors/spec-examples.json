@@ -1,7 +1,7 @@
 {
  "upstream": {
   "repo": "github.com/x402-foundation/x402",
-  "commit": "ab40a491a32de8378f86017e680190c52ebb6bfb"
+  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
  },
  "generated_by": "tools/extract_spec_vectors.py",
  "vectors": [
@@ -1377,8 +1377,8 @@
    "provenance": {
     "file": "specs/extensions/extension-offer-and-receipt.md",
     "lines": [
-     191,
-     205
+     192,
+     206
     ]
    },
    "section": "Offer and Receipt Extension",
@@ -1405,8 +1405,8 @@
    "provenance": {
     "file": "specs/extensions/extension-offer-and-receipt.md",
     "lines": [
-     211,
-     215
+     212,
+     216
     ]
    },
    "section": "Offer and Receipt Extension",
@@ -1438,8 +1438,8 @@
    "provenance": {
     "file": "specs/extensions/extension-offer-and-receipt.md",
     "lines": [
-     326,
-     337
+     329,
+     340
     ]
    },
    "section": "Offer and Receipt Extension",
@@ -1473,8 +1473,8 @@
    "provenance": {
     "file": "specs/extensions/extension-offer-and-receipt.md",
     "lines": [
-     343,
-     354
+     346,
+     357
     ]
    },
    "section": "Offer and Receipt Extension",
@@ -1500,8 +1500,8 @@
    "provenance": {
     "file": "specs/extensions/extension-offer-and-receipt.md",
     "lines": [
-     360,
-     363
+     363,
+     366
     ]
    },
    "section": "Offer and Receipt Extension",
@@ -1632,8 +1632,8 @@
    "provenance": {
     "file": "specs/extensions/extension-offer-and-receipt.md",
     "lines": [
-     399,
-     472
+     402,
+     475
     ]
    },
    "section": "Offer and Receipt Extension",
@@ -1764,8 +1764,8 @@
    "provenance": {
     "file": "specs/extensions/extension-offer-and-receipt.md",
     "lines": [
-     478,
-     549
+     481,
+     552
     ]
    },
    "section": "Offer and Receipt Extension",
@@ -1855,8 +1855,8 @@
    "provenance": {
     "file": "specs/extensions/extension-offer-and-receipt.md",
     "lines": [
-     555,
-     604
+     558,
+     607
     ]
    },
    "section": "Offer and Receipt Extension",
@@ -1937,8 +1937,8 @@
    "provenance": {
     "file": "specs/extensions/extension-offer-and-receipt.md",
     "lines": [
-     610,
-     657
+     613,
+     660
     ]
    },
    "section": "Offer and Receipt Extension",
@@ -2044,8 +2044,8 @@
    "provenance": {
     "file": "specs/extensions/extension-offer-and-receipt.md",
     "lines": [
-     663,
-     713
+     666,
+     716
     ]
    },
    "section": "Offer and Receipt Extension",
@@ -2147,8 +2147,8 @@
    "provenance": {
     "file": "specs/extensions/extension-offer-and-receipt.md",
     "lines": [
-     719,
-     769
+     722,
+     772
     ]
    },
    "section": "Offer and Receipt Extension",
@@ -2212,8 +2212,8 @@
    "provenance": {
     "file": "specs/extensions/extension-offer-and-receipt.md",
     "lines": [
-     775,
-     805
+     778,
+     808
     ]
    },
    "section": "Offer and Receipt Extension",
@@ -2275,8 +2275,8 @@
    "provenance": {
     "file": "specs/extensions/extension-offer-and-receipt.md",
     "lines": [
-     811,
-     841
+     814,
+     844
     ]
    },
    "section": "Offer and Receipt Extension",
@@ -3204,8 +3204,8 @@
    "provenance": {
     "file": "specs/schemes/auth-capture/scheme_auth_capture_evm.md",
     "lines": [
-     862,
-     862
+     864,
+     864
     ]
    },
    "section": "Scheme: `auth-capture` on `EVM` > Appendix > Future operator type: `policy` > Facilitator validation and errors",
@@ -4195,8 +4195,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     298,
-     315
+     304,
+     321
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.1 `PaymentRequirements` (in `PAYMENT-REQUIRED.accepts[]`)",
@@ -4258,8 +4258,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     505,
-     546
+     511,
+     552
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.3 Client `PaymentPayload` Variants",
@@ -4317,8 +4317,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     559,
-     596
+     565,
+     602
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.3 Client `PaymentPayload` Variants",
@@ -4360,8 +4360,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     609,
-     630
+     615,
+     636
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.3 Client `PaymentPayload` Variants",
@@ -4419,8 +4419,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     646,
-     683
+     652,
+     689
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.3 Client `PaymentPayload` Variants",
@@ -4464,8 +4464,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     705,
-     728
+     711,
+     734
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.4 `SettlementResponse` (in `PAYMENT-RESPONSE`)",
@@ -4495,8 +4495,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     776,
-     785
+     782,
+     791
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.5 Facilitator Interface > `POST /verify`",
@@ -4539,8 +4539,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     861,
-     883
+     867,
+     889
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.5 Facilitator Interface > `POST /settle`",
@@ -4603,8 +4603,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     915,
-     957
+     921,
+     963
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.5 Facilitator Interface > `POST /settle`",
@@ -4655,8 +4655,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     973,
-     1003
+     979,
+     1009
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.5 Facilitator Interface > `POST /settle`",
@@ -4700,8 +4700,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     1026,
-     1049
+     1032,
+     1055
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.5 Facilitator Interface > `POST /settle`",
@@ -4727,8 +4727,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     1073,
-     1078
+     1079,
+     1084
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.5 Facilitator Interface > `POST /settle`",
@@ -4754,8 +4754,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     1084,
-     1089
+     1090,
+     1095
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.5 Facilitator Interface > `POST /settle`",
@@ -4783,8 +4783,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     1101,
-     1108
+     1107,
+     1114
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.5 Facilitator Interface > `POST /settle`",
@@ -4819,8 +4819,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     1150,
-     1164
+     1156,
+     1170
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.5 Facilitator Interface > `POST /settle`",
@@ -4858,8 +4858,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     1170,
-     1187
+     1176,
+     1193
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.5 Facilitator Interface > `POST /settle`",
@@ -4895,8 +4895,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     1194,
-     1209
+     1200,
+     1215
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.5 Facilitator Interface > `POST /settle`",
@@ -4941,8 +4941,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     1246,
-     1265
+     1252,
+     1271
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.5 Facilitator Interface > `GET /supported`",
@@ -4996,8 +4996,8 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     1275,
-     1308
+     1281,
+     1314
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 4. Wire Format > 4.6 Corrective `PaymentRequired`",
@@ -5034,12 +5034,184 @@
    "provenance": {
     "file": "specs/schemes/batch-settlement/scheme_batch_settlement_svm.md",
     "lines": [
-     1955,
-     1962
+     1961,
+     1968
     ]
    },
    "section": "SVM `batch-settlement` Scheme: High-Throughput Channel Payments on Solana > 6. Asynchronous Recovery and Channel Discovery > 6.1 `getProgramAccounts` Discovery",
    "context": "base58-encoded key in a `memcmp` filter:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-CLEARING-BASE-001",
+   "type": "Other",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "operator": "0x036C6Bd4e3BAAE7EEA47a3A9c45D9836518c237F",
+    "feeAccount": "0x23Cb0c6505C00954B61c0C4D139Ed08b7Cc549B9"
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/clearing/scheme_clearing_base.md",
+    "lines": [
+     56,
+     59
+    ]
+   },
+   "section": "Scheme: `clearing` on Base (`eip155:8453`, `eip155:84532`) > 1. Deployment Discovery and `/supported` > `/supported` and `PaymentRequirements.extra`",
+   "context": "A facilitator advertising `clearing` on Base MUST include the following keys in `SupportedKind.extra` once the operator deployment is loaded (illustrative test vector addresses; live Base Sepolia parameters are fetched from `https://sepolia.micropayments.base.org/v1/deployment`):",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-CLEARING-BASE-002",
+   "type": "PaymentRequirements",
+   "scheme": "clearing",
+   "network": "eip155:84532",
+   "json": {
+    "scheme": "clearing",
+    "network": "eip155:84532",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "amount": "1000",
+    "payTo": "0x9016f819dB4A918024fa45Cebaa6BbF2D3A5493c",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "operator": "0x036C6Bd4e3BAAE7EEA47a3A9c45D9836518c237F",
+     "feeAccount": "0x23Cb0c6505C00954B61c0C4D139Ed08b7Cc549B9",
+     "paymentFlow": "upfront"
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/clearing/scheme_clearing_base.md",
+    "lines": [
+     75,
+     87
+    ]
+   },
+   "section": "Scheme: `clearing` on Base (`eip155:8453`, `eip155:84532`) > 1. Deployment Discovery and `/supported` > Fees and Validity",
+   "context": "**Example `PaymentRequirements` (illustrative test vector deployment on `eip155:84532`):**",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-CLEARING-BASE-003",
+   "type": "SchemePayload",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "payRequest": {
+     "payerState": {
+      "epoch": "31",
+      "account": "0xC2551BD4CB9c9fc78F4cCC8eF2C8f33E9Ea044a7",
+      "payments": "0x03baf2086695be73528c5c2b1e76725f6246a86b6feada60d11098df9fe326f7",
+      "previous": "0xd4f280154cb1f1ecee668774e73759cdff911f869b36bb77a89b2e1d91166e63"
+     },
+     "signature": "0xef8a656af0e02a705fd51610e4c3d1c694264089d579764be02f04906fb1bb9d65ad42d411cc9ceeaa5fe59d5b833bae35b25dc7657db26715a3bf547411a3a31c",
+     "credits": [
+      {
+       "recipient": "0x23Cb0c6505C00954B61c0C4D139Ed08b7Cc549B9",
+       "amount": "10"
+      },
+      {
+       "recipient": "0x9016f819dB4A918024fa45Cebaa6BbF2D3A5493c",
+       "amount": "1000"
+      }
+     ],
+     "nextSignature": "0x269e0f95fd510a32eb38b13c0e857945b563586b50a6850f54a1916df2b174e37bba16e367276c36769ef637907c67f70d94c2b40120ce5534763196b546bd891b",
+     "latest": "0xe0586e892c8128930879792dfa62441112168372e1efa18b13e1a3e13677f3cc"
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/clearing/scheme_clearing_base.md",
+    "lines": [
+     106,
+     122
+    ]
+   },
+   "section": "Scheme: `clearing` on Base (`eip155:8453`, `eip155:84532`) > 3. Payment Payload",
+   "context": "`PaymentPayload.payload` has the shape `{\"payRequest\": <PayRequest>}`. The example below is a self-consistent vector (matching the `PaymentRequirements` above and the `SettlementResponse` in §7, with deployment `settlement = 0xEE75f520740B0B309ed0209Dbd22e3d0D2C9EEC3` and `salt = 0x57b84cad38550c6ff7fd383749859aadb9708006cbb8f521d6e546466f98a26d`):",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-CLEARING-BASE-004",
+   "type": "SettleResponse",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "success": true,
+    "payer": "0xC2551BD4CB9c9fc78F4cCC8eF2C8f33E9Ea044a7",
+    "transaction": "0x0946938d7c6ec70a2e6d4bbb740c17eb71762994e5a9eddd5f87f6e9806bf78d",
+    "network": "eip155:84532",
+    "extra": {
+     "receipt": {
+      "recipient": "0x9016f819dB4A918024fa45Cebaa6BbF2D3A5493c",
+      "cumulative": "4000",
+      "opening": {
+       "position": 1,
+       "leafCount": 2,
+       "siblings": [
+        "0x8219787718d4e84b8105635fed3b5e8274a19d8f7cca755e51fc2be73a93b356"
+       ]
+      },
+      "entryReceipt": "0x000000000000001f000000000000000000000000c2551bd4cb9c9fc78f4ccc8ef2c8f33e9ea044a703baf2086695be73528c5c2b1e76725f6246a86b6feada60d11098df9fe326f7d4f280154cb1f1ecee668774e73759cdff911f869b36bb77a89b2e1d91166e63ef8a656af0e02a705fd51610e4c3d1c694264089d579764be02f04906fb1bb9d65ad42d411cc9ceeaa5fe59d5b833bae35b25dc7657db26715a3bf547411a3a31c49750fd22bf79fbf2c95bd912265b8a0708ffe5b6824cf9272b33987527523294f5fecdf66c324bc852eb2946cadcf8f6417d585190881fd79f39c89733716b81b0000000000000000000000009016f819db4a918024fa45cebaa6bbf2d3a5493c0000000000000fa00000000100000002018219787718d4e84b8105635fed3b5e8274a19d8f7cca755e51fc2be73a93b356"
+     }
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/clearing/scheme_clearing_base.md",
+    "lines": [
+     293,
+     310
+    ]
+   },
+   "section": "Scheme: `clearing` on Base (`eip155:8453`, `eip155:84532`) > 7. Facilitator Verification and Settlement > SettlementResponse Examples",
+   "context": "**Success:**",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-CLEARING-BASE-005",
+   "type": "SettleResponse",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "success": false,
+    "errorReason": "settlement_pending",
+    "payer": "0xC2551BD4CB9c9fc78F4cCC8eF2C8f33E9Ea044a7",
+    "transaction": "0x0946938d7c6ec70a2e6d4bbb740c17eb71762994e5a9eddd5f87f6e9806bf78d",
+    "network": "eip155:84532"
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/clearing/scheme_clearing_base.md",
+    "lines": [
+     316,
+     322
+    ]
+   },
+   "section": "Scheme: `clearing` on Base (`eip155:8453`, `eip155:84532`) > 7. Facilitator Verification and Settlement > SettlementResponse Examples",
+   "context": "**Indeterminate (`settlement_pending`):**",
    "notes": [],
    "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
   },
@@ -5361,6 +5533,161 @@
    },
    "section": "Scheme: `exact` on `Aptos` > `PAYMENT-RESPONSE` Header Payload",
    "context": "Once decoded, the `PAYMENT-RESPONSE` is a JSON string following the standard `SettlementResponse` schema:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-ATTO-001",
+   "type": "PaymentRequirements",
+   "scheme": "exact",
+   "network": "atto:local",
+   "json": {
+    "scheme": "exact",
+    "network": "atto:local",
+    "amount": "500000000",
+    "asset": "atto",
+    "payTo": "atto://aaqccirdeqssmjzifevcwlbnfyxtamjsgm2dknrxha4tuoz4hu7d76lv23r6q",
+    "maxTimeoutSeconds": 60,
+    "extra": {}
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_atto.md",
+    "lines": [
+     48,
+     56
+    ]
+   },
+   "section": "Scheme: `exact` on `Atto` > `PaymentRequirements` for `exact`",
+   "context": "Use the standard [v2 `PaymentRequirements`](../../x402-specification-v2.md) with these Atto values:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-ATTO-002",
+   "type": "SchemePayload",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "transaction": {
+     "block": {
+      "type": "SEND",
+      "network": "LOCAL",
+      "version": 0,
+      "algorithm": "V1",
+      "address": "atto://aab2cb576phbbpq5odorrz2lycmwpzgwgcn2kdk7dxoimzaskuy3rg4s6qz6c",
+      "height": "2",
+      "balance": "9500000000",
+      "timestamp": "1789732800000",
+      "previous": "A0A1A2A3A4A5A6A7A8A9AAABACADAEAFB0B1B2B3B4B5B6B7B8B9BABBBCBDBEBF",
+      "receiverAddress": "atto://aaqccirdeqssmjzifevcwlbnfyxtamjsgm2dknrxha4tuoz4hu7d76lv23r6q",
+      "amount": "500000000"
+     },
+     "signature": "0859A4636878EC4A6D43F9198F6A49E09773122BBE7797F71866DCC965C602E5EC5598347729945455E840EC484DB88ECE606CA4E985C56AF2D7C1B6FBB6540D",
+     "work": "ABCF000000000000"
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_atto.md",
+    "lines": [
+     74,
+     92
+    ]
+   },
+   "section": "Scheme: `exact` on `Atto` > PaymentPayload `payload` Field",
+   "context": "the structured address-based JSON profile below, not an encoded binary transaction:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-ATTO-003",
+   "type": "VerifyResponse",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "isValid": false,
+    "invalidReason": "invalid_exact_atto_already_settled",
+    "payer": "atto://aab2cb576phbbpq5odorrz2lycmwpzgwgcn2kdk7dxoimzaskuy3rg4s6qz6c",
+    "extra": {
+     "transaction": "DEDCDD3B58E06441BD653FA01B917A943C05EAFAABF140B24BADB07B2BD2EEE0",
+     "network": "atto:local"
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_atto.md",
+    "lines": [
+     227,
+     235
+    ]
+   },
+   "section": "Scheme: `exact` on `Atto` > Facilitator Verification Rules > Optional confirmed recovery",
+   "context": "For the transaction fixture above:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-ATTO-004",
+   "type": "SettleResponse",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "success": true,
+    "payer": "atto://aab2cb576phbbpq5odorrz2lycmwpzgwgcn2kdk7dxoimzaskuy3rg4s6qz6c",
+    "transaction": "DEDCDD3B58E06441BD653FA01B917A943C05EAFAABF140B24BADB07B2BD2EEE0",
+    "network": "atto:local"
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_atto.md",
+    "lines": [
+     287,
+     292
+    ]
+   },
+   "section": "Scheme: `exact` on `Atto` > Settlement > Settlement response examples",
+   "context": "Successful settlement of the transaction fixture above:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-ATTO-005",
+   "type": "SettleResponse",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "success": false,
+    "errorReason": "settlement_pending",
+    "payer": "atto://aab2cb576phbbpq5odorrz2lycmwpzgwgcn2kdk7dxoimzaskuy3rg4s6qz6c",
+    "transaction": "DEDCDD3B58E06441BD653FA01B917A943C05EAFAABF140B24BADB07B2BD2EEE0",
+    "network": "atto:local"
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_atto.md",
+    "lines": [
+     298,
+     304
+    ]
+   },
+   "section": "Scheme: `exact` on `Atto` > Settlement > Settlement response examples",
+   "context": "Submission occurred but confirmation cannot be established:",
    "notes": [],
    "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
   },
@@ -5900,8 +6227,8 @@
    "provenance": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     35,
-     66
+     36,
+     67
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
@@ -5922,14 +6249,14 @@
    "provenance": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     133,
-     165
+     134,
+     166
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
    "context": "**Example PaymentPayload:**",
    "notes": [
-    "does not parse as JSON even after stripping comments: Expecting ',' delimiter at line 148"
+    "does not parse as JSON even after stripping comments: Expecting ',' delimiter at line 149"
    ],
    "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
   },
@@ -5971,8 +6298,8 @@
    "provenance": {
     "file": "specs/schemes/exact/scheme_exact_evm.md",
     "lines": [
-     254,
-     279
+     248,
+     273
     ]
    },
    "section": "Scheme: `exact` on `EVM` > 3. AssetTransferMethod: `ERC-7710` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
@@ -5980,6 +6307,179 @@
    "notes": [
     "contains elided placeholder values (\"0x...\"/\"...\"); structural vector only"
    ],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-EVM-004",
+   "type": "Other",
+   "scheme": "exact",
+   "network": "eip155:8453",
+   "json": {
+    "x402Version": 2,
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "extra": {
+     "transaction-proof": {
+      "bindingModes": [
+       "signature",
+       "instrument"
+      ],
+      "maxTimeoutSeconds": 300,
+      "internalNativeTransfers": true
+     }
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     396,
+     407
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 4. AssetTransferMethod: `transaction-proof` > Example (`signature` mode)",
+   "context": "`/supported` `kinds[]` entry:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-EVM-005",
+   "type": "PaymentPayload",
+   "scheme": "exact",
+   "network": "eip155:8453",
+   "json": {
+    "x402Version": 2,
+    "resource": {
+     "url": "https://api.example.com/premium-data",
+     "description": "Access to premium market data",
+     "mimeType": "application/json"
+    },
+    "accepted": {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+     "maxTimeoutSeconds": 300,
+     "extra": {
+      "assetTransferMethod": "transaction-proof",
+      "paymentFlow": "upfront",
+      "requestBindingProfile": "http:1",
+      "requestBindingParams": {
+       "headers": []
+      },
+      "requestHash": "0728d95cc572f28747725dbbb951cb49139051c4599e6e7dd3ddcd5d98488fa1"
+     }
+    },
+    "payload": {
+     "transactionId": "0x260fedcc6061979671aac8f3542d87e11cc9f666acc9de4e529d63a49fc3c1a2",
+     "payer": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+     "signature": "0xc889fd082e05463d6e184e38790196230877389153b2d37eb8f52fde07c6fa3a40161fa4a3e4f884a35a16737e91c9c3fc52c2057d143bbdedfe1b325b49fde31b"
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     413,
+     440
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 4. AssetTransferMethod: `transaction-proof` > Example (`signature` mode)",
+   "context": "`PaymentPayload`:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-EVM-006",
+   "type": "SettleResponse",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "success": true,
+    "transaction": "0x260fedcc6061979671aac8f3542d87e11cc9f666acc9de4e529d63a49fc3c1a2",
+    "network": "eip155:8453",
+    "payer": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf"
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     446,
+     451
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 4. AssetTransferMethod: `transaction-proof` > Example (`signature` mode)",
+   "context": "`SettlementResponse`:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-EVM-007",
+   "type": "Other",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "bodyHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "domain": "x402:exact:transaction-proof:http:1",
+    "headers": [],
+    "method": "GET",
+    "url": "https://api.example.com/premium-data"
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     459,
+     459
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 4. AssetTransferMethod: `transaction-proof` > Test Vector",
+   "context": "The example above is for `GET https://api.example.com/premium-data` with an empty body and no bound headers. The request binding object, with the `x402:exact:transaction-proof:http:1` domain tag, is this single line, encoded as UTF-8 without a trailing newline:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-EVM-008",
+   "type": "Other",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "amount": "10000",
+    "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "domain": "x402:exact:transaction-proof:1",
+    "network": "eip155:8453",
+    "payTo": "0x209693bc6afc0c5328ba36faf03c514ef312287c",
+    "payer": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf",
+    "requestHash": "0728d95cc572f28747725dbbb951cb49139051c4599e6e7dd3ddcd5d98488fa1",
+    "transactionId": "0x260fedcc6061979671aac8f3542d87e11cc9f666acc9de4e529d63a49fc3c1a2"
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     477,
+     477
+    ]
+   },
+   "section": "Scheme: `exact` on `EVM` > 4. AssetTransferMethod: `transaction-proof` > Test Vector",
+   "context": "The example is signed with the test-only private key `0x0000000000000000000000000000000000000000000000000000000000000001`. Its binding bytes are this single line, encoded as UTF-8 without a trailing newline:",
+   "notes": [],
    "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
   },
   {
@@ -6732,6 +7232,340 @@
    },
    "section": "Scheme: `exact` on `NEAR` > `PAYMENT-RESPONSE` (`SettlementResponse`) Example",
    "context": "Failure:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-NEARINTENTS-001",
+   "type": "PaymentRequired",
+   "scheme": "exact",
+   "network": "eip155:42161",
+   "json": {
+    "x402Version": 2,
+    "resource": {
+     "url": "https://api.example.com/premium-data",
+     "description": "Cross-chain premium market data access",
+     "mimeType": "application/json"
+    },
+    "accepts": [
+     {
+      "scheme": "exact",
+      "network": "eip155:42161",
+      "amount": "1005000",
+      "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "payTo": "x402:unresolved",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+       "assetTransferMethod": "transaction-proof",
+       "bindingMode": "instrument",
+       "assetDeliveryMethod": "near-intents",
+       "paymentFlow": "upfront",
+       "destination": {
+        "network": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "amount": "1000000",
+        "recipient": "0xMerchantOnBase"
+       }
+      }
+     }
+    ]
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_nearintents.md",
+    "lines": [
+     117,
+     147
+    ]
+   },
+   "section": "`exact` Scheme for NEAR Intents > PaymentRequirements for `exact`",
+   "context": "First `PaymentRequired`:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-NEARINTENTS-002",
+   "type": "PaymentRequirements",
+   "scheme": "exact",
+   "network": "eip155:42161",
+   "json": {
+    "scheme": "exact",
+    "network": "eip155:42161",
+    "amount": "1005000",
+    "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+    "payTo": "0x76b4c56085ED136a8744D52bE956396624a730E8",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "assetTransferMethod": "transaction-proof",
+     "bindingMode": "instrument",
+     "assetDeliveryMethod": "near-intents",
+     "paymentFlow": "upfront",
+     "destination": {},
+     "refundDeadline": "2026-09-23T10:10:00Z",
+     "operationToken": "k1.1790244600.Da1hrEbt50TdIbfZb5EhYU9CnB120jf-cs0d189lrvQ"
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_nearintents.md",
+    "lines": [
+     153,
+     169
+    ]
+   },
+   "section": "`exact` Scheme for NEAR Intents > PaymentRequirements for `exact`",
+   "context": "Second `PaymentRequired`: the same `resource`, with the quoted entry in place of its unquoted entry. Other entries MAY remain; clients identify the quoted entry by `extra.operationToken`:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-NEARINTENTS-003",
+   "type": "Other",
+   "scheme": "exact",
+   "network": "eip155:42161",
+   "json": {
+    "x402Version": 2,
+    "scheme": "exact",
+    "network": "eip155:42161",
+    "extra": {
+     "transaction-proof": {
+      "bindingModes": [
+       "instrument"
+      ]
+     },
+     "near-intents": {
+      "slippageTolerance": {
+       "min": 10,
+       "max": 300,
+       "default": 50
+      }
+     }
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_nearintents.md",
+    "lines": [
+     212,
+     222
+    ]
+   },
+   "section": "`exact` Scheme for NEAR Intents > PaymentRequirements for `exact` > Delivery Method",
+   "context": "A `/supported` `kinds[]` entry for an origin network:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-NEARINTENTS-004",
+   "type": "PaymentPayload",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "x402Version": 2,
+    "resource": {
+     "url": "https://api.example.com/premium-data"
+    },
+    "accepted": {},
+    "payload": {
+     "type": "quote",
+     "refundTo": "0x2527D02599Ba641c19Fea793Cd0f9A6e8457c317",
+     "slippageTolerance": 50
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": null,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_nearintents.md",
+    "lines": [
+     236,
+     245
+    ]
+   },
+   "section": "`exact` Scheme for NEAR Intents > PaymentPayload `payload` Field > Quote payload",
+   "context": "`accepted` is the unquoted entry.",
+   "notes": [
+    "accepted: missing core-required field `scheme` (core v2 5.1.2)",
+    "accepted: missing core-required field `network` (core v2 5.1.2)",
+    "accepted: missing core-required field `amount` (core v2 5.1.2)",
+    "accepted: missing core-required field `asset` (core v2 5.1.2)",
+    "accepted: missing core-required field `payTo` (core v2 5.1.2)",
+    "accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2)"
+   ],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-NEARINTENTS-005",
+   "type": "PaymentPayload",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "x402Version": 2,
+    "resource": {
+     "url": "https://api.example.com/premium-data"
+    },
+    "accepted": {},
+    "payload": {
+     "transactionId": "0x9bcff372aee89b648c922b850573b22387c31d693079f5e37cd255814e2d615a"
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": null,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_nearintents.md",
+    "lines": [
+     259,
+     266
+    ]
+   },
+   "section": "`exact` Scheme for NEAR Intents > PaymentPayload `payload` Field > Transfer payload",
+   "context": "`accepted` is the quoted entry, as received in the second 402. It carries the instrument the client paid (`payTo`, `extra.depositMemo`), the quoted `amount` and the `extra.operationToken`, which proves the presenter received this quote.",
+   "notes": [
+    "accepted: missing core-required field `scheme` (core v2 5.1.2)",
+    "accepted: missing core-required field `network` (core v2 5.1.2)",
+    "accepted: missing core-required field `amount` (core v2 5.1.2)",
+    "accepted: missing core-required field `asset` (core v2 5.1.2)",
+    "accepted: missing core-required field `payTo` (core v2 5.1.2)",
+    "accepted: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2)"
+   ],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-NEARINTENTS-006",
+   "type": "SettleResponse",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "success": false,
+    "errorReason": "requirements_unresolved",
+    "network": "eip155:42161",
+    "transaction": "",
+    "extra": {
+     "depositAddress": "0x76b4c56085ED136a8744D52bE956396624a730E8",
+     "amountIn": "1005000",
+     "refundDeadline": "2026-09-23T10:10:00Z",
+     "operationToken": "k1.1790244600.Da1hrEbt50TdIbfZb5EhYU9CnB120jf-cs0d189lrvQ"
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_nearintents.md",
+    "lines": [
+     308,
+     320
+    ]
+   },
+   "section": "`exact` Scheme for NEAR Intents > Facilitator Behavior > Quote (`/settle`)",
+   "context": "4. **Respond**: `success: false` with `errorReason: \"requirements_unresolved\"`, and the quote and a new `operationToken` in `extra`. The payment has not started: the result is not terminal and is not a receipt.",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-NEARINTENTS-007",
+   "type": "SettleResponse",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "success": true,
+    "network": "eip155:42161",
+    "transaction": "<payload.transactionId>",
+    "payer": "<account debited on the origin network>",
+    "amount": "1005000",
+    "extra": {
+     "destinationNetwork": "eip155:8453",
+     "destinationTxHash": "<delivery tx hash on the destination network>",
+     "destinationAmount": "1000000"
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_nearintents.md",
+    "lines": [
+     383,
+     394
+    ]
+   },
+   "section": "`exact` Scheme for NEAR Intents > Facilitator Behavior > Settlement (`/settle`)",
+   "context": "**On success** — `network`, `transaction` and `amount` identify the client's deposit on the origin network. `extra` describes the delivery, with `destinationTxHash` when 1Click reports one:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-NEARINTENTS-008",
+   "type": "SettleResponse",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "success": false,
+    "errorReason": "invalid_exact_near_intents_payment_failed",
+    "network": "eip155:42161",
+    "transaction": "",
+    "extra": {
+     "status": "REFUNDED",
+     "refundTo": "0x2527D02599Ba641c19Fea793Cd0f9A6e8457c317"
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_nearintents.md",
+    "lines": [
+     399,
+     408
+    ]
+   },
+   "section": "`exact` Scheme for NEAR Intents > Facilitator Behavior > Settlement (`/settle`)",
+   "context": "**On failure** — nothing was delivered. `extra.status` is the terminal status (see [Refunds](#refunds)):",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-NEARINTENTS-009",
+   "type": "SettleResponse",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "success": false,
+    "errorReason": "settlement_pending",
+    "network": "eip155:42161",
+    "transaction": "<payload.transactionId>",
+    "extra": {
+     "status": "PROCESSING"
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_nearintents.md",
+    "lines": [
+     413,
+     419
+    ]
+   },
+   "section": "`exact` Scheme for NEAR Intents > Facilitator Behavior > Settlement (`/settle`)",
+   "context": "**Not yet final**:",
    "notes": [],
    "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
   },
@@ -7578,6 +8412,276 @@
    "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
   },
   {
+   "id": "SPEC-SCHEME-EXACT-TRANSACTION-PROOF-001",
+   "type": "Other",
+   "scheme": "exact",
+   "network": "<network>",
+   "json": {
+    "x402Version": 2,
+    "scheme": "exact",
+    "network": "<network>",
+    "extra": {
+     "transaction-proof": {
+      "bindingModes": [
+       "signature"
+      ],
+      "maxTimeoutSeconds": 300
+     }
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_transaction_proof.md",
+    "lines": [
+     60,
+     70
+    ]
+   },
+   "section": "`exact` Asset Transfer Method: `transaction-proof` > `PaymentRequirements`",
+   "context": "Network bindings MAY define additional fields inside `kinds[].extra[\"transaction-proof\"]`.",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-TRANSACTION-PROOF-002",
+   "type": "SchemePayload",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "transactionId": "<transaction identifier>",
+    "payer": "<debited account>",
+    "signature": "<payer signature over the binding bytes>"
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_transaction_proof.md",
+    "lines": [
+     80,
+     84
+    ]
+   },
+   "section": "`exact` Asset Transfer Method: `transaction-proof` > `PaymentPayload`",
+   "context": "**`signature` mode:**",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-TRANSACTION-PROOF-003",
+   "type": "SchemePayload",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "transactionId": "<transaction identifier>",
+    "secret": "<64 lowercase hex characters>"
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_transaction_proof.md",
+    "lines": [
+     90,
+     93
+    ]
+   },
+   "section": "`exact` Asset Transfer Method: `transaction-proof` > `PaymentPayload`",
+   "context": "**`commitment` mode:**",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-TRANSACTION-PROOF-004",
+   "type": "SchemePayload",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "transactionId": "<transaction identifier>"
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_transaction_proof.md",
+    "lines": [
+     99,
+     101
+    ]
+   },
+   "section": "`exact` Asset Transfer Method: `transaction-proof` > `PaymentPayload`",
+   "context": "**`instrument` mode:**",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-TRANSACTION-PROOF-005",
+   "type": "SettleResponse",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "success": true,
+    "transaction": "<transactionId>",
+    "network": "<network>",
+    "payer": "<payer>"
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_transaction_proof.md",
+    "lines": [
+     257,
+     262
+    ]
+   },
+   "section": "`exact` Asset Transfer Method: `transaction-proof` > Facilitator: `/settle`",
+   "context": "On success, `transaction` is `payload.transactionId` and `payer` is the debited account (authenticated in `signature` mode; observed onchain in `commitment` and `instrument` modes). An `instrument`-mode specification that defines a further finality stage MAY define `SettlementResponse`'s `network` and `transaction` to identify that stage's settlement:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-TRON-001",
+   "type": "PaymentPayload",
+   "scheme": "exact",
+   "network": "tron:3448148188",
+   "json": {
+    "x402Version": 2,
+    "accepted": {
+     "scheme": "exact",
+     "network": "tron:3448148188",
+     "amount": "1000",
+     "asset": "THkQfRopincF6emzbk6VMC7jTHqJ8MP8g7",
+     "payTo": "TGCAjMXComunWZEXCT1LPBdcYbDVuyexBv",
+     "maxTimeoutSeconds": 60,
+     "extra": {
+      "assetTransferMethod": "tip3009",
+      "name": "Example Token",
+      "version": "1"
+     }
+    },
+    "payload": {
+     "signature": "0x...",
+     "authorization": {
+      "from": "0x1111111111111111111111111111111111111111",
+      "to": "0x4444444444444444444444444444444444444444",
+      "value": "1000",
+      "validAfter": "0",
+      "validBefore": "1786500000",
+      "nonce": "0x0000000000000000000000000000000000000000000000000000000000000001"
+     }
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_tron.md",
+    "lines": [
+     168,
+     194
+    ]
+   },
+   "section": "Scheme: `exact` on `TRON` > TransferWithAuthorization Payload",
+   "context": "are placeholders, and timestamps must be replaced with a valid window when constructing a payment.",
+   "notes": [
+    "contains elided placeholder values (\"0x...\"/\"...\"); structural vector only"
+   ],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-TRON-002",
+   "type": "PaymentPayload",
+   "scheme": "exact",
+   "network": "tron:3448148188",
+   "json": {
+    "x402Version": 2,
+    "accepted": {
+     "scheme": "exact",
+     "network": "tron:3448148188",
+     "amount": "1000",
+     "asset": "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf",
+     "payTo": "TGCAjMXComunWZEXCT1LPBdcYbDVuyexBv",
+     "maxTimeoutSeconds": 60,
+     "extra": {
+      "assetTransferMethod": "permit2"
+     }
+    },
+    "payload": {
+     "signature": "0x...",
+     "permit2Authorization": {
+      "from": "0x1111111111111111111111111111111111111111",
+      "permitted": {
+       "token": "0xeca9bc828a3005b9a3b909f2cc5c2a54794de05f",
+       "amount": "1000"
+      },
+      "spender": "0x3a2c916ce2b40f0ffc06cc80c0f72c0fc25be105",
+      "nonce": "1",
+      "deadline": "1786500000",
+      "witness": {
+       "to": "0x4444444444444444444444444444444444444444",
+       "validAfter": "0"
+      }
+     }
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_tron.md",
+    "lines": [
+     205,
+     233
+    ]
+   },
+   "section": "Scheme: `exact` on `TRON` > Permit2 Payload",
+   "context": "## Permit2 Payload",
+   "notes": [
+    "contains elided placeholder values (\"0x...\"/\"...\"); structural vector only"
+   ],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-EXACT-TRON-003",
+   "type": "Other",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "address": "5555555555555555555555555555555555555555",
+    "topics": [
+     "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+     "0000000000000000000000001111111111111111111111111111111111111111",
+     "0000000000000000000000004444444444444444444444444444444444444444"
+    ],
+    "data": "00000000000000000000000000000000000000000000000000000000000003e8"
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/exact/scheme_exact_tron.md",
+    "lines": [
+     435,
+     443
+    ]
+   },
+   "section": "Scheme: `exact` on `TRON` > Settlement > Execution and Transfer Evidence",
+   "context": "recipient and amount. It illustrates encoding only and is not an on-chain receipt:",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
    "id": "SPEC-SCHEME-EXACT-XRPL-001",
    "type": "PaymentRequirements",
    "scheme": "exact",
@@ -7787,6 +8891,160 @@
    "notes": [
     "contains elided placeholder values (\"0x...\"/\"...\"); structural vector only"
    ],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-UPTO-CASPER-001",
+   "type": "PaymentRequired",
+   "scheme": "upto",
+   "network": "casper:casper-test",
+   "json": {
+    "x402Version": 2,
+    "error": "PAYMENT-SIGNATURE header is required",
+    "resource": {
+     "url": "https://api.example.com/llm/generate",
+     "description": "LLM text generation endpoint",
+     "mimeType": "application/json"
+    },
+    "accepts": [
+     {
+      "scheme": "upto",
+      "network": "casper:casper-test",
+      "amount": "100000",
+      "asset": "0cb6f94834c60510d532b0ae077b18b4100874a4c867396d61c2b13c790ead52",
+      "payTo": "0076d080b4e769f0b29c77fc6472d6e425710840c2f46a4506e5544d2ce34f43a3",
+      "maxTimeoutSeconds": 3600,
+      "extra": {
+       "facilitatorAddress": "0005a22b598f6d79cef07059ba51af296be6983fcf26eb73649cae96ab39d2a772"
+      }
+     }
+    ]
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/upto/scheme_upto_casper.md",
+    "lines": [
+     67,
+     88
+    ]
+   },
+   "section": "Scheme: `upto` on `Casper` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "context": "**Example `PaymentRequired` (402 response):**",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-UPTO-CASPER-002",
+   "type": "PaymentPayload",
+   "scheme": "upto",
+   "network": "casper:casper-test",
+   "json": {
+    "x402Version": 2,
+    "resource": {
+     "url": "https://api.example.com/llm/generate",
+     "description": "LLM text generation endpoint",
+     "mimeType": "application/json"
+    },
+    "accepted": {
+     "scheme": "upto",
+     "network": "casper:casper-test",
+     "amount": "100000",
+     "asset": "0cb6f94834c60510d532b0ae077b18b4100874a4c867396d61c2b13c790ead52",
+     "payTo": "0076d080b4e769f0b29c77fc6472d6e425710840c2f46a4506e5544d2ce34f43a3",
+     "maxTimeoutSeconds": 3600,
+     "extra": {
+      "facilitatorAddress": "0005a22b598f6d79cef07059ba51af296be6983fcf26eb73649cae96ab39d2a772"
+     }
+    },
+    "payload": {
+     "permit2Authorization": {
+      "from": "0046496b5e7422fef1a11f650abcaffbc90adf29e1c80481eb696af90600bd0a00",
+      "permitted": {
+       "token": "010cb6f94834c60510d532b0ae077b18b4100874a4c867396d61c2b13c790ead52",
+       "amount": "100000"
+      },
+      "spender": "01d81c118c879d7977eccd505b2bdb5cad793170302ec13493dbbe81a92bd97e2d",
+      "nonce": "55565645865130469434335311732180976303031322827051106972185107245794792940727",
+      "deadline": "1793802207",
+      "witness": {
+       "to": "0076d080b4e769f0b29c77fc6472d6e425710840c2f46a4506e5544d2ce34f43a3",
+       "facilitator": "0005a22b598f6d79cef07059ba51af296be6983fcf26eb73649cae96ab39d2a772",
+       "validAfter": "1793798547"
+      }
+     },
+     "publicKey": "0202fbda46cb1f0a3929d094349d8a942509a514127ed3d11c97dcc811a8ed2c1b67",
+     "signature": "02ade0709deba2b0f059454ddcf593ae78afeabf1eb498568f7db3ea258ab6e76437ca4e3427996586f20cc5539bc3f3f3731c3ce3bce76a62b78398941a78a400"
+    }
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/upto/scheme_upto_casper.md",
+    "lines": [
+     94,
+     131
+    ]
+   },
+   "section": "Scheme: `upto` on `Casper` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "context": "**Example `PaymentPayload` (client request):**",
+   "notes": [],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-UPTO-CASPER-003",
+   "type": "Unparseable",
+   "scheme": null,
+   "network": null,
+   "json": null,
+   "raw": "{\n  \"x402Version\": 2,\n  \"paymentPayload\": {\n    \"x402Version\": 2,\n    \"accepted\": { \"scheme\": \"upto\", \"network\": \"casper:casper-test\", \"amount\": \"100000\", ... },\n    \"payload\": {\n      \"permit2Authorization\": {\n        \"from\": \"0046496b5e7422fef1a11f650abcaffbc90adf29e1c80481eb696af90600bd0a00\",\n        \"permitted\": { \"token\": \"010cb6f94834c60510d532b0ae077b18b4100874a4c867396d61c2b13c790ead52\", \"amount\": \"100000\" },\n        \"spender\": \"01d81c118c879d7977eccd505b2bdb5cad793170302ec13493dbbe81a92bd97e2d\",\n        \"nonce\": \"55565645865130469434335311732180976303031322827051106972185107245794792940727\",\n        \"deadline\": \"1793802207\",\n        \"witness\": {\n          \"to\": \"0076d080b4e769f0b29c77fc6472d6e425710840c2f46a4506e5544d2ce34f43a3\",\n          \"facilitator\": \"0005a22b598f6d79cef07059ba51af296be6983fcf26eb73649cae96ab39d2a772\",\n          \"validAfter\": \"1793798547\"\n        }\n      },\n      \"publicKey\": \"0202fbda46cb1f0a3929d094349d8a942509a514127ed3d11c97dcc811a8ed2c1b67\",\n      \"signature\": \"02ade0709deba2b0f059454ddcf593ae78afeabf1eb498568f7db3ea258ab6e76437ca4e3427996586f20cc5539bc3f3f3731c3ce3bce76a62b78398941a78a400\"\n    }\n  },\n  \"paymentRequirements\": {\n    \"scheme\": \"upto\", \"network\": \"casper:casper-test\",\n    \"asset\": \"0cb6f94834c60510d532b0ae077b18b4100874a4c867396d61c2b13c790ead52\",\n    \"payTo\": \"0076d080b4e769f0b29c77fc6472d6e425710840c2f46a4506e5544d2ce34f43a3\",\n    \"amount\": \"1858\",\n    \"maxTimeoutSeconds\": 3600,\n    \"extra\": { \"facilitatorAddress\": \"0005a22b598f6d79cef07059ba51af296be6983fcf26eb73649cae96ab39d2a772\" }\n  }\n}",
+   "parse_ok": false,
+   "valid": null,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/upto/scheme_upto_casper.md",
+    "lines": [
+     222,
+     252
+    ]
+   },
+   "section": "Scheme: `upto` on `Casper` > Phase 4: Settlement Logic > Settle-Time Verification",
+   "context": "**Example settle request** (partial settlement):",
+   "notes": [
+    "does not parse as JSON even after stripping comments: Expecting property name enclosed in double quotes at line 226"
+   ],
+   "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
+  },
+  {
+   "id": "SPEC-SCHEME-UPTO-CASPER-004",
+   "type": "SettleResponse",
+   "scheme": null,
+   "network": null,
+   "json": {
+    "success": true,
+    "transaction": "b84b9e6a1e87cd3373c07993fee59c46dfb68b16dcdea28384293499ffbb5d5c",
+    "network": "casper:casper-test",
+    "payer": "0046496b5e7422fef1a11f650abcaffbc90adf29e1c80481eb696af90600bd0a00",
+    "amount": "1858"
+   },
+   "raw": null,
+   "parse_ok": true,
+   "valid": true,
+   "expected_error": null,
+   "provenance": {
+    "file": "specs/schemes/upto/scheme_upto_casper.md",
+    "lines": [
+     282,
+     288
+    ]
+   },
+   "section": "Scheme: `upto` on `Casper` > Phase 4: Settlement Logic > Duplicate Settlement Mitigation",
+   "context": "**Example `SettlementResponse`:**",
+   "notes": [],
    "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
   },
   {

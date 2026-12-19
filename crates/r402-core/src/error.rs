@@ -69,6 +69,9 @@ error_codes! {
     InvalidExactEvmPayloadSignature = "invalid_exact_evm_payload_signature",
     /// The authorized recipient differs from `payTo`.
     InvalidExactEvmPayloadRecipientMismatch = "invalid_exact_evm_payload_recipient_mismatch",
+    /// The facilitator's own native balance cannot cover the gas for the
+    /// settlement transaction; the payment itself is valid.
+    InvalidExactEvmFacilitatorInsufficientBalance = "invalid_exact_evm_facilitator_insufficient_balance",
     /// The network is not supported.
     InvalidNetwork = "invalid_network",
     /// The payment payload is malformed or contains invalid data.

@@ -1,6 +1,6 @@
 //! `reqcheck`: fails when an enforced in-scope requirement has neither a
-//! linked test nor a waiver, when a `req:` id does not exist, or when a
-//! waiver is wrong.
+//! linked test nor a waiver, when a `req:` id does not exist or is retired, or
+//! when a waiver is wrong.
 
 #![forbid(unsafe_code)]
 #![allow(
@@ -16,7 +16,24 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use r402_conformance::reqcheck::check;
+use r402_conformance::reqcheck::{RetiredUse, check};
+
+fn candidates(usage: &RetiredUse) -> String {
+    if usage.candidates.is_empty() {
+        return "none".to_owned();
+    }
+    usage
+        .candidates
+        .iter()
+        .map(|candidate| {
+            format!(
+                "{} at {}:{}-{}",
+                candidate.id, candidate.file, candidate.lines[0], candidate.lines[1]
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
 
 fn main() -> ExitCode {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -37,11 +54,29 @@ fn main() -> ExitCode {
             link.line
         );
     }
+    for (id, link, usage) in &report.retired_links {
+        println!(
+            "retired: {}:{} links {id}, retired in {} as {}; replacement candidates by source range: {}",
+            link.path.display(),
+            link.line,
+            usage.retired,
+            usage.reason,
+            candidates(usage)
+        );
+    }
     for (id, link) in &report.detached_links {
         println!(
             "detached: {}:{} links {id} but no #[test] follows",
             link.path.display(),
             link.line
+        );
+    }
+    for (id, usage) in &report.retired_waivers {
+        println!(
+            "retired waiver {id}: retired in {} as {}; replacement candidates by source range: {}",
+            usage.retired,
+            usage.reason,
+            candidates(usage)
         );
     }
     for (id, problem) in &report.bad_waivers {

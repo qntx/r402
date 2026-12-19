@@ -2,9 +2,10 @@
 //!
 //! The x402 specification names no token table; this is the upstream
 //! TypeScript reference table, vendored byte-for-byte into
-//! `tests/data/default-assets.json` and mirrored here exactly. Chain-id
-//! parsing itself is generic CAIP-2 `eip155` parsing and is not limited to
-//! the table.
+//! `tests/data/default-assets.json`. The Rust table is a subset of the
+//! upstream rows with equal values, in upstream order: adding a network is
+//! a product decision, not a vendoring event. Chain-id parsing itself is
+//! generic CAIP-2 `eip155` parsing and is not limited to the table.
 
 use alloy_primitives::{Address, B256, address, b256};
 use r402_core::network::Network;
@@ -53,7 +54,7 @@ pub struct EvmNetwork {
     pub default_asset: DefaultAsset,
 }
 
-/// Every upstream index-0 default asset, in upstream table order.
+/// The supported upstream index-0 default assets, in upstream table order.
 pub const NETWORKS: &[EvmNetwork] = &[
     EvmNetwork {
         network: "eip155:8453",
@@ -711,7 +712,7 @@ mod tests {
     }
 
     #[test]
-    fn rust_table_equals_vendored_reference_table() {
+    fn rust_table_is_a_subset_of_the_vendored_reference_table() {
         #[derive(serde::Deserialize)]
         #[serde(rename_all = "camelCase")]
         struct Row {
@@ -731,9 +732,14 @@ mod tests {
         }
         let table: Table =
             serde_json::from_str(include_str!("../tests/data/default-assets.json")).unwrap();
-        assert_eq!(table.networks.len(), NETWORKS.len());
-        for (json, rust) in table.networks.iter().zip(NETWORKS) {
-            assert_eq!(json.network, rust.network);
+        let mut upstream = table.networks.iter();
+        for rust in NETWORKS {
+            let Some(json) = upstream.find(|row| row.network == rust.network) else {
+                panic!(
+                    "{} is absent upstream or out of upstream order",
+                    rust.network
+                );
+            };
             assert_eq!(json.chain_id, rust.chain_id);
             assert_eq!(
                 json.asset.to_ascii_lowercase(),

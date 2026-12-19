@@ -1,0 +1,6922 @@
+{
+ "generated_by": "crates/r402-conformance/vendor.py",
+ "live": [
+  {
+   "id": "CORE-001",
+   "quote_sha256": "a31a56accae2b2e47c5aa52fb47479008ec0141766e9c27aa7d42d553cd2a12e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-001",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     38,
+     38
+    ]
+   }
+  },
+  {
+   "id": "CORE-002",
+   "quote_sha256": "1dd50d642233fe428f8b13985b043eecfb144966cb60657470c7e3cbe08c70e5",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-002",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     40,
+     40
+    ]
+   }
+  },
+  {
+   "id": "CORE-003",
+   "quote_sha256": "0bfd864c34020d75818a14d060f51b5e409660b9fe1523ea80e9d65bd78d4b1e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-003",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     41,
+     41
+    ]
+   }
+  },
+  {
+   "id": "CORE-004",
+   "quote_sha256": "1622d2e882b96a068fb812a2cea7f1610b6494548bca1a2454e66775bf160ef7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-004",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     42,
+     42
+    ]
+   }
+  },
+  {
+   "id": "CORE-005",
+   "quote_sha256": "b7dd30a3919c626292cf1d670e890b6f54a1940af1dcd88683c6d41fe5991667",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-005",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     43,
+     43
+    ]
+   }
+  },
+  {
+   "id": "CORE-006",
+   "quote_sha256": "9f59a188bcc89483cf4593297c4183094d899c5f685080dc3a8ee754de1a3494",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-006",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     45,
+     45
+    ]
+   }
+  },
+  {
+   "id": "CORE-007",
+   "quote_sha256": "9d120050a946bb0110c5a47ac44d3a5339eb5cbd4c1820978517d167c254bda8",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-007",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     45,
+     45
+    ]
+   }
+  },
+  {
+   "id": "CORE-008",
+   "quote_sha256": "f2797ce5613f448a9aa88839d163f6385e124f812d5bfd3c15a798c81d82d22f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-008",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     57,
+     57
+    ]
+   }
+  },
+  {
+   "id": "CORE-009",
+   "quote_sha256": "53649c22f4b955fe295ecc612698b03253a529cb0f92a97a6ea339336a96aaee",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-009",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     59,
+     59
+    ]
+   }
+  },
+  {
+   "id": "CORE-010",
+   "quote_sha256": "eaae0b1e92058af7846858b3a899434168130f98ff82b6ff3ce67618f502d4f2",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-010",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     60,
+     60
+    ]
+   }
+  },
+  {
+   "id": "CORE-011",
+   "quote_sha256": "e1aa78a08bb3d5c1e1c42d7ea9fcfa8641755c9d3f7e5fb5a743c08a65329693",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-011",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     61,
+     61
+    ]
+   }
+  },
+  {
+   "id": "CORE-012",
+   "quote_sha256": "c476d3a0263fe9c1c35ddf1c19af5be6169235bf341794714312ddd230fc0e71",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-012",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     62,
+     62
+    ]
+   }
+  },
+  {
+   "id": "CORE-013",
+   "quote_sha256": "583eb21646886039a7606c8e6a67e52487927741adce9484e67ebccf65120587",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-013",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     64,
+     64
+    ]
+   }
+  },
+  {
+   "id": "CORE-014",
+   "quote_sha256": "fbf3a0ef52821c2e956048fb89173aa46e127805c98ab5e1ca3a3affce7b618a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-014",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     68,
+     68
+    ]
+   }
+  },
+  {
+   "id": "CORE-015",
+   "quote_sha256": "5e95efef84b058904943aeda0563cb3d559a5bf9e45701c4823c4df8d4784290",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-015",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     68,
+     68
+    ]
+   }
+  },
+  {
+   "id": "CORE-016",
+   "quote_sha256": "22c345a3c7de58204e9974bdd8624d8f3e117101636b781da62706718504e95e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-016",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     74,
+     74
+    ]
+   }
+  },
+  {
+   "id": "CORE-017",
+   "quote_sha256": "41e5b3a88a8b2c08612efead6ac5b4dcca6de2c72831459bbe4c0597f7607f16",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-017",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     74,
+     74
+    ]
+   }
+  },
+  {
+   "id": "CORE-018",
+   "quote_sha256": "a0129fcdc53d2b9cef665eb223f53e174cdef8240fb5351bec775a54c06e9720",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-018",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     74,
+     74
+    ]
+   }
+  },
+  {
+   "id": "CORE-019",
+   "quote_sha256": "4ef59ad8e47d298e41b1228c602514e665b8710c20cf64f578356edf4e1e8deb",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-019",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     114,
+     114
+    ]
+   }
+  },
+  {
+   "id": "CORE-020",
+   "quote_sha256": "af12e43df50d1551a5841b0c9c6be85ee2bc864782dca87303a3a159053cd7af",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-020",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     115,
+     115
+    ]
+   }
+  },
+  {
+   "id": "CORE-021",
+   "quote_sha256": "a952de91c66a6bd0184e67196513c59c67830a4853a620dbc7e8eac91a6eee4a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-021",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     116,
+     116
+    ]
+   }
+  },
+  {
+   "id": "CORE-022",
+   "quote_sha256": "7cc522d4ae13a2f3c62eff9436809e0ed422daa31354a1ba612cdfbe08b34237",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-022",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     117,
+     117
+    ]
+   }
+  },
+  {
+   "id": "CORE-023",
+   "quote_sha256": "dc6d782424d93e39e2590071ff8685036988c5f11e7018031f6fea9e03827205",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-023",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     118,
+     118
+    ]
+   }
+  },
+  {
+   "id": "CORE-024",
+   "quote_sha256": "dc819e326429a9387f97e9f9f4adcc9d2ca7a2d2235cc09adba2b444a88bee0b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-024",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     120,
+     120
+    ]
+   }
+  },
+  {
+   "id": "CORE-025",
+   "quote_sha256": "b9ee5644d93ffceb9129b1c34b35cb2cd7efc41a98a411b12ea1f4df5d3628f2",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-025",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     124,
+     124
+    ]
+   }
+  },
+  {
+   "id": "CORE-026",
+   "quote_sha256": "f17055d7204d03230f8e19387e9853d6197b20c20270f676764dc95c88df237f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-026",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     125,
+     125
+    ]
+   }
+  },
+  {
+   "id": "CORE-027",
+   "quote_sha256": "0c95ea73737eb1b018c9bf065114de30069756399c24829b9a5390b95d4ece2c",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-027",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     126,
+     126
+    ]
+   }
+  },
+  {
+   "id": "CORE-028",
+   "quote_sha256": "215a0c31dc629863552f9fe366928da2d09535b1a9f30045c3707b797e1bba37",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-028",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     127,
+     127
+    ]
+   }
+  },
+  {
+   "id": "CORE-029",
+   "quote_sha256": "5df75004cdec9bbe058f74d581b808cde7ddac162b0f627c71f9aec25ea51b51",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-029",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     128,
+     128
+    ]
+   }
+  },
+  {
+   "id": "CORE-030",
+   "quote_sha256": "f289fba18fcafafd27f24707e40d18de432961308cd64a5daa76c281034f316a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-030",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     129,
+     129
+    ]
+   }
+  },
+  {
+   "id": "CORE-031",
+   "quote_sha256": "b6ec3b923f810e30bdbbd4838fe174298d7724a7a9e028bfa99210d9c2c8da44",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-031",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     130,
+     130
+    ]
+   }
+  },
+  {
+   "id": "CORE-032",
+   "quote_sha256": "bd70b3176d64d0e2c54000fd0bc9b4c357dbb747bd9c3ba7ace2eed696b5c555",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-032",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     136,
+     136
+    ]
+   }
+  },
+  {
+   "id": "CORE-033",
+   "quote_sha256": "831c7f9a2c763c4773ac953510ebf4de995aec2a26c8af0a96690b6f53579ae0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-033",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     137,
+     137
+    ]
+   }
+  },
+  {
+   "id": "CORE-034",
+   "quote_sha256": "957d2bd6dbf0678a1473db1769096fd5c310bc5430aa7852c0c3326a2f57af40",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-034",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     138,
+     138
+    ]
+   }
+  },
+  {
+   "id": "CORE-035",
+   "quote_sha256": "a29572894e6f7ec27f9620d82a41e195c4f49564e513573365c4564e95b7eb74",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-035",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     139,
+     139
+    ]
+   }
+  },
+  {
+   "id": "CORE-036",
+   "quote_sha256": "9cb05d5f23575be8923af0dbd6fa843bd6bf88aef633ff815b225796305e2f67",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-036",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     140,
+     140
+    ]
+   }
+  },
+  {
+   "id": "CORE-037",
+   "quote_sha256": "774504f79861f53e2af824c9f17fc0ac88d8bf739c53580f370239126f3670c0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-037",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     141,
+     141
+    ]
+   }
+  },
+  {
+   "id": "CORE-038",
+   "quote_sha256": "fb6fc5fb54f099fe4674150495817eacb5019aae6247c27a7288f09fb703c45f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-038",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     143,
+     143
+    ]
+   }
+  },
+  {
+   "id": "CORE-039",
+   "quote_sha256": "9d2879bdc5a960be17d21fb6b83d0f8b58a1cff500ded443280478151b0cca85",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-039",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     147,
+     147
+    ]
+   }
+  },
+  {
+   "id": "CORE-040",
+   "quote_sha256": "a4e53f6eb4cb10199ba96e8c87be1535922039ee24aa96aa76cea099136741fc",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-040",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     148,
+     148
+    ]
+   }
+  },
+  {
+   "id": "CORE-041",
+   "quote_sha256": "27ea15ab2c987f8aa8a3b0674590138b0bbf882b1f2489acf6a60c5f1c8ff234",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-041",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "CORE-042",
+   "quote_sha256": "c5951587427dcc2a65ed7b5860710f5893412be0c54e3e825dd399bc0966b045",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-042",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "CORE-043",
+   "quote_sha256": "cec11d5f0d8264aa539e1e1c8f4314f3cc08eab8e000b464ab232879877b4d7a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-043",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "CORE-044",
+   "quote_sha256": "a433ede022482a8ff12ecbc0698bd82be6ec9e8e2e1b3e6a71ffea6cd033e326",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-044",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     156,
+     156
+    ]
+   }
+  },
+  {
+   "id": "CORE-045",
+   "quote_sha256": "995e71ceb31137b135175893baa002abf763906b7801b690b942dd41f9cadda3",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-045",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     199,
+     199
+    ]
+   }
+  },
+  {
+   "id": "CORE-046",
+   "quote_sha256": "050a49b33f62c43e307b404c874cf5147c68f3c55d2bba428d6c49b766e02e66",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-046",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     200,
+     200
+    ]
+   }
+  },
+  {
+   "id": "CORE-047",
+   "quote_sha256": "82014d156cc555a0a51262ac55a31a83da063822c5cd7b67a6f439b3bd3842da",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-047",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     201,
+     201
+    ]
+   }
+  },
+  {
+   "id": "CORE-048",
+   "quote_sha256": "963f1d46e75641a217469d3c369e079865c3ba5493c1445a66584a7dbd1ccbdd",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-048",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     202,
+     202
+    ]
+   }
+  },
+  {
+   "id": "CORE-049",
+   "quote_sha256": "dc6d782424d93e39e2590071ff8685036988c5f11e7018031f6fea9e03827205",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-049",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     203,
+     203
+    ]
+   }
+  },
+  {
+   "id": "CORE-050",
+   "quote_sha256": "599309b8e6a21d54e1fb245a2213031e90c8ec050fe8fef5682de2ec5a49fc71",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-050",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     205,
+     205
+    ]
+   }
+  },
+  {
+   "id": "CORE-051",
+   "quote_sha256": "c2f8e3d1378e920a1869d073f2d5ae3ac3e55588941df7068cdb3bca99ab9a36",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-051",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     207,
+     207
+    ]
+   }
+  },
+  {
+   "id": "CORE-052",
+   "quote_sha256": "10b92203508a204424ab1517b0e19b7cdbabeb0da3b0358a5e90f34390b4c10b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-052",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     211,
+     211
+    ]
+   }
+  },
+  {
+   "id": "CORE-053",
+   "quote_sha256": "121071a745986715f9a1e4a740848e9faf0f3a5f21f94958a31baf6c27a0527c",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-053",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     212,
+     212
+    ]
+   }
+  },
+  {
+   "id": "CORE-054",
+   "quote_sha256": "02fa9706242de764865039d73b4950472d87e47aaa080410ccc003514ae59e9b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-054",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     218,
+     218
+    ]
+   }
+  },
+  {
+   "id": "CORE-055",
+   "quote_sha256": "b333a7e7a94bf677e8a1c4f5eec4146aafb90bb4704772287ce26f6d18468b49",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-055",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     219,
+     219
+    ]
+   }
+  },
+  {
+   "id": "CORE-056",
+   "quote_sha256": "ebc3c7a9e93ab53889aaee8386bd235cab017681ff7a576c4856322e4563dc8e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-056",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     220,
+     220
+    ]
+   }
+  },
+  {
+   "id": "CORE-057",
+   "quote_sha256": "e231d8cadd8d5c0440f7270586367b142f028ed3a5ac8493423bbb1323bf260d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-057",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     221,
+     221
+    ]
+   }
+  },
+  {
+   "id": "CORE-058",
+   "quote_sha256": "9c38dd93e683aaa91c35231b222d54c16cef093582fa3007044962bc6ace7e96",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-058",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     222,
+     222
+    ]
+   }
+  },
+  {
+   "id": "CORE-059",
+   "quote_sha256": "d62838db7228cfccd78bf750a8b0ef64a36aa3129fedd9be28b5c88340ab27c7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-059",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     223,
+     223
+    ]
+   }
+  },
+  {
+   "id": "CORE-060",
+   "quote_sha256": "06203dd18afabc1f4af10e9201124783de6f4b095851c7a40833e472381130a8",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-060",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     229,
+     229
+    ]
+   }
+  },
+  {
+   "id": "CORE-061",
+   "quote_sha256": "23d668e19b465abf8bdba5ef0c0fe8e8134bca724b4fd31dc335c5e7f9725916",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-061",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     246,
+     246
+    ]
+   }
+  },
+  {
+   "id": "CORE-062",
+   "quote_sha256": "db751d4f5b2b444fd7eee2384d92bb602528adb4a3e289ac317e9966d393589e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-062",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     247,
+     247
+    ]
+   }
+  },
+  {
+   "id": "CORE-063",
+   "quote_sha256": "08a2b9f9633a6059c631fb71ff69724cb23afc89d22dd47b1794608baa33caa3",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-063",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     248,
+     248
+    ]
+   }
+  },
+  {
+   "id": "CORE-064",
+   "quote_sha256": "12490ddb0937b8df0ba0b5d10e5d42d60e6e300d536c9b90b1c44e4729df5dc1",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-064",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     249,
+     249
+    ]
+   }
+  },
+  {
+   "id": "CORE-065",
+   "quote_sha256": "39177024c89e70df7ebb91b6d4102aa9274655c65c8b17c302b80b020ed63888",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-065",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     250,
+     250
+    ]
+   }
+  },
+  {
+   "id": "CORE-066",
+   "quote_sha256": "1eb0efac8fa80f410216c324c6d90f8db2f5ca04717c8ffa3e7c98bee509cb6b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-066",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     251,
+     251
+    ]
+   }
+  },
+  {
+   "id": "CORE-067",
+   "quote_sha256": "ab4df99975db50b1ee160f996dfaaf517f4938455a1613f3729eb058fe8ac9e0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-067",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     252,
+     252
+    ]
+   }
+  },
+  {
+   "id": "CORE-068",
+   "quote_sha256": "dc6d782424d93e39e2590071ff8685036988c5f11e7018031f6fea9e03827205",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-068",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     253,
+     253
+    ]
+   }
+  },
+  {
+   "id": "CORE-069",
+   "quote_sha256": "69752e032f79cf414d143b1807646c253b1818d54cd7c623b076578bd4512655",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-069",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     264,
+     264
+    ]
+   }
+  },
+  {
+   "id": "CORE-070",
+   "quote_sha256": "723265fcd8697239a64a45494bf9ccae6b6c11fca996e98de581fa958e947ae1",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-070",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     265,
+     265
+    ]
+   }
+  },
+  {
+   "id": "CORE-071",
+   "quote_sha256": "2414af01f0f631d928171ec2c20cd91495adcb5fbb46b2afe769df5e2475c638",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-071",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     266,
+     266
+    ]
+   }
+  },
+  {
+   "id": "CORE-072",
+   "quote_sha256": "12490ddb0937b8df0ba0b5d10e5d42d60e6e300d536c9b90b1c44e4729df5dc1",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-072",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     267,
+     267
+    ]
+   }
+  },
+  {
+   "id": "CORE-073",
+   "quote_sha256": "dc6d782424d93e39e2590071ff8685036988c5f11e7018031f6fea9e03827205",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-073",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     268,
+     268
+    ]
+   }
+  },
+  {
+   "id": "CORE-074",
+   "quote_sha256": "087b1dfde361f8b4ad39632c4a33740ad24a81c061f913421afc5c5d1cb1822f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-074",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     269,
+     269
+    ]
+   }
+  },
+  {
+   "id": "CORE-075",
+   "quote_sha256": "d429b642fd91b00abe15f49e414d9e7cfc27911f647b25a10cf9cc88e41cc890",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-075",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     271,
+     271
+    ]
+   }
+  },
+  {
+   "id": "CORE-076",
+   "quote_sha256": "241c2879add5cdb1d4c12c72b4a7e21b715bf5ebd2f140fd00d0471d72382dd3",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-076",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     275,
+     275
+    ]
+   }
+  },
+  {
+   "id": "CORE-077",
+   "quote_sha256": "0b7812dcd36145831bc5dee8095b1246716eaffd88f79297f23ae674a705918a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-077",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     275,
+     275
+    ]
+   }
+  },
+  {
+   "id": "CORE-078",
+   "quote_sha256": "b4d66f95ca410d78f162199dc497d9740f71c9933ad1cee679acd762d608e53e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-078",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     279,
+     279
+    ]
+   }
+  },
+  {
+   "id": "CORE-079",
+   "quote_sha256": "460652859562740e3ad7708136c1ac624b081e339e493e142eaed02f5b49839b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-079",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     280,
+     280
+    ]
+   }
+  },
+  {
+   "id": "CORE-080",
+   "quote_sha256": "234ac6113d2a38d22dfcb38f5033dd06702243ad38324c420f651103f6f9ea0b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-080",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     281,
+     281
+    ]
+   }
+  },
+  {
+   "id": "CORE-081",
+   "quote_sha256": "6174289aac13a296c22ffd88f9d74fa7ce38ccce2d293b9142ee4e1c05537087",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-081",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     283,
+     283
+    ]
+   }
+  },
+  {
+   "id": "CORE-082",
+   "quote_sha256": "0efadb04a6eb635cf6c96359931514e7df6549216f1e3dae20c7efadf4cdc573",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-082",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     287,
+     287
+    ]
+   }
+  },
+  {
+   "id": "CORE-083",
+   "quote_sha256": "c0f650ef785c96bac861e240a4f1b751e432f99c9f39b2f5ed544c6162f7102b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-083",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     287,
+     287
+    ]
+   }
+  },
+  {
+   "id": "CORE-084",
+   "quote_sha256": "d6377f70c6febe8597f0308408acf165a70beaca65690c7285e0d1ce0be03413",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-084",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     287,
+     287
+    ]
+   }
+  },
+  {
+   "id": "CORE-085",
+   "quote_sha256": "a3e73936a9e22681a20a714b00cc3d87133c12930c61483e49d77bc31f8aa5e4",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-085",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     287,
+     287
+    ]
+   }
+  },
+  {
+   "id": "CORE-086",
+   "quote_sha256": "4daac6cd178e53aff136194b5e6b74801a9a5399d08ba38e258e83cd62eef784",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-086",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     289,
+     289
+    ]
+   }
+  },
+  {
+   "id": "CORE-087",
+   "quote_sha256": "c5bdbc24d41ab14e790e2076ad334533c9f1761f35fc748f7947e80e432c4d59",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-087",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     289,
+     289
+    ]
+   }
+  },
+  {
+   "id": "CORE-088",
+   "quote_sha256": "d56a89039b8a73f086ccdadd0fd48fbec4283411edca8997328f72e6da906bcc",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-088",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     289,
+     289
+    ]
+   }
+  },
+  {
+   "id": "CORE-089",
+   "quote_sha256": "131b4a6b2db53c26b6dd7d9a8bbbb296324b7866cc48644861211eeff74554cf",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-089",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     289,
+     289
+    ]
+   }
+  },
+  {
+   "id": "CORE-090",
+   "quote_sha256": "b7f19e3cb0fe5d64c139af093cd52b41065650de58b0b2652f580b1821936b72",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-090",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     291,
+     291
+    ]
+   }
+  },
+  {
+   "id": "CORE-091",
+   "quote_sha256": "036e277a0c2b8c60bbff8f9a32ce60b7d2b4a82e4aa401be2c423e26df324f31",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-091",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     291,
+     291
+    ]
+   }
+  },
+  {
+   "id": "CORE-092",
+   "quote_sha256": "9cdc5c30a0e4228956dbcb149920ae611941de136581a799add4ee8139cc72b2",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-092",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     291,
+     291
+    ]
+   }
+  },
+  {
+   "id": "CORE-093",
+   "quote_sha256": "5353be90c7720c2395714798c2bd097a27991baf3b11c5c60c1982ee11fab6de",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-093",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     291,
+     291
+    ]
+   }
+  },
+  {
+   "id": "CORE-095",
+   "quote_sha256": "058a3b4633c7a42a7238871624f4b51fc58c0dadb5b6c4206f1fdca4772a868f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-095",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     291,
+     291
+    ]
+   }
+  },
+  {
+   "id": "CORE-096",
+   "quote_sha256": "d62f1e6f460c95f18a90e5b2d48ca18e0ca46dab7081fe92694d820a532ed525",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-096",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     297,
+     297
+    ]
+   }
+  },
+  {
+   "id": "CORE-097",
+   "quote_sha256": "8ad756123b98dfd53bf364d29557399ea5d1d4c907de3a9d93c6dc3c7ef8e47b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-097",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     298,
+     298
+    ]
+   }
+  },
+  {
+   "id": "CORE-098",
+   "quote_sha256": "04fd3b06961db95207a22b97c44b82c88b8bd4ae04db4d836e954c8f09f552d9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-098",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     299,
+     299
+    ]
+   }
+  },
+  {
+   "id": "CORE-099",
+   "quote_sha256": "7facbba60b79ac029971ffd88c6b1fb4c3ac789e0e1c630c8e32eacc2f618bda",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-099",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     301,
+     301
+    ]
+   }
+  },
+  {
+   "id": "CORE-100",
+   "quote_sha256": "8648f6b9fbbedb6164601d42c4faadee3524a611021097307fafd239a96d5ba5",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-100",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     301,
+     301
+    ]
+   }
+  },
+  {
+   "id": "CORE-101",
+   "quote_sha256": "6ba748d7828b42b2350b19cc268e7978397d187bce0ac2b68cca16eb28d7b493",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-101",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     593,
+     593
+    ]
+   }
+  },
+  {
+   "id": "CORE-102",
+   "quote_sha256": "179a73dd95c5d099078fb6b8d039755f47457c18505ee2dc1f2ca3603c444441",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-102",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     593,
+     593
+    ]
+   }
+  },
+  {
+   "id": "CORE-103",
+   "quote_sha256": "6d39f09befb8a9395494b67bbd1e9ca31a4cdade485fc27a7ff0b0dab8b548dd",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-103",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     595,
+     595
+    ]
+   }
+  },
+  {
+   "id": "CORE-104",
+   "quote_sha256": "ae47d4b05397ca434be24de53ae752242a98d3a103c63d82ec52204859a591da",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-104",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     595,
+     595
+    ]
+   }
+  },
+  {
+   "id": "CORE-105",
+   "quote_sha256": "14f2a5c80e25a770b0e97f72b22d738c6b18e944bffe6ba5430b9eb1024c6858",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-105",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     595,
+     595
+    ]
+   }
+  },
+  {
+   "id": "CORE-106",
+   "quote_sha256": "8583eb902a788f713871daadd14ab2ca1d537c8dc9a830c544f0fc1d1f5f1061",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-106",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     597,
+     597
+    ]
+   }
+  },
+  {
+   "id": "CORE-107",
+   "quote_sha256": "5bd72b38e8a9d07c876bd7ee25d23bc087ca8f11b1426e4759520cfc365d0e6d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-107",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     598,
+     598
+    ]
+   }
+  },
+  {
+   "id": "CORE-108",
+   "quote_sha256": "ab3a3532daf7cb83bbbf1b642bb0c10546a47bf0080b041b5e0e4d3b22b4e10d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-108",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     599,
+     599
+    ]
+   }
+  },
+  {
+   "id": "CORE-109",
+   "quote_sha256": "d8aad5a7958b764d4c388537d04877533f00c0cfbca199bc7128a437431faa88",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-109",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     600,
+     600
+    ]
+   }
+  },
+  {
+   "id": "CORE-110",
+   "quote_sha256": "90dfcb904fe02daf7b621cfb304e4f0d16286288af65e47070b047cc88c7a7e0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-110",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     601,
+     601
+    ]
+   }
+  },
+  {
+   "id": "CORE-111",
+   "quote_sha256": "f0553bc372c4bb85bacd1b1012ce5a2047588116d25756fbd7d076e3bf155787",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-111",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     602,
+     602
+    ]
+   }
+  },
+  {
+   "id": "CORE-112",
+   "quote_sha256": "80e91dfd9d40b73ff2d03275e731773117015671b7b9c3482f021160a5ff2f5d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-115",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     604,
+     604
+    ]
+   }
+  },
+  {
+   "id": "CORE-113",
+   "quote_sha256": "8cdeb2e683137f850809491639a8f6ea6ed8d4575c28ccd7e2355ef854cb0bbd",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-116",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     605,
+     605
+    ]
+   }
+  },
+  {
+   "id": "CORE-114",
+   "quote_sha256": "1ab3fe11434f30c1e526d83b4c4033e3d70070d4914e65a4cfa90e688071be12",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-117",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     606,
+     606
+    ]
+   }
+  },
+  {
+   "id": "CORE-115",
+   "quote_sha256": "81e64c1cbc39c319d15ccf46cb53fb7ff8474dc5cc865b4fe18ce691c04daa26",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-118",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     607,
+     607
+    ]
+   }
+  },
+  {
+   "id": "CORE-116",
+   "quote_sha256": "bcf4fef67f9b8438f68aa5c7d47c5fd7cdd9ae3e2c0a0666991128d731e11eb9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-119",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     608,
+     608
+    ]
+   }
+  },
+  {
+   "id": "CORE-117",
+   "quote_sha256": "d5e1224ba529056b22a8de40c2e6f4518df362c8dccb656f68d7610875b40c9b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-120",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     609,
+     609
+    ]
+   }
+  },
+  {
+   "id": "CORE-118",
+   "quote_sha256": "b84ce48c9cd102297d491f5b638ba793640f9b6a11bfa6481e99a96c45ebcfef",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-121",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     610,
+     610
+    ]
+   }
+  },
+  {
+   "id": "CORE-119",
+   "quote_sha256": "67264c58d4852a6e1334aed76732ee83c83b991a8e8ce39cf7fe12d12d65187f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-122",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     611,
+     611
+    ]
+   }
+  },
+  {
+   "id": "CORE-120",
+   "quote_sha256": "a2e58dbd53e572ec16db78a28a36ad4de77fba26f9caefeb27073ddfa1e90f03",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-123",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     612,
+     612
+    ]
+   }
+  },
+  {
+   "id": "CORE-121",
+   "quote_sha256": "e333f0235d6ee6d89d4e04aea9a2b5b1375c9737223982b8837bab78c27dd52a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-124",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     613,
+     613
+    ]
+   }
+  },
+  {
+   "id": "CORE-122",
+   "quote_sha256": "762357ddaac79a7d6a8cf3dfb31b65348d363c42d6f624ad1d07cf6f21afcab7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-125",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     613,
+     613
+    ]
+   }
+  },
+  {
+   "id": "CORE-123",
+   "quote_sha256": "1d8ac8d02b4e9101381a110ad57bbc78bdfe2c897507696684d42e999d1a26fe",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-126",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     613,
+     613
+    ]
+   }
+  },
+  {
+   "id": "CORE-124",
+   "quote_sha256": "85e60aecebd0c4f70e4cabb5b45b1b378990db6353adc8b91a00ac6c66952fea",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-127",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     619,
+     619
+    ]
+   }
+  },
+  {
+   "id": "CORE-125",
+   "quote_sha256": "ee765791b903f15ac37b83c1f25079282ab600b86c7eadd46c0c78f0535648b7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-128",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     621,
+     621
+    ]
+   }
+  },
+  {
+   "id": "CORE-126",
+   "quote_sha256": "293c14273bc31390f4df2d62709f2de915bb6aa73e0dd77a940e97f860b3e880",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-129",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     622,
+     622
+    ]
+   }
+  },
+  {
+   "id": "CORE-127",
+   "quote_sha256": "bd8239f7d48b59ec140c983c026741c1e90e3d754114bdb3e402085819b147e1",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-130",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     623,
+     623
+    ]
+   }
+  },
+  {
+   "id": "CORE-128",
+   "quote_sha256": "d4aafb91a8954818ddaec8da3aaf5820e03973daf6764d934af542cb72a33571",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-131",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     624,
+     624
+    ]
+   }
+  },
+  {
+   "id": "CORE-129",
+   "quote_sha256": "6336c3549f5240aa30a1bef606e9c84eb8e5afad14096b7f87a37ec3ac112dc1",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-132",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     628,
+     628
+    ]
+   }
+  },
+  {
+   "id": "CORE-130",
+   "quote_sha256": "4a923d419a9f00c20cc15b2ba0c2a29a60321e04100c0dd35a5c00448f97f84e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-133",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     634,
+     634
+    ]
+   }
+  },
+  {
+   "id": "CORE-131",
+   "quote_sha256": "6817c97b0bbf4c26aab0a11e0944e53a3cad5ffc7a04b708e71c137fa1fd5c1b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-134",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     636,
+     636
+    ]
+   }
+  },
+  {
+   "id": "CORE-132",
+   "quote_sha256": "ad4d2a1c5f8f702d0468cdc6a80dc4605813f43c04de35b8d571338f7894b568",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-135",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     638,
+     638
+    ]
+   }
+  },
+  {
+   "id": "CORE-133",
+   "quote_sha256": "9ffc373fb91e7f2121ffd9da2ef0d70992c5df6771eab0b22d92b2cabe01e702",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-136",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     640,
+     640
+    ]
+   }
+  },
+  {
+   "id": "CORE-134",
+   "quote_sha256": "eb6e9fdd869827ff28c62add71c5cee825f5a6256416aa193f02c4acb84fca6a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-137",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     642,
+     642
+    ]
+   }
+  },
+  {
+   "id": "CORE-135",
+   "quote_sha256": "a982e46b4a5476c031fb89d6c3bb4de9a4d835f035030dbfab12ec19ed2916af",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-138",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     643,
+     643
+    ]
+   }
+  },
+  {
+   "id": "CORE-136",
+   "quote_sha256": "020aac363b22e39d1c2f45df5e90f24333ca346f2dec54029d4244e24ef031e5",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-139",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     644,
+     644
+    ]
+   }
+  },
+  {
+   "id": "CORE-137",
+   "quote_sha256": "5eb6f5710a3aeb9c0237e897917b6ab77665bc18e8cb8b1b6beb07993fd3f966",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-140",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     645,
+     645
+    ]
+   }
+  },
+  {
+   "id": "CORE-138",
+   "quote_sha256": "9eb8401d975a5ec67b69617666036be9b81ba9b102bd6eb2b95f270808246efa",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-141",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     646,
+     646
+    ]
+   }
+  },
+  {
+   "id": "CORE-139",
+   "quote_sha256": "7d06bc54589376935e660dbe1c162d0093bf617f5af0aeab5b85c82df9ae83b9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-142",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     647,
+     647
+    ]
+   }
+  },
+  {
+   "id": "CORE-140",
+   "quote_sha256": "eeb4a26ff25a46d8496d22474223f8204c67e11ee3c483f6892c63585e9f0a1e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-143",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     654,
+     654
+    ]
+   }
+  },
+  {
+   "id": "CORE-141",
+   "quote_sha256": "eeb4eb04b2e4ea8335968391872e4e5e892f2ff427f0e7053431ca704249d872",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-144",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     658,
+     658
+    ]
+   }
+  },
+  {
+   "id": "CORE-142",
+   "quote_sha256": "ea268db96331fc17eca78f211ba1889f31166abd69aacd886088bea8c090854f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-145",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     659,
+     659
+    ]
+   }
+  },
+  {
+   "id": "CORE-143",
+   "quote_sha256": "511e1d56755a9995e17a568101c8f1e09a6bfb1f591b17a7a6a1e62b8a878ad8",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "CORE-146",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     661,
+     661
+    ]
+   }
+  },
+  {
+   "id": "CORE-144",
+   "quote_sha256": "1b02a826a24ed7691c5f822afc3b4e5ae36941553c5a1c385b284ecb688521cd",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "CORE-094",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     291,
+     291
+    ]
+   }
+  },
+  {
+   "id": "CORE-145",
+   "quote_sha256": "f05c36396465a00634627731c5c2814a9dbaf3e8fca6e8afd74f36907dea3aaf",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "CORE-112",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     603,
+     603
+    ]
+   }
+  },
+  {
+   "id": "CORE-146",
+   "quote_sha256": "e0588eb6a3d5586c8ebb875f2f286b723505a23dc15bacecee1f0a370409425d",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "CORE-113",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     603,
+     603
+    ]
+   }
+  },
+  {
+   "id": "CORE-147",
+   "quote_sha256": "04c182651792920832a3e9784cdd10f06fcae906ac87c61f5f243133ca15e96a",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "CORE-114",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     603,
+     603
+    ]
+   }
+  },
+  {
+   "id": "FAC-001",
+   "quote_sha256": "bc37b841a8b6605ad7e58913f2ce53eb5e7fd1605db06fc1557c3ce4ab8ebdea",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-001",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     305,
+     305
+    ]
+   }
+  },
+  {
+   "id": "FAC-002",
+   "quote_sha256": "23a647439141fffd7ae8cf969a8f64a2c4adb1d4ea7db90c4e5a5b0fe4802034",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-002",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     305,
+     305
+    ]
+   }
+  },
+  {
+   "id": "FAC-003",
+   "quote_sha256": "4406059902fa1c62b3a4aeb49d3f4557b050fd35d285d50d30c67b31145df696",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-003",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     305,
+     305
+    ]
+   }
+  },
+  {
+   "id": "FAC-004",
+   "quote_sha256": "1a09eff9a208e27e40f2630d02020522dfb7716d87a032523f40a6650a8f316d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-004",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     309,
+     309
+    ]
+   }
+  },
+  {
+   "id": "FAC-005",
+   "quote_sha256": "1afa729a55511260023cc971a5d4d932546ea9901df9d0a5c3a1b64dfca48a73",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-005",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     309,
+     309
+    ]
+   }
+  },
+  {
+   "id": "FAC-006",
+   "quote_sha256": "c9e4732a429a3ef45186202b477aaa9554cc416c63f339adf3f63bb4c61b17cc",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-006",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     309,
+     309
+    ]
+   }
+  },
+  {
+   "id": "FAC-007",
+   "quote_sha256": "73fa94ab2a58b7a8be5a9d4df7fa4767e2ff50832022517920dc51134b785816",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-007",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     397,
+     397
+    ]
+   }
+  },
+  {
+   "id": "FAC-008",
+   "quote_sha256": "cb9f1ffc327463e59555ea73b98a8f727779ba956d1a6167a103c85b246947e6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-008",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     397,
+     397
+    ]
+   }
+  },
+  {
+   "id": "FAC-009",
+   "quote_sha256": "acd6aa8cfcc3e4d93c64b5bdfc8344a70039b596493449099f76f94d629af60b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-009",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     397,
+     397
+    ]
+   }
+  },
+  {
+   "id": "FAC-010",
+   "quote_sha256": "86b679cc77e9a77cbb77cc5793a113d4e44648c2d711e633fec88a5b022d97d8",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-010",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     399,
+     399
+    ]
+   }
+  },
+  {
+   "id": "FAC-011",
+   "quote_sha256": "e6f9f9d68d9e9d448a70327462520cc5a112f9fa0bc51e0c03bed1f61403bc35",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-011",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     401,
+     401
+    ]
+   }
+  },
+  {
+   "id": "FAC-012",
+   "quote_sha256": "507ee04dc56d38d74a3997842937393ee6a56104bc517de33abc36a06bdc97bb",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-012",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     401,
+     401
+    ]
+   }
+  },
+  {
+   "id": "FAC-013",
+   "quote_sha256": "71f466d3a77274b0081db30683d88725eb43d45df877742cc5c17314d024d6ce",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-013",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     403,
+     403
+    ]
+   }
+  },
+  {
+   "id": "FAC-014",
+   "quote_sha256": "534241d61b66d3295a39e4a3f4c17b1dcb91c15bb134c9ed5a70d7d2ff56210c",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-014",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     403,
+     403
+    ]
+   }
+  },
+  {
+   "id": "FAC-015",
+   "quote_sha256": "b8003b8042dcabd806ed9fa87aafafe551216aa23a1a45b4921f5eb7b915fb5b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-015",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     403,
+     403
+    ]
+   }
+  },
+  {
+   "id": "FAC-016",
+   "quote_sha256": "017ff650f611cd7ebc588f790e7afa3d6a3d6a881df51c01e6d66bc01d61ee32",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-016",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     430,
+     430
+    ]
+   }
+  },
+  {
+   "id": "FAC-017",
+   "quote_sha256": "dd9c107e1cd858dd0c6cad7433c050637476c974a377391840853adf0e3d6231",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-017",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     432,
+     432
+    ]
+   }
+  },
+  {
+   "id": "FAC-018",
+   "quote_sha256": "25ee8617d5bb0a2143a2fdf0d4e5271d66fe5c5b0146b3de3d9f7a6a14cce76f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-018",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     436,
+     436
+    ]
+   }
+  },
+  {
+   "id": "FAC-019",
+   "quote_sha256": "37e8840301e1aa1e787b30052acca7d5a98a036f043730d9097fa658d9c428f9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-019",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     437,
+     437
+    ]
+   }
+  },
+  {
+   "id": "FAC-020",
+   "quote_sha256": "4fa11fd05aae733f43e65a2c0211c2560bf068bc9de578d4c2ca0e76c730beb9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-020",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     439,
+     439
+    ]
+   }
+  },
+  {
+   "id": "FAC-021",
+   "quote_sha256": "f236cfecd25b221220dd371e6b35a54af790007cece73f1158c4f15f83c778a8",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-021",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     439,
+     439
+    ]
+   }
+  },
+  {
+   "id": "FAC-022",
+   "quote_sha256": "fe56347f9bf07df6a296a5df9715cada4c235d6057705494bafdc70200ee287b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-022",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     443,
+     443
+    ]
+   }
+  },
+  {
+   "id": "FAC-023",
+   "quote_sha256": "51913162dbfce8a43dc411f65484cdcc8746ec004a036cc757b13312d494375e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-023",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     483,
+     483
+    ]
+   }
+  },
+  {
+   "id": "FAC-024",
+   "quote_sha256": "a8adeb63b768af66adf8acb2c74d980de44c7d0b4e57bd9cf8c1dd521456a754",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-024",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     484,
+     484
+    ]
+   }
+  },
+  {
+   "id": "FAC-025",
+   "quote_sha256": "b220720050da62522a343f75e50c698d986f8ea18ae2e45e6e54f6b02fdf2c3f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-025",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     485,
+     485
+    ]
+   }
+  },
+  {
+   "id": "FAC-026",
+   "quote_sha256": "bbc7cfe21cc8d5896faa57ff9369d1c83520d21886f897a0552fa145a56431b5",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-026",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     491,
+     491
+    ]
+   }
+  },
+  {
+   "id": "FAC-027",
+   "quote_sha256": "b9ee5644d93ffceb9129b1c34b35cb2cd7efc41a98a411b12ea1f4df5d3628f2",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-027",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     492,
+     492
+    ]
+   }
+  },
+  {
+   "id": "FAC-028",
+   "quote_sha256": "1eb0efac8fa80f410216c324c6d90f8db2f5ca04717c8ffa3e7c98bee509cb6b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-028",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     493,
+     493
+    ]
+   }
+  },
+  {
+   "id": "FAC-029",
+   "quote_sha256": "88b58a6bc193e56d845a188ccf16a6fe385d42b9899267d9eef6cef15ea3d045",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "FAC-029",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     494,
+     494
+    ]
+   }
+  },
+  {
+   "id": "HTTP-001",
+   "quote_sha256": "0cc5f585cb72dd32c799510f2d45f8e5dfc23cf5636c3a8f727cb8aadd9343fa",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-001",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     9,
+     9
+    ]
+   }
+  },
+  {
+   "id": "HTTP-002",
+   "quote_sha256": "744d4530e1053685eab3085b8d39f93050ca33eb1290f2c47559bda75931b913",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-002",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "HTTP-003",
+   "quote_sha256": "021ddc9c09b9062f2b9fba3798a3f896ef5af16a2b4131f066398a8a97d4aa00",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-003",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "HTTP-004",
+   "quote_sha256": "85969cea69edef6dd943201a554b9367e9ffb48a4778bee6540ab70a7eac90ee",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-004",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     57,
+     57
+    ]
+   }
+  },
+  {
+   "id": "HTTP-005",
+   "quote_sha256": "b851f60daa75c19064e9c46b7920e597e5d952a35008530c51ce1f9cbf3b03a7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-005",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     59,
+     60
+    ]
+   }
+  },
+  {
+   "id": "HTTP-006",
+   "quote_sha256": "4d3a2af9db080042b8626b1f6195f5c7e05a48151839cb808a5693a0c7c79e70",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-006",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     113,
+     113
+    ]
+   }
+  },
+  {
+   "id": "HTTP-007",
+   "quote_sha256": "4de61e0fae772d71de5c5548fdf2e0920fb7128eb717f78753236fc3b41837ef",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-007",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     115,
+     116
+    ]
+   }
+  },
+  {
+   "id": "HTTP-008",
+   "quote_sha256": "d7177a0b6ce7dbaef715dcbd17b8dfad0528e254c4879c3118229ec8649f1065",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-008",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     168,
+     168
+    ]
+   }
+  },
+  {
+   "id": "HTTP-009",
+   "quote_sha256": "236f91cabd7990dadc805d19228102d3b2f0e7374c183eba3cd94470f7f1a3d3",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-009",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     169,
+     169
+    ]
+   }
+  },
+  {
+   "id": "HTTP-010",
+   "quote_sha256": "2f5ab838efc60977a575245cd04c9067da9992e61e844bb974ab0254409f187b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-010",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     170,
+     170
+    ]
+   }
+  },
+  {
+   "id": "HTTP-011",
+   "quote_sha256": "3368061d9adad9adcc11af6b77cf523a8a8584274b0acc82f30441813b703135",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-011",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     174,
+     174
+    ]
+   }
+  },
+  {
+   "id": "HTTP-012",
+   "quote_sha256": "097064474ec9f42a4f57e25c9d4dc72aaac120d718e0c6713a74d0c506fd78d5",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-012",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     174,
+     177
+    ]
+   }
+  },
+  {
+   "id": "HTTP-013",
+   "quote_sha256": "e08aa7700cfa19409b7b421ca96fc635f971c2b7dae1c7e9c3d0c08bbb9859da",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-013",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     179,
+     179
+    ]
+   }
+  },
+  {
+   "id": "HTTP-014",
+   "quote_sha256": "30aca8d7f5de2272defbe0fb771cb2bc7294e409ca70e9f144e759fdb470bd40",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-014",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     181,
+     182
+    ]
+   }
+  },
+  {
+   "id": "HTTP-015",
+   "quote_sha256": "66cb494626b568d2b37ae0fc8ebdc97b184d6a07b548d49204bf307930daaf33",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-015",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     182,
+     183
+    ]
+   }
+  },
+  {
+   "id": "HTTP-016",
+   "quote_sha256": "86ccad2b472116af2aaa2eeb022f21fa6daae27be950e7df18a5ebbeee69fb2e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-016",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     184,
+     186
+    ]
+   }
+  },
+  {
+   "id": "HTTP-017",
+   "quote_sha256": "395c573f4e561634a3a88ef1304727d439e378c715216d14ba3e13942bbefe4e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-017",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     186,
+     187
+    ]
+   }
+  },
+  {
+   "id": "HTTP-018",
+   "quote_sha256": "74b3241a7ca2fce1b7eb6fda12ea632612adf8f2143068b0a795f0e295b1be19",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-018",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     188,
+     189
+    ]
+   }
+  },
+  {
+   "id": "HTTP-019",
+   "quote_sha256": "f6a1862f4c669933c8165734a002b8cec4fe80046497314488103f1e1559390a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-019",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     189,
+     191
+    ]
+   }
+  },
+  {
+   "id": "HTTP-020",
+   "quote_sha256": "7f79d6f4181b6f8f01249e17d5e41a6211eb7e93fc0be7fcf12cdbfe7a2a1631",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-020",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     191,
+     194
+    ]
+   }
+  },
+  {
+   "id": "HTTP-021",
+   "quote_sha256": "4bd00b4fcdbd90ff3f3b5a98775fca03cdd4bd95056d09122d96b6fbf9ad36a0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-021",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     195,
+     199
+    ]
+   }
+  },
+  {
+   "id": "HTTP-022",
+   "quote_sha256": "d761ce4a990c9054ff96690895ca3075bda10f98b74c8b4d745b61a678708571",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-022",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     199,
+     201
+    ]
+   }
+  },
+  {
+   "id": "HTTP-023",
+   "quote_sha256": "f60004ce9d2c76df1e3d98cffe10ab27a84c55b42bba00ca8cc8a6f31e4a7d2b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-023",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     202,
+     203
+    ]
+   }
+  },
+  {
+   "id": "HTTP-024",
+   "quote_sha256": "2957a43ee338dfe88318bb2560ac4827da10ca9bab3cc67d2c392760cc9f6da7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-024",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     203,
+     204
+    ]
+   }
+  },
+  {
+   "id": "HTTP-025",
+   "quote_sha256": "f947f0569dd0c67f4249aa9180cf1768e1143acd21bee6b7549ae49e58ca3bb9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-025",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     205,
+     206
+    ]
+   }
+  },
+  {
+   "id": "HTTP-026",
+   "quote_sha256": "51b86a1a812237152a40f62b674327ac50df2a2185d31d63c39d7e59722ce1ed",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-026",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     208,
+     210
+    ]
+   }
+  },
+  {
+   "id": "HTTP-027",
+   "quote_sha256": "12394bdd01080eba2c26c4d9486bc296307b126b3150527cb1e56ea52ca9eba9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-027",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     210,
+     212
+    ]
+   }
+  },
+  {
+   "id": "HTTP-028",
+   "quote_sha256": "24fd99ee28ecd945416c61d982f2c5a3aeec5dc1c95844611a0ee5b47d05e06d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-028",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     212,
+     214
+    ]
+   }
+  },
+  {
+   "id": "HTTP-029",
+   "quote_sha256": "021b7f7adfbdd3ecfaf65469982f5351d78989ad686412d4745e2f908209b0bb",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-029",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     216,
+     217
+    ]
+   }
+  },
+  {
+   "id": "HTTP-030",
+   "quote_sha256": "7f673271b4cb44acd56df3e17f010b0c7247a4525d8c571b5446417a2c210308",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-030",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     217,
+     223
+    ]
+   }
+  },
+  {
+   "id": "HTTP-031",
+   "quote_sha256": "d15ce3ddb1156493ecce3a0b23b91bc938375c777140cc4f230d41192741dd1a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-031",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     223,
+     224
+    ]
+   }
+  },
+  {
+   "id": "HTTP-032",
+   "quote_sha256": "374491ed79053172952aefaf9a4ca2094195a39ea318ec683265115c1285f441",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-032",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     226,
+     226
+    ]
+   }
+  },
+  {
+   "id": "HTTP-033",
+   "quote_sha256": "df5c7e4c2871b10880c8278adda9ccf81d895fda637e890386aad91db8100776",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-033",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     226,
+     229
+    ]
+   }
+  },
+  {
+   "id": "HTTP-034",
+   "quote_sha256": "4b4117d4fe62059d9904b8123bd32959a836bbd0bb3fc19183c3d7db417ab8b6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-034",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     229,
+     231
+    ]
+   }
+  },
+  {
+   "id": "HTTP-035",
+   "quote_sha256": "1d775a9fbf413790efd30a425a13b1e8adafdd36dc88e4923f7b0fa5b378b7d6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-035",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     235,
+     235
+    ]
+   }
+  },
+  {
+   "id": "HTTP-036",
+   "quote_sha256": "70c147945c2616ae2f805081d74c9e65c93cd15796768311dcc643b3b608cfe9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-036",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     235,
+     235
+    ]
+   }
+  },
+  {
+   "id": "HTTP-037",
+   "quote_sha256": "842f715832554a2580f7d9a2684c460da690bd4eceb3668cfa11e81756cf6b7d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-037",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     239,
+     239
+    ]
+   }
+  },
+  {
+   "id": "HTTP-038",
+   "quote_sha256": "f4220e90b71030411b5222723743db5b26ddee2edd94bd6ae25acc7600509730",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-038",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     243,
+     243
+    ]
+   }
+  },
+  {
+   "id": "HTTP-039",
+   "quote_sha256": "bccb65c3026622365dac47f91c0cf00106960ad1797dbaf397828d44228ea648",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-039",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     244,
+     244
+    ]
+   }
+  },
+  {
+   "id": "HTTP-040",
+   "quote_sha256": "4df1d29b1c3e8b4aa36e29514c3e88d0e104a9912892a286b745622129a4efce",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-040",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     245,
+     245
+    ]
+   }
+  },
+  {
+   "id": "HTTP-041",
+   "quote_sha256": "b95db6d4916e60cc4921a3beab9d17244e510401b435ace3b6239e855b9095b1",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-041",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     246,
+     246
+    ]
+   }
+  },
+  {
+   "id": "HTTP-042",
+   "quote_sha256": "443f855f10f2aa2a62cedc770c48834c74617c4ee37e0b0d407d9e1e7ed611a2",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-042",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     247,
+     247
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-023",
+   "quote_sha256": "7320ba29f5c2e8cc5ddc1d1508e2765f562cc1e200664068f6703686a8efb12b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-023",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     42,
+     42
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-024",
+   "quote_sha256": "024ddb911468e414b1ff9de74c544fdff6d8d73efe69d9a078a8624e1b84d5b5",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-024",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     42,
+     42
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-025",
+   "quote_sha256": "82e73197324ff1b3b30a939347fc36feb845c127cca5322b763854eae86ac3e5",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-025",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     42,
+     42
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-001",
+   "quote_sha256": "912e671a636fdabdee51f74aed984747b6d4d81b013f83c5b2fc319cec03dad6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-001",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     16,
+     16
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-002",
+   "quote_sha256": "95201038c863ed3e46e4bb952fbea8ca8f7779f4ad981f1b695d922ea6b8e4a6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-002",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     16,
+     16
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-003",
+   "quote_sha256": "fa6c87012c6f4336ee112412a88d37aaeda4c502e914b6de25b9faa1b33ae628",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-003",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     18,
+     18
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-004",
+   "quote_sha256": "68920d2b568a78fff1d9e87b18acbaec7dbf8fbe9316fe880af2594fcb0006f0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-004",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     28,
+     28
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-005",
+   "quote_sha256": "dc950c6254dfb3a98460297ee2b264d46e543a316612cbe7ce6ed407c75899ab",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-005",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     30,
+     30
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-006",
+   "quote_sha256": "93e26bfe6fc7a279e232e3b7db1e48601dcdc03cd3243a98e0f6080e0cddd21f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-006",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     31,
+     31
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-007",
+   "quote_sha256": "333e7bec62e0073d865ad0da736a53c1e8ef92cd448002f7e4bfc2989b95a537",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-007",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     72,
+     72
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-008",
+   "quote_sha256": "cd2e3cc4e1276a50cf732a358d071c4c8c96dd0d4dc2ddc9362516136a1be194",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-008",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     73,
+     73
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-009",
+   "quote_sha256": "fc9c0182716847b6ac53e5dffea1f277e4bb27c23f5c7aa04e5e78e3b2b5ef78",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-009",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     73,
+     73
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-010",
+   "quote_sha256": "6427830ea6332b57acf816669097ec847777c3afab903591a3ea1b6a8cfe6ba5",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-010",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     74,
+     74
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-011",
+   "quote_sha256": "fc9c0182716847b6ac53e5dffea1f277e4bb27c23f5c7aa04e5e78e3b2b5ef78",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-011",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     74,
+     74
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-012",
+   "quote_sha256": "583c7d0a34a0ad05ccc48cb4f218a776a879ed4c1dd1f22ff5fb5ad4e898ce68",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-012",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     78,
+     78
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-013",
+   "quote_sha256": "3b6fad77b64947dd95a45b49ea1c8bf789b87862adb2fb0d037fe42790c3b55f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-013",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     79,
+     79
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-014",
+   "quote_sha256": "0f42cd45f9422e5a9b1746dec6321930a5bfe2c0e196b16a342eac721cf13deb",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-014",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     80,
+     80
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-015",
+   "quote_sha256": "eb19dcfb5407a2e1d5165df29337e53879f88338fdfa1454f19c8c464131bdd6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-015",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     81,
+     81
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-016",
+   "quote_sha256": "df44853ac9901ad32e3430f50eb38077cb59903dc13b6dd6df81d157e48a4f49",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-016",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     82,
+     82
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-017",
+   "quote_sha256": "917e62e842575643eeefbc041b1291ae6a7bb78ea1e52715e62b65694a33f981",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-017",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     88,
+     88
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-018",
+   "quote_sha256": "62fb5c51821e28e47f6b81e760ff2ad1ab3a6365f29862a3707526e3c9d7ec5f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-018",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     104,
+     104
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-019",
+   "quote_sha256": "c9404a011c53e0c528660d2b0085276107b0fd8049bf494070041bf6bbcd2d5d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-019",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     110,
+     110
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-020",
+   "quote_sha256": "9aeab025ecd233cc68a50206abeb917c3d769610b86437c2111585c99ffa05d7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-020",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     111,
+     111
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-021",
+   "quote_sha256": "f29dcb21f2962e4adf5a1dbf318e6ba58dd1c923900947094cb13c56721a30d4",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-021",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     117,
+     117
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-022",
+   "quote_sha256": "86e54af2978f4b3bc251973b308e88555e9a794c268c2164639324b84a113085",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-022",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     118,
+     118
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-023",
+   "quote_sha256": "68920d2b568a78fff1d9e87b18acbaec7dbf8fbe9316fe880af2594fcb0006f0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-023",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     122,
+     122
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-024",
+   "quote_sha256": "01949e36ec4fb9527024027ef2224479973a3398f62b79acb28a6bc6d90cb331",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-024",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     124,
+     124
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-025",
+   "quote_sha256": "d416c043e0985a82487a3ed1e949bf84c028920663500ecd5c3d16581cf8d34e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-025",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     125,
+     125
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-026",
+   "quote_sha256": "bc8193ebd498bad1f73acdab7905d9a41dc13c13f6f252d799fbe1bb83e45c66",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-026",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     171,
+     171
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-027",
+   "quote_sha256": "56c52a8f736250c3324c1758405d8d8e03e3b262850b75dbc4c574f6f502811a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-027",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     172,
+     172
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-028",
+   "quote_sha256": "cb5bb5914e7b4a18cba73f2237e0cd33c3a3672382c36fc16c9ccf327c08c33b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-028",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     172,
+     172
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-029",
+   "quote_sha256": "82e22bc6a72e249dd34522a0be817b26e3e42c80efea4d5e19d2f7970e9ab050",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-029",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     173,
+     173
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-030",
+   "quote_sha256": "cb5bb5914e7b4a18cba73f2237e0cd33c3a3672382c36fc16c9ccf327c08c33b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-030",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     173,
+     173
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-031",
+   "quote_sha256": "66a74bd447d64c98ea571f5d0f7920bc15304648aad06e912b7fcfc0bebf4b32",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-031",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     177,
+     177
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-032",
+   "quote_sha256": "534a80513e33fe0f8d0982da9c3c06a5e65a8bd2ff16bee35cadf0f2fd06ea9c",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-032",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     179,
+     179
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-033",
+   "quote_sha256": "90ef8094cc517d6a37286a6320a6dc2ae07f149e1055f2fd622ba9f5fc370488",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-033",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     180,
+     180
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-034",
+   "quote_sha256": "874c7bf0adf7976d97f0bbb2b26962ee92a0d64938109dddfd2df423ba8aa6ba",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-034",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     182,
+     182
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-035",
+   "quote_sha256": "a5ee053325589748dbeab342cc153c69a812a6367c0084510ff492b043a274b6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-035",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     183,
+     183
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-036",
+   "quote_sha256": "f114cc4ad1bf675c68e6782f2a5775dc673cd78d5bfd9b6d40d0e7581ed07258",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-036",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     184,
+     184
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-037",
+   "quote_sha256": "685d377a676ccc4df156fee2e935fe6a6f3e7a975b89314e8cc0a04d9ef710ff",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-037",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     184,
+     184
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-038",
+   "quote_sha256": "3b6fad77b64947dd95a45b49ea1c8bf789b87862adb2fb0d037fe42790c3b55f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-038",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     185,
+     185
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-039",
+   "quote_sha256": "a3f3d4ee12dacd977ba2fea9b3d3f466a95839b47fba8209a246fa355e74f380",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-039",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     186,
+     186
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-040",
+   "quote_sha256": "37f5543c52928d92ba1f3b177de0d64ddfaed1a9a0088b7d13a87de39d7e79ed",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-040",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     187,
+     187
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-041",
+   "quote_sha256": "eb19dcfb5407a2e1d5165df29337e53879f88338fdfa1454f19c8c464131bdd6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-041",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     188,
+     188
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-042",
+   "quote_sha256": "e391d05a2e70d90abe29b853be6a7be145c8f55db3aa76d34f41d1480285000b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-042",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     192,
+     192
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-043",
+   "quote_sha256": "78c77ee36e390fb320d5f95fa70add98edc656ef3fb1cde9ae63d42aa8c88cfb",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-043",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     193,
+     193
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-044",
+   "quote_sha256": "9e4411a384642183f3ab040254c1cc48152e365e468021b5cc3d00b3f40110c9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-044",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     194,
+     194
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-048",
+   "quote_sha256": "b292b907141e3ab10a13c2310a24062704c9655d86dedd16747cf82dd869dc95",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-046",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     210,
+     210
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-049",
+   "quote_sha256": "c13a0ec639aa40c5a15d2addf59a01c9ab6404469bed986bc0cafe075a0d69c1",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-047",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     220,
+     220
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-050",
+   "quote_sha256": "3a5b8fc26894c163aa18874d3724a7028761a7597342d0e296b7e5837a183bf9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-048",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     222,
+     222
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-051",
+   "quote_sha256": "1a87fb195c735d14719974cff930d17d2fd54583acbdbe437d972967f5f3ea02",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-049",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     223,
+     223
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-052",
+   "quote_sha256": "8d95e413e76df5a507bc4ad403ce65e60435f3ca47cec739cc8d703f43c69589",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-050",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     224,
+     224
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-053",
+   "quote_sha256": "c089cb79036158bbe34d913224c0c3432f25dd57fd82dc8b4393bd8ca1779cbf",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-051",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     230,
+     230
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-054",
+   "quote_sha256": "53549df8e7d7452a46155416595712a07379e85ac91eb6e5d760d7374422ee78",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-052",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     231,
+     231
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-055",
+   "quote_sha256": "fc6267d54d70053e379bc391d75832fdcb61f8abee508dbbe4f0234128dcf2b1",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-053",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     232,
+     232
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-056",
+   "quote_sha256": "4beebe0c949382b8f5a69ddca7d2c4d3eb6a765bd2fec6e1d23a56adf8612e73",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-054",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     233,
+     233
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-057",
+   "quote_sha256": "68920d2b568a78fff1d9e87b18acbaec7dbf8fbe9316fe880af2594fcb0006f0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-055",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     239,
+     239
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-058",
+   "quote_sha256": "40315061c2d65812b07f5ededc3a1a9745279f43cfd34982cda08140b6a03946",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-056",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     241,
+     241
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-059",
+   "quote_sha256": "d0cb601efdbf94fd54423b34cb5e371539296a3feb6261b68df770ca18b770f7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-057",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     242,
+     242
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-060",
+   "quote_sha256": "f343aad99061b1ef028762fb97753547b7e6ba62e18a17aa9e565f7eccc27f5e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-058",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     243,
+     243
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-061",
+   "quote_sha256": "80a215e19ee23f9316ab87cf665bb9706cde681a598cd47bbc5291912e1e015b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-059",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     278,
+     278
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-062",
+   "quote_sha256": "1a81279f766b47af6b7d8bc7521612bdfe3d1e574da8b6255fa59601ba9d684a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-060",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     279,
+     279
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-063",
+   "quote_sha256": "97aa13801fc8719caab71632d13f07decbe905a375fd86215922ee8b07b323bf",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-061",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     279,
+     279
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-064",
+   "quote_sha256": "69879f3de64204a9bab962959a25abb9360c92dab6d9dc9bdb30766520225956",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-062",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     280,
+     280
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-065",
+   "quote_sha256": "97aa13801fc8719caab71632d13f07decbe905a375fd86215922ee8b07b323bf",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-063",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     280,
+     280
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-066",
+   "quote_sha256": "f67fc2ca302eab48773ae0e3fdd0099ecdcd9e82956c852947e5e96dde0c8626",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-064",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     290,
+     290
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-067",
+   "quote_sha256": "3c0ef2a936b62d41bbf62b4da19bb4e59dfc0dc54805ab8671100371e8f7386d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-065",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     291,
+     291
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-068",
+   "quote_sha256": "75e2322526929d9156b87c437a2af63cd7ace1a646959c8ed724c25a644bc4fb",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-066",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     292,
+     292
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-069",
+   "quote_sha256": "74988eb4f48b3d575d540255db1caea8e02f51c4618899e53441afc867a1be23",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-067",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     293,
+     293
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-070",
+   "quote_sha256": "c5a10e84865e9f545df62581a976cc6e54da0efd794932b4b0a4f5762ee90292",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-068",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     294,
+     294
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-071",
+   "quote_sha256": "d9a188d63c23ee5da28f5c171b936b9e6ed9854c92e92f576bb2af4a8cf90e34",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-069",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     295,
+     295
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-072",
+   "quote_sha256": "b01afef0e7c678b617c6bae885082c144b83caba6a7165d48ab9c78ef9decfc6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-070",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     297,
+     297
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-073",
+   "quote_sha256": "3e8555b985779d553c3a31a00b18215080a602566672da85daafdf00fa4ebdba",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-071",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     301,
+     301
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-074",
+   "quote_sha256": "31905b1d6c4ac979ede39608f9ddcc90d64c1ef118ab94273142d5d9d9d54277",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-072",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     302,
+     302
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-075",
+   "quote_sha256": "53c5135a0834bb97586ee296b839d62c9f9e743d7fb9e7e8af78188ef900f222",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-073",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     303,
+     303
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-076",
+   "quote_sha256": "f6c1b8c4663dfff95a21eb07ee66dc8dc634b419338ff0bfc5d0c90f3d001ec8",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-074",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     304,
+     304
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-077",
+   "quote_sha256": "3ad0663ef266936da0c037f5a6b7bfc6dc2b3a8f1f22d3d3a03021f0f64a277a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-075",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     305,
+     305
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-078",
+   "quote_sha256": "6487dd14e2cfc65ac6a4d98f9762f6a288de60f47b5013be9ff72644486d08b0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-076",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     306,
+     306
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-079",
+   "quote_sha256": "ce6ef1c2ab588b871bb2a6453f38a5f8b907e48636802e1e0fa27d8f47215219",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-077",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     307,
+     307
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-080",
+   "quote_sha256": "030d2bbb3e8f689730dcd1595c30eafa9dee753b39f59f6c29de989452ca6810",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-EVM-101",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     512,
+     512
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-081",
+   "quote_sha256": "b42f978f1aee558d681e1e47c043f7d771ccd1e9d6456a7d3195116377a64380",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "SCHEME-EXACT-EVM-045",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     205,
+     205
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-001",
+   "quote_sha256": "dbf32f7bae33f575f08a4bff43b1b0811b593248618e8630dd9019d36baf311d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-001",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     5,
+     5
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-002",
+   "quote_sha256": "89e5987715478bd63938835ce4281b3d28c714dd00bd7e2f3714fe1899ddfded",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-002",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     7,
+     7
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-003",
+   "quote_sha256": "9c5e01efd2a97ad73da26dc13e265215749c2f9c9d294cdc4e5211ceb32133ac",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-003",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     21,
+     21
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-004",
+   "quote_sha256": "3b519ee8ded965b655023bf801cbbd19e954cf7b6c84823a530ca772c2ffcc93",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-004",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     35,
+     35
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-005",
+   "quote_sha256": "b2a01ca4c4968acba6c5fc1adb7bb33377cef2d36bc89a4da92147dc361452c0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-005",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     36,
+     36
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-006",
+   "quote_sha256": "fa04376f7820af6380871bb41e25d8ac613d138ee416fbb44e20de4c09bc61f0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-006",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     36,
+     36
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-007",
+   "quote_sha256": "c86e532d7e1a5a4539dd2b3754e183710768949c927bc8c7af3510692cc0ce09",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-007",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     37,
+     37
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-008",
+   "quote_sha256": "7296f6662778522452180efc809bdd7b931d86fffc2eca0efbf4f8c3cb27e608",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-008",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     37,
+     37
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-009",
+   "quote_sha256": "4111c84fe75c9a152e296ca1a2fc5d9456d5dc0055119b48fafc3da03335e1c5",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-009",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     38,
+     38
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-010",
+   "quote_sha256": "6723411e15409ac514a7931941d8b43b388686b5dbeec01e2b2a70895d789ae2",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-010",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     39,
+     39
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-011",
+   "quote_sha256": "b1161fcb62178f6dc9c4b0a3e0a096a683b8e333111274ac1877fffbc7fcb6b4",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-011",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     40,
+     40
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-012",
+   "quote_sha256": "dd0b570b500e3d05366dd0144bb0aba470ef33a41c6d07d904e5fe425629dc3c",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-012",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     41,
+     41
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-013",
+   "quote_sha256": "dd6e97082585e1f94aa0f3d616ae9d0815ff4133a62d5fc67448f74c827050d2",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-013",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     42,
+     42
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-014",
+   "quote_sha256": "eb57bf1c6e03da10747a8cf2c8f4d1dd17f3f5270180f967edee0407f0b6850a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-014",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     43,
+     43
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-015",
+   "quote_sha256": "57247221c1275cdec747f4c0d2cf0fc5fb268252ce77963056aff5e969f37f37",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-015",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     44,
+     44
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-016",
+   "quote_sha256": "cb448f4f5b9a11f3a2debab4f13f32c49da7dc99e07ee5785025c88b7c3e7336",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-016",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     45,
+     45
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-017",
+   "quote_sha256": "3e17da359f1d64b9cf42f517d83503955909a636f842f54369fa7ed52cf9e1e2",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-017",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     46,
+     46
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-018",
+   "quote_sha256": "d9bdaa1f7f7d02b07a913e7531750d2675b12ef73f1fc8372d6e5a9fefc3e513",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-018",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     47,
+     47
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-019",
+   "quote_sha256": "73a39fcf38a4bfaee82ccc0dfef32c34c8f2049fb78c91a86907633353a80d1e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-019",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     49,
+     49
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-020",
+   "quote_sha256": "7a42a47c548cd80cced30350e4158ad72b40fe0a2f30caf38b90bb0ec22e8f69",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-020",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     74,
+     74
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-021",
+   "quote_sha256": "77ef1594742da4374bbe2895240d26e089c009ff6f3f567d66728f5407401f3b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-021",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     75,
+     75
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-022",
+   "quote_sha256": "719784b4f2e5e0d6901f86c7201cfbc78a846ba65e4275afe1441ef82d4d3bf5",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-022",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     76,
+     76
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-023",
+   "quote_sha256": "3461b94ccbfab42aaa5c36c1e2782245513e35e134aba87dfcdca7162b3da88d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-023",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     76,
+     76
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-024",
+   "quote_sha256": "8a8795262aef164fad93e5ecdcdea3c72f48d787c7f9197c9b9249b7426b3d77",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-024",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     77,
+     77
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-025",
+   "quote_sha256": "d5f1ded52965bb7581b12fe09f69ca3340a9837da667857b8d170c2245e6b464",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-025",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     77,
+     77
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-026",
+   "quote_sha256": "a1c6f8c40e1d19dc2a971dd34d0720f6de942c87321fa30ea6e8e1c4abbc8358",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-026",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     77,
+     77
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-027",
+   "quote_sha256": "5bc31039fc257a6cdaa0e9bae268927deef3be04b9504c3f6b0ff5f65fb246e7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-027",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     77,
+     77
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-028",
+   "quote_sha256": "c056f7a2001db38c33be92cd2203cf00794003cdeeb472aaff82c722fbb8f43d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-028",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     78,
+     78
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-029",
+   "quote_sha256": "d77663469790061c819ccf5396da26d2162f187f33ba7eca3927e3d7c8040953",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-029",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     78,
+     78
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-030",
+   "quote_sha256": "095dfc304dde5cce62514cd462766e866c1a31d3c1fdce8b23f1e5b911cd4bc8",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-030",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     78,
+     78
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-031",
+   "quote_sha256": "a920c9a29363f4d968ff6262b7f50fee49d271d8c81765acd502c5589619dae5",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-031",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     78,
+     78
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-032",
+   "quote_sha256": "443d9eb034c1962e7fd0f15544af5c510c5734f7ad8ecc548d563b072c4fcdc0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-032",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     79,
+     79
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-033",
+   "quote_sha256": "6aed96c290fa15b727e50afab49cd1335d422c94521410a545dd7f09af544185",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-033",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     79,
+     79
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-034",
+   "quote_sha256": "9a778ce76fcf33c84d6fdc42d27c8a3b88fae7d24e31c0dae9b685ef0e4c4c55",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-034",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     79,
+     79
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-035",
+   "quote_sha256": "3061ce85bb05dc6b61fbb067968e1c44810d382c10151349ea120daf52b6adb4",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-035",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     80,
+     80
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-036",
+   "quote_sha256": "0390a7448cac09a688e1045e8ed57210536257c4be96c180a9948243f6a96e79",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-036",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     80,
+     80
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-037",
+   "quote_sha256": "0db1f644a1b7e22cd3f613415afd5ca81cca6edbf258d734d434658b79e7171a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-037",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     80,
+     80
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-038",
+   "quote_sha256": "aa990993f107ffa88a895d49d252856e31a2ac3a85fb7d965b74cd234c2d39c9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-038",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     81,
+     81
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-039",
+   "quote_sha256": "8c954f257f523498dd96e57f42158f67b58497a01f03413fa02f93bf85f4ff93",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-039",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     81,
+     81
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-040",
+   "quote_sha256": "c477ea9d094c4cbbd7fd417a424b82c6897ab5d251f5512fcae626065759750c",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-040",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     81,
+     81
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-041",
+   "quote_sha256": "44072f8d1bca8b2391b0f8cda88741a1e5cb89aab2a5829388c7d03cc9144071",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-041",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     82,
+     82
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-042",
+   "quote_sha256": "d8add0e5e8c440bd9290420f117dbab5b3ea31fa38d6166e55a4ff78c04cebe8",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-042",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     82,
+     82
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-043",
+   "quote_sha256": "1ce1c2fae50abd1160640390db2ebca1cccd27b5d242b53425e198ac2d865c15",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-043",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     82,
+     82
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-044",
+   "quote_sha256": "20a39431d2c86173188b141344d581b04f1fd45a4bceeea14d73e118470f7aa4",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-044",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     96,
+     96
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-045",
+   "quote_sha256": "3e501f41f770d2ac4132ce5bbbff55ad6d141dd23ffab8068bf6bc8374d52ed4",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-045",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     147,
+     147
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-046",
+   "quote_sha256": "58900ad56269da8f557e0e2a2ddc7f275a9171e1e7643bc1a3e151b34c32b5e8",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-046",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     156,
+     156
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-047",
+   "quote_sha256": "01e115a0d458abbb95c2bcb7650a5c88ae04779ffe7144e6a848ef9df3c0e4e8",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-047",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     162,
+     162
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-048",
+   "quote_sha256": "2a2e2162a9cbf55af0864b4f1509f2e95f48ffacc5355bec729de50dea7b8c88",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-048",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     168,
+     168
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-049",
+   "quote_sha256": "9b9258bd9484a857e8ffe520f0d611142b7c25ad5670a85083163d73fc189152",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-049",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     189,
+     189
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-050",
+   "quote_sha256": "bac6bc288ac7fb024bc787abb1a80111f57f05d9d2f067dc4125ab9eb8060813",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-050",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     191,
+     191
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-051",
+   "quote_sha256": "2f0d5ef0178779fff0c3d754775ced7627b4ab6c9eb8b2107711f942600b57f7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-051",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     192,
+     192
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-052",
+   "quote_sha256": "368697fc1892f0fd13db12810f9fcc9dc3606ae03a29e3c51d7241ecc48ff523",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-052",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     196,
+     196
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-053",
+   "quote_sha256": "42f8bab80149d6c5242e6ffe08887ba2c9e7d46242a27a3e2c5fd1f608b46913",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-053",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     198,
+     198
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-054",
+   "quote_sha256": "3e4b36d1a4de0d29a06912d70acc6bd58e1330af906d2db4c4a9f274fc758d27",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-054",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     206,
+     208
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-055",
+   "quote_sha256": "23da3fd4b8690835ffc35a26fa2ac07538f3cd5906732a6f407e21c73554d0ee",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-055",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     209,
+     209
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-056",
+   "quote_sha256": "5d34efcdfb559724c701b9fd918c2eb24f5f362355cf05bde9691729f3272f00",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-056",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     209,
+     211
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-057",
+   "quote_sha256": "5efa3b2de21ff92e0990a52be33610ef3f8138df157ec2a4db378724c8ca53b9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-057",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     211,
+     214
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-058",
+   "quote_sha256": "b68b121294026a0a83aa2e9e1fc9fa793ed8e7dc4b87183c8ffc5cc545080f32",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-058",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     217,
+     218
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-059",
+   "quote_sha256": "2256d9e046940a57fc004b352e6a5218038f126a26ab026fe5a037ea197839aa",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-059",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     218,
+     221
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-060",
+   "quote_sha256": "52eee9450521a040d9d19762b27ba9296d5cf36916a0df48d5ff236867da1252",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-060",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     223,
+     225
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-061",
+   "quote_sha256": "cd1f4611df6f5f47b4827a8f58917df4182945c9edebe0ad257135e83eb647a4",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-061",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     225,
+     226
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-062",
+   "quote_sha256": "2bb7f368da1c6dbf8e32ab392be98fad3e303ffc89970bb5a65551697b00eb25",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-062",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     227,
+     228
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-063",
+   "quote_sha256": "b9f3de6711e469ece3ce2bacd6036caacac2fb743905d6fb95f14c21c57fa188",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-063",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     230,
+     232
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-064",
+   "quote_sha256": "dc7b0f3305689c09b7d6bae52d8071f65cd2fa12ad4c9ab7ba5e09160c80d9f1",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-064",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     234,
+     235
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-065",
+   "quote_sha256": "e4adc39b588d374b9bc1572dfed382a8f3bbba5332e99067548918da1557f6f0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-065",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     252,
+     253
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-066",
+   "quote_sha256": "4cd70365fdf5f6032c241449e5746a21e8559b7aaee4940c2350932bac03982b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-066",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     256,
+     257
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-067",
+   "quote_sha256": "e7e0cae9bd1aa11959ec84d1094470228c211e31d0fb894f66da1675b1146bb7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-067",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     264,
+     266
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-068",
+   "quote_sha256": "24acb61e2b7275044df4bb7aff102bb7e613484281545358d99859dc4b9d1835",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-068",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     272,
+     272
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-069",
+   "quote_sha256": "70f7a24d6b482e7599f591e1dbf30ac3ded3c09ecc8bfe9115c15eb9322950af",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-069",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     272,
+     272
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-070",
+   "quote_sha256": "84e0bbe5cff1eee2af491d6147318eab215786045b2087562c191cc689cbe3b1",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-070",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     276,
+     276
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-071",
+   "quote_sha256": "0ad718daabd00316f16512dd7fb3e6ca66021bb1add95a81b0b17539a6c3cf52",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-071",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     280,
+     280
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-072",
+   "quote_sha256": "34190c35f612e3e4f7c7a0aa48443ea129e35789b00829b6fddba3a5fad31224",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-072",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     282,
+     282
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-073",
+   "quote_sha256": "7cb1584f10b81e6d7218071e647da78dbcb3603cdc2d50a8aa13ef65b18540ce",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-073",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     283,
+     283
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-074",
+   "quote_sha256": "66e099c33431a4077456ca4126d8ed82b37c57eebb0484ba9b8d5548a374151b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-074",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     285,
+     285
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-075",
+   "quote_sha256": "e84ea612be3529a6d9abed212b26df0caa671c5c66b15ec7c5b966f6f484c535",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-075",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     287,
+     287
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-076",
+   "quote_sha256": "5c243f566abc429148c6250735c6d210c94551b731937ac6083bcb9fdcc982b7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-076",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     289,
+     289
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-077",
+   "quote_sha256": "f3fb820a94ac31a9cf9913c096819d1fca5f8794b87b1f09596b77d294429d0f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-077",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     291,
+     291
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-078",
+   "quote_sha256": "0537293e1c2f3693bb727650b3dbf1a4aae84ddd3b2745247ac138cfc3f8a258",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-078",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     291,
+     291
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-079",
+   "quote_sha256": "7649a78c1c80929b72ff54ae110921da041c5e12201251ea4948d3852d423750",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-079",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     292,
+     292
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-080",
+   "quote_sha256": "1c087379ed115ce85a3ab9306842d2d2208bb633f88c94872b0aba00f836d713",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-080",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     292,
+     292
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-081",
+   "quote_sha256": "c4d6f84d3bfc78eff7a6fcfc56c1b7e0e9edce05e0ac02439b4bbed941701dc2",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-081",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     294,
+     294
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-082",
+   "quote_sha256": "25a1b5ad2f11ed9288a9ec25a17081d4bf6d8a9da9069291238cda8249c08ba6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-082",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     298,
+     298
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-083",
+   "quote_sha256": "5851171b8909c5f8cdf7a11a2ccf726d96d139833c79edd35d4436203ea16641",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-083",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     298,
+     298
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-084",
+   "quote_sha256": "e500e9628dba8fc6600bace2bdca0f4523c63f21d67dbdad38077b3a9040ee4d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-084",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     298,
+     298
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-085",
+   "quote_sha256": "985ecc1ea373599f7c3777a7ef66bcc1d4f5c620e7d311061ea0061dd94705d7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-085",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     302,
+     302
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-086",
+   "quote_sha256": "dca3291e584d09b3342acadec1c82445e27fa3462c00817748b342c5a3a90372",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-086",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     304,
+     304
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-087",
+   "quote_sha256": "4af96edd8591705e423293ba1dd22578a959360a840e76443ab48fc72899a88b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-087",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     308,
+     308
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-088",
+   "quote_sha256": "27bff260c38caad8753c9b61dd65d135b5cfbc2dc678e4578ce6f6104c4b4d7b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-088",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     308,
+     308
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-089",
+   "quote_sha256": "1a9b73bda64b057da15baf1f622de603f85f516d6acd8ff529aa3839f9e0e724",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-089",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     312,
+     312
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-090",
+   "quote_sha256": "19010982dedf015f9e43ce5ab84fe13ddb8bf5ce10395e76777a10452b10d444",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-090",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     320,
+     320
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-091",
+   "quote_sha256": "d47bfdbe44259468e098ecaeacc5ffc13448ef943976e94e15cefc82284fa19f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-091",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     320,
+     320
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-092",
+   "quote_sha256": "25e45eb96bc08e75b7366b491ff96370619d2f5729b51ab6d7f98ecc792fb08b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-092",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     335,
+     341
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-093",
+   "quote_sha256": "915632f040d0a512e94dbae16379782bba2033d2e91ced57d012c29a7d7c9543",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-093",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     341,
+     343
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-094",
+   "quote_sha256": "bfabf86c480ff59d145e76ed07a8a381631abcae33b7e2b46f776facd6fc2c0c",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-094",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     347,
+     347
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-095",
+   "quote_sha256": "4e617bdb0e5984ab14b3fec677825fb68ee46974537813f25a2af9c4eba32002",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-095",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     359,
+     359
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-096",
+   "quote_sha256": "134dde84bda287ea107c5fbf43b28c53913b31022dac0eeaf06aab7e0a30c186",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-096",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     359,
+     359
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-097",
+   "quote_sha256": "ec1c818365aea700b97f9a3e874999a20a17169f28924ae6c6e0ae47ab15a70f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-097",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     363,
+     363
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-098",
+   "quote_sha256": "0c3b74e40c7e25fffa09a71c7aed8bc41f06a4270b460713370e56cda4792b42",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-098",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     367,
+     367
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-099",
+   "quote_sha256": "86bcf011ed90e6a7a5ed5b6ab0bde22e339a036348a89256d280f783a3ae9cfd",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-099",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     368,
+     368
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-100",
+   "quote_sha256": "2505e41f703e7e998449dd1876954859858a2ed93cff052b945be67210b96c82",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-100",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     387,
+     387
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-101",
+   "quote_sha256": "5a1cee998a4897caa5439e5a7caa924c90d5948813ae7e46c8ff53bc166887df",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-101",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     393,
+     393
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-102",
+   "quote_sha256": "4f4969dea3fe09da76128b696fb307406a5b39d2314e133c6b1711bd6dee35cd",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-102",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     393,
+     393
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-103",
+   "quote_sha256": "9e49993c05b7b70d67fbbea105ae56f71d08b94dd794938848bcb0d0726ebf74",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-103",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     393,
+     393
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-104",
+   "quote_sha256": "4f2b22df8761c2bc44a7769da7efb3ad2609c395b983c9f2e1f22b01f8457efd",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-104",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     393,
+     393
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-105",
+   "quote_sha256": "cce0dd5b1642cc9bdc01af15d46e560750fcc74bd8561cc8957c257d02a7922c",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-105",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     393,
+     393
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-106",
+   "quote_sha256": "eb6e90a137adfb25ea74b79ee2b5541d16d5dea310377d99896c48224cc0adb7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-106",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     393,
+     393
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-107",
+   "quote_sha256": "9b7366bea3d5633bf69ad6075525e5de87b6eabb8d793df357d8e36e6fb04361",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-107",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     394,
+     394
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-108",
+   "quote_sha256": "93ee27d634763574d2e8522b4bb4a8feb01e07b11ac9dac6d6e710469a58b698",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-108",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     394,
+     394
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-109",
+   "quote_sha256": "3531ba340914db638d3a9b6ef8dbabda49203c1880580cf27506c2dec6dc34d2",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-109",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     394,
+     394
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-110",
+   "quote_sha256": "1c6b7588708041187eff124b917015f0f3f0c6a533cf611a17e5844661de23a8",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-110",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     394,
+     394
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-111",
+   "quote_sha256": "5df3ed766d00292c66f3c230409042be06f29195194cab498bc953630a0cddad",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-111",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     394,
+     394
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-112",
+   "quote_sha256": "caab78e2ec34395b770df4f9163cbcb7c0b579bbc2b2ba7696e6ef25b41e2372",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-112",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     395,
+     395
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-113",
+   "quote_sha256": "923017956af1ada109f554ffaaadea98b71b369f741b50c3f81185e621494494",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-113",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     395,
+     395
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-115",
+   "quote_sha256": "c52598bcc3614dbc11a8d424f3cbc9000f9e1ae850977d83508a219f00ef3426",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-115",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     396,
+     396
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-117",
+   "quote_sha256": "70ea4c50dc0c26f1f77272538a9ff90e61ff1a791172cde4acf376004815ccd6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-119",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     398,
+     399
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-118",
+   "quote_sha256": "8a93ea22833c5aef8345f32c238828364581ce2272dcc1b9da5608a05cdb1603",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-120",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     399,
+     402
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-119",
+   "quote_sha256": "4592328356c82536eae4aa2dde8f8bfdf2018c62e17939aa14176c3e7acf3112",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-121",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     404,
+     404
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-120",
+   "quote_sha256": "f31f495070506e14d3483b51b04af194532c0a0af1c97acfd0fe0f106fbdff8c",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-122",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     412,
+     412
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-121",
+   "quote_sha256": "8641483447c7a2f852eeac11e5bf54667de77f7cbea03b867f0bd4cf7590f1e5",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-123",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     414,
+     414
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-122",
+   "quote_sha256": "7774aec23b15ac227001f185b51470271dc994719b900b595762ad8cc8c180a2",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-124",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     415,
+     415
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-123",
+   "quote_sha256": "b59777c3d00c0ecc73ffdd6b60c76798aa16070be9dbf007b9c376c11f06b3da",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-125",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     415,
+     415
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-124",
+   "quote_sha256": "64c6bdab5e5ebdf40a9691706fc9cc2234a6a50d7ee837d830c218a9ecde4c6a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-126",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     416,
+     416
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-125",
+   "quote_sha256": "179548ad084726e757e0dc16fbd10219479bcfda2e51d5ea1c021a456a523095",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-127",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     417,
+     417
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-126",
+   "quote_sha256": "60e21d2fcdd0d277b104b38d85a5aeeb0cee3b5859eb311d052de5223d7df3fc",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-128",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     418,
+     418
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-127",
+   "quote_sha256": "e82e2d28e29c24e79c9439e19054e70186f04b6fd439e910916c5ae2c55aa6f3",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-129",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     418,
+     418
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-128",
+   "quote_sha256": "4a0ac6ee92cd594a5e9be01e52c6b9f101d6b423224bd63e099367e978cb8f68",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-130",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     419,
+     419
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-129",
+   "quote_sha256": "7010c1dd335e6c2e296c1a4a19fa83bb000b03f502759a9d420f4afdb0ed1b89",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-131",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     420,
+     420
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-130",
+   "quote_sha256": "382e496af5f958fdfcf53b164be3c4fe012940856550d3e048065315b2d4d6cc",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-132",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     420,
+     420
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-131",
+   "quote_sha256": "878f53fde703d86fd7a3c0af3468d5f9d131f7ae4f9ffdd777cfd3b2c15192c3",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-133",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     421,
+     421
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-132",
+   "quote_sha256": "a794b45567948bb438c21d3f931da503b47633188d0ea797e369255052faa248",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-134",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     421,
+     421
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-133",
+   "quote_sha256": "ec0720c88198dd14a5af552bae0a2b699eef42a7ac03e7f18d8dd1d6e3974a9d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-135",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     421,
+     421
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-134",
+   "quote_sha256": "da0edc8ddc1ccab8603967e1968cadcb0d7798a8fccc6e7cd86b19562d0f775c",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-136",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     421,
+     421
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-135",
+   "quote_sha256": "87752e1a06338bdad269380b0f93b59bb383a8d5d67508df8143fad380cc5e43",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-137",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     422,
+     422
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-136",
+   "quote_sha256": "df1948557771ee7e6e56e4d1b8a6d538f7ac8ca2c12d916bb694cef46dc05904",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-138",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     423,
+     423
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-137",
+   "quote_sha256": "1ff10bc22e8ef7c128be2c96cce0bc479d53208cf1323404f8c1f688fd9a16d8",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-139",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     424,
+     424
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-138",
+   "quote_sha256": "9f12a2d233fc51ea80c5173064d20a89b3bf900c42efe21fb35154d8a665ac87",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-140",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     425,
+     425
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-139",
+   "quote_sha256": "e418f5c6f2c6b44be73fbb631d001c65008962db398925072010f2928a39b8ed",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-141",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     425,
+     425
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-140",
+   "quote_sha256": "368582ebb40ddc359659c651ff23bc20ef97cfdf01da425c3c04085b5160e89d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-142",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     431,
+     431
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-141",
+   "quote_sha256": "33030ed387c268e081190b444402f84462c482b22edca6ba1ceecc7fb5cdbc73",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-143",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     431,
+     431
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-142",
+   "quote_sha256": "9dded95f3436e7210f726cbe6980845c198c6651fbb635221973d8e208dc6440",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-144",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     431,
+     431
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-143",
+   "quote_sha256": "73b7ab59719247a245ff2b8e05c49873923697a918c8df253d69c316d34c2496",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-145",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     432,
+     432
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-144",
+   "quote_sha256": "eb07112c35c96a8239e19870870dd01ddfe6a87cca0caee08955500218ffed1b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-146",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     433,
+     433
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-145",
+   "quote_sha256": "5694633177b7eb33b0e0847add6e1edd9372860021b949db0373eba7a562e7eb",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-147",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     434,
+     434
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-146",
+   "quote_sha256": "3789339f8efe627e8b9938e606beb6593a57ec50ad10dbef5b83ab70d42f2391",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-148",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     435,
+     435
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-147",
+   "quote_sha256": "c43bc606a570652a28ac0dda4b327344b6e9e68851a62d7aa3c1fa3e6dbcb3b4",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-149",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     435,
+     435
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-148",
+   "quote_sha256": "ae25129d7a5f95f8eada960383b5bb7f56beb3ed248e7cff59334d3c8f8d93ba",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-150",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     436,
+     436
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-149",
+   "quote_sha256": "bc031b7addbffb7183592962cf67d8f37e69bb12e563567a59b1533ba8bd1499",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-151",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     436,
+     436
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-150",
+   "quote_sha256": "755f67c737011362e22992132df1eb222e34191ed7ce8940b8eeb1bd964433de",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-152",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     436,
+     436
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-151",
+   "quote_sha256": "e9c8c9bc0f55a95f91e53b492feda49409523e56de81e3dc87414453277ac19a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-153",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     442,
+     442
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-152",
+   "quote_sha256": "aa9ba364081cbc6f59d16bf2a267979c989ce0771407c66e487a0857e4317199",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-154",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     448,
+     448
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-153",
+   "quote_sha256": "7ef824dfca1647f27bb21c4c4b461799801e03a3cff16c9ce22d45fe2e501683",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-155",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     450,
+     450
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-154",
+   "quote_sha256": "2dffda0bcf3142a048020b7e3da62cf06c5d3157eaf606b23d1740e354b6afc9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-156",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     450,
+     450
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-155",
+   "quote_sha256": "d6cf7a3069455b49a41eaefc685d9ec13647b02e0ae47e11f8af06331d401dad",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-157",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     451,
+     451
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-156",
+   "quote_sha256": "256af81694b234f4f1492f471f45ce63af353ddfa239fbba98cbaeaa996226a3",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-158",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     451,
+     451
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-157",
+   "quote_sha256": "d844c67736b6c4b5a5acfd958cfc176febd0ab9da1a85696f796073a0e5e2d2a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-159",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     453,
+     453
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-158",
+   "quote_sha256": "4f2d7700217e09d68f3cef47733338e7f2d281b1116de9811bda4d3da47586ec",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-160",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     463,
+     463
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-159",
+   "quote_sha256": "48a30e3f1a77a9ee7c69e8c7a7bad47bb4ce643fc820fa681aad42eb778457f1",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-161",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     475,
+     475
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-160",
+   "quote_sha256": "8870f016a98e7c93b6946b3ef17512665b940c13ce927731841c2f8a3780fbeb",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-162",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     508,
+     508
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-161",
+   "quote_sha256": "941fb365ada9fb6e7e04240ef259a65d31c65cc498daf643d09b4895dff5d332",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-163",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     509,
+     509
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-162",
+   "quote_sha256": "7cb6adf2f9253ae6b06b85061f97fb4e17f0be35cd901574df7574472e8141ba",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-164",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     510,
+     510
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-163",
+   "quote_sha256": "53c6b031d6a8e81babfc55efc62270f836453521e6468dc0d77599cb6dffb908",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-165",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     511,
+     511
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-164",
+   "quote_sha256": "f86f69221bc3d1073ce53a4727d375c05ff81bfdd67efb3bc719474004dcf5b4",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-166",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     512,
+     512
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-165",
+   "quote_sha256": "29cf0b8d164a9eb2df827a8d82501b1231754031bb489dd706779fb2c1962344",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-167",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     514,
+     514
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-166",
+   "quote_sha256": "bee1ad7dca26272c5775c964ffea89db1113cd38d156e1e1195073f33ec44938",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-168",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     516,
+     516
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-167",
+   "quote_sha256": "728e49d6a3a5ae0ef678d3a3df4331957ecfe2df8d113c782d261519aadc1330",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-169",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     516,
+     516
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-168",
+   "quote_sha256": "9dbf8cfffd664babff57c4227288aad39b93c0301a482b730997eb2136e70559",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-170",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     520,
+     520
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-169",
+   "quote_sha256": "989e7fedd579fc534b7d43f9fb4a53700f22355125d76844e44a5a4a027b5e25",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-171",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     521,
+     521
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-170",
+   "quote_sha256": "ac1a669bb95e6de44911ce0f0df80903868974a45d07c39bf39d941304e5aa86",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-172",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     522,
+     522
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-171",
+   "quote_sha256": "1141fa3ee74d671044334d83f2f9078bb4fe3e75a370ac6e85c9c8450ed76d4b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-173",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     523,
+     523
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-172",
+   "quote_sha256": "a946bf75bbd0dd851c473419551698108e7aece58d3cd1cbe90efe36d9ada4fd",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-174",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     523,
+     523
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-173",
+   "quote_sha256": "0f6e606e822e285f919a3added69eae1cbdf0ff45cebe86a74df67678ae9bc40",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-175",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     524,
+     524
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-174",
+   "quote_sha256": "111358cfcd23cc19e605088ddcebfc81d909e6c3b8067122f42b6886502bb4ec",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-176",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     524,
+     524
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-175",
+   "quote_sha256": "a2ed619689ed2be15531003a283551ec74e1847c67ef91df4b07b98b8af3eb94",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-177",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     526,
+     526
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-176",
+   "quote_sha256": "d68473d0fc20a175a56904390b33752e78d0a0e76a4cb219115703210b4b6c96",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-178",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     526,
+     526
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-177",
+   "quote_sha256": "ca1a6147509ddb69a781575521a27203fe46713c5ef8b601ec3db6fd3b1402ff",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-179",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     530,
+     530
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-178",
+   "quote_sha256": "30787c92f481fad593cd0991538213c4cdd4de71a705dff467bb4ef5e2e57903",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-180",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     535,
+     535
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-179",
+   "quote_sha256": "be8d991c27b8214528aa4426f63c67d82cd7e7fba279e64eadbbf0dced0f6924",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-181",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     535,
+     535
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-180",
+   "quote_sha256": "626dd71a79ff7ea1f2ea5f1812c5a9c6395f43e0233aa07f8bcd0afaf4d9925b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-182",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     535,
+     535
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-181",
+   "quote_sha256": "c10b2a93415e5b4263e57744b0fdd6aee5d5057469a8b38a50959852fc857f73",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-183",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     537,
+     537
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-182",
+   "quote_sha256": "717152c7be895385fa2a3244d9635c11baecf9fe5a697c4b984689b0a16bc21b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-184",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     537,
+     537
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-183",
+   "quote_sha256": "0d26afe5458daa2ff725c03f6c9331fd3998257fbbb1b520284462adddf584e4",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-185",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     541,
+     541
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-184",
+   "quote_sha256": "9f1702eda396f097ef8750119d9d12c1a6259009fd8d58298e6002d8ba15b61d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-186",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     543,
+     543
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-185",
+   "quote_sha256": "7bfc18475603832c9327a4fa8698f0f37e7c1dc38fa52197f1ccb85db004b7f6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-187",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     544,
+     544
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-186",
+   "quote_sha256": "0c6a8a7fbf7b6c62378ded70ba4fef47a43add1927b5815d971d820b2497b9b7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-188",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     544,
+     544
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-187",
+   "quote_sha256": "ebf0050d49a3425cdc8762abbe8a4c6e58dc00c67f28e6cf3a7eed56a408ac38",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-189",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     545,
+     545
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-188",
+   "quote_sha256": "ff668b00fdc9fb3bd715b956c68c65a495f764977218246304f6c0ccbe5c9474",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-190",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     545,
+     545
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-189",
+   "quote_sha256": "a6f64c3d5e4564caeb512bee81c6221412b8763cc167999b8eb01a12d7f57bb2",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-191",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     546,
+     546
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-190",
+   "quote_sha256": "890060e674645f8568a6b54885d4584bac72839998b26be2bf9706d596a1ee15",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-192",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     547,
+     547
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-191",
+   "quote_sha256": "15bd3701e2ee46a921341228659c6767c78a287764fa2a64549b98f7caf963e1",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-193",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     549,
+     549
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-192",
+   "quote_sha256": "4621a4265daa05bb40ed62bf294d4e8486b4ea27dc527b2258c98e870abf67e7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-194",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     551,
+     551
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-193",
+   "quote_sha256": "7b914a4dc36863872748d757d783de3a5c0710ad91dd1f3b5382f3af87dc3f85",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-195",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     551,
+     551
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-194",
+   "quote_sha256": "dcbe6864483d3ce7603f16e099c590712f1df76e74adcba80ec021358a8e0e1c",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-196",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     553,
+     553
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-195",
+   "quote_sha256": "bcaf247500a5227535974a81924d23861d3bad86686bcb2523f4810fb58c1883",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-197",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     574,
+     574
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-196",
+   "quote_sha256": "0871fdc6dd6cc857da8f55760d0a0fd2d52d2b04c472793e6a0ba0ae0d8ee08b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-198",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     577,
+     577
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-197",
+   "quote_sha256": "50e05d545255beb81250f17eea586a2bd81769ceb2b38440b744e8bf8fdaf1dd",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-199",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     579,
+     579
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-198",
+   "quote_sha256": "7a5a9cf78e83f7b5f8c5f20d1778025564845b56dbc175b580db578f7f6ccd0a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-200",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     579,
+     579
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-199",
+   "quote_sha256": "e3253e24dd8c4461ddc649b0c306da2e6e3f8e1c6680d3e103244acd3c578914",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-201",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     581,
+     581
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-200",
+   "quote_sha256": "b7b4b32219c7a8c54cbd5f516b652040f15b33d2535dddb38b81d1990474fb1f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-202",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     591,
+     591
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-201",
+   "quote_sha256": "61a35e138854b557dc2a4a87e95db620f75a999e3e17e26ba7b414a10acf6ca0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-203",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     591,
+     591
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-202",
+   "quote_sha256": "35dd33c9c6fb34e67691398fb3eff99cbe9b1b511011cc0121bf616b3b4fcdbd",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-204",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     595,
+     595
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-203",
+   "quote_sha256": "7eab43387e84da00959f09e7ebeacc57a003512d4e20b1560aad3c928925cf64",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-205",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     597,
+     597
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-204",
+   "quote_sha256": "e5f9e9b291bd2f0cd4084495eea21e38d1f91b6ee7caa2f3c9e4bcbc456a902c",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-206",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     597,
+     597
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-205",
+   "quote_sha256": "5915e46e31f84079be3838aaa4ce6b5e985073c811fcf67eca6fb1a270fdda18",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-207",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     597,
+     597
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-206",
+   "quote_sha256": "c2803295212608177872497e3885a26d70f9105f08c876fad62d339f065e51c7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-208",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     599,
+     599
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-207",
+   "quote_sha256": "a5ba6cd8b045cd0f62dce7172534ed670549d633b23f16a0d3dd6fc0cf7128ab",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-209",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     603,
+     603
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-208",
+   "quote_sha256": "06bbae2e13c8d24f6af6f55a7d6f5f224a13eacaeb50b3eaf961a004f062ea4d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-210",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     603,
+     603
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-209",
+   "quote_sha256": "cab0bfbd29fd357e2abbaffefc08faa2098f959b22239f0ddfeb64a7bb1dc7a9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-211",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     612,
+     612
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-210",
+   "quote_sha256": "3fb6d8fa3f5e29b889e093256d26319af93390efad2d97d50a08e12d3479e7d9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-212",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     612,
+     612
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-211",
+   "quote_sha256": "994e857a8d224fb919a28cadb9f958e087151f3d6e22c19f509b8a1cd6fdd226",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-213",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     614,
+     614
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-212",
+   "quote_sha256": "777a8661a1e9389833610aa461dd2288aca0842eea79b98e4c1e76fd929ff0cf",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-214",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     614,
+     614
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-213",
+   "quote_sha256": "73a6722209dadfaf5c95c12a26251d9111581e760180202bf30975b8df0aa78f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-215",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     625,
+     625
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-214",
+   "quote_sha256": "1f441f0531ed8016daea61b95fffa4415361c58b5f06388793db0d2a0a496554",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-216",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     642,
+     642
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-215",
+   "quote_sha256": "b7c3cc59644138604024d73f4ee8eba67391bcdfd78d6d57d9ad8426449c97f8",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-217",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     644,
+     644
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-216",
+   "quote_sha256": "ac8935430917a614bffb739611ddb0f4931ffd3d381dc9b9316a3572a5ada143",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-218",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     645,
+     645
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-217",
+   "quote_sha256": "658b0c0ba7669cc0e42d2d9b6a7a83a4222f81e68cb8393bb04f3f57c47d783b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-219",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     646,
+     646
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-218",
+   "quote_sha256": "3b3f389970389071f17dd83b464a70d68e6fd0fa620eda2263398f688bbcc556",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-220",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     647,
+     647
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-219",
+   "quote_sha256": "c35653c78c97d838735fd3987de6cc001b845889a0000175619040f5995ad23f",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "SCHEME-EXACT-SVM-221",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     647,
+     647
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-220",
+   "quote_sha256": "b43adfab29befdfa15cd9fc1613b34f005cd7c7c1306aad5dbb7d252bd948846",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "SCHEME-EXACT-SVM-114",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     396,
+     396
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-221",
+   "quote_sha256": "b202703d93aebdd4cdc74df0d9bc7e08e37a6add0970120dd0cb437117494761",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "SCHEME-EXACT-SVM-116",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     397,
+     397
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-222",
+   "quote_sha256": "f33527b0ae665dac360bdb730b3e631ca07553ce15c9db59b6b6a8a875efae09",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "SCHEME-EXACT-SVM-117",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     397,
+     397
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-223",
+   "quote_sha256": "b7712a25860aec992579318c712bbb64de7782d27b48d7e222fc7afa9744a16e",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "SCHEME-EXACT-SVM-118",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     397,
+     397
+    ]
+   }
+  }
+ ],
+ "retired": [
+  {
+   "id": "CORE-094",
+   "quote_sha256": "021a85e49f583c93a51040641da1a2bb13950556685a390983cb345af95d5526",
+   "retired": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "reason": "text-changed",
+   "dossier_id": "CORE-094",
+   "source": {
+    "file": "specs/x402-specification-v2.md",
+    "lines": [
+     291,
+     291
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-048",
+   "quote_sha256": "08e5babe18b00c2cca9b309062bc9968025a29e0c74d1e9ca2c1a6fe2e9e894a",
+   "retired": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "reason": "text-changed",
+   "dossier_id": "SCHEME-EXACT-048",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     64,
+     64
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-049",
+   "quote_sha256": "11dfaa346da3d21ba31b26e2605d813a741fe3d88d673dad8a5e1b18f6dc879c",
+   "retired": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "reason": "text-changed",
+   "dossier_id": "SCHEME-EXACT-049",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     64,
+     64
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-050",
+   "quote_sha256": "9badf1799be34b94eee8bc286fa33f170640a9919a528b63f8d32d09b401a694",
+   "retired": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "reason": "text-changed",
+   "dossier_id": "SCHEME-EXACT-050",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     65,
+     65
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-051",
+   "quote_sha256": "c3e66ce4abfeeadf1c496a169d9a0adf3060fbd42724accee7721abd1b36461f",
+   "retired": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "reason": "text-changed",
+   "dossier_id": "SCHEME-EXACT-051",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     65,
+     65
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-052",
+   "quote_sha256": "bd680fbc58c63fed13bf89e36b2d14b08b491156b91bf8c90716af1be0d50310",
+   "retired": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "reason": "text-changed",
+   "dossier_id": "SCHEME-EXACT-052",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     66,
+     66
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-053",
+   "quote_sha256": "fde856c21a2ed95bf01379122db1b0413268aa3767fabec0cb27a3c5aed0abf7",
+   "retired": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "reason": "text-changed",
+   "dossier_id": "SCHEME-EXACT-053",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact.md",
+    "lines": [
+     66,
+     66
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-045",
+   "quote_sha256": "af55b574abb08d631af21507fbec0a0e97616def753483002d533ab7e64f4305",
+   "retired": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "reason": "text-changed",
+   "dossier_id": "SCHEME-EXACT-EVM-045",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     207,
+     208
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-046",
+   "quote_sha256": "d4b6b7b1557cffa8845aee4e6d6e675f2172b93ee447c09a26ba410c8312e44f",
+   "retired": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "reason": "text-changed",
+   "dossier_id": "SCHEME-EXACT-EVM-046",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     210,
+     211
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-EVM-047",
+   "quote_sha256": "96bd76ca66f24de136f1e3d13dd5e405f0565a0eca1229b16ad4e451b74022c8",
+   "retired": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "reason": "text-changed",
+   "dossier_id": "SCHEME-EXACT-EVM-047",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_evm.md",
+    "lines": [
+     213,
+     214
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-114",
+   "quote_sha256": "6301ab428ef5a06e139be7a84a97d0bb3ac870d2491f3c48ca24ece07762a97a",
+   "retired": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "reason": "text-changed",
+   "dossier_id": "SCHEME-EXACT-SVM-114",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     396,
+     396
+    ]
+   }
+  },
+  {
+   "id": "SCHEME-EXACT-SVM-116",
+   "quote_sha256": "b9867d016db9600a474ea14780b50d9d9ad80860fe48be61b6723132b3eb64d5",
+   "retired": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "reason": "text-changed",
+   "dossier_id": "SCHEME-EXACT-SVM-116",
+   "source": {
+    "file": "specs/schemes/exact/scheme_exact_svm.md",
+    "lines": [
+     397,
+     397
+    ]
+   }
+  }
+ ]
+}

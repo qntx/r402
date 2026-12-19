@@ -57,6 +57,16 @@ reason  = "Token availability depends on facilitator deployments; a review item 
 decided = "2026-12-06"
 
 [[waiver]]
+id      = "CORE-144"
+reason  = "Client selection does not yet skip entries with an unimplemented assetTransferMethod or unrecognized paymentFlow; implemented by lane L3 (ARCHITECTURE §12, owner decision 2026-12-18)."
+decided = "2026-12-18"
+
+[[waiver]]
+id      = "CORE-146"
+reason  = "informative clarification within the invalid_exact_evm_facilitator_insufficient_balance bullet; states no behaviour of any role to test (the client consequence is CORE-147, covered by an r402-http buyer test)"
+decided = "2026-12-18"
+
+[[waiver]]
 id      = "SCHEME-EXACT-EVM-019"
 reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
 decided = "2026-12-06"
@@ -93,16 +103,6 @@ decided = "2026-12-06"
 
 [[waiver]]
 id      = "SCHEME-EXACT-EVM-044"
-reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "SCHEME-EXACT-EVM-046"
-reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "SCHEME-EXACT-EVM-047"
 reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
 decided = "2026-12-06"
 
@@ -262,6 +262,11 @@ reason  = "ERC-7710 delegation is not shipped in the reference facilitator per d
 decided = "2026-12-06"
 
 [[waiver]]
+id      = "SCHEME-EXACT-EVM-081"
+reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
+decided = "2026-12-18"
+
+[[waiver]]
 id      = "SCHEME-EXACT-SVM-094"
 reason  = "Path 2 smart-wallet verification is stage 3 (ARCHITECTURE §6/§10)"
 decided = "2026-12-06"
@@ -395,3 +400,13 @@ decided = "2026-12-06"
 id      = "SCHEME-EXACT-SVM-206"
 reason  = "display behaviour of applications; r402 renders no user interface"
 decided = "2026-12-06"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-221"
+reason  = "informative definition (the memo is a reconciliation reference); states no behaviour of any role to test"
+decided = "2026-12-18"
+
+[[waiver]]
+id      = "SCHEME-EXACT-SVM-223"
+reason  = "seller application bookkeeping obligation (deduplicating reconciliation references in the seller's own records), outside the mechanism's wire behaviour; documented on ExactSvmExtra::memo in r402-svm"
+decided = "2026-12-18"

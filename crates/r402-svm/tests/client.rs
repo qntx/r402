@@ -179,7 +179,7 @@ async fn memo_comes_from_extra_when_present() {
     assert_eq!(memo_data(&transaction(&payload)), fixture.ctx.memo);
 }
 
-/// req: SCHEME-EXACT-SVM-114
+/// req: SCHEME-EXACT-SVM-220
 /// req: SCHEME-EXACT-SVM-115
 #[tokio::test]
 async fn absent_memo_is_random_lowercase_hex_and_differs_between_payloads() {
