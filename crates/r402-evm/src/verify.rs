@@ -1180,14 +1180,19 @@ mod tests {
         payload
     }
 
-    /// req: SCHEME-EXACT-EVM-031, SCHEME-EXACT-EVM-032, SCHEME-EXACT-EVM-038
-    #[test]
-    fn valid_permit2_eoa_payment_recovers_the_signer() {
+    fn permit2_eoa_provider() -> Arc<FakeProvider> {
         let provider = Arc::new(FakeProvider::default());
         provider.set_code(ASSET, Bytes::from(vec![1_u8]));
         provider.set_code(EXACT_PERMIT2_PROXY, Bytes::from(vec![1_u8]));
         provider.set_word("balanceOf(address)", U256::from(10000));
         provider.set_word("allowance(address,address)", U256::from(10000));
+        provider
+    }
+
+    /// req: SCHEME-EXACT-EVM-031, SCHEME-EXACT-EVM-032, SCHEME-EXACT-EVM-038
+    #[test]
+    fn valid_permit2_eoa_payment_recovers_the_signer() {
+        let provider = permit2_eoa_provider();
         let facilitator = make_facilitator(provider);
         let verified = verify_outcome_at(
             &facilitator,
@@ -1196,6 +1201,55 @@ mod tests {
         )
         .unwrap();
         assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
+    }
+
+    /// The six-second propagation margin is exact verification policy, not the chain's expiry rule;
+    /// because it rejects new preparations from deadline - 5 onward, re-preparing at the ledger boundary is unreachable.
+    /// req: SCHEME-EXACT-EVM-014, SCHEME-EXACT-EVM-040
+    #[test]
+    fn exact_validity_windows_keep_the_six_second_propagation_margin() {
+        const PERMIT2_DEADLINE: u64 = 1_740_672_154;
+
+        let provider = deployed_provider();
+        let facilitator = make_facilitator(provider);
+        assert!(
+            verify_outcome_at(&facilitator, &make_request(eip3009_payload(SIG), None), 194,)
+                .is_ok(),
+            "EIP-3009 verifies at validBefore - 6"
+        );
+        for now in [195, 200] {
+            let provider = Arc::new(FakeProvider::default());
+            let facilitator = make_facilitator(provider.clone());
+            let err =
+                verify_outcome_at(&facilitator, &make_request(eip3009_payload(SIG), None), now)
+                    .unwrap_err();
+            assert_eq!(code(&err), ExactEvmError::AuthorizationValidBefore.as_str());
+            assert!(provider.call_names().is_empty());
+        }
+
+        let provider = permit2_eoa_provider();
+        let facilitator = make_facilitator(provider);
+        assert!(
+            verify_outcome_at(
+                &facilitator,
+                &make_request(permit2_eoa_payload(), Some("permit2")),
+                PERMIT2_DEADLINE - 6,
+            )
+            .is_ok(),
+            "Permit2 verifies at deadline - 6"
+        );
+        for now in [PERMIT2_DEADLINE - 5, PERMIT2_DEADLINE] {
+            let provider = Arc::new(FakeProvider::default());
+            let facilitator = make_facilitator(provider.clone());
+            let err = verify_outcome_at(
+                &facilitator,
+                &make_request(permit2_eoa_payload(), Some("permit2")),
+                now,
+            )
+            .unwrap_err();
+            assert_eq!(code(&err), ExactEvmError::Permit2DeadlineExpired.as_str());
+            assert!(provider.call_names().is_empty());
+        }
     }
 
     fn permit2_contract_provider() -> Arc<FakeProvider> {
