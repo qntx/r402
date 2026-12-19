@@ -424,7 +424,10 @@ async fn verify_eip3009(
     {
         crate::verify::SignatureVerdict::Valid => {}
         crate::verify::SignatureVerdict::Invalid => {
-            return Ok(Err(payer_rejection(&ExactEvmError::PayloadSignature, payer)));
+            return Ok(Err(payer_rejection(
+                &ExactEvmError::PayloadSignature,
+                payer,
+            )));
         }
         crate::verify::SignatureVerdict::NonCanonical => {
             return Ok(Err(payer_rejection(
@@ -787,10 +790,7 @@ mod tests {
         let (facilitator, _) = make_facilitator(provider);
         let verified = verify_outcome(&facilitator, &request(valid_authorization_payload()), NOW)
             .unwrap_or_else(|e| panic!("valid payment rejected: {e:?}"));
-        assert_eq!(
-            verified.payer.as_deref(),
-            Some(PAYER.to_string().as_str())
-        );
+        assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
     }
 
     /// req: SCHEME-UPTO-EVM-066, SCHEME-UPTO-EVM-086
@@ -1026,10 +1026,7 @@ mod tests {
         );
 
         let provider = Arc::new(TestProvider::default());
-        provider.set_code(
-            PAYER,
-            alloy_primitives::Bytes::from_static(&[1]),
-        );
+        provider.set_code(PAYER, alloy_primitives::Bytes::from_static(&[1]));
         let digest = TypedData::upto_permit2(84_532, &valid.permit2_authorization).signing_hash();
         let mut magic = vec![0_u8; 32];
         magic[..4].copy_from_slice(&crate::networks::ERC1271_MAGIC);
@@ -1085,10 +1082,7 @@ mod tests {
         let mut contract_signed = valid_authorization_payload();
         contract_signed.signature = alloy_primitives::Bytes::from_static(&[1, 2, 3]);
         let provider = Arc::new(TestProvider::default());
-        provider.set_code(
-            PAYER,
-            alloy_primitives::Bytes::from_static(&[1]),
-        );
+        provider.set_code(PAYER, alloy_primitives::Bytes::from_static(&[1]));
         let mut magic = vec![0_u8; 32];
         magic[..4].copy_from_slice(&crate::networks::ERC1271_MAGIC);
         let digest =
@@ -1309,9 +1303,8 @@ mod tests {
         );
     }
     use crate::upto::testutil::{
-        eip3009_authorization, eip3009_payload, eip3009_request,
+        OTHER_ACCOUNT, PAY_TO, PAYER, eip3009_authorization, eip3009_payload, eip3009_request,
         eip3009_request_with_amounts, eip3009_settle_request, signed_eip3009_payload,
-        OTHER_ACCOUNT, PAY_TO, PAYER,
     };
     use crate::wire::UptoEip3009Payload;
 
@@ -1347,10 +1340,20 @@ mod tests {
         let used = position("authorizationState(address,bytes32)");
         let balance = position("balanceOf(address)");
         let simulation = position(crate::upto::settle::UPTO_EIP3009_SETTLE_SIGNATURE);
-        assert!(used < balance, "the unused-authorization read precedes balance");
-        assert!(balance < simulation, "the simulation is the last chain read");
+        assert!(
+            used < balance,
+            "the unused-authorization read precedes balance"
+        );
+        assert!(
+            balance < simulation,
+            "the simulation is the last chain read"
+        );
         let (to, from, _, data) = &calls[simulation];
-        assert_eq!(*from, Some(FACILITATOR), "simulated from the bound facilitator");
+        assert_eq!(
+            *from,
+            Some(FACILITATOR),
+            "simulated from the bound facilitator"
+        );
         assert_eq!(*to, UPTO_ERC3009_PROXY);
         let expectation = crate::upto::settle::decode_upto_eip3009_expectation(*to, data)
             .expect("simulation calldata must decode");
@@ -1436,12 +1439,10 @@ mod tests {
         let provider = Arc::new(TestProvider::default());
         provider.set_code(PAYER, alloy_primitives::Bytes::from_static(&[1]));
         let erc1271 = crate::settle::selector("isValidSignature(bytes32,bytes)");
-        provider
-            .state
-            .lock()
-            .unwrap()
-            .responses
-            .insert(erc1271, alloy_primitives::Bytes::from(crate::networks::ERC1271_MAGIC.as_slice().to_vec()));
+        provider.state.lock().unwrap().responses.insert(
+            erc1271,
+            alloy_primitives::Bytes::from(crate::networks::ERC1271_MAGIC.as_slice().to_vec()),
+        );
         let (facilitator, _) = make_facilitator(provider);
         let mut contract_signed = valid_eip3009_payload();
         contract_signed.signature = alloy_primitives::Bytes::from(vec![9; 100]);
@@ -1541,10 +1542,7 @@ mod tests {
         bytes[0] ^= 0xff;
         invalid.signature = alloy_primitives::Bytes::from(bytes);
         let rejection = rejection_for(&eip3009_request(invalid));
-        assert_eq!(
-            rejection.code(),
-            ExactEvmError::PayloadSignature.as_str()
-        );
+        assert_eq!(rejection.code(), ExactEvmError::PayloadSignature.as_str());
     }
 
     /// req: SCHEME-UPTO-EVM-030, SCHEME-UPTO-EVM-031
@@ -1558,7 +1556,8 @@ mod tests {
             (91, None),
             (199, None),
         ] {
-            let outcome = verify_outcome(&facilitator, &eip3009_request(valid_eip3009_payload()), now);
+            let outcome =
+                verify_outcome(&facilitator, &eip3009_request(valid_eip3009_payload()), now);
             match expected {
                 Some(code) => assert_eq!(
                     outcome.unwrap_err().code(),
@@ -1590,7 +1589,10 @@ mod tests {
         provider.set_word("balanceOf(address)", U256::from(9_999_u64));
         let (facilitator, _) = make_facilitator(provider);
         let outcome = verify_outcome(&facilitator, &eip3009_request(valid_eip3009_payload()), NOW);
-        assert_eq!(outcome.unwrap_err().code(), ErrorCode::InsufficientFunds.as_str());
+        assert_eq!(
+            outcome.unwrap_err().code(),
+            ErrorCode::InsufficientFunds.as_str()
+        );
 
         let outcome = block_on(facilitator.verify_payment(
             &eip3009_settle_request(valid_eip3009_payload(), "1"),
@@ -1652,9 +1654,8 @@ mod tests {
         );
         let calls = provider.state().calls;
         assert!(
-            !calls
-                .iter()
-                .any(|(_, _, selector, _)| *selector == crate::settle::selector(crate::upto::settle::UPTO_EIP3009_SETTLE_SIGNATURE)),
+            !calls.iter().any(|(_, _, selector, _)| *selector
+                == crate::settle::selector(crate::upto::settle::UPTO_EIP3009_SETTLE_SIGNATURE)),
             "no settlement simulation runs for a zero charge"
         );
 
@@ -1675,5 +1676,4 @@ mod tests {
             "zero charge still validates the signature"
         );
     }
-
 }

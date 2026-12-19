@@ -17,8 +17,7 @@ type UptoEip3009SettleParams = (
     Bytes,
 );
 
-pub(crate) const UPTO_EIP3009_SETTLE_SIGNATURE: &str =
-    "settle(address,uint256,(address,address,uint256,uint256,uint256,bytes32),(address,address,bytes32),bytes)";
+pub(crate) const UPTO_EIP3009_SETTLE_SIGNATURE: &str = "settle(address,uint256,(address,address,uint256,uint256,uint256,bytes32),(address,address,bytes32),bytes)";
 
 /// Builds the canonical ERC-3009 upto proxy `settle` calldata for an actual
 /// charge `amount`.
@@ -64,7 +63,15 @@ pub(crate) fn upto_eip3009_settlement_call(
 ) -> SettlementCall {
     SettlementCall {
         to: UPTO_ERC3009_PROXY,
-        data: upto_eip3009_settle(asset, authorization, pay_to, settler, salt, amount, signature),
+        data: upto_eip3009_settle(
+            asset,
+            authorization,
+            pay_to,
+            settler,
+            salt,
+            amount,
+            signature,
+        ),
     }
 }
 

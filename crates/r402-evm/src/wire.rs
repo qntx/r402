@@ -606,10 +606,7 @@ impl UptoEip3009Payload {
         let mut authorization = Object::new();
         authorization.insert("from".to_owned(), Value::String(auth.from.to_string()));
         authorization.insert("to".to_owned(), Value::String(auth.to.to_string()));
-        authorization.insert(
-            "value".to_owned(),
-            Value::String(auth.value.to_string()),
-        );
+        authorization.insert("value".to_owned(), Value::String(auth.value.to_string()));
         authorization.insert(
             "validAfter".to_owned(),
             Value::String(auth.valid_after.to_string()),
@@ -671,15 +668,8 @@ pub fn upto_eip3009_nonce_commitment(
         b"x402UptoERC3009Nonce(uint256 chainId,address token,address payTo,address settler,bytes32 salt)"
             .as_slice(),
     );
-    let encoded = (
-        typehash,
-        U256::from(chain_id),
-        token,
-        pay_to,
-        settler,
-        salt,
-    )
-        .abi_encode_params();
+    let encoded =
+        (typehash, U256::from(chain_id), token, pay_to, settler, salt).abi_encode_params();
     keccak256(&encoded)
 }
 
@@ -1291,8 +1281,20 @@ mod tests {
             B256::ZERO,
         );
         for (chain, token, pay_to, settler, salt) in [
-            (84531, Address::ZERO, Address::ZERO, Address::ZERO, B256::ZERO),
-            (84532, Address::ZERO, Address::ZERO, Address::ZERO, B256::from([1; 32])),
+            (
+                84531,
+                Address::ZERO,
+                Address::ZERO,
+                Address::ZERO,
+                B256::ZERO,
+            ),
+            (
+                84532,
+                Address::ZERO,
+                Address::ZERO,
+                Address::ZERO,
+                B256::from([1; 32]),
+            ),
         ] {
             assert_ne!(
                 upto_eip3009_nonce_commitment(chain, token, pay_to, settler, salt),

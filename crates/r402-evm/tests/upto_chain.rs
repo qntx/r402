@@ -981,14 +981,19 @@ fn assert_eip3009_settled_event(
         4,
         "Settled has three indexed fields plus the selector"
     );
-    assert_eq!(topics[0].as_str().and_then(|v| v.parse::<B256>().ok()), Some(topic));
+    assert_eq!(
+        topics[0].as_str().and_then(|v| v.parse::<B256>().ok()),
+        Some(topic)
+    );
     assert_eq!(topic_address(1), Some(token), "Settled token");
     assert_eq!(topic_address(2), Some(payer), "Settled payer");
     assert_eq!(topic_address(3), Some(PAY_TO), "Settled recipient");
     let data = log
         .get("data")
         .and_then(Value::as_str)
-        .and_then(|data| alloy_primitives::hex::decode(data.strip_prefix("0x").unwrap_or(data)).ok())
+        .and_then(|data| {
+            alloy_primitives::hex::decode(data.strip_prefix("0x").unwrap_or(data)).ok()
+        })
         .unwrap_or_default();
     assert_eq!(data.len(), 96, "nonce, amount and refund words");
     assert_eq!(
@@ -1633,7 +1638,7 @@ fn upto_eip3009_partial_charge_moves_exact_amounts() {
 /// req: SCHEME-UPTO-003, SCHEME-UPTO-004, SCHEME-UPTO-EVM-041, SCHEME-UPTO-EVM-116, SCHEME-UPTO-EVM-119, SCHEME-UPTO-EVM-120, SCHEME-UPTO-EVM-121, SCHEME-UPTO-EVM-135, CORE-128
 #[test]
 fn upto_eip3009_zero_charge_sends_nothing_then_the_same_authorization_settles_nonzero_exactly_once()
- {
+{
     block_on(async {
         let Some(mut harness) = ChainHarness::start().await else {
             skipped_or_required();
@@ -1904,9 +1909,14 @@ fn upto_eip3009_exclusive_bounds_are_enforced_on_chain() {
         let (auth, signature) = sign_case(0xa1, valid_after, valid_before).await;
         set_next_block_timestamp(&harness.anvil.url, valid_after + 1).await;
         let data = encode_receive(&auth, &signature);
-        let hash =
-            send_transaction(&harness.anvil.url, DEPLOYER_ACCOUNT, Some(token), &data, 300_000)
-                .await;
+        let hash = send_transaction(
+            &harness.anvil.url,
+            DEPLOYER_ACCOUNT,
+            Some(token),
+            &data,
+            300_000,
+        )
+        .await;
         let mined = receipt(&harness.anvil.url, hash).await;
         assert_eq!(
             mined.get("status").and_then(Value::as_str),
@@ -1918,9 +1928,14 @@ fn upto_eip3009_exclusive_bounds_are_enforced_on_chain() {
         let (auth, signature) = sign_case(0xa2, valid_after + 2, valid_before).await;
         set_next_block_timestamp(&harness.anvil.url, valid_after + 2).await;
         let data = encode_receive(&auth, &signature);
-        let hash =
-            send_transaction(&harness.anvil.url, DEPLOYER_ACCOUNT, Some(token), &data, 300_000)
-                .await;
+        let hash = send_transaction(
+            &harness.anvil.url,
+            DEPLOYER_ACCOUNT,
+            Some(token),
+            &data,
+            300_000,
+        )
+        .await;
         let mined = receipt(&harness.anvil.url, hash).await;
         assert_eq!(
             mined.get("status").and_then(Value::as_str),
@@ -1932,9 +1947,14 @@ fn upto_eip3009_exclusive_bounds_are_enforced_on_chain() {
         let (auth, signature) = sign_case(0xa3, valid_after, valid_before).await;
         set_next_block_timestamp(&harness.anvil.url, valid_before - 1).await;
         let data = encode_receive(&auth, &signature);
-        let hash =
-            send_transaction(&harness.anvil.url, DEPLOYER_ACCOUNT, Some(token), &data, 300_000)
-                .await;
+        let hash = send_transaction(
+            &harness.anvil.url,
+            DEPLOYER_ACCOUNT,
+            Some(token),
+            &data,
+            300_000,
+        )
+        .await;
         let mined = receipt(&harness.anvil.url, hash).await;
         assert_eq!(
             mined.get("status").and_then(Value::as_str),
@@ -1947,8 +1967,7 @@ fn upto_eip3009_exclusive_bounds_are_enforced_on_chain() {
         let (auth, signature) = sign_case(0xa5, valid_after, valid_before).await;
         set_next_block_timestamp(&harness.anvil.url, valid_before - 1).await;
         let data = encode_receive(&auth, &signature);
-        let hash =
-            send_transaction(&harness.anvil.url, PAY_TO, Some(token), &data, 300_000).await;
+        let hash = send_transaction(&harness.anvil.url, PAY_TO, Some(token), &data, 300_000).await;
         let mined = receipt(&harness.anvil.url, hash).await;
         assert_eq!(
             mined.get("status").and_then(Value::as_str),
@@ -1960,9 +1979,14 @@ fn upto_eip3009_exclusive_bounds_are_enforced_on_chain() {
         let (auth, signature) = sign_case(0xa4, valid_after, valid_before).await;
         set_next_block_timestamp(&harness.anvil.url, valid_before).await;
         let data = encode_receive(&auth, &signature);
-        let hash =
-            send_transaction(&harness.anvil.url, DEPLOYER_ACCOUNT, Some(token), &data, 300_000)
-                .await;
+        let hash = send_transaction(
+            &harness.anvil.url,
+            DEPLOYER_ACCOUNT,
+            Some(token),
+            &data,
+            300_000,
+        )
+        .await;
         let mined = receipt(&harness.anvil.url, hash).await;
         assert_eq!(
             mined.get("status").and_then(Value::as_str),

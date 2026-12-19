@@ -790,7 +790,12 @@ fn upto_eip3009_boundary_schedules_match_the_model() {
         ),
     ];
     for (scenario, schedule) in &mirrored {
-        let summary = run_clocked(scenario, schedule, |clock| MemoryLedger::new(1024, clock), EvmChain::new);
+        let summary = run_clocked(
+            scenario,
+            schedule,
+            |clock| MemoryLedger::new(1024, clock),
+            EvmChain::new,
+        );
         assert!(
             summary.is_ok(),
             "eip3009 boundary scenario diverged: {:?}

@@ -13,7 +13,8 @@ use crate::entropy::Entropy;
 use crate::networks::{UPTO_ERC3009_PROXY, UPTO_PERMIT2_PROXY};
 use crate::wire::{
     Eip3009Authorization, TokenPermissions, UptoEip3009Payload, UptoEvmExtra, UptoMethod,
-    UptoPermit2Authorization, UptoPermit2Payload, UptoPermit2Witness, upto_eip3009_nonce_commitment,
+    UptoPermit2Authorization, UptoPermit2Payload, UptoPermit2Witness,
+    upto_eip3009_nonce_commitment,
 };
 
 /// The upto-EVM client mechanism, supporting the Permit2 and EIP-3009
@@ -122,22 +123,33 @@ impl<S: Signer, E: Entropy> ClientMechanism for UptoEvmClient<S, E> {
             let valid_after = now.saturating_sub(600);
             let valid_before = now.saturating_add(requirements.max_timeout_seconds);
             let payload = match extra.method() {
-                UptoMethod::Permit2 => {
-                    self.permit2_payload(
-                        chain_id, asset, pay_to, amount, facilitator, entropy_bytes, valid_after,
+                UptoMethod::Permit2 => self
+                    .permit2_payload(
+                        chain_id,
+                        asset,
+                        pay_to,
+                        amount,
+                        facilitator,
+                        entropy_bytes,
+                        valid_after,
                         valid_before,
                     )
                     .await?
-                    .to_object()
-                }
-                UptoMethod::Eip3009 => {
-                    self.eip3009_payload(
-                        &extra, chain_id, asset, pay_to, amount, facilitator, entropy_bytes,
-                        valid_after, valid_before,
+                    .to_object(),
+                UptoMethod::Eip3009 => self
+                    .eip3009_payload(
+                        &extra,
+                        chain_id,
+                        asset,
+                        pay_to,
+                        amount,
+                        facilitator,
+                        entropy_bytes,
+                        valid_after,
+                        valid_before,
                     )
                     .await?
-                    .to_object()
-                }
+                    .to_object(),
                 UptoMethod::Unknown => {
                     return Err(unsupported("upto asset transfer method is unknown"));
                 }
@@ -148,7 +160,10 @@ impl<S: Signer, E: Entropy> ClientMechanism for UptoEvmClient<S, E> {
 }
 
 impl<S: Signer, E: Entropy> UptoEvmClient<S, E> {
-    #[allow(clippy::too_many_arguments, reason = "each argument is a distinct signed field")]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "each argument is a distinct signed field"
+    )]
     async fn permit2_payload(
         &self,
         chain_id: u64,
@@ -187,7 +202,10 @@ impl<S: Signer, E: Entropy> UptoEvmClient<S, E> {
         })
     }
 
-    #[allow(clippy::too_many_arguments, reason = "each argument is a distinct signed field")]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "each argument is a distinct signed field"
+    )]
     async fn eip3009_payload(
         &self,
         extra: &UptoEvmExtra,
@@ -214,7 +232,8 @@ impl<S: Signer, E: Entropy> UptoEvmClient<S, E> {
             valid_before: U256::from(valid_before),
             nonce: upto_eip3009_nonce_commitment(chain_id, asset, pay_to, facilitator, salt),
         };
-        let typed = crate::eip712::TypedData::upto_eip3009(name, version, chain_id, asset, &authorization);
+        let typed =
+            crate::eip712::TypedData::upto_eip3009(name, version, chain_id, asset, &authorization);
         let signature = self
             .signer
             .sign_typed_data(&typed)
@@ -363,9 +382,7 @@ mod tests {
     /// req: SCHEME-UPTO-001, SCHEME-UPTO-EVM-004, SCHEME-UPTO-EVM-114
     #[test]
     fn create_payload_refuses_unsupported_methods_flows_and_missing_facilitator() {
-        assert!(
-            block_on(client().create_payload(&requirements(Some("erc7710")), &ctx())).is_err()
-        );
+        assert!(block_on(client().create_payload(&requirements(Some("erc7710")), &ctx())).is_err());
         let mut unsigned_eip3009 = requirements(Some("eip3009"));
         unsigned_eip3009
             .extra

@@ -396,8 +396,14 @@ fn eip3009_requirements_amounts(
         accepted.extra.as_mut().unwrap(),
         requirements.extra.as_mut().unwrap(),
     ] {
-        extra.insert("name".to_owned(), serde_json::Value::String("USDC".to_owned()));
-        extra.insert("version".to_owned(), serde_json::Value::String("2".to_owned()));
+        extra.insert(
+            "name".to_owned(),
+            serde_json::Value::String("USDC".to_owned()),
+        );
+        extra.insert(
+            "version".to_owned(),
+            serde_json::Value::String("2".to_owned()),
+        );
     }
     (accepted, requirements)
 }
@@ -407,7 +413,8 @@ pub(crate) fn eip3009_request_with_amounts(
     accepted_amount: &str,
     requirements_amount: &str,
 ) -> PaymentRequest {
-    let (accepted, requirements) = eip3009_requirements_amounts(accepted_amount, requirements_amount);
+    let (accepted, requirements) =
+        eip3009_requirements_amounts(accepted_amount, requirements_amount);
     PaymentRequest {
         x402_version: Default::default(),
         payment_payload: PaymentPayload {
@@ -617,7 +624,14 @@ pub(crate) fn eip3009_valid_receipt(amount: u64) -> Receipt {
     let amount = U256::from(amount);
     let refund = value - amount;
     let mut logs = vec![
-        eip3009_settled_log(ASSET, PAYER, PAY_TO, eip3009_authorization().nonce, amount, refund),
+        eip3009_settled_log(
+            ASSET,
+            PAYER,
+            PAY_TO,
+            eip3009_authorization().nonce,
+            amount,
+            refund,
+        ),
         transfer_log(ASSET, PAYER, crate::networks::UPTO_ERC3009_PROXY, value),
         transfer_log(ASSET, crate::networks::UPTO_ERC3009_PROXY, PAY_TO, amount),
     ];

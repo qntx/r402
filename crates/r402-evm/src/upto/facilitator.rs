@@ -73,9 +73,7 @@ fn invalid_payload() -> Rejection {
     Rejection::new(&ErrorCode::InvalidPayload)
 }
 
-fn payload_parts(
-    request: &PaymentRequest,
-) -> Result<(u64, UptoEvmPayload, Address), Rejection> {
+fn payload_parts(request: &PaymentRequest) -> Result<(u64, UptoEvmPayload, Address), Rejection> {
     let network = &request.payment_requirements.network;
     let chain_id = crate::networks::chain_id(network).ok_or_else(invalid_payload)?;
     let decoded = decode_pure(request, chain_id)?;
@@ -100,7 +98,9 @@ fn deadline(payload: &UptoPermit2Payload) -> u64 {
 fn first_invalid_instant(payload: &UptoEvmPayload) -> u64 {
     match payload {
         UptoEvmPayload::Permit2(payload) => deadline(payload).saturating_add(1),
-        UptoEvmPayload::Eip3009(payload) => payload.authorization.valid_before.saturating_to::<u64>(),
+        UptoEvmPayload::Eip3009(payload) => {
+            payload.authorization.valid_before.saturating_to::<u64>()
+        }
     }
 }
 
@@ -229,9 +229,9 @@ impl Settlement for UptoEvmFacilitator {
         request: &PaymentRequest,
     ) -> Result<r402_core::time::UnixTime, Rejection> {
         let (_, payload, _) = payload_parts(request)?;
-        Ok(r402_core::time::UnixTime::from_secs(
-            first_invalid_instant(&payload),
-        ))
+        Ok(r402_core::time::UnixTime::from_secs(first_invalid_instant(
+            &payload,
+        )))
     }
 
     fn prepare<'a>(
@@ -751,8 +751,7 @@ mod tests {
     }
     use crate::upto::testutil::{
         EIP3009_SALT, eip3009_authorization, eip3009_input, eip3009_payload, eip3009_receipt,
-        eip3009_request, eip3009_settled_log, eip3009_settle_request, eip3009_valid_receipt,
-        topic,
+        eip3009_request, eip3009_settle_request, eip3009_settled_log, eip3009_valid_receipt, topic,
     };
 
     fn eip3009_prepare(
@@ -760,7 +759,11 @@ mod tests {
         amount: &str,
         now: u64,
     ) -> Result<Prepare, Rejection> {
-        prepare_outcome(facilitator, &eip3009_settle_request(eip3009_payload(), amount), now)
+        prepare_outcome(
+            facilitator,
+            &eip3009_settle_request(eip3009_payload(), amount),
+            now,
+        )
     }
 
     /// req: SCHEME-UPTO-EVM-030, SCHEME-UPTO-EVM-031
@@ -807,9 +810,8 @@ mod tests {
             vec![Some(FACILITATOR)],
             "gas estimation must use the bound facilitator as msg.sender"
         );
-        let expectation =
-            decode_upto_eip3009_expectation(requests[0].to, &requests[0].data)
-                .expect("signed calldata must decode");
+        let expectation = decode_upto_eip3009_expectation(requests[0].to, &requests[0].data)
+            .expect("signed calldata must decode");
         assert_eq!(expectation.amount, U256::from(7_000_u64));
         assert_eq!(expectation.value, U256::from(10_000_u64));
         assert_eq!(expectation.facilitator, FACILITATOR);
@@ -967,9 +969,7 @@ mod tests {
         assert_eip3009_invalid(wrong_sender, 7_000);
 
         // No Settled at all.
-        let missing = eip3009_receipt(
-            eip3009_valid_receipt(7_000).logs[1..].to_vec(),
-        );
+        let missing = eip3009_receipt(eip3009_valid_receipt(7_000).logs[1..].to_vec());
         assert_eip3009_invalid(missing, 7_000);
 
         // Two Settled events.
@@ -1061,8 +1061,15 @@ mod tests {
             transfer_log(ASSET, proxy, PAY_TO, amount - U256::from(1_u64)),
             transfer_log(ASSET, proxy, PAYER, refund - U256::from(1_u64)),
         ] {
-            let mut logs = vec![settled.clone(), pull.clone(), payment.clone(), refund_leg.clone()];
-            let position = if leg.topics.get(1) == Some(&topic(PAYER)) && leg.topics.get(2) == Some(&topic(proxy)) {
+            let mut logs = vec![
+                settled.clone(),
+                pull.clone(),
+                payment.clone(),
+                refund_leg.clone(),
+            ];
+            let position = if leg.topics.get(1) == Some(&topic(PAYER))
+                && leg.topics.get(2) == Some(&topic(proxy))
+            {
                 1
             } else if leg.topics.get(2) == Some(&topic(PAY_TO)) {
                 2
@@ -1102,5 +1109,4 @@ mod tests {
             "foreign-contract transfers and non-Transfer token logs are ignored"
         );
     }
-
 }
