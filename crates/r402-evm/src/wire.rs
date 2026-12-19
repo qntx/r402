@@ -157,6 +157,7 @@ pub struct UptoEvmExtra {
     pub version: Option<String>,
 }
 
+#[cfg(any(feature = "client", feature = "server", feature = "facilitator"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum UptoMethod {
     Permit2,
@@ -215,6 +216,7 @@ impl UptoEvmExtra {
     }
 
     /// The resolved transfer method, defaulting to Permit2 when absent.
+    #[cfg(any(feature = "client", feature = "server", feature = "facilitator"))]
     pub(crate) fn method(&self) -> UptoMethod {
         match self.asset_transfer_method.as_deref() {
             None | Some("permit2") => UptoMethod::Permit2,
