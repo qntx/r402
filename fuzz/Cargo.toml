@@ -169,6 +169,13 @@ doc   = false
 bench = false
 
 [[bin]]
+name  = "evm_upto_payload"
+path  = "fuzz_targets/evm_upto_payload.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
 name  = "svm_transaction"
 path  = "fuzz_targets/svm_transaction.rs"
 test  = false
