@@ -6,7 +6,7 @@
 //   node "$R402_SVM_REPO/crates/r402-svm/tests/ts/interop.mjs" <input.json >output.json
 //
 // Pinned reference environment: node 26.14.0, pnpm 11.1.1,
-// @x402/svm 2.33.0 at x402 ab40a491a32de8378f86017e680190c52ebb6bfb,
+// @x402/svm 2.34.0 at x402 6db240ae6b70fd8b5bc9eb02b9224c53a9d664da,
 // @solana/kit 8.4.0. The workspace is resolved through its own
 // packages/mechanisms/svm/package.json so @x402/svm uses package self-reference
 // and its pnpm dependency closure rather than any globally installed package.

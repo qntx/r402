@@ -44,6 +44,7 @@ use r402_core::version::X402Version;
 use r402_core::wire::{PaymentPayload, PaymentRequest, PaymentRequirements, SupportedKind};
 use r402_svm::client::{ClientConfig, ExactSvmClient};
 use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
+use r402_svm::networks::SOLANA_DEVNET;
 use r402_svm::programs::{TOKEN_2022_PROGRAM, TOKEN_PROGRAM};
 use r402_svm::provider::{Provider, Submitter};
 use r402_svm::rpc::{RpcClient, RpcConfig, RpcSubmitter};
@@ -135,6 +136,25 @@ fn object(value: &Value) -> Map<String, Value> {
     value.as_object().unwrap().clone()
 }
 
+fn typescript_requirements(requirements: &PaymentRequirements) -> Value {
+    let mut value = serde_json::to_value(requirements).unwrap();
+    value
+        .as_object_mut()
+        .unwrap()
+        .insert("network".to_owned(), json!(SOLANA_DEVNET));
+    value
+}
+
+fn typescript_payment_payload(payload: &PaymentPayload) -> Value {
+    let mut value = serde_json::to_value(payload).unwrap();
+    value
+        .get_mut("accepted")
+        .and_then(Value::as_object_mut)
+        .unwrap()
+        .insert("network".to_owned(), json!(SOLANA_DEVNET));
+    value
+}
+
 fn requirements(
     actors: &Actors,
     mint: Address,
@@ -162,12 +182,24 @@ fn requirements(
 }
 
 fn ts_request(requirements: &PaymentRequirements, partial: &Value) -> PaymentRequest {
+    assert_eq!(partial.get("x402Version"), Some(&json!(2)));
+    let expected = typescript_requirements(requirements);
+    let mut accepted = partial
+        .get("accepted")
+        .cloned()
+        .unwrap_or_else(|| expected.clone());
+    assert_eq!(&accepted, &expected);
+    accepted.as_object_mut().unwrap().insert(
+        "network".to_owned(),
+        json!(requirements.network.to_string()),
+    );
+    let accepted = serde_json::from_value(accepted).unwrap();
     PaymentRequest {
         x402_version: X402Version,
         payment_payload: PaymentPayload {
             x402_version: X402Version,
             resource: None,
-            accepted: requirements.clone(),
+            accepted,
             payload: object(partial.get("payload").unwrap()),
             extensions: None,
         },
@@ -308,7 +340,7 @@ async fn typescript_exact_svm_interop() {
     ];
     let requirements_json: Vec<Value> = cases
         .iter()
-        .map(|(_, _, requirements)| serde_json::to_value(requirements).unwrap())
+        .map(|(_, _, requirements)| typescript_requirements(requirements))
         .collect();
     let ts_client = run_node(
         &workspace,
@@ -372,12 +404,12 @@ async fn typescript_exact_svm_interop() {
 
         let rust = rust_request(&actors, finished).await;
         rust_verify_cases.push(json!({
-            "payload":serde_json::to_value(&rust.payment_payload).unwrap(),
-            "requirements":serde_json::to_value(finished).unwrap(),
+            "payload":typescript_payment_payload(&rust.payment_payload),
+            "requirements":typescript_requirements(finished),
         }));
         vector_cases.push(json!({
             "name":name,
-            "requirements":serde_json::to_value(finished).unwrap(),
+            "requirements":typescript_requirements(finished),
             "payload":partial.get("payload").unwrap().clone(),
             "buyer":actors.buyer.pubkey().to_string(),
             "feePayer":actors.fee.pubkey().to_string(),
@@ -423,13 +455,13 @@ async fn typescript_exact_svm_interop() {
     if std::env::var("R402_TS_INTEROP_RECORD").as_deref() == Ok("1") {
         let vectors = json!({
             "metadata":{
-                "x402Commit":"ab40a491a32de8378f86017e680190c52ebb6bfb",
+                "x402Commit":"6db240ae6b70fd8b5bc9eb02b9224c53a9d664da",
                 "node":"26.14.0",
                 "pnpm":"11.1.1",
-                "@x402/svm":"2.33.0",
+                "@x402/svm":"2.34.0",
                 "@solana/kit":"8.4.0",
                 "generatedAt":generation_unix(),
-                "note":"Blockhashes are from a local solana-test-validator and are stale for any other ledger."
+                "note":"@x402/svm accepts only mainnet/devnet/testnet; the live harness labels requirements as devnet for the TypeScript side and executes against a local solana-test-validator; Solana transactions carry no chain id; r402 verified every payload and settled the spl-plain payload under the validator's genesis network."
             },
             "cases":vector_cases,
         });
