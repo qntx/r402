@@ -2,10 +2,10 @@
 
 ## Supported versions
 
-The 1.0 line is developed on the `next` branch as `1.0.0-alpha.N`
-pre-releases; only the latest pre-release receives security fixes until
-cutover. The 0.22 line on `main` receives security fixes only; there are
-no backports to older 0.x versions.
+The 1.0 line is developed on `main` as `1.0.0-alpha.N`
+pre-releases; only the latest pre-release receives security fixes. The
+0.22 line, archived at `archive/legacy-main`, receives no fixes; there
+are no backports to any 0.x version.
 
 ## Reporting a vulnerability
 
