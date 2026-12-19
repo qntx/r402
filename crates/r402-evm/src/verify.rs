@@ -1455,6 +1455,8 @@ mod tests {
             ExactEvmError::TransferEventMismatch => crate::settle::transfer_event_mismatch(
                 &Receipt {
                     status: true,
+                    from: PAYER,
+                    to: Some(ASSET),
                     block_number: 1,
                     logs: Vec::new(),
                 },

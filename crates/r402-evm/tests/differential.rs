@@ -118,6 +118,8 @@ impl EvmChainProvider {
             ObserveStep::Hang => Err(Fault::bare(FaultKind::Timeout)),
             ObserveStep::Failed => Ok(Some(Receipt {
                 status: false,
+                from: Address::ZERO,
+                to: Some(ASSET),
                 block_number: 10,
                 logs: vec![],
             })),
@@ -130,6 +132,8 @@ impl EvmChainProvider {
                 };
                 Ok(Some(Receipt {
                     status: true,
+                    from: Address::ZERO,
+                    to: Some(ASSET),
                     block_number: 10,
                     logs: vec![Log {
                         address: ASSET,
