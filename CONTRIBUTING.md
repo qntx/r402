@@ -21,7 +21,7 @@ terms.
 
 | Tool | Notes |
 | --- | --- |
-| Rust | The pinned toolchain (`rust-toolchain.toml`, 1.100) plus `.github/nightly-toolchain` for rustfmt, clippy and fuzz |
+| Rust | The pinned toolchain (`rust-toolchain.toml`, 1.100.1) plus `.github/nightly-toolchain` for rustfmt, clippy and fuzz |
 | `cargo-deny` | License, ban, and advisory checks |
 | `cargo-hack` | Feature-matrix check (`just features`) |
 | `cargo-fuzz` | Fuzz targets under `fuzz/` |
@@ -35,20 +35,20 @@ terms.
 
 | Recipe | What it is |
 | --- | --- |
-| `fmt-check` | `cargo +nightly fmt --check` with the pinned nightly (rustfmt.toml options are nightly-only) |
+| `fmt-check` | `cargo +nightly fmt --check` with the pinned nightly |
 | `taplo` | TOML formatting check |
-| `lint` | `clippy --workspace --all-targets --all-features -- -D warnings` |
+| `lint` | clippy with the pinned nightly and the pinned stable toolchain, `--workspace --all-targets --all-features -- -D warnings` |
 | `test` | `cargo test --workspace --all-features` |
-| `features` | `cargo hack check --each-feature --no-dev-deps` |
+| `features` | `cargo hack check --each-feature --no-dev-deps --workspace` |
 | `doc` | `RUSTDOCFLAGS="-D warnings" cargo doc` |
 | `deny` | `cargo deny check` for native and wasm32 dependency graphs |
 | `wasm` | wasm32 build and clippy matrix of every crate except `r402-ledger-sqlite` |
-| `wasm-size` | release size measurement of the wasm proof binary |
-| `wasm-test` | Node-hosted wasm-bindgen tests of the fetch transport under both RPC stacks |
+| `vendor-test` | persistent requirement-ID registry tests |
 | `reqcheck` | requirement-to-test linkage check |
 | `deps` | dependency-direction check (`tools/check-deps.py`) |
 | `census` | panicking constructs, unsafe and async-trait census |
 | `readme` | crate READMEs match their crate docs |
+| `api-check` | public API listings match their frozen snapshots |
 
 The nightly in `.github/nightly-toolchain` is bumped deliberately by a
 maintainer pull request that also fixes any new lints.

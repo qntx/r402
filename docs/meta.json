@@ -1,0 +1,5 @@
+{
+  "title": "r402",
+  "description": "Rust implementation of the x402 v2 payment protocol.",
+  "pages": ["index", "crates", "webassembly"]
+}

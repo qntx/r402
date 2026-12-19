@@ -11,6 +11,12 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+  - package-ecosystem: "rust-toolchain"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
   # fuzz/ is its own cargo workspace, excluded from the main one.
   - package-ecosystem: "cargo"
     directory: "/fuzz"
