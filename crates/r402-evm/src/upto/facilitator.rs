@@ -35,7 +35,7 @@ enum SettlementFault {
 
 struct UptoPrepared {
     tx: SignedTx,
-    deadline: u64,
+    valid_until: u64,
 }
 
 fn unexpected(message: &'static str) -> Rejection {
@@ -215,7 +215,7 @@ impl Settlement for UptoEvmFacilitator {
                 .await?;
             let reference = TxRef::new(tx.hash().to_string())
                 .map_err(|_| Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference))?;
-            let deadline = crate::permit2::deadline(
+            let valid_until = crate::permit2::valid_until(
                 verification.decoded.payload.permit2_authorization.deadline,
             );
             Ok(Ok(Prepare::Transaction(Prepared::new(
@@ -223,7 +223,7 @@ impl Settlement for UptoEvmFacilitator {
                     tx: reference,
                     payer: Some(payer.to_string()),
                 },
-                UptoPrepared { tx, deadline },
+                UptoPrepared { tx, valid_until },
             ))))
         })
     }
@@ -237,7 +237,7 @@ impl Settlement for UptoEvmFacilitator {
             let Some(payload) = prepared.payload::<UptoPrepared>() else {
                 return Ok(Err(unexpected("prepared payload type is not upto EVM")));
             };
-            if ctx.now.as_secs() > payload.deadline {
+            if ctx.now.as_secs() >= payload.valid_until {
                 return Ok(Err(Rejection::new(&ExactEvmError::Permit2DeadlineExpired)));
             }
             let submitter = Arc::clone(&self.submitter);
@@ -374,7 +374,7 @@ mod tests {
         );
         let upto = prepared.payload::<UptoPrepared>().unwrap();
         assert_eq!(upto.tx.account(), FACILITATOR);
-        assert_eq!(upto.deadline, 200);
+        assert_eq!(upto.valid_until, 201);
         let requests = submitter.requests();
         assert_eq!(requests.len(), 1);
         assert_eq!(requests[0].from, Some(FACILITATOR));

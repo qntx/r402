@@ -33,24 +33,8 @@ enum SettlementFault {
 
 struct EvmPrepared {
     tx: SignedTx,
-    validity: Validity,
-}
-
-struct Validity {
-    ledger_end: u64,
-    submission_bound: u64,
-    inclusive_submission_bound: bool,
+    valid_until: u64,
     expiry_error: ExactEvmError,
-}
-
-impl Validity {
-    const fn submission_expired(&self, now: u64) -> bool {
-        if self.inclusive_submission_bound {
-            now > self.submission_bound
-        } else {
-            now >= self.submission_bound
-        }
-    }
 }
 
 type Permit2SettleParams = (
@@ -104,26 +88,16 @@ fn hex_address(address: Address) -> String {
     address.to_string().to_ascii_lowercase()
 }
 
-fn validity(payload: &ExactEvmPayload) -> Validity {
+fn valid_until(payload: &ExactEvmPayload) -> (u64, ExactEvmError) {
     match payload {
-        ExactEvmPayload::Eip3009(payload) => {
-            let bound = payload.authorization.valid_before.saturating_to::<u64>();
-            Validity {
-                ledger_end: bound,
-                submission_bound: bound,
-                inclusive_submission_bound: false,
-                expiry_error: ExactEvmError::AuthorizationValidBefore,
-            }
-        }
-        ExactEvmPayload::Permit2(payload) => {
-            let deadline = payload.permit2_authorization.deadline;
-            Validity {
-                ledger_end: crate::permit2::valid_until(deadline),
-                submission_bound: crate::permit2::deadline(deadline),
-                inclusive_submission_bound: true,
-                expiry_error: ExactEvmError::Permit2DeadlineExpired,
-            }
-        }
+        ExactEvmPayload::Eip3009(payload) => (
+            payload.authorization.valid_before.saturating_to::<u64>(),
+            ExactEvmError::AuthorizationValidBefore,
+        ),
+        ExactEvmPayload::Permit2(payload) => (
+            crate::permit2::valid_until(payload.permit2_authorization.deadline),
+            ExactEvmError::Permit2DeadlineExpired,
+        ),
     }
 }
 
@@ -185,7 +159,7 @@ impl Settlement for ExactEvmFacilitator {
     ) -> Result<r402_core::time::UnixTime, Rejection> {
         let (_, payload, _) = payload_parts(request)?;
         Ok(r402_core::time::UnixTime::from_secs(
-            validity(&payload).ledger_end,
+            valid_until(&payload).0,
         ))
     }
 
@@ -252,13 +226,17 @@ impl Settlement for ExactEvmFacilitator {
                 .await?;
             let reference = TxRef::new(tx.hash().to_string())
                 .map_err(|_| Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference))?;
-            let validity = validity(&decoded.payload);
+            let (valid_until, expiry_error) = valid_until(&decoded.payload);
             Ok(Ok(Prepare::Transaction(Prepared::new(
                 Broadcast {
                     tx: reference,
                     payer: Some(payer.to_string()),
                 },
-                EvmPrepared { tx, validity },
+                EvmPrepared {
+                    tx,
+                    valid_until,
+                    expiry_error,
+                },
             ))))
         })
     }
@@ -272,8 +250,8 @@ impl Settlement for ExactEvmFacilitator {
             let Some(payload) = prepared.payload::<EvmPrepared>() else {
                 return Ok(Err(unexpected("prepared payload type is not exact EVM")));
             };
-            if payload.validity.submission_expired(ctx.now.as_secs()) {
-                return Ok(Err(Rejection::new(&payload.validity.expiry_error)));
+            if ctx.now.as_secs() >= payload.valid_until {
+                return Ok(Err(Rejection::new(&payload.expiry_error)));
             }
             let submitter = Arc::clone(&self.submitter);
             match submitter.send(&payload.tx, ctx).await? {
