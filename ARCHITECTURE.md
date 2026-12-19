@@ -253,6 +253,11 @@ simulation checks use that actual amount. A zero actual amount still must be wel
 facilitator, and correctly signed; it then returns `Prepare::NoCharge` without time-window, allowance, balance,
 nonce-bitmap or simulation checks, sends nothing and leaves the unordered nonce usable.
 
+Permit2 time bounds are inclusive: verification and submission accept `validAfter <= now <= deadline` and reject
+only after the deadline. `Settlement::valid_until` is therefore the first invalid instant (`deadline + 1`, saturating),
+so ledger retention covers the entire final valid second while still deriving exactly from the payment's validity
+window.
+
 Upto payments name one facilitator in `witness.facilitator`. `TxRequest.from` is the submitter's account-directed
 sending seam: `Some(account)` signs with exactly that pooled account and its own nonce sequence (an unknown account
 is a task fault before nonce allocation), while `None` keeps the exact scheme's round-robin pool selection. The upto

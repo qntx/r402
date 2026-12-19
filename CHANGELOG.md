@@ -108,7 +108,9 @@ The format is based on [Keep a Changelog]; this project follows
   flow, across the client, resource-server and facilitator roles. The
   facilitator enforces the signed maximum while settling the server-chosen
   actual amount, supports validated zero charges without a transaction,
-  sends from the witness-bound facilitator account, and proves the settled
+  honours inclusive Permit2 time bounds with ledger retention through the
+  final valid second, sends from the witness-bound facilitator account, and
+  proves the settled
   amount from the canonical proxy's strict receipt shape. EIP-3009 upto and
   gas-sponsoring extensions remain explicit later-lane non-goals and are
   rejected rather than silently executed through a fallback.

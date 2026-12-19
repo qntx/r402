@@ -32,7 +32,7 @@ use r402_core::BoxFuture;
 use r402_core::error::{Fault, FaultKind};
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::FacilitatorMechanism;
-use r402_core::time::UnixTime;
+use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::{DecodeError, Message as _, PaymentRequest};
 use r402_evm::client::{LocalSigner, Signer};
 use r402_evm::eip712::TypedData;
@@ -46,7 +46,7 @@ use r402_evm::verify::ChainConfig;
 use r402_evm::wire::{
     TokenPermissions, UptoPermit2Authorization, UptoPermit2Payload, UptoPermit2Witness,
 };
-use r402_testkit::differential::{ScriptedChain, Summary, run, scenarios, schedules};
+use r402_testkit::differential::{ScriptedChain, Summary, run_clocked, scenarios, schedules};
 use r402_testkit::fake::{ChainScript, ObserveStep, PrepareStep, SubmitStep};
 use serde_json::{Value, json};
 
@@ -84,10 +84,11 @@ struct EvmChainProvider {
     scripts: Vec<ChainScript>,
     payers: Vec<Address>,
     facilitator: Address,
+    clock: Arc<dyn Clock>,
     state: Mutex<ChainState>,
 }
 
-fn settle_amount_of_input(input: &Bytes) -> Option<U256> {
+fn settle_amount_and_deadline(input: &Bytes) -> Option<(U256, U256)> {
     type Params = (
         ((Address, U256), U256, U256),
         U256,
@@ -95,16 +96,27 @@ fn settle_amount_of_input(input: &Bytes) -> Option<U256> {
         (Address, Address, U256),
         Bytes,
     );
-    let (_, amount, _, _, _): Params = SolValue::abi_decode_params(input.get(4..)?).ok()?;
-    Some(amount)
+    let (((_, _), _, deadline), amount, _, _, _): Params =
+        SolValue::abi_decode_params(input.get(4..)?).ok()?;
+    Some((amount, deadline))
+}
+
+fn settle_amount_of_input(input: &Bytes) -> Option<U256> {
+    settle_amount_and_deadline(input).map(|(amount, _)| amount)
 }
 
 impl EvmChainProvider {
-    fn new(scripts: &[ChainScript], payers: Vec<Address>, facilitator: Address) -> Self {
+    fn new(
+        scripts: &[ChainScript],
+        payers: Vec<Address>,
+        facilitator: Address,
+        clock: Arc<dyn Clock>,
+    ) -> Self {
         Self {
             scripts: scripts.to_vec(),
             payers,
             facilitator,
+            clock,
             state: Mutex::new(ChainState::default()),
         }
     }
@@ -284,6 +296,12 @@ impl Provider for EvmChainProvider {
                 .iter()
                 .position(|payer| raw.windows(20).any(|w| w == payer.as_slice()))
                 .ok_or_else(Self::fault)?;
+            let input = upto_input_of_raw(raw);
+            if settle_amount_and_deadline(&input)
+                .is_some_and(|(_, deadline)| deadline < U256::from(self.clock.now().as_secs()))
+            {
+                return Ok(SendOutcome::Rejected(SendRejection::ReplacementUnderpriced));
+            }
             let mut state = self.state.lock().unwrap();
             let attempt = *state.submits.get(&payment).unwrap_or(&0);
             *state.submits.entry(payment).or_insert(0) += 1;
@@ -296,7 +314,6 @@ impl Provider for EvmChainProvider {
             match step {
                 SubmitStep::Accept => {
                     state.accepted += 1;
-                    let input = upto_input_of_raw(raw);
                     state.landed.insert(hash, (payment, input));
                     Ok(SendOutcome::Accepted)
                 }
@@ -305,7 +322,6 @@ impl Provider for EvmChainProvider {
                 }
                 SubmitStep::FaultLanded => {
                     state.accepted += 1;
-                    let input = upto_input_of_raw(raw);
                     state.landed.insert(hash, (payment, input));
                     Err(Self::fault())
                 }
@@ -358,7 +374,13 @@ fn facilitator_account() -> FacilitatorAccount {
 }
 
 impl EvmChain {
-    fn new(scripts: &[ChainScript]) -> Result<Self, DecodeError> {
+    #[allow(
+        clippy::needless_pass_by_value,
+        clippy::unnecessary_wraps,
+        clippy::panic_in_result_fn,
+        reason = "run_clocked requires this exact fallible constructor shape"
+    )]
+    fn new(scripts: &[ChainScript], clock: Arc<dyn Clock>) -> Result<Self, DecodeError> {
         let payers: Vec<_> = (0..scripts.len().max(1))
             .map(|i| payer_signer(i).address())
             .collect();
@@ -367,6 +389,7 @@ impl EvmChain {
             scripts,
             payers.clone(),
             account.address(),
+            clock,
         ));
         let submitter = AccountSubmitter::new(
             vec![account],
@@ -484,7 +507,7 @@ proptest! {
 
     #[test]
     fn upto_evm_driver_matches_the_model(scenario in scenarios(), schedule in schedules()) {
-        let summary = run(
+        let summary = run_clocked(
             &scenario,
             &schedule,
             |clock| MemoryLedger::new(1024, clock),

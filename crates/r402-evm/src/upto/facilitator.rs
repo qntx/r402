@@ -152,7 +152,8 @@ impl Settlement for UptoEvmFacilitator {
         request: &PaymentRequest,
     ) -> Result<r402_core::time::UnixTime, Rejection> {
         let (_, payload, _) = payload_parts(request)?;
-        Ok(r402_core::time::UnixTime::from_secs(deadline(&payload)))
+        Ok(r402_core::time::UnixTime::from_secs(deadline(&payload))
+            .saturating_add(std::time::Duration::from_secs(1)))
     }
 
     fn prepare<'a>(
@@ -358,7 +359,7 @@ mod tests {
                 PAYER.to_string().to_ascii_lowercase()
             )
         );
-        assert_eq!(facilitator.valid_until(&request).unwrap().as_secs(), 200);
+        assert_eq!(facilitator.valid_until(&request).unwrap().as_secs(), 201);
     }
 
     /// req: SCHEME-UPTO-EVM-072, SCHEME-UPTO-EVM-097, SCHEME-UPTO-EVM-098
