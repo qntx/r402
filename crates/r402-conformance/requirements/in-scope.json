@@ -5,7 +5,7 @@
  },
  "source": "x402-research/dossier/requirements.json",
  "generated_by": "crates/r402-conformance/vendor.py",
- "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-* except the transaction-proof section; SCHEME-EXACT-SVM-* (exact on Solana, r402-svm)",
+ "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-* except the transaction-proof section; SCHEME-EXACT-SVM-* (exact on Solana, r402-svm); SCHEME-UPTO-* (generic upto only); SCHEME-UPTO-EVM-* (upto on EVM; eip3009-only behaviour is lane S3-1c)",
  "exclusions": [
   {
    "file": "specs/schemes/exact/scheme_exact_evm.md",
@@ -11406,6 +11406,3949 @@
    "section": "Exact Payment Scheme for Solana Virtual Machine (SVM) (`exact`) > Duplicate Settlement Mitigation (RECOMMENDED) > Recommended Mitigation",
    "kind": "list",
    "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-001",
+   "dossier_id": "SCHEME-UPTO-001",
+   "area": "SCHEME-UPTO",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "`upto` cannot use `upfront` because the settled amount is known only after the route handler runs, so settlement cannot precede resource execution.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     17,
+     17
+    ]
+   },
+   "section": "Scheme: `upto` > Payment Flow",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-002",
+   "dossier_id": "SCHEME-UPTO-002",
+   "area": "SCHEME-UPTO",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The `upto` scheme MUST enforce the following properties across ALL network implementations:",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     21,
+     21
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST)",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-003",
+   "dossier_id": "SCHEME-UPTO-003",
+   "area": "SCHEME-UPTO",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Each authorization MUST be settled at most once.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     25,
+     25
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 1. Single-Use Authorization",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-004",
+   "dossier_id": "SCHEME-UPTO-004",
+   "area": "SCHEME-UPTO",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A nonzero settlement consumes the authorization and cannot be reused.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     25,
+     26
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 1. Single-Use Authorization",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-005",
+   "dossier_id": "SCHEME-UPTO-005",
+   "area": "SCHEME-UPTO",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Rationale: A successful nonzero settlement must have one payment outcome.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     29,
+     29
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 1. Single-Use Authorization",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-006",
+   "dossier_id": "SCHEME-UPTO-006",
+   "area": "SCHEME-UPTO",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Implementation: Each network-specific spec MUST define replay protection for nonzero settlements and document its zero-charge behavior.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     31,
+     32
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 1. Single-Use Authorization",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-007",
+   "dossier_id": "SCHEME-UPTO-007",
+   "area": "SCHEME-UPTO",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Each authorization MUST have explicit validity time constraints:",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     36,
+     36
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 2. Time-Bound Authorization",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-008",
+   "dossier_id": "SCHEME-UPTO-008",
+   "area": "SCHEME-UPTO",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Implementation: Each network-specific spec MUST define how these time bounds are enforced.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     42,
+     42
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 2. Time-Bound Authorization",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-009",
+   "dossier_id": "SCHEME-UPTO-009",
+   "area": "SCHEME-UPTO",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The authorization MUST cryptographically bind the recipient address.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     46,
+     46
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 3. Recipient Binding",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-010",
+   "dossier_id": "SCHEME-UPTO-010",
+   "area": "SCHEME-UPTO",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The server/facilitator cannot redirect funds to a different address than what the client signed.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     46,
+     46
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 3. Recipient Binding",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-011",
+   "dossier_id": "SCHEME-UPTO-011",
+   "area": "SCHEME-UPTO",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Implementation: Each network-specific spec MUST define how the recipient is bound.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     49,
+     49
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 3. Recipient Binding",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-012",
+   "dossier_id": "SCHEME-UPTO-012",
+   "area": "SCHEME-UPTO",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The settled amount MUST be less than or equal to the authorized maximum.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     53,
+     53
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 4. Maximum Amount Enforcement",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-013",
+   "dossier_id": "SCHEME-UPTO-013",
+   "area": "SCHEME-UPTO",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The settled `amount` MUST be `<=` the authorized maximum",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     55,
+     55
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 4. Maximum Amount Enforcement",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-014",
+   "dossier_id": "SCHEME-UPTO-014",
+   "area": "SCHEME-UPTO",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The settled `amount` MAY be `0` (no charge if no usage occurred)",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     56,
+     56
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 4. Maximum Amount Enforcement",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-015",
+   "dossier_id": "SCHEME-UPTO-015",
+   "area": "SCHEME-UPTO",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "At **verification** time, `amount` represents the **maximum** amount the client authorizes.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     62,
+     62
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 5. Phase-Dependent `amount` Semantics in `PaymentRequirements`",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-016",
+   "dossier_id": "SCHEME-UPTO-016",
+   "area": "SCHEME-UPTO",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "At **settlement** time, `amount` represents the **actual amount to settle**, which MUST be less than or equal to the previously authorized maximum.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     63,
+     63
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 5. Phase-Dependent `amount` Semantics in `PaymentRequirements`",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-017",
+   "dossier_id": "SCHEME-UPTO-017",
+   "area": "SCHEME-UPTO",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Rationale: Reusing the existing `PaymentRequirements` type for both phases keeps the protocol simple and avoids introducing settlement-specific message types.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     67,
+     67
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 5. Phase-Dependent `amount` Semantics in `PaymentRequirements`",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-018",
+   "dossier_id": "SCHEME-UPTO-018",
+   "area": "SCHEME-UPTO",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "The `amount` field naturally maps to \"how much\" in both contexts — \"how much is authorized\" at verification time and \"how much to charge\" at settlement time.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     67,
+     67
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 5. Phase-Dependent `amount` Semantics in `PaymentRequirements`",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-019",
+   "dossier_id": "SCHEME-UPTO-019",
+   "area": "SCHEME-UPTO",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Implementation: The resource server MUST set the `amount` field in the `PaymentRequirements` passed to the facilitator's settle endpoint to the desired settlement amount.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     68,
+     68
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 5. Phase-Dependent `amount` Semantics in `PaymentRequirements`",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-020",
+   "dossier_id": "SCHEME-UPTO-020",
+   "area": "SCHEME-UPTO",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "facilitator"
+   ],
+   "quote": "The facilitator MUST verify that this amount does not exceed the authorized maximum from the client's signed authorization.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     68,
+     68
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 5. Phase-Dependent `amount` Semantics in `PaymentRequirements`",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-021",
+   "dossier_id": "SCHEME-UPTO-021",
+   "area": "SCHEME-UPTO",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "facilitator"
+   ],
+   "quote": "**Critically, the facilitator MUST re-verify the client's signature using the signed maximum, not the settlement-time `requirements.amount`.** See the network-specific specs (e.g., [`scheme_upto_evm.md`](./scheme_upto_evm.md)) for the exact procedure.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     68,
+     68
+    ]
+   },
+   "section": "Scheme: `upto` > Core Properties (MUST) > 5. Phase-Dependent `amount` Semantics in `PaymentRequirements`",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-022",
+   "dossier_id": "SCHEME-UPTO-022",
+   "area": "SCHEME-UPTO",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Servers SHOULD bound unpaid exposure, re-verify immediately before expensive or irreversible work, and settle as soon as the charge is known.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     81,
+     82
+    ]
+   },
+   "section": "Scheme: `upto` > Delivery-Before-Settlement Risk",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-023",
+   "dossier_id": "SCHEME-UPTO-023",
+   "area": "SCHEME-UPTO",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Network-specific settle-time checks and simulations remain mandatory but cannot eliminate state changes that occur after verification.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto.md",
+    "lines": [
+     82,
+     83
+    ]
+   },
+   "section": "Scheme: `upto` > Delivery-Before-Settlement Risk",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-001",
+   "dossier_id": "SCHEME-UPTO-EVM-001",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "It is required for the EIP-3009 path: servers MUST publish `assetTransferMethod: \"eip3009\"`, and clients MUST echo it in `accepted.extra`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     15,
+     16
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Summary",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-002",
+   "dossier_id": "SCHEME-UPTO-EVM-002",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "A facilitator MUST reject an unknown or unimplemented `assetTransferMethod` with `invalid_upto_evm_unsupported_asset_transfer_method`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     18,
+     19
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Summary",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-003",
+   "dossier_id": "SCHEME-UPTO-EVM-003",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "It MUST NOT fall back to another method.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     19,
+     19
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Summary",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-004",
+   "dossier_id": "SCHEME-UPTO-EVM-004",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "`extra.paymentFlow` MAY be omitted or set to `\"authorization\"`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     22,
+     23
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Summary",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-005",
+   "dossier_id": "SCHEME-UPTO-EVM-005",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "`transferWithAuthorization` MUST NOT be used for this flow.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     44,
+     44
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009`",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-006",
+   "dossier_id": "SCHEME-UPTO-EVM-006",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "`extra` MUST contain `assetTransferMethod: \"eip3009\"`, the token's EIP-712 domain `name` and `version`, and `facilitatorAddress`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     79,
+     80
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-007",
+   "dossier_id": "SCHEME-UPTO-EVM-007",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "The address MUST remain able to submit transactions until `authorization.validBefore`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     82,
+     83
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-008",
+   "dossier_id": "SCHEME-UPTO-EVM-008",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`signature`: the client's `ReceiveWithAuthorization` signature.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     87,
+     87
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-009",
+   "dossier_id": "SCHEME-UPTO-EVM-009",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "EOA signatures use the 65-byte `r || s || v` encoding; deployed contract-wallet signatures use the token-specific bytes encoding.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     87,
+     89
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-010",
+   "dossier_id": "SCHEME-UPTO-EVM-010",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "ERC-6492 envelopes, undeployed counterfactual wallets, and 64-byte EIP-2098 EOA signatures are not supported;",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     89,
+     90
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-011",
+   "dossier_id": "SCHEME-UPTO-EVM-011",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`authorization`: the standard EIP-3009 authorization;",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     91,
+     91
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-012",
+   "dossier_id": "SCHEME-UPTO-EVM-012",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`salt`: a fresh random 32-byte value committed through the nonce.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     92,
+     92
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-013",
+   "dossier_id": "SCHEME-UPTO-EVM-013",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "`authorization.to` MUST equal the canonical `x402UptoERC3009Proxy`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     135,
+     135
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-014",
+   "dossier_id": "SCHEME-UPTO-EVM-014",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "`authorization.value` MUST equal the maximum `PaymentRequirements.amount`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     136,
+     136
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-015",
+   "dossier_id": "SCHEME-UPTO-EVM-015",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "`salt` MUST be a fresh random 32-byte value.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     137,
+     137
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-016",
+   "dossier_id": "SCHEME-UPTO-EVM-016",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "client"
+   ],
+   "quote": "`authorization.validAfter` and `authorization.validBefore` follow the same client conventions as the Permit2 path: clients MAY set `validAfter` slightly in the past to tolerate clock skew, and SHOULD set `validBefore` to the signing time plus `maxTimeoutSeconds`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     138,
+     140
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-017",
+   "dossier_id": "SCHEME-UPTO-EVM-017",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "`authorization.nonce` MUST equal:",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     141,
+     141
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 1: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-018",
+   "dossier_id": "SCHEME-UPTO-EVM-018",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The verifier MUST execute these checks in order:",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     172,
+     172
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-019",
+   "dossier_id": "SCHEME-UPTO-EVM-019",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "validate the payload shape and that `accepted.extra.assetTransferMethod` is `\"eip3009\"`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     174,
+     174
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-020",
+   "dossier_id": "SCHEME-UPTO-EVM-020",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Reject an ERC-6492 envelope or an undeployed payer.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     174,
+     175
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-021",
+   "dossier_id": "SCHEME-UPTO-EVM-021",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "When the payer has no code, require a 65-byte `r || s || v` signature and reject a 64-byte EIP-2098 signature.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     175,
+     176
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-022",
+   "dossier_id": "SCHEME-UPTO-EVM-022",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "client"
+   ],
+   "quote": "A deployed contract wallet MAY use arbitrary signature bytes accepted by its ERC-1271 implementation;",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     176,
+     177
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-023",
+   "dossier_id": "SCHEME-UPTO-EVM-023",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "verify that `extra.facilitatorAddress` is one of the facilitator's own submitter addresses.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     178,
+     178
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-024",
+   "dossier_id": "SCHEME-UPTO-EVM-024",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Otherwise `/verify` would pass and `/settle` would fail after the server delivered work.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     179,
+     179
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-025",
+   "dossier_id": "SCHEME-UPTO-EVM-025",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Reject with `invalid_upto_evm_eip3009_facilitator_mismatch`;",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     179,
+     180
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-026",
+   "dossier_id": "SCHEME-UPTO-EVM-026",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "verify the network, and that `authorization.to` equals the canonical `x402UptoERC3009Proxy` and `authorization.value` equals `PaymentRequirements.amount`;",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     181,
+     182
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-027",
+   "dossier_id": "SCHEME-UPTO-EVM-027",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "recompute the nonce commitment from the network chain ID, `PaymentRequirements.asset`, `PaymentRequirements.payTo`, `extra.facilitatorAddress`, and `payload.salt`, and require it to equal `authorization.nonce`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     183,
+     185
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-028",
+   "dossier_id": "SCHEME-UPTO-EVM-028",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Reject with `invalid_upto_evm_eip3009_nonce_mismatch`;",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     185,
+     185
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-029",
+   "dossier_id": "SCHEME-UPTO-EVM-029",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "validate the EIP-712 `ReceiveWithAuthorization` signature against the token domain built from `extra.name`, `extra.version`, the chain ID, and `PaymentRequirements.asset`;",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     186,
+     187
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-030",
+   "dossier_id": "SCHEME-UPTO-EVM-030",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "verify `authorization.validAfter < now < authorization.validBefore` and that the authorization is unused.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     188,
+     189
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-031",
+   "dossier_id": "SCHEME-UPTO-EVM-031",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Both ERC-3009 bounds are exclusive, which differs from the inclusive Permit2 bounds;",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     189,
+     189
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-032",
+   "dossier_id": "SCHEME-UPTO-EVM-032",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "verify the client balance covers the full signed maximum; and",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     190,
+     190
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-033",
+   "dossier_id": "SCHEME-UPTO-EVM-033",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "simulate `x402UptoERC3009Proxy.settle` from `extra.facilitatorAddress` with `amount` equal to `authorization.value`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     191,
+     192
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-034",
+   "dossier_id": "SCHEME-UPTO-EVM-034",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client"
+   ],
+   "quote": "The client must still hold the entire maximum, since every settlement pulls `authorization.value` before paying and refunding.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     195,
+     196
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-035",
+   "dossier_id": "SCHEME-UPTO-EVM-035",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "When the expected charge is already known and is below that maximum, the verifier SHOULD also simulate `settle` with that charge so the refund transfer is included.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     196,
+     198
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 2: Verification Logic",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-036",
+   "dossier_id": "SCHEME-UPTO-EVM-036",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST NOT",
+   "keyword_as_written": "MUST NOT",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "`/settle` is stateless and its `paymentRequirements` are untrusted, so the facilitator MUST NOT rely on an earlier `/verify` result.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     204,
+     205
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-037",
+   "dossier_id": "SCHEME-UPTO-EVM-037",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The facilitator MUST first repeat Phase 2 steps 1–6 with two settle-time differences:",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     207,
+     207
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-038",
+   "dossier_id": "SCHEME-UPTO-EVM-038",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "verify the signature over the signed `authorization.value`, not the settle-time `PaymentRequirements.amount`; and",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     209,
+     210
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-039",
+   "dossier_id": "SCHEME-UPTO-EVM-039",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "instead of requiring `authorization.value == PaymentRequirements.amount`, require `PaymentRequirements.amount <= authorization.value`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     211,
+     212
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-040",
+   "dossier_id": "SCHEME-UPTO-EVM-040",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Reject a larger amount with `invalid_upto_evm_payload_settlement_exceeds_amount`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     212,
+     213
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-041",
+   "dossier_id": "SCHEME-UPTO-EVM-041",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Zero settlement.** When `PaymentRequirements.amount` is `0`, the facilitator MUST still complete Phase 2 steps 1–5, which validate the payload, facilitator binding, nonce, and signature.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     215,
+     216
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-042",
+   "dossier_id": "SCHEME-UPTO-EVM-042",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Nonzero settlement.** When the amount is greater than zero, the facilitator MUST also:",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     223,
+     223
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-043",
+   "dossier_id": "SCHEME-UPTO-EVM-043",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "re-check the client balance covers `authorization.value`;",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     225,
+     225
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-044",
+   "dossier_id": "SCHEME-UPTO-EVM-044",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "simulate `x402UptoERC3009Proxy.settle` with `PaymentRequirements.amount` before broadcast.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     226,
+     226
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-045",
+   "dossier_id": "SCHEME-UPTO-EVM-045",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "never",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "A verify-time simulation of the full maximum never refunds, so it cannot show that the unused amount can be transferred back to `authorization.from`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     226,
+     228
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-046",
+   "dossier_id": "SCHEME-UPTO-EVM-046",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "is required",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "This simulation is required whenever the transaction will be broadcast, including when the charge equals the signed maximum;",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     228,
+     229
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-047",
+   "dossier_id": "SCHEME-UPTO-EVM-047",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "wait for onchain confirmation, and return `success: true` only after the receipt shows the transaction succeeded.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     246,
+     247
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-048",
+   "dossier_id": "SCHEME-UPTO-EVM-048",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "A reverted transaction MUST return `success: false` with `invalid_transaction_state`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     247,
+     248
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-049",
+   "dossier_id": "SCHEME-UPTO-EVM-049",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "If the transaction broadcasts but its confirmation cannot be established (for example, a node or RPC error or a timeout while waiting for the receipt), the facilitator MAY return `settlement_pending` (see [§9 Error Handling](../../x402-specification-v2.md#9-error-handling)) with the broadcast transaction hash in `transaction`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     250,
+     253
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-050",
+   "dossier_id": "SCHEME-UPTO-EVM-050",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Each of those three token movements must deliver the exact amount.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     258,
+     258
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Phase 3: Settlement Logic",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-051",
+   "dossier_id": "SCHEME-UPTO-EVM-051",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client"
+   ],
+   "quote": "The proxy does not execute ERC-6492 preparation calls, so the payer wallet must already be deployed.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     273,
+     273
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Token Compatibility",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-052",
+   "dossier_id": "SCHEME-UPTO-EVM-052",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Verifiers must reject these unsupported formats before a server delivers work.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     275,
+     275
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Token Compatibility",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-053",
+   "dossier_id": "SCHEME-UPTO-EVM-053",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "After a successful settlement, the proxy balance MUST equal its balance before receiving the authorization, so a settlement cannot spend a balance that was already on the proxy.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     279,
+     281
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Token Compatibility",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-054",
+   "dossier_id": "SCHEME-UPTO-EVM-054",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A supported token MUST enforce that a `receiveWithAuthorization` caller equals the authorization's `to` address.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     283,
+     284
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Token Compatibility",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-055",
+   "dossier_id": "SCHEME-UPTO-EVM-055",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Before supporting an asset, a facilitator MUST simulate a valid authorization from a caller other than `authorization.to` and confirm that it reverts.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     284,
+     285
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Token Compatibility",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-056",
+   "dossier_id": "SCHEME-UPTO-EVM-056",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "The proxy cannot determine this property generically from the token interface.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     285,
+     286
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 1. AssetTransferMethod: `EIP-3009` > Token Compatibility",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-057",
+   "dossier_id": "SCHEME-UPTO-EVM-057",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "_Prerequisite:_ User must have Native Gas currency.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     304,
+     304
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option A: Direct User Approval (Standard)",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-058",
+   "dossier_id": "SCHEME-UPTO-EVM-058",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "_Prerequisite:_ Server supports this extension.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     310,
+     310
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option B: Sponsored ERC20 Approval (Extension: [`erc20ApprovalGasSponsoring`](../../extensions/erc20_gas_sponsoring.md))",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-059",
+   "dossier_id": "SCHEME-UPTO-EVM-059",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "_Flow:_ Facilitator batches the following transactions: `from.transfer(gas_amount)` -> `ERC20.approve(Permit2)` -> `settle`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     311,
+     311
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option B: Sponsored ERC20 Approval (Extension: [`erc20ApprovalGasSponsoring`](../../extensions/erc20_gas_sponsoring.md))",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-060",
+   "dossier_id": "SCHEME-UPTO-EVM-060",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "_Prerequisite:_ Token supports EIP-2612.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     317,
+     317
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option C: EIP2612 Permit (Extension: [`eip2612GasSponsoring`](../../extensions/eip2612_gas_sponsoring.md))",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-061",
+   "dossier_id": "SCHEME-UPTO-EVM-061",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "_Flow:_ Facilitator calls `x402UptoPermit2Proxy.settleWithPermit()`",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     318,
+     318
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 1: One-Time Gas Approval > Option C: EIP2612 Permit (Extension: [`eip2612GasSponsoring`](../../extensions/eip2612_gas_sponsoring.md))",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-062",
+   "dossier_id": "SCHEME-UPTO-EVM-062",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client"
+   ],
+   "quote": "The `payload` field must contain:",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     322,
+     322
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-063",
+   "dossier_id": "SCHEME-UPTO-EVM-063",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`signature`: The signature for `permitWitnessTransferFrom`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     324,
+     324
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-064",
+   "dossier_id": "SCHEME-UPTO-EVM-064",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`permit2Authorization`: Parameters to reconstruct the message.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     325,
+     325
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-065",
+   "dossier_id": "SCHEME-UPTO-EVM-065",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "facilitator"
+   ],
+   "quote": "The client MUST include this `facilitatorAddress` in the `permit2Authorization.witness.facilitator` field when constructing the payment signature.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     331,
+     331
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 2: `PAYMENT-SIGNATURE` Header Payload",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-066",
+   "dossier_id": "SCHEME-UPTO-EVM-066",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The verifier must execute these checks in order:",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     409,
+     409
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-067",
+   "dossier_id": "SCHEME-UPTO-EVM-067",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** `permit2Authorization.spender` equals the canonical `x402UptoPermit2Proxy`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     411,
+     411
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-068",
+   "dossier_id": "SCHEME-UPTO-EVM-068",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Reject with `invalid_permit2_spender`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     411,
+     412
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-069",
+   "dossier_id": "SCHEME-UPTO-EVM-069",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** `permit2Authorization.witness.to` equals `payTo`, compared as addresses (case-insensitive).",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     414,
+     415
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-070",
+   "dossier_id": "SCHEME-UPTO-EVM-070",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Reject with `invalid_permit2_recipient_mismatch`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     415,
+     415
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-071",
+   "dossier_id": "SCHEME-UPTO-EVM-071",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** `permit2Authorization.witness.facilitator` is one of the facilitator's own submitter addresses.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     417,
+     418
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-072",
+   "dossier_id": "SCHEME-UPTO-EVM-072",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The proxy reverts when `msg.sender` is not `witness.facilitator`, so without this check `/verify` passes and the failure appears only at settlement, after the resource has been delivered.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     418,
+     420
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-073",
+   "dossier_id": "SCHEME-UPTO-EVM-073",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Reject with `upto_facilitator_mismatch`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     420,
+     420
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-074",
+   "dossier_id": "SCHEME-UPTO-EVM-074",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** `payload.signature` is valid and recovers to the `permit2Authorization.from`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     422,
+     422
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-075",
+   "dossier_id": "SCHEME-UPTO-EVM-075",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Note that `extra` must be converted to its ABI encoded version.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     424,
+     424
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-076",
+   "dossier_id": "SCHEME-UPTO-EVM-076",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Verify** that the `client` has enabled the Permit2 approval.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     426,
+     426
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-077",
+   "dossier_id": "SCHEME-UPTO-EVM-077",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Check for **Sponsored ERC20 Approval** (Extension): Refers to [`erc20ApprovalGasSponsoring`](../../extensions/erc20_gas_sponsoring.md).",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     429,
+     429
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-078",
+   "dossier_id": "SCHEME-UPTO-EVM-078",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Check for **EIP2612 Permit** (Extension): Refers to [`eip2612GasSponsoring`](../../extensions/eip2612_gas_sponsoring.md).",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     430,
+     430
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-079",
+   "dossier_id": "SCHEME-UPTO-EVM-079",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**If neither exists:** Return `412 Precondition Failed` (Error Code: `PERMIT2_ALLOWANCE_REQUIRED`).",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     431,
+     431
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-080",
+   "dossier_id": "SCHEME-UPTO-EVM-080",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "is required",
+   "roles": [
+    "client"
+   ],
+   "quote": "This signals the client that a one-time Direct Approval transaction is required before retrying.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     431,
+     431
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-081",
+   "dossier_id": "SCHEME-UPTO-EVM-081",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Verify** the `client` has sufficient balance of the `asset` to cover `amount`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     433,
+     433
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-082",
+   "dossier_id": "SCHEME-UPTO-EVM-082",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** the `permit2Authorization.permitted.amount` equals the `amount` from requirements.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     435,
+     435
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-083",
+   "dossier_id": "SCHEME-UPTO-EVM-083",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** `witness.validAfter <= now <= deadline`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     439,
+     439
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-084",
+   "dossier_id": "SCHEME-UPTO-EVM-084",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The Permit2 lower bound and signature deadline are both inclusive.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     439,
+     440
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-085",
+   "dossier_id": "SCHEME-UPTO-EVM-085",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** the Token and Network match the requirement.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     442,
+     442
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-086",
+   "dossier_id": "SCHEME-UPTO-EVM-086",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "_Standard:_ Simulate `x402UptoPermit2Proxy.settle` with the full `amount` (worst case).",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     446,
+     446
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-087",
+   "dossier_id": "SCHEME-UPTO-EVM-087",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "_With \"Sponsored ERC20 Approval\" (Extension):_ Simulate batch `transfer` -> `approve` -> `settle`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     447,
+     447
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-088",
+   "dossier_id": "SCHEME-UPTO-EVM-088",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "_With \"EIP2612 Permit\" (Extension):_ Simulate `x402UptoPermit2Proxy.settleWithPermit`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     448,
+     448
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 3: Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-089",
+   "dossier_id": "SCHEME-UPTO-EVM-089",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The settled `amount` MUST be `<=` the authorized maximum",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     458,
+     458
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-090",
+   "dossier_id": "SCHEME-UPTO-EVM-090",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The settled `amount` MAY be `0` (no charge if no usage occurred)",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     459,
+     459
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-091",
+   "dossier_id": "SCHEME-UPTO-EVM-091",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "The settled `amount` is determined by the resource server, not the client",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     460,
+     460
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-092",
+   "dossier_id": "SCHEME-UPTO-EVM-092",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "facilitator"
+   ],
+   "quote": "Before executing an on-chain settlement, the facilitator MUST re-verify the client's signature.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     464,
+     464
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic > Settle-Time Verification",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-093",
+   "dossier_id": "SCHEME-UPTO-EVM-093",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The facilitator MUST handle this case as follows:",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     466,
+     466
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic > Settle-Time Verification",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-094",
+   "dossier_id": "SCHEME-UPTO-EVM-094",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Verify the signature against `permitted.amount`** — When re-verifying the client's signature at settle time, use `permit2Authorization.permitted.amount` (the ceiling from the signed payload), NOT `paymentRequirements.amount` (the actual settlement amount).",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     468,
+     468
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic > Settle-Time Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-095",
+   "dossier_id": "SCHEME-UPTO-EVM-095",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "The client signed for the ceiling; comparing against the metered amount would always fail for partial settlements.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     468,
+     468
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic > Settle-Time Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-096",
+   "dossier_id": "SCHEME-UPTO-EVM-096",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "must not",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Validate** `paymentRequirements.amount <= permit2Authorization.permitted.amount` — The actual settlement amount must not exceed the authorized maximum.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     470,
+     470
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic > Settle-Time Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-097",
+   "dossier_id": "SCHEME-UPTO-EVM-097",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Execute the on-chain transfer for `paymentRequirements.amount`** — The `x402UptoPermit2Proxy.settle` call uses the actual settlement amount, not the ceiling.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     472,
+     472
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic > Settle-Time Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-098",
+   "dossier_id": "SCHEME-UPTO-EVM-098",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Standard Settlement:** Call `x402UptoPermit2Proxy.settle(permit, actualAmount, owner, witness, signature)` where `actualAmount <= permit.permitted.amount`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     506,
+     507
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic > Settle-Time Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-099",
+   "dossier_id": "SCHEME-UPTO-EVM-099",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**With Sponsored ERC20 Approval (Extension):** If `erc20ApprovalGasSponsoring` is used, the facilitator must construct a batched transaction that executes the sponsored `ERC20.approve` call strictly before the `x402UptoPermit2Proxy.settle` call.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     509,
+     510
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic > Settle-Time Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-100",
+   "dossier_id": "SCHEME-UPTO-EVM-100",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**With EIP-2612 Permit (Extension):** If `eip2612GasSponsoring` is used, call `x402UptoPermit2Proxy.settleWithPermit`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     512,
+     513
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic > Settle-Time Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-101",
+   "dossier_id": "SCHEME-UPTO-EVM-101",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "is required",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Zero Settlement:** If the settled `amount = 0`, no onchain transaction is required.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     515,
+     516
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic > Settle-Time Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-102",
+   "dossier_id": "SCHEME-UPTO-EVM-102",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The authorization remains unconsumed until its deadline.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     516,
+     517
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic > Settle-Time Verification",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-103",
+   "dossier_id": "SCHEME-UPTO-EVM-103",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "If the settlement transaction broadcasts successfully but its confirmation cannot be established (e.g. a node/RPC error or timeout while waiting for the receipt), the facilitator MAY return `settlement_pending` (see [§9 Error Handling](../../x402-specification-v2.md#9-error-handling)) with the broadcast transaction hash in `transaction`, so the caller can reconcile on chain before retrying.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     519,
+     519
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 2. AssetTransferMethod: `Permit2` > Phase 4: Settlement Logic > Settle-Time Verification",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-104",
+   "dossier_id": "SCHEME-UPTO-EVM-104",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "| `scheme` | `string` | Required | Must be `\"upto\"` |",
+   "statement": "`scheme` (`string`) is Required",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     541,
+     541
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 3. PaymentRequirements Schema",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-105",
+   "dossier_id": "SCHEME-UPTO-EVM-105",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "| `network` | `string` | Required | Blockchain network identifier in CAIP-2 format (e.g., \"eip155:84532\") |",
+   "statement": "`network` (`string`) is Required",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     542,
+     542
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 3. PaymentRequirements Schema",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-106",
+   "dossier_id": "SCHEME-UPTO-EVM-106",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "| `amount` | `string` | Required | Phase-dependent: maximum amount at verification, actual amount at settlement |",
+   "statement": "`amount` (`string`) is Required",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     543,
+     543
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 3. PaymentRequirements Schema",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-107",
+   "dossier_id": "SCHEME-UPTO-EVM-107",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "| `asset` | `string` | Required | Token contract address |",
+   "statement": "`asset` (`string`) is Required",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     544,
+     544
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 3. PaymentRequirements Schema",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-108",
+   "dossier_id": "SCHEME-UPTO-EVM-108",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "| `payTo` | `string` | Required | Recipient wallet address |",
+   "statement": "`payTo` (`string`) is Required",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     545,
+     545
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 3. PaymentRequirements Schema",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-109",
+   "dossier_id": "SCHEME-UPTO-EVM-109",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "| `maxTimeoutSeconds` | `number` | Required | Maximum time allowed for payment completion |",
+   "statement": "`maxTimeoutSeconds` (`number`) is Required",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     546,
+     546
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 3. PaymentRequirements Schema",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-110",
+   "dossier_id": "SCHEME-UPTO-EVM-110",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| `extra` | `object` | Required | Method-specific fields, including `facilitatorAddress` |",
+   "statement": "`extra` (`object`) is Required",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     547,
+     547
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 3. PaymentRequirements Schema",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-111",
+   "dossier_id": "SCHEME-UPTO-EVM-111",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "**`eip3009`**: `extra` MUST contain `assetTransferMethod: \"eip3009\"` and the token-domain `name` and `version`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     551,
+     552
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 3. PaymentRequirements Schema",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-112",
+   "dossier_id": "SCHEME-UPTO-EVM-112",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "**`permit2`**: `assetTransferMethod` is optional and defaults to `\"permit2\"` when omitted.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     553,
+     553
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 3. PaymentRequirements Schema",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-113",
+   "dossier_id": "SCHEME-UPTO-EVM-113",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "are required",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "`name` and `version` are required when the EIP-2612 gas-sponsoring extension is used.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     553,
+     554
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 3. PaymentRequirements Schema",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-114",
+   "dossier_id": "SCHEME-UPTO-EVM-114",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MAY",
+   "keyword_as_written": "MAY",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "**`paymentFlow`**: MAY be omitted or set to `\"authorization\"` for either method.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     555,
+     555
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 3. PaymentRequirements Schema",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-115",
+   "dossier_id": "SCHEME-UPTO-EVM-115",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "> **Note**: In the `upto` scheme, the `amount` field of `PaymentRequirements` is phase-dependent for server-to-facilitator communication: > > - At _verification_ time, `amount` represents the **maximum** amount the client authorizes. > - At _settlement_ time, `amount` represents the **actual amount to settle**, which MUST be less than or equal to the previously authorized maximum. > > The actual settled amount is communicated by the resource server to the facilitator via the `amount` field in the settlement-time payment requirements.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     557,
+     562
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 3. PaymentRequirements Schema",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-116",
+   "dossier_id": "SCHEME-UPTO-EVM-116",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| `success` | `boolean` | Required | Indicates whether the payment settlement was successful |",
+   "statement": "`success` (`boolean`) is Required",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     572,
+     572
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 4. SettlementResponse Schema Extension",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-117",
+   "dossier_id": "SCHEME-UPTO-EVM-117",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| `errorReason` | `string` | Optional | Error reason if settlement failed (omitted if successful) |",
+   "statement": "`errorReason` (`string`) is Optional",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     573,
+     573
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 4. SettlementResponse Schema Extension",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-118",
+   "dossier_id": "SCHEME-UPTO-EVM-118",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "OPTIONAL (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "| `payer` | `string` | Optional | Address of the payer's wallet |",
+   "statement": "`payer` (`string`) is Optional",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     574,
+     574
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 4. SettlementResponse Schema Extension",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-119",
+   "dossier_id": "SCHEME-UPTO-EVM-119",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| `transaction` | `string` | Required | Blockchain transaction hash (empty string if $0 settlement) |",
+   "statement": "`transaction` (`string`) is Required",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     575,
+     575
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 4. SettlementResponse Schema Extension",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-120",
+   "dossier_id": "SCHEME-UPTO-EVM-120",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| `network` | `string` | Required | Blockchain network identifier in CAIP-2 format |",
+   "statement": "`network` (`string`) is Required",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     576,
+     576
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 4. SettlementResponse Schema Extension",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-121",
+   "dossier_id": "SCHEME-UPTO-EVM-121",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "REQUIRED (table)",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "| `amount` | `string` | Required | Actual amount charged in atomic token units (may be 0) |",
+   "statement": "`amount` (`string`) is Required",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     577,
+     577
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 4. SettlementResponse Schema Extension",
+   "kind": "field",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-122",
+   "dossier_id": "SCHEME-UPTO-EVM-122",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**`invalid_upto_evm_payload_settlement_exceeds_amount`**: Attempted to settle for more than the authorized `amount`",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     589,
+     589
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 5. Error Codes > Scheme-Specific Error Code",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-123",
+   "dossier_id": "SCHEME-UPTO-EVM-123",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**`invalid_upto_evm_unsupported_asset_transfer_method`**: `extra.assetTransferMethod` is unknown or not implemented by the facilitator",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     590,
+     590
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 5. Error Codes > Scheme-Specific Error Code",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-124",
+   "dossier_id": "SCHEME-UPTO-EVM-124",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**`invalid_upto_evm_eip3009_nonce_mismatch`**: EIP-3009 nonce does not commit to the requirements' `payTo`, `facilitatorAddress`, and the payload `salt`",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     591,
+     591
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 5. Error Codes > Scheme-Specific Error Code",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-125",
+   "dossier_id": "SCHEME-UPTO-EVM-125",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**`invalid_upto_evm_eip3009_facilitator_mismatch`**: `extra.facilitatorAddress` is not one of the facilitator's own submitter addresses",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     592,
+     592
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 5. Error Codes > Scheme-Specific Error Code",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-126",
+   "dossier_id": "SCHEME-UPTO-EVM-126",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**`invalid_upto_evm_eip3009_erc6492_unsupported`**: EIP-3009 signature is an unsupported ERC-6492 envelope",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     593,
+     593
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 5. Error Codes > Scheme-Specific Error Code",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-127",
+   "dossier_id": "SCHEME-UPTO-EVM-127",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**`invalid_upto_evm_eip3009_compact_signature_unsupported`**: EIP-3009 EOA signature uses the unsupported 64-byte EIP-2098 representation",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     594,
+     594
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > 5. Error Codes > Scheme-Specific Error Code",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-128",
+   "dossier_id": "SCHEME-UPTO-EVM-128",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "should",
+   "roles": [
+    "client"
+   ],
+   "quote": "**Maximum Amount Authorization**: Clients should carefully consider the `amount` they authorize.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     619,
+     619
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-129",
+   "dossier_id": "SCHEME-UPTO-EVM-129",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "While servers can only charge up to this amount, clients bear the risk of the full amount being charged.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     619,
+     619
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-130",
+   "dossier_id": "SCHEME-UPTO-EVM-130",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "**Server Trust**: The `upto` scheme requires clients to trust that servers will charge fair amounts based on actual usage.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     621,
+     621
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-131",
+   "dossier_id": "SCHEME-UPTO-EVM-131",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Malicious servers could charge up to `amount` regardless of actual usage.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     621,
+     621
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-132",
+   "dossier_id": "SCHEME-UPTO-EVM-132",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**Signature Reuse Prevention**: Permit2 and EIP-3009 consume their signed nonces.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     623,
+     623
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-133",
+   "dossier_id": "SCHEME-UPTO-EVM-133",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Each authorization can only be settled once.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     623,
+     623
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-134",
+   "dossier_id": "SCHEME-UPTO-EVM-134",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**Time Constraints**: Authorizations have explicit validity bounds to limit their lifetime and reduce exposure.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     625,
+     625
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-135",
+   "dossier_id": "SCHEME-UPTO-EVM-135",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "facilitator"
+   ],
+   "quote": "**Zero Settlement**: A zero-charge EIP-3009 outcome sends no transaction and leaves the authorization usable by the bound facilitator until `validBefore`, unless the payer cancels it through a token-supported `cancelAuthorization` path.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     627,
+     629
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-136",
+   "dossier_id": "SCHEME-UPTO-EVM-136",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients bound that exposure by setting `validBefore` to the signing time plus `maxTimeoutSeconds`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     629,
+     630
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-137",
+   "dossier_id": "SCHEME-UPTO-EVM-137",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**EIP-3009 Full-Balance Requirement**: EIP-3009 settlement temporarily pulls the maximum and refunds the unused amount.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     632,
+     633
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-138",
+   "dossier_id": "SCHEME-UPTO-EVM-138",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client"
+   ],
+   "quote": "The client must retain the full maximum until settlement, and both outgoing transfers must succeed atomically.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     633,
+     634
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-139",
+   "dossier_id": "SCHEME-UPTO-EVM-139",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Concurrent outstanding authorizations therefore require enough available balance to cover their aggregate maxima even when the expected charges are much smaller.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     634,
+     636
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-140",
+   "dossier_id": "SCHEME-UPTO-EVM-140",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "should",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Servers should use the shortest `maxTimeoutSeconds` that accommodates request execution, confirmation, and bounded retries, and should settle promptly after each request instead of delaying for long batching windows.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     636,
+     638
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-141",
+   "dossier_id": "SCHEME-UPTO-EVM-141",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "should",
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients that need to reuse the unused maximum immediately should prefer the Permit2 path, which transfers only the actual charge.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     638,
+     639
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-142",
+   "dossier_id": "SCHEME-UPTO-EVM-142",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**Bound Settlement Authority**: The EIP-3009 path is not an arbitrary-relayer design.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     641,
+     641
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-143",
+   "dossier_id": "SCHEME-UPTO-EVM-143",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Only the `extra.facilitatorAddress` committed through the nonce may select the actual charge.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     641,
+     642
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-144",
+   "dossier_id": "SCHEME-UPTO-EVM-144",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "That address has the same ability as the Permit2 facilitator to charge any amount up to the signed maximum.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     642,
+     643
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-145",
+   "dossier_id": "SCHEME-UPTO-EVM-145",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Signing-Surface Disclosure**: The standard EIP-3009 typed-data message displays the proxy address and opaque nonce, not the committed `payTo` or `facilitatorAddress`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     645,
+     646
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-146",
+   "dossier_id": "SCHEME-UPTO-EVM-146",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "client"
+   ],
+   "quote": "A client or wallet MUST recompute the nonce from the requirements and `salt` before displaying or relying on those values.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     646,
+     648
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-147",
+   "dossier_id": "SCHEME-UPTO-EVM-147",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**Token Caller Check**: A token that does not require the `receiveWithAuthorization` caller to equal `authorization.to` can have an authorization consumed outside the proxy, leaving tokens locked there.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     650,
+     652
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-148",
+   "dossier_id": "SCHEME-UPTO-EVM-148",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Facilitators must enforce the compatibility check above before supporting an asset.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     652,
+     653
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-149",
+   "dossier_id": "SCHEME-UPTO-EVM-149",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Delivery-Before-Settlement Risk**: Both EVM methods use the `authorization` payment flow, so verification does not reserve the payer's balance, allowance, or authorization.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     655,
+     656
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-150",
+   "dossier_id": "SCHEME-UPTO-EVM-150",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server"
+   ],
+   "quote": "Before settlement, a payer can move funds, revoke the Permit2 allowance, cancel the EIP-3009 authorization, or consume its nonce, causing settlement to revert after the server delivered work.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     656,
+     659
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-151",
+   "dossier_id": "SCHEME-UPTO-EVM-151",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "should",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Servers should bound unpaid exposure, recheck balance and authorization state immediately before expensive work, and settle promptly.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     659,
+     660
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-152",
+   "dossier_id": "SCHEME-UPTO-EVM-152",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "These checks narrow but do not eliminate the race.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     660,
+     660
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-153",
+   "dossier_id": "SCHEME-UPTO-EVM-153",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Signature Format Limits**: ERC-6492 envelopes, undeployed counterfactual wallets, and 64-byte EIP-2098 EOA signatures are unsupported.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     662,
+     663
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-154",
+   "dossier_id": "SCHEME-UPTO-EVM-154",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Verifiers must reject them before serving work.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     663,
+     663
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-155",
+   "dossier_id": "SCHEME-UPTO-EVM-155",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Deployed ERC-1271 wallets may use arbitrary signature bytes accepted by the token.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     664,
+     664
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-156",
+   "dossier_id": "SCHEME-UPTO-EVM-156",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Settlement Observability**: The proxy's `Settled` event records the token, payer, recipient, nonce, actual charge, and refund.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     666,
+     667
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-157",
+   "dossier_id": "SCHEME-UPTO-EVM-157",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "should",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "Monitoring should reconcile these values with the metered amount and signed maximum to detect incorrect settlement behavior.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     667,
+     668
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-158",
+   "dossier_id": "SCHEME-UPTO-EVM-158",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "**Issuer-Controlled Availability**: A token issuer that can blacklist addresses, pause transfers, or apply similar administrative restrictions can prevent the canonical proxy from receiving, paying, or refunding that token.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     670,
+     672
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-159",
+   "dossier_id": "SCHEME-UPTO-EVM-159",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "should",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Facilitators should monitor supported assets for restrictions on the proxy when the token exposes such state, retain the mandatory verification and settle-time simulations as the generic compatibility check, and stop accepting new authorizations while settlement is disabled.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     672,
+     675
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
+  },
+  {
+   "id": "SCHEME-UPTO-EVM-160",
+   "dossier_id": "SCHEME-UPTO-EVM-160",
+   "area": "SCHEME-UPTO-EVM",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "A failed settlement reverts atomically, but a replacement proxy cannot rescue an existing authorization because `authorization.to` commits to the original address.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     675,
+     676
+    ]
+   },
+   "section": "Scheme: `upto` on `EVM` > Security Considerations",
+   "kind": "list",
+   "test": "review"
   }
  ],
  "error_codes": [

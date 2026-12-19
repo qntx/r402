@@ -1,0 +1,136 @@
+{
+ "upstream": {
+  "repo": "github.com/x402-foundation/x402",
+  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
+ },
+ "generated_by": "crates/r402-conformance/vendor.py",
+ "spec_source": "specs/schemes/upto/scheme_upto_evm.md",
+ "reference_source": {
+  "path": "typescript/packages/mechanisms/evm/src/upto/facilitator/errors.ts",
+  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
+ },
+ "spec_codes": [
+  {
+   "code": "invalid_upto_evm_unsupported_asset_transfer_method",
+   "requirement": "SCHEME-UPTO-EVM-002",
+   "quote": "A facilitator MUST reject an unknown or unimplemented `assetTransferMethod` with `invalid_upto_evm_unsupported_asset_transfer_method`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "code": "invalid_upto_evm_eip3009_facilitator_mismatch",
+   "requirement": "SCHEME-UPTO-EVM-025",
+   "quote": "Reject with `invalid_upto_evm_eip3009_facilitator_mismatch`;",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     179,
+     180
+    ]
+   }
+  },
+  {
+   "code": "invalid_upto_evm_eip3009_nonce_mismatch",
+   "requirement": "SCHEME-UPTO-EVM-028",
+   "quote": "Reject with `invalid_upto_evm_eip3009_nonce_mismatch`;",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     185,
+     185
+    ]
+   }
+  },
+  {
+   "code": "invalid_upto_evm_payload_settlement_exceeds_amount",
+   "requirement": "SCHEME-UPTO-EVM-040",
+   "quote": "Reject a larger amount with `invalid_upto_evm_payload_settlement_exceeds_amount`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     212,
+     213
+    ]
+   }
+  },
+  {
+   "code": "upto_facilitator_mismatch",
+   "requirement": "SCHEME-UPTO-EVM-073",
+   "quote": "Reject with `upto_facilitator_mismatch`.",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     420,
+     420
+    ]
+   }
+  },
+  {
+   "code": "invalid_upto_evm_eip3009_erc6492_unsupported",
+   "requirement": "SCHEME-UPTO-EVM-126",
+   "quote": "**`invalid_upto_evm_eip3009_erc6492_unsupported`**: EIP-3009 signature is an unsupported ERC-6492 envelope",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     593,
+     593
+    ]
+   }
+  },
+  {
+   "code": "invalid_upto_evm_eip3009_compact_signature_unsupported",
+   "requirement": "SCHEME-UPTO-EVM-127",
+   "quote": "**`invalid_upto_evm_eip3009_compact_signature_unsupported`**: EIP-3009 EOA signature uses the unsupported 64-byte EIP-2098 representation",
+   "source": {
+    "file": "specs/schemes/upto/scheme_upto_evm.md",
+    "lines": [
+     594,
+     594
+    ]
+   }
+  }
+ ],
+ "reference_codes": [
+  {
+   "constant": "ErrUptoTransactionFailed",
+   "code": "invalid_upto_evm_transaction_failed"
+  },
+  {
+   "constant": "ErrUptoInvalidScheme",
+   "code": "invalid_upto_evm_scheme"
+  },
+  {
+   "constant": "ErrUptoInvalidPayload",
+   "code": "invalid_upto_evm_payload"
+  },
+  {
+   "constant": "ErrUptoInvalidRequiredAmount",
+   "code": "invalid_upto_evm_required_amount"
+  },
+  {
+   "constant": "ErrUptoNetworkMismatch",
+   "code": "invalid_upto_evm_network_mismatch"
+  },
+  {
+   "constant": "ErrUptoSettlementExceedsAmount",
+   "code": "invalid_upto_evm_payload_settlement_exceeds_amount"
+  },
+  {
+   "constant": "ErrUptoAmountExceedsPermitted",
+   "code": "upto_amount_exceeds_permitted"
+  },
+  {
+   "constant": "ErrUptoUnauthorizedFacilitator",
+   "code": "upto_unauthorized_facilitator"
+  },
+  {
+   "constant": "ErrUptoFacilitatorMismatch",
+   "code": "upto_facilitator_mismatch"
+  }
+ ]
+}

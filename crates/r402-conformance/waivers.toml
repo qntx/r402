@@ -405,3 +405,503 @@ decided = "2026-12-18"
 id      = "SCHEME-EXACT-SVM-223"
 reason  = "seller application bookkeeping obligation (deduplicating reconciliation references in the seller's own records), outside the mechanism's wire behaviour; documented on ExactSvmExtra::memo in r402-svm"
 decided = "2026-12-18"
+
+[[waiver]]
+id      = "SCHEME-UPTO-002"
+reason  = "umbrella introduction to the following leaf requirements; it states no behaviour beyond SCHEME-UPTO-003 through SCHEME-UPTO-023"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-005"
+reason  = "informative rationale for the at-most-once settlement rule; states no behaviour of any role to test"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-006"
+reason  = "obligation on network-specific specification documents to define replay protection and zero-charge behaviour, not on this implementation"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-008"
+reason  = "obligation on network-specific specification documents to define time-bound enforcement, not on this implementation"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-011"
+reason  = "obligation on network-specific specification documents to define recipient binding, not on this implementation"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-017"
+reason  = "informative rationale for reusing PaymentRequirements across phases; states no behaviour of any role to test"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-018"
+reason  = "informative rationale for the phase-dependent amount field; states no behaviour of any role to test"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-022"
+reason  = "seller application exposure-management guidance (re-verify timing and prompt settlement), outside the mechanism wire behaviour"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-001"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-005"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-006"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-007"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-008"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-009"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-010"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-011"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-012"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-013"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-014"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-015"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-016"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-017"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-018"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-019"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-020"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-021"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-023"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-024"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-025"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-026"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-027"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-028"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-029"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-030"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-031"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-032"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-033"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-034"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-035"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-036"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-037"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-038"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-039"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-040"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-041"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-042"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-043"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-044"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-045"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-046"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-047"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-048"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-050"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-051"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-052"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-053"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-054"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-055"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-056"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-111"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-124"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-125"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-126"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-127"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-135"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-136"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-137"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-138"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-139"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-140"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-142"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-143"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-144"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-145"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-146"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-147"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-148"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-156"
+reason  = "spec security note 12 describes only the EIP-3009 proxy's rich Settled event (lane S3-1c); the canonical Permit2 proxy emits parameterless Settled(), so U3-P receipt verification uses the matching Transfer log instead"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-157"
+reason  = "monitoring reconciliation is facilitator-product operations rather than mechanism wire behaviour; the Permit2 receipt proof available for reconciliation (parameterless Settled plus exact Transfer) is already tested in this lane"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-160"
+reason  = "EIP-3009 upto asset-transfer behaviour is lane S3-1c; this lane implements only the Permit2 asset-transfer method"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-058"
+reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-059"
+reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-060"
+reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-061"
+reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-077"
+reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-078"
+reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-087"
+reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-088"
+reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-099"
+reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-100"
+reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-113"
+reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-057"
+reason  = "out-of-band client setup prerequisite for direct Permit2 approval; the mechanism-enforced allowance precondition and its 412 signal are covered by SCHEME-UPTO-EVM-076/079/080 tests"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-075"
+reason  = "informative and ambiguous implementation note (the upto Permit2 typed data has no separate ABI-encoded extra value); the actual signed type shape and recovery behaviour are covered by the Permit2 type-hash and signature tests"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-128"
+reason  = "informative security risk guidance for clients and integrators; states no mechanism behaviour to test"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-129"
+reason  = "informative security risk guidance for clients and integrators; states no mechanism behaviour to test"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-130"
+reason  = "informative security risk guidance for clients and integrators; states no mechanism behaviour to test"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-131"
+reason  = "informative security risk guidance for clients and integrators; states no mechanism behaviour to test"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-151"
+reason  = "seller application exposure-management guidance (rechecking state and settling promptly), outside the mechanism wire behaviour"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-158"
+reason  = "informative issuer-control risk analysis; states no mechanism behaviour to test"
+decided = "2026-12-20"
+
+[[waiver]]
+id      = "SCHEME-UPTO-EVM-159"
+reason  = "operational asset-monitoring and onboarding policy for a facilitator product (stage 2), not mechanism wire behaviour of this SDK lane"
+decided = "2026-12-20"
