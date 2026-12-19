@@ -83,3 +83,7 @@ The format is based on [Keep a Changelog]; this project follows
   text-encoded integer results so a Durable Object SQL host can run the
   identical state machine; `r402-testkit` now carries the shared
   ledger/memory equivalence property.
+- **Breaking:** `r402-svm` `ExactSvmClient::new` refuses a
+  `compute_unit_price` above 5,000,000 micro-lamports with the new
+  `ConfigError::ComputeUnitPriceTooHigh`, the same ceiling facilitators
+  enforce.
