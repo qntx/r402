@@ -144,6 +144,111 @@ impl ExactEvmExtra {
     }
 }
 
+/// The upto-EVM keys of `PaymentRequirements.extra`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct UptoEvmExtra {
+    /// Explicit transfer method as written; absent means Permit2.
+    pub asset_transfer_method: Option<String>,
+    /// Facilitator account bound into the Permit2 witness.
+    pub facilitator_address: Option<Address>,
+    /// EIP-712 domain name, used by the EIP-2612 gas-sponsoring extension.
+    pub name: Option<String>,
+    /// EIP-712 domain version, used by the EIP-2612 gas-sponsoring extension.
+    pub version: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum UptoMethod {
+    Permit2,
+    Eip3009,
+    Unknown,
+}
+
+impl UptoEvmExtra {
+    /// Decodes the upto-EVM keys of a requirements `extra` object.
+    ///
+    /// An unknown transfer-method string is retained rather than rejected:
+    /// it is a valid requirements object whose method the mechanism does not
+    /// support, and verification must answer with the upto scheme error.
+    /// Wrongly typed keys remain malformed requirements.
+    ///
+    /// # Errors
+    ///
+    /// A rejection with `invalid_payment_requirements` when a known key is
+    /// wrongly typed, an address is malformed, or a domain string exceeds
+    /// [`MAX_DOMAIN_BYTES`].
+    pub fn decode(extra: Option<&Object>) -> Result<Self, Rejection> {
+        let invalid = |message: &'static str| {
+            Rejection::new(&ErrorCode::InvalidPaymentRequirements).with_message(message)
+        };
+        let Some(extra) = extra else {
+            return Ok(Self::default());
+        };
+        let method = match extra.get("assetTransferMethod") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(value)) => Some(value.clone()),
+            Some(_) => return Err(invalid("assetTransferMethod must be a string")),
+        };
+        let facilitator_address = match extra.get("facilitatorAddress") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(value)) => {
+                Some(address(value).map_err(|_| invalid("facilitatorAddress must be an address"))?)
+            }
+            Some(_) => return Err(invalid("facilitatorAddress must be a string")),
+        };
+        let text = |key: &'static str| -> Result<Option<String>, Rejection> {
+            match extra.get(key) {
+                None | Some(Value::Null) => Ok(None),
+                Some(Value::String(value)) if value.len() <= MAX_DOMAIN_BYTES => {
+                    Ok(Some(value.clone()))
+                }
+                Some(Value::String(_)) => Err(invalid("EIP-712 domain string is too long")),
+                Some(_) => Err(invalid("EIP-712 domain value must be a string")),
+            }
+        };
+        Ok(Self {
+            asset_transfer_method: method,
+            facilitator_address,
+            name: text("name")?,
+            version: text("version")?,
+        })
+    }
+
+    /// The resolved transfer method, defaulting to Permit2 when absent.
+    pub(crate) fn method(&self) -> UptoMethod {
+        match self.asset_transfer_method.as_deref() {
+            None | Some("permit2") => UptoMethod::Permit2,
+            Some("eip3009") => UptoMethod::Eip3009,
+            Some(_) => UptoMethod::Unknown,
+        }
+    }
+
+    /// Canonical extra keys for serialisation.
+    #[must_use]
+    pub fn to_object(&self) -> Object {
+        let mut out = Object::new();
+        if let Some(method) = &self.asset_transfer_method {
+            out.insert(
+                "assetTransferMethod".to_owned(),
+                Value::String(method.clone()),
+            );
+        }
+        if let Some(address) = self.facilitator_address {
+            out.insert(
+                "facilitatorAddress".to_owned(),
+                Value::String(address.to_string()),
+            );
+        }
+        if let Some(name) = &self.name {
+            out.insert("name".to_owned(), Value::String(name.clone()));
+        }
+        if let Some(version) = &self.version {
+            out.insert("version".to_owned(), Value::String(version.clone()));
+        }
+        out
+    }
+}
+
 /// EIP-3009 authorization parameters.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Eip3009Authorization {
@@ -327,6 +432,134 @@ impl ExactEvmPayload {
             }
         }
     }
+}
+
+/// Upto Permit2 witness data binding the recipient and settling facilitator.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UptoPermit2Witness {
+    /// Recipient.
+    pub to: Address,
+    /// Facilitator account exclusively authorised to settle.
+    pub facilitator: Address,
+    /// Unix timestamp after which the payment is valid.
+    pub valid_after: U256,
+}
+
+/// Upto Permit2 authorization parameters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UptoPermit2Authorization {
+    /// Permitted token and maximum amount.
+    pub permitted: TokenPermissions,
+    /// Payer.
+    pub from: Address,
+    /// Spender, which must be the upto proxy.
+    pub spender: Address,
+    /// Permit2 unordered nonce.
+    pub nonce: U256,
+    /// Expiry timestamp.
+    pub deadline: U256,
+    /// Recipient- and facilitator-binding witness.
+    pub witness: UptoPermit2Witness,
+}
+
+/// An upto Permit2 payload.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UptoPermit2Payload {
+    /// Signature bytes; an ERC-6492 envelope is never unwrapped.
+    pub signature: Bytes,
+    /// Signed Permit2 authorization.
+    pub permit2_authorization: UptoPermit2Authorization,
+}
+
+impl UptoPermit2Payload {
+    /// Decodes an upto Permit2 `PaymentPayload.payload`.
+    ///
+    /// # Errors
+    ///
+    /// A rejection with `invalid_payload` for malformed or wrongly typed
+    /// fields. Permit2 integer fields are uint256 decimal strings.
+    pub fn decode(payload: &Object) -> Result<Self, Rejection> {
+        decode_upto_permit2(payload)
+    }
+
+    /// The payer address.
+    #[must_use]
+    pub const fn payer(&self) -> Address {
+        self.permit2_authorization.from
+    }
+
+    /// Canonical payload object.
+    #[must_use]
+    pub fn to_object(&self) -> Object {
+        let auth = &self.permit2_authorization;
+        let mut permitted = Object::new();
+        permitted.insert(
+            "token".to_owned(),
+            Value::String(auth.permitted.token.to_string()),
+        );
+        permitted.insert(
+            "amount".to_owned(),
+            Value::String(auth.permitted.amount.to_string()),
+        );
+        let mut witness = Object::new();
+        witness.insert("to".to_owned(), Value::String(auth.witness.to.to_string()));
+        witness.insert(
+            "facilitator".to_owned(),
+            Value::String(auth.witness.facilitator.to_string()),
+        );
+        witness.insert(
+            "validAfter".to_owned(),
+            Value::String(auth.witness.valid_after.to_string()),
+        );
+        let mut authorization = Object::new();
+        authorization.insert("permitted".to_owned(), Value::Object(permitted));
+        authorization.insert("from".to_owned(), Value::String(auth.from.to_string()));
+        authorization.insert(
+            "spender".to_owned(),
+            Value::String(auth.spender.to_string()),
+        );
+        authorization.insert("nonce".to_owned(), Value::String(auth.nonce.to_string()));
+        authorization.insert(
+            "deadline".to_owned(),
+            Value::String(auth.deadline.to_string()),
+        );
+        authorization.insert("witness".to_owned(), Value::Object(witness));
+        let mut out = Object::new();
+        out.insert(
+            "signature".to_owned(),
+            Value::String(hex_lower(self.signature.as_ref())),
+        );
+        out.insert(
+            "permit2Authorization".to_owned(),
+            Value::Object(authorization),
+        );
+        out
+    }
+}
+
+fn decode_upto_permit2(payload: &Object) -> Result<UptoPermit2Payload, Rejection> {
+    let signature = signature_bytes(string(payload, "signature")?)?;
+    let authorization = object(payload, "permit2Authorization")?;
+    let permitted = object(authorization, "permitted")?;
+    let witness = object(authorization, "witness")?;
+    Ok(UptoPermit2Payload {
+        signature,
+        permit2_authorization: UptoPermit2Authorization {
+            permitted: TokenPermissions {
+                token: address(string(permitted, "token")?)?,
+                amount: uint256(string(permitted, "amount")?)?,
+            },
+            from: address(string(authorization, "from")?)?,
+            spender: address(string(authorization, "spender")?)?,
+            nonce: uint256(string(authorization, "nonce")?)?,
+            deadline: uint256(string(authorization, "deadline")?)?,
+            witness: UptoPermit2Witness {
+                to: address(string(witness, "to")?)?,
+                facilitator: address(string(witness, "facilitator")?)?,
+                valid_after: uint256(string(witness, "validAfter")?)?,
+            },
+        },
+    })
 }
 
 fn invalid_payload(message: &'static str) -> Rejection {
@@ -685,6 +918,122 @@ mod tests {
                 "missing permit2 {field} must be rejected"
             );
         }
+    }
+
+    fn sample_upto_permit2() -> UptoPermit2Payload {
+        UptoPermit2Payload {
+            signature: Bytes::from(vec![3; 65]),
+            permit2_authorization: UptoPermit2Authorization {
+                permitted: TokenPermissions {
+                    token: Address::ZERO,
+                    amount: U256::from(10_000_u64),
+                },
+                from: Address::ZERO,
+                spender: crate::networks::UPTO_PERMIT2_PROXY,
+                nonce: U256::from(7),
+                deadline: U256::from(200),
+                witness: UptoPermit2Witness {
+                    to: Address::ZERO,
+                    facilitator: Address::ZERO,
+                    valid_after: U256::from(90),
+                },
+            },
+        }
+    }
+
+    /// req: SCHEME-UPTO-EVM-112
+    #[test]
+    fn upto_method_defaults_to_permit2_and_unknown_methods_survive_decode() {
+        assert_eq!(
+            UptoEvmExtra::decode(None).unwrap().method(),
+            UptoMethod::Permit2
+        );
+        let mut extra = Object::new();
+        extra.insert(
+            "assetTransferMethod".to_owned(),
+            Value::String("erc7710".to_owned()),
+        );
+        let decoded = UptoEvmExtra::decode(Some(&extra)).unwrap();
+        assert_eq!(decoded.method(), UptoMethod::Unknown);
+        extra.insert(
+            "assetTransferMethod".to_owned(),
+            Value::String("eip3009".to_owned()),
+        );
+        assert_eq!(
+            UptoEvmExtra::decode(Some(&extra)).unwrap().method(),
+            UptoMethod::Eip3009
+        );
+        extra.insert("assetTransferMethod".to_owned(), Value::from(1));
+        assert_eq!(
+            UptoEvmExtra::decode(Some(&extra)).unwrap_err().code(),
+            "invalid_payment_requirements"
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-110
+    #[test]
+    fn upto_facilitator_extra_validates_addresses_and_round_trips() {
+        let facilitator = crate::networks::UPTO_PERMIT2_PROXY;
+        let extra = UptoEvmExtra {
+            asset_transfer_method: Some("permit2".to_owned()),
+            facilitator_address: Some(facilitator),
+            name: Some("USDC".to_owned()),
+            version: Some("2".to_owned()),
+        };
+        assert_eq!(
+            UptoEvmExtra::decode(Some(&extra.to_object())).unwrap(),
+            extra
+        );
+
+        let mut bad = Object::new();
+        bad.insert(
+            "facilitatorAddress".to_owned(),
+            Value::String("not-an-address".to_owned()),
+        );
+        assert_eq!(
+            UptoEvmExtra::decode(Some(&bad)).unwrap_err().code(),
+            "invalid_payment_requirements"
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-062, SCHEME-UPTO-EVM-063, SCHEME-UPTO-EVM-064
+    #[test]
+    fn upto_permit2_round_trip_is_canonical_and_complete() {
+        let payload = sample_upto_permit2();
+        let object = payload.to_object();
+        assert_eq!(UptoPermit2Payload::decode(&object).unwrap(), payload);
+        let witness = object
+            .get("permit2Authorization")
+            .and_then(|v| v.get("witness"))
+            .and_then(Value::as_object)
+            .unwrap();
+        assert!(witness.contains_key("facilitator"));
+        for field in ["signature", "permit2Authorization"] {
+            let mut missing = object.clone();
+            missing.remove(field);
+            assert!(
+                UptoPermit2Payload::decode(&missing).is_err(),
+                "missing upto permit2 {field} must be rejected"
+            );
+        }
+    }
+
+    /// req: SCHEME-UPTO-EVM-062
+    #[test]
+    fn upto_permit2_integer_fields_are_strict_decimal_strings() {
+        let mut object = sample_upto_permit2().to_object();
+        object
+            .get_mut("permit2Authorization")
+            .and_then(Value::as_object_mut)
+            .unwrap()
+            .insert(
+                "nonce".to_owned(),
+                Value::String(format!("0x{}", "11".repeat(32))),
+            );
+        assert!(
+            UptoPermit2Payload::decode(&object).is_err(),
+            "a hex nonce is not the uint256 decimal wire form"
+        );
     }
 
     /// req: SCHEME-EXACT-EVM-002
