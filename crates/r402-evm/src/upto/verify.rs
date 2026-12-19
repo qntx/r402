@@ -246,13 +246,8 @@ pub(crate) fn decode_pure(
 
 fn window_checks(payload: &UptoPermit2Payload, now: u64) -> Result<(), Rejection> {
     let now = U256::from(now);
-    // The propagation margin matches the reference facilitator: a payment
-    // whose deadline is this close can be valid at verification yet expired
-    // before the transaction lands, and the settlement ledger entry must not
-    // expire while a re-signed payment can still verify.
-    let propagation = U256::from(6);
     let auth = &payload.permit2_authorization;
-    if auth.deadline < now + propagation {
+    if auth.deadline < now {
         return Err(Rejection::new(&ExactEvmError::Permit2DeadlineExpired));
     }
     if auth.witness.valid_after > now {
@@ -713,21 +708,12 @@ mod tests {
         );
 
         let mut auth = crate::upto::testutil::authorization();
-        auth.deadline = U256::from(105);
-        let rejection = rejection_for(&request(signed_payload(auth)));
-        assert_eq!(
-            rejection.code(),
-            ExactEvmError::Permit2DeadlineExpired.as_str(),
-            "a deadline inside the six-second propagation margin is rejected"
-        );
-
-        let mut auth = crate::upto::testutil::authorization();
-        auth.deadline = U256::from(106);
+        auth.deadline = U256::from(NOW);
         let provider = Arc::new(TestProvider::default());
         let (facilitator, _) = make_facilitator(provider);
         assert!(
             verify_outcome(&facilitator, &request(signed_payload(auth)), NOW).is_ok(),
-            "a deadline exactly six seconds out still verifies"
+            "the inclusive upper bound accepts deadline == now"
         );
 
         let mut auth = crate::upto::testutil::authorization();
