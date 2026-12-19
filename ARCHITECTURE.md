@@ -20,11 +20,12 @@ differ; a lane that finds it wrong against the spec stops and reports instead of
 ## 2. Repositories and branches
 
 - `qntx/r402`: the SDK workspace. `qntx/facilitator`: the server product, depends on r402 by version.
-- Both are rebuilt on a long-lived branch `next` whose first commit removes the 0.22/0.8 tree. Pull requests target
-  `next`; `main` receives security fixes only until cutover. The old code stays reachable at tags `v0.22.0`/`v0.8.0`
-  and is a reference to read, never a base to copy files from wholesale: logic is re-derived from the spec and the
-  dossier, and each ported detail cites the audit's "hard-won details" entry it preserves.
-- Version line: `1.0.0-alpha.N` on `next`; `1.0.0` at cutover.
+- `qntx/r402` was rebuilt on a long-lived branch `next` whose first commit removes the 0.22/0.8 tree; `next` became
+  `main` on 2026-12-19 (decision R402-018) and pull requests target `main`. `qntx/facilitator` still develops on
+  its own `next`. The 0.22 code stays reachable at branch `archive/legacy-main` and tag `v0.22.0`, the 0.8 code at
+  tag `v0.8.0`; the old code is a reference to read, never a base to copy files from wholesale: logic is re-derived
+  from the spec and the dossier, and each ported detail cites the audit's "hard-won details" entry it preserves.
+- Version line: `1.0.0-alpha.N` on `main`; `1.0.0` is a release from `main`.
 
 ## 3. Workspace layout (r402)
 
@@ -274,7 +275,7 @@ kept, covered by a test that states it, and reported upstream as an issue once t
 2. `qntx/facilitator` product on `next` (config, secrets, signers, durable ledger, limits, observability, deploy,
    release) + upstream e2e harness (local matrix) + first recorded testnet settlements.
 3. EVM `upto`, SVM path 2, extensions, MCP, A2A.
-4. Further families; `batch-settlement`; `auth-capture`. Cutover to `main`, `1.0.0`.
+4. Further families; `batch-settlement`; `auth-capture`. Release `1.0.0` from `main`.
 
 ## 11. Decisions added 2026-12-06 (after stage 0b and the stage-1a report)
 

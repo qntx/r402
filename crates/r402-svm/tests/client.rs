@@ -23,7 +23,7 @@ use base64::Engine;
 use common::{Ctx, FakeProvider, devnet, requirements, unique};
 use r402_core::mechanism::{ClientMechanism, CreatePayloadError, PayloadContext};
 use r402_core::time::UnixTime;
-use r402_svm::client::{ClientConfig, ExactSvmClient};
+use r402_svm::client::{ClientConfig, ConfigError, ExactSvmClient};
 use r402_svm::programs::{ATA_PROGRAM, TOKEN_2022_PROGRAM};
 use r402_svm::provider::{LatestBlockhash, Provider};
 use r402_svm::signer::{Signer, SignerError};
@@ -382,6 +382,34 @@ async fn existing_recipient_ata_means_no_create_instruction() {
     let payload = create(&fixture).await;
     let tx = transaction(&payload);
     assert_eq!(program(&tx, 2), r402_svm::programs::TOKEN_PROGRAM);
+}
+
+/// req: SCHEME-EXACT-SVM-090
+#[test]
+fn compute_unit_price_is_bounded_at_construction() {
+    let fixture = make_fixture();
+    let signer: Arc<dyn Signer> = Arc::<CountingSigner>::clone(&fixture.signer);
+    let provider: Arc<dyn Provider> = Arc::<FakeProvider>::clone(&fixture.provider);
+    assert_eq!(Policy::default().max_compute_unit_price, 5_000_000);
+    assert!(
+        ExactSvmClient::new(
+            Arc::clone(&signer),
+            Arc::clone(&provider),
+            ClientConfig {
+                compute_unit_price: 5_000_000,
+            },
+        )
+        .is_ok()
+    );
+    let error = ExactSvmClient::new(
+        signer,
+        provider,
+        ClientConfig {
+            compute_unit_price: 5_000_001,
+        },
+    )
+    .unwrap_err();
+    assert_eq!(error, ConfigError::ComputeUnitPriceTooHigh);
 }
 
 /// req: SCHEME-EXACT-SVM-198

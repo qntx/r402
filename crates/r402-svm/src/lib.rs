@@ -25,6 +25,10 @@
 #[cfg(feature = "keypair")]
 use solana_keypair as _;
 
+/// Maximum micro-lamports per compute unit a sponsored transaction may carry.
+#[cfg(any(feature = "client", feature = "facilitator"))]
+pub(crate) const MAX_SPONSORED_COMPUTE_UNIT_PRICE: u64 = 5_000_000;
+
 #[cfg(feature = "client")]
 pub mod client;
 pub mod error;

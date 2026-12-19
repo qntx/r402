@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Changed
 
+- `main` is now the 1.0 development line (the former `next` branch); the
+  0.22 line is archived at `archive/legacy-main` and unmaintained.
 - `r402-evm` facilitators report `invalid_exact_evm_facilitator_insufficient_balance`
   (with the payer and no message) when a node certainly refuses the
   settlement transaction for insufficient native funds, for EIP-3009 and
@@ -79,3 +81,7 @@ The format is based on [Keep a Changelog]; this project follows
   text-encoded integer results so a Durable Object SQL host can run the
   identical state machine; `r402-testkit` now carries the shared
   ledger/memory equivalence property.
+- **Breaking:** `r402-svm` `ExactSvmClient::new` refuses a
+  `compute_unit_price` above 5,000,000 micro-lamports with the new
+  `ConfigError::ComputeUnitPriceTooHigh`, the same ceiling facilitators
+  enforce.
