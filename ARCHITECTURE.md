@@ -238,6 +238,38 @@ sign, bounded confirmation). Order of later mechanisms: EVM `upto`, SVM path 2 (
 extensions (atomic only), then other families in order of upstream reference availability, then `batch-settlement`
 and `auth-capture` written from their specs.
 
+### 6.1 EVM `upto` with Permit2
+
+`r402-evm::upto` implements the `upto` scheme for the Permit2 asset-transfer method and the `authorization` flow.
+Upto EIP-3009 is a separate lane; an unknown or unimplemented `assetTransferMethod` is rejected without fallback.
+The gas-sponsoring extension keys are likewise rejected as unsupported with `invalid_payload` until the extension
+lane, rather than being silently ignored and executed as a direct settlement.
+
+The requirements amount is phase-dependent. `/verify` treats it as the signed maximum and requires equality with
+`permit2Authorization.permitted.amount`; `/settle` treats it as the actual charge, compares the payload's accepted
+echo against the signed maximum, re-verifies the EIP-712 signature over that signed maximum, and rejects a charge
+above the maximum before signing. Because Permit2 pulls only the actual charge, settle-time allowance, balance and
+simulation checks use that actual amount. A zero actual amount still must be well-formed, bound to the recipient and
+facilitator, and correctly signed; it then returns `Prepare::NoCharge` without time-window, allowance, balance,
+nonce-bitmap or simulation checks, sends nothing and leaves the unordered nonce usable.
+
+Upto payments name one facilitator in `witness.facilitator`. `TxRequest.from` is the submitter's account-directed
+sending seam: `Some(account)` signs with exactly that pooled account and its own nonce sequence (an unknown account
+is a task fault before nonce allocation), while `None` keeps the exact scheme's round-robin pool selection. The upto
+mechanism always directs settlement to the witness account because the canonical proxy reverts for any other
+`msg.sender`.
+
+#### upto permit2 settled amount
+
+The canonical Permit2 proxy emits the parameterless `Settled()` at `x402UptoPermit2Proxy.sol:72`, declared in
+`x402BasePermit2Proxy.sol:32`; it does not emit the rich `Settled(token,from,payTo,nonce,amount,refund)` event.
+That rich event exists only on the upto EIP-3009 proxy, although upstream spec security note 12 describes it without
+that qualification. The upto-Permit2 observer therefore proves the actual amount from the transaction receipt, never
+from balances or requirements alone: status must be success, `to` must be the canonical proxy, `from` must be the
+witness facilitator, exactly one strict parameterless proxy `Settled()` log must be present, and exactly one strict
+ERC-20 `Transfer` log from the permitted token must move the requested amount from payer to `witness.to`. Every
+other mined shape is `Failed(invalid_transaction_state)`; unrelated logs are ignored.
+
 ## 7. Verification strategy
 
 - `r402-conformance/requirements/`: the in-scope slice of `dossier/requirements.json` vendored with its upstream
