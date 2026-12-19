@@ -29,7 +29,7 @@ jobs:
 
   fuzz:
     needs: toolchain
-    uses: qntx/workflows/.github/workflows/ci-rust-fuzz.yml@c463888f2634a5578e70c8924a2dd5ee983dff77 # v2.15.0
+    uses: qntx/workflows/.github/workflows/ci-rust-fuzz.yml@735699cf6f3b4c95cd47068a17ae4e3d13e71a6d # v4.1.1
     permissions:
       contents: read
     with:
