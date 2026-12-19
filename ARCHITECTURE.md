@@ -99,7 +99,9 @@ clock in tests). Nonce generation takes an RNG argument.
 per asset transfer method, the flows it supports and the default; `resolve_flow(requirements, declaration)` is a pure
 function. The server's own matched requirements are authoritative; a payload whose `accepted` disagrees on scheme,
 network, asset, payTo, amount, `extra.assetTransferMethod` or `extra.paymentFlow` is rejected before any facilitator
-call.
+call. The amount in those requirements is the charge for a `Fixed` mechanism and the authorized maximum for an
+`UpTo` mechanism; the server mechanism's `AmountRule`, never a scheme-name branch, decides which. Only an `UpTo`
+authorization may carry a smaller actual amount chosen at settle time (decision R402-019, UPTO U1-U2).
 
 ### 4.5 Mechanism traits (object-safe, one per role, no generic twins)
 
@@ -116,6 +118,7 @@ pub trait ClientMechanism: Send + Sync {
 pub trait ServerMechanism: Send + Sync {
     fn scheme(&self) -> &Scheme;
     fn flows(&self) -> &FlowDeclaration;
+    fn amount_rule(&self) -> AmountRule { AmountRule::Fixed }
     fn parse_price(&self, price: &Price, network: &Network) -> Result<AssetAmount, PriceError>;
     /// Adds facilitator-provided data (fee payer, domain, ...) from the matching /supported kind.
     fn finish_requirements(&self, draft: PaymentRequirements, kind: &SupportedKind)
@@ -173,7 +176,12 @@ Rules, each a test in the testkit model that every ledger backend and every mech
 4. After broadcast, the machine observes with bounded backoff until the deadline; on deadline it returns
    `settlement_pending` with the transaction reference, and the ledger keeps the pending record so a later call with
    the same key reconciles instead of re-broadcasting.
-5. `release` happens only when nothing was broadcast.
+5. `release` happens only when nothing was broadcast. A mechanism's `prepare` may instead return
+   `Prepare::NoCharge` for a validated zero charge defined by its scheme (decision R402-019, UPTO U1-U2): the
+   machine releases the reservation with the holder lease, stores nothing and answers success with an empty
+   transaction, zero amount and the payer. The reservation still runs first, so a stored confirmed outcome follows
+   the claimant rule and an in-flight key still answers `duplicate_settlement`. Every path that sends a transaction
+   keeps the write-ahead record; `NoCharge` is the only empty-transaction success.
 6. The resource server treats `settlement_pending` as indeterminate: it withholds the paid response, surfaces the
    transaction reference, and performs at most one reconcile call after a delay; it never re-broadcasts.
 
@@ -196,9 +204,16 @@ by name. Facilitator-side outcomes travel in the `EXTENSION-RESPONSES` sidechann
   `signers`.
 - **Resource server** (`r402-server`): builds `accepts` from seller config + `/supported` (TTL cache, single-flight
   refresh, last good value kept on refresh failure); matches a payload to its own requirements; runs the flow phases
-  against a `FacilitatorPort` trait (remote HTTP client or in-process engine).
+  against a `FacilitatorPort` trait (remote HTTP client or in-process engine). For an authorization payment it
+  captures the matched mechanism's `AmountRule`; `Authorized::settle(None)` charges the matched requirements, while
+  `Some(amount)` is valid only for `AmountRule::UpTo` up to their maximum and then changes only the settle-time
+  requirements amount. The payload and its accepted echo stay unchanged, and reconciliation retries reuse that
+  exact request.
 - **HTTP seller layer** (`r402-http`): buffers the handler response, settles, then releases it with
-  `PAYMENT-RESPONSE`; if settlement is rejected the buyer gets 402 and never sees the body; streaming responses are
+  `PAYMENT-RESPONSE`; the handler communicates an upto settle amount through the response-extension `SettleAmount`,
+  which the layer always removes before the buyer can see it (ignored for upfront flows) and whose invalid value is a
+  500 with an empty body and no receipt. If settlement is rejected the buyer gets 402 and never sees the body;
+  streaming responses are
   an explicit opt-in that requires the `upfront` flow. A malformed `PAYMENT-SIGNATURE` is 400 with a
   `PAYMENT-REQUIRED` header whose `error` is `invalid_payload` (spec text; the reference SDKs' silent 402 is not
   copied). Handler failure after an `authorization` verify never settles.
@@ -298,11 +313,16 @@ kept, covered by a test that states it, and reported upstream as an issue once t
      the transition to the confirmed outcome (the ledger's `complete` reports whether the caller made the
      transition); every other call receives `duplicate_settlement` with the transaction.
   5. Failed outcomes are replayed to every caller unchanged (no delivery follows from them).
-  The reference model, the differential driver (new global check: at most one distinct claimant, or one keyless
-  call, ever observes success for a payment) and the ledger suite are extended accordingly. A buyer that repeats an
+  The reference model, the differential driver (global check: at most one distinct claimant, or one keyless call,
+  ever observes a nonzero success for a payment; zero-charge outcomes transfer nothing and never count as charges)
+  and the ledger suite are extended accordingly. A buyer that repeats an
   HTTP request after losing the seller's response is a new seller request and gets `duplicate_settlement`; that is
   the specification's behaviour and is documented for sellers (receipts are the seller's remedy).
 - **`permit2_allowance_required`**: the facilitator answers 200 with `isValid:false` (dossier Q1); the 412 is the
   resource server's HTTP mapping. §5's wording that placed the 412 on the facilitator is corrected by this entry.
+- **EVM `upto` core seams** (R402-019, UPTO U1-U2): core settlement distinguishes a transaction prepare from a
+  validated zero charge; server mechanisms declare `AmountRule::{Fixed, UpTo}`; and the authorization-flow seller
+  passes the actual atomic amount at settle time while the signed payload and its accepted echo stay at the maximum.
+  This decision adds seams only; the EVM `upto` mechanisms are separate lanes.
 - **`accepted` matching** on the seller uses the field set of §4.4 (`check_accepted`), not the whole object.
 - **Cooldown exception**: `pin-project-lite` 0.2.19 (all earlier 0.2 releases yanked for unsoundness).

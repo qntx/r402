@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Changed
 
+- **Breaking:** `Settlement::prepare` returns `Prepare`, so mechanism
+  implementations distinguish a signed transaction from a validated
+  zero-charge settlement (`Prepare::NoCharge`).
+- **Breaking:** `Authorized::settle` takes an optional settle amount for
+  upto mechanisms instead of settling with no argument.
 - **Breaking:** add the required synchronous `ClientMechanism::supports`
   predicate and let clients register several mechanisms per scheme. Each
   candidate uses the first supporting mechanism in registration order;
@@ -92,3 +97,10 @@ The format is based on [Keep a Changelog]; this project follows
   `compute_unit_price` above 5,000,000 micro-lamports with the new
   `ConfigError::ComputeUnitPriceTooHigh`, the same ceiling facilitators
   enforce.
+
+### Added
+
+- `AmountRule` and `ServerMechanism::amount_rule` for fixed versus upto
+  settlement amounts, `SettleAmountError` for invalid server-provided settle
+  amounts, the HTTP seller `SettleAmount` response extension, and
+  `SettleResponse::no_charge` for validated zero charges.
