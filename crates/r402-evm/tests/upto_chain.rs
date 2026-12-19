@@ -1783,6 +1783,51 @@ fn upto_eip3009_facilitator_outside_the_pool_is_rejected_before_any_send() {
     });
 }
 
+/// req: SCHEME-UPTO-003, SCHEME-UPTO-004, SCHEME-UPTO-EVM-030, SCHEME-UPTO-EVM-132
+#[test]
+fn upto_eip3009_reused_nonce_is_rejected_once_the_authorization_is_consumed() {
+    block_on(async {
+        let Some(mut harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let setup = funded_payer_eip3009(&harness, U256::from(MAXIMUM)).await;
+        let requirements =
+            requirements_eip3009(&harness.network, setup.token, MAXIMUM, DEPLOYER_ACCOUNT);
+        let payload = eip3009_payload(
+            &setup.signer,
+            &requirements,
+            26,
+            DEPLOYER_ACCOUNT,
+            harness.clock.now(),
+        )
+        .await;
+        let request = make_settle_request(&requirements, MAXIMUM, payload.clone());
+        assert_settled_charge_eip3009(
+            &harness,
+            &request,
+            setup.token,
+            setup.payer,
+            U256::from(MAXIMUM),
+            U256::from(MAXIMUM),
+        )
+        .await;
+
+        harness.reset_ledger();
+        harness
+            .mint(setup.token, setup.payer, U256::from(MAXIMUM))
+            .await;
+        let replay = make_settle_request(&requirements, MAXIMUM, payload);
+        let before = transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, false).await;
+        assert_rejection(&harness, &replay, "invalid_exact_evm_nonce_already_used").await;
+        assert_eq!(
+            transaction_count(&harness.anvil.url, DEPLOYER_ACCOUNT, false).await,
+            before,
+            "a consumed authorization must be rejected before anything is sent"
+        );
+    });
+}
+
 /// req: SCHEME-UPTO-EVM-030, SCHEME-UPTO-EVM-031
 #[test]
 fn upto_eip3009_expired_valid_before_is_rejected() {
