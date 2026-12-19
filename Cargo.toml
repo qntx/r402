@@ -28,10 +28,10 @@ r402-testkit       = { path = "crates/r402-testkit" }
 
 alloy-primitives   = { version = "1.7.3", default-features = false, features = ["std", "k256"] }
 alloy-sol-types    = { version = "1.7.3", default-features = false, features = ["std"] }
-alloy-consensus    = { version = "=2.6.1", default-features = false, features = ["std", "k256"] }
-alloy-signer       = { version = "=2.6.1", default-features = false }
-alloy-signer-local = { version = "=2.6.1", default-features = false }
-alloy-json-rpc     = { version = "=2.6.1", default-features = false }
+alloy-consensus    = { version = "=2.8.0", default-features = false, features = ["std", "k256"] }
+alloy-signer       = { version = "=2.8.0", default-features = false }
+alloy-signer-local = { version = "=2.8.0", default-features = false }
+alloy-json-rpc     = { version = "=2.8.0", default-features = false }
 zeroize            = { version = "1.9.2", default-features = false, features = ["zeroize_derive"] }
 
 base64     = { version = "0.23.1", default-features = false, features = ["alloc"] }
@@ -71,9 +71,9 @@ wincode            = { version = "0.6.3", default-features = false, features = [
 
 proptest         = { version = "1.12.0", default-features = false, features = ["std"] }
 toml             = { version = "1.2.3", default-features = false, features = ["parse", "serde"] }
-futures-executor = "=0.3.30"
+futures-executor = "=0.3.34"
 tempfile         = "3.27.0"
-tokio            = { version = "=1.54.1", default-features = false }
+tokio            = { version = "=1.54.2", default-features = false }
 
 [profile.release]
 codegen-units = 1

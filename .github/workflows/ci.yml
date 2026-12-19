@@ -96,7 +96,7 @@ jobs:
           key: wasm32
       - run: python3 tools/wasm.py
       # The native graph is checked by the ci job; this checks the wasm graph.
-      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:
           command: check
           arguments: --target wasm32-unknown-unknown
@@ -111,7 +111,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.22.3
       - run: rustup target add wasm32-unknown-unknown
@@ -229,7 +229,7 @@ jobs:
           path: x402-sdk
           persist-credentials: false
       - name: Set up the pinned TypeScript SDK Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.sdk.outputs.node }}
       - name: Install the pinned TypeScript SDK dependencies
