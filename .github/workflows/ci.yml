@@ -192,6 +192,8 @@ jobs:
         run: R402_E2E_MECHANISM=evm bash e2e/smoke.sh
       - name: Run the upto EVM e2e smoke
         run: R402_E2E_MECHANISM=evm R402_E2E_SCHEME=upto bash e2e/smoke.sh
+      - name: Run the upto EVM eip3009 e2e smoke
+        run: R402_E2E_MECHANISM=evm R402_E2E_SCHEME=upto R402_E2E_UPTO_METHOD=eip3009 bash e2e/smoke.sh
 
   svm-chain:
     name: SVM validator chain tests

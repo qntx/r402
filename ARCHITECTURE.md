@@ -238,31 +238,40 @@ sign, bounded confirmation). Order of later mechanisms: EVM `upto`, SVM path 2 (
 extensions (atomic only), then other families in order of upstream reference availability, then `batch-settlement`
 and `auth-capture` written from their specs.
 
-### 6.1 EVM `upto` with Permit2
+### 6.1 EVM `upto` with Permit2 and EIP-3009
 
-`r402-evm::upto` implements the `upto` scheme for the Permit2 asset-transfer method and the `authorization` flow.
-Upto EIP-3009 is a separate lane; an unknown or unimplemented `assetTransferMethod` is rejected without fallback.
-The gas-sponsoring extension keys are likewise rejected as unsupported with `invalid_payload` until the extension
-lane, rather than being silently ignored and executed as a direct settlement.
+`r402-evm::upto` implements the `upto` scheme for the Permit2 and EIP-3009 asset-transfer methods and the
+`authorization` flow. The method travels in the requirements' `extra.assetTransferMethod`; an unknown or
+unimplemented method is rejected without fallback. The gas-sponsoring extension keys are likewise rejected as
+unsupported with `invalid_payload` until the extension lane, rather than being silently ignored and executed as a
+direct settlement.
 
 The requirements amount is phase-dependent. `/verify` treats it as the signed maximum and requires equality with
-`permit2Authorization.permitted.amount`; `/settle` treats it as the actual charge, compares the payload's accepted
-echo against the signed maximum, re-verifies the EIP-712 signature over that signed maximum, and rejects a charge
-above the maximum before signing. Because Permit2 pulls only the actual charge, settle-time allowance, balance and
-simulation checks use that actual amount. A zero actual amount still must be well-formed, bound to the recipient and
-facilitator, and correctly signed; it then returns `Prepare::NoCharge` without time-window, allowance, balance,
-nonce-bitmap or simulation checks, sends nothing and leaves the unordered nonce usable.
+the authorization's maximum (`permit2Authorization.permitted.amount`, `authorization.value` for EIP-3009);
+`/settle` treats it as the actual charge, compares the payload's accepted echo against the signed maximum,
+re-verifies the EIP-712 signature over that signed maximum, and rejects a charge above the maximum before signing.
+Because both methods pull only the actual charge, settle-time allowance, balance and simulation checks use that
+actual amount. A zero actual amount still must be well-formed, bound to the recipient and facilitator, and
+correctly signed; it then returns `Prepare::NoCharge` without time-window, allowance, balance, nonce-bitmap or
+simulation checks, sends nothing and leaves the nonce usable.
 
 Permit2 time bounds are inclusive: verification and submission accept `validAfter <= now <= deadline` and reject
-only after the deadline. `Settlement::valid_until` is therefore the first invalid instant (`deadline + 1`, saturating),
-so ledger retention covers the entire final valid second while still deriving exactly from the payment's validity
-window.
+only after the deadline. ERC-3009 `validBefore` is instead exclusive: the first invalid instant is `validBefore`
+itself. `Settlement::valid_until` is uniformly the first invalid instant (`deadline + 1` saturating for Permit2,
+`validBefore` unchanged for EIP-3009), so ledger retention covers the entire final valid second while still
+deriving exactly from the payment's validity window.
 
-Upto payments name one facilitator in `witness.facilitator`. `TxRequest.from` is the submitter's account-directed
-sending seam: `Some(account)` signs with exactly that pooled account and its own nonce sequence (an unknown account
-is a task fault before nonce allocation), while `None` keeps the exact scheme's round-robin pool selection. The upto
-mechanism always directs settlement to the witness account because the canonical proxy reverts for any other
-`msg.sender`.
+Upto payments name one facilitator (Permit2 `witness.facilitator`, EIP-3009 `paymentInfo.settler`).
+`TxRequest.from` is the submitter's account-directed sending seam: `Some(account)` signs with exactly that pooled
+account and its own nonce sequence (an unknown account is a task fault before nonce allocation), while `None`
+keeps the exact scheme's round-robin pool selection. The upto mechanism always directs settlement to the bound
+account because either canonical proxy reverts for any other `msg.sender`.
+
+For EIP-3009 the authorization's `nonce` is not random: the canonical proxy requires it to equal
+`keccak256(abi.encode(chainId, token, payTo, settler, salt))` (`x402UptoERC3009Proxy.sol` at the pin), binding
+the authorization to exactly one recipient and facilitator. The client derives the commitment from the published
+requirements and a fresh random salt; verification recomputes it and rejects any mismatch before any chain read,
+so a signed authorization can never be consumed for a different recipient, facilitator or chain.
 
 #### upto permit2 settled amount
 
@@ -274,6 +283,20 @@ from balances or requirements alone: status must be success, `to` must be the ca
 witness facilitator, exactly one strict parameterless proxy `Settled()` log must be present, and exactly one strict
 ERC-20 `Transfer` log from the permitted token must move the requested amount from payer to `witness.to`. Every
 other mined shape is `Failed(invalid_transaction_state)`; unrelated logs are ignored.
+
+#### upto eip3009 settled amount
+
+The canonical EIP-3009 proxy never moves funds payer-to-recipient directly: the payer's
+`receiveWithAuthorization` pull delivers the full signed value to the proxy, which forwards the actual charge to
+the recipient and refunds the remainder to the payer. The observer therefore proves settlement from the receipt
+against the verified expectation (never from the receipt alone): status success, `to` the canonical proxy, `from`
+the settler-bound facilitator account, exactly one proxy-emitted rich `Settled(token, from, payTo, nonce, amount,
+refund)` log with every field equal to the expectation — amount the requested charge, refund exactly value minus
+charge — and the token's `Transfer` logs exactly the multiset of payer-to-proxy value, proxy-to-recipient charge
+and, only when non-zero, proxy-to-payer refund. A missing, extra or duplicated leg, any wrong value and any
+mismatched `Settled` field is `Failed(invalid_transaction_state)`; non-`Transfer` token logs and other contracts'
+logs are ignored. `payTo == payer` at half charge still matches because the two proxy-to-payer legs coexist in the
+multiset.
 
 ## 7. Verification strategy
 

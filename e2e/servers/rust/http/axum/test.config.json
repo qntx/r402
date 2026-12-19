@@ -53,6 +53,22 @@
       ]
     },
     {
+      "path": "/upto/evm/eip3009",
+      "method": "GET",
+      "description": "upto EIP-3009 endpoint settling 1000 of a 2000 maximum",
+      "requiresPayment": true,
+      "protocolFamily": "evm",
+      "scheme": "upto",
+      "assetTransferMethod": "eip3009",
+      "paymentFlow": "authorization",
+      "extensions": [
+        "bazaar"
+      ],
+      "sdks": [
+        "rust"
+      ]
+    },
+    {
       "path": "/health",
       "method": "GET",
       "description": "health",
