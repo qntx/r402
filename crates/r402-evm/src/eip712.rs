@@ -28,6 +28,15 @@ mod abi {
             bytes32 nonce;
         }
 
+        struct ReceiveWithAuthorization {
+            address from;
+            address to;
+            uint256 value;
+            uint256 validAfter;
+            uint256 validBefore;
+            bytes32 nonce;
+        }
+
         struct TokenPermissions {
             address token;
             uint256 amount;
@@ -97,6 +106,13 @@ pub enum TypedData {
         /// Permit2 message.
         message: UptoPermit2Authorization,
     },
+    /// EIP-3009 `ReceiveWithAuthorization` used by the upto ERC-3009 method.
+    UptoEip3009 {
+        /// Typed-data domain.
+        domain: Eip712Domain,
+        /// Authorization message.
+        message: Eip3009Authorization,
+    },
 }
 
 impl TypedData {
@@ -151,6 +167,28 @@ impl TypedData {
         }
     }
 
+    /// Builds EIP-3009 `ReceiveWithAuthorization` typed data in the token
+    /// domain for the upto ERC-3009 method.
+    #[must_use]
+    pub fn upto_eip3009(
+        name: String,
+        version: String,
+        chain_id: u64,
+        asset: Address,
+        message: &Eip3009Authorization,
+    ) -> Self {
+        Self::UptoEip3009 {
+            domain: Eip712Domain::new(
+                Some(Cow::Owned(name)),
+                Some(Cow::Owned(version)),
+                Some(U256::from(chain_id)),
+                Some(asset),
+                None,
+            ),
+            message: *message,
+        }
+    }
+
     /// The EIP-712 signing hash.
     #[must_use]
     pub fn signing_hash(&self) -> B256 {
@@ -161,6 +199,9 @@ impl TypedData {
             Self::Permit2 { domain, message } => permit_struct(message).eip712_signing_hash(domain),
             Self::UptoPermit2 { domain, message } => {
                 upto_permit_struct(message).eip712_signing_hash(domain)
+            }
+            Self::UptoEip3009 { domain, message } => {
+                receive_struct(message).eip712_signing_hash(domain)
             }
         }
     }
@@ -277,12 +318,51 @@ impl TypedData {
                     }
                 }
             }),
+            Self::UptoEip3009 { domain, message } => json!({
+                "types": {
+                    "EIP712Domain": [
+                        {"name":"name","type":"string"},
+                        {"name":"version","type":"string"},
+                        {"name":"chainId","type":"uint256"},
+                        {"name":"verifyingContract","type":"address"}
+                    ],
+                    "ReceiveWithAuthorization": [
+                        {"name":"from","type":"address"},
+                        {"name":"to","type":"address"},
+                        {"name":"value","type":"uint256"},
+                        {"name":"validAfter","type":"uint256"},
+                        {"name":"validBefore","type":"uint256"},
+                        {"name":"nonce","type":"bytes32"}
+                    ]
+                },
+                "primaryType": "ReceiveWithAuthorization",
+                "domain": domain_json(domain),
+                "message": {
+                    "from": message.from.to_string(),
+                    "to": message.to.to_string(),
+                    "value": message.value.to_string(),
+                    "validAfter": message.valid_after.to_string(),
+                    "validBefore": message.valid_before.to_string(),
+                    "nonce": format!("{:#x}", message.nonce)
+                }
+            }),
         }
     }
 }
 
 const fn transfer_struct(message: &Eip3009Authorization) -> abi::TransferWithAuthorization {
     abi::TransferWithAuthorization {
+        from: message.from,
+        to: message.to,
+        value: message.value,
+        validAfter: message.valid_after,
+        validBefore: message.valid_before,
+        nonce: message.nonce,
+    }
+}
+
+const fn receive_struct(message: &Eip3009Authorization) -> abi::ReceiveWithAuthorization {
+    abi::ReceiveWithAuthorization {
         from: message.from,
         to: message.to,
         value: message.value,
@@ -468,6 +548,40 @@ mod tests {
         let text = typed.to_json().to_string();
         assert!(!text.contains("null"));
         assert!(text.contains(r#"{"name":"facilitator","type":"address"}"#));
+    }
+
+    /// req: SCHEME-UPTO-EVM-008, SCHEME-UPTO-EVM-029
+    #[test]
+    fn upto_eip3009_signing_hash_matches_independent_vector() {
+        // Independent foundry derivation (values in this test):
+        // cast keccak 'ReceiveWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)'
+        //   = 0xd099cc98ef71107a616c4f0f941f04c322d8e254fe26b3c6668db87aae413de8
+        // domain separator over USDC/2/84532/0x036CbD53842c5426634e7929541eC2318f3dCF7e
+        //   = 0x71f17a3b2ff373b803d70a5a07c046c1a2bc8e89c09ef722fcb047abe94c9818
+        // digest = keccak256(0x1901 || domain-separator || message-hash).
+        let message = Eip3009Authorization {
+            from: address!("f39Fd6e51aad88F6F4ce6aB8827279cffFb92266"),
+            to: networks::UPTO_ERC3009_PROXY,
+            value: U256::from(10000),
+            valid_after: U256::from(90),
+            valid_before: U256::from(200),
+            nonce: b256!("71bbb6c94c3d82e1236733a4af842922b5055af874a94428a831f04776b08bcb"),
+        };
+        let typed = TypedData::upto_eip3009(
+            "USDC".to_owned(),
+            "2".to_owned(),
+            84532,
+            address!("036CbD53842c5426634e7929541eC2318f3dCF7e"),
+            &message,
+        );
+        assert_eq!(
+            typed.signing_hash(),
+            b256!("f64c2dd28721cde026535013fafaff5dac3cb3e6dc068c409399b067cb85aabb")
+        );
+        let text = typed.to_json().to_string();
+        assert!(!text.contains("null"));
+        assert!(text.contains("ReceiveWithAuthorization"));
+        assert!(!text.contains("TransferWithAuthorization"));
     }
 
     #[test]
