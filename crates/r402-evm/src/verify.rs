@@ -651,7 +651,7 @@ mod tests {
     use r402_core::wire::{PaymentPayload, PaymentRequest, PaymentRequirements};
 
     use super::*;
-    use crate::provider::{CallOutcome, FeeData, Receipt, SendOutcome};
+    use crate::provider::{CallOutcome, FeeData, Receipt, SendOutcome, SendRejection};
     use crate::wire::{
         Eip3009Authorization, Eip3009Payload, Permit2Authorization, Permit2Payload, Permit2Witness,
         TokenPermissions,
@@ -870,7 +870,7 @@ mod tests {
             &'a self,
             _: &'a crate::submitter::SignedTx,
             _: &'a r402_core::settlement::SettleContext,
-        ) -> BoxFuture<'a, Result<Result<(), crate::provider::SendRejection>, Fault>> {
+        ) -> BoxFuture<'a, Result<Result<(), SendRejection>, Fault>> {
             Box::pin(async { Err(Fault::bare(r402_core::error::FaultKind::Task)) })
         }
     }
@@ -1544,23 +1544,21 @@ mod tests {
                 verify_error(provider, permit2_payload(), Some("permit2"))
             }
             ExactEvmError::FacilitatorInsufficientBalance => {
-                panic!("no emission path in this stage; the balance-check mapping is lane L2")
+                let payer = PAYER.to_string();
+                crate::facilitator::send_rejection(SendRejection::InsufficientFunds, Some(&payer))
             }
         }
     }
 
-    /// req: CORE-101, CORE-102, CORE-107, CORE-108, CORE-109, CORE-110, CORE-111
+    /// req: CORE-101, CORE-102, CORE-107, CORE-108, CORE-109, CORE-110, CORE-111, CORE-145
     #[test]
     fn every_error_code_is_produced_by_a_test_path() {
         let mut unique = BTreeSet::new();
         for variant in ExactEvmError::ALL {
-            if matches!(variant, ExactEvmError::FacilitatorInsufficientBalance) {
-                continue;
-            }
             let rejection = produced_rejection(*variant);
             assert_eq!(rejection.code(), variant.as_str(), "{variant}");
             assert!(unique.insert(variant.as_str()));
         }
-        assert_eq!(unique.len() + 1, ExactEvmError::ALL.len());
+        assert_eq!(unique.len(), ExactEvmError::ALL.len());
     }
 }

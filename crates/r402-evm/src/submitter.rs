@@ -758,15 +758,19 @@ mod tests {
     }
 
     #[test]
-    fn other_rejections_return_nonce_to_the_free_list() {
-        let provider = provider(10);
-        *provider.outcome.lock().unwrap() =
-            SendOutcome::Rejected(SendRejection::ReplacementUnderpriced);
-        let submitter = submitter_with(Arc::clone(&provider), false);
-        let first = block_on(submitter.sign(&request(), &ctx(1))).unwrap();
-        assert!(block_on(submitter.send(&first, &ctx(2))).unwrap().is_err());
-        let next = block_on(submitter.sign(&request(), &ctx(3))).unwrap();
-        assert_eq!(next.nonce(), 10);
+    fn certain_send_rejections_return_nonce_to_the_free_list() {
+        for rejection in [
+            SendRejection::ReplacementUnderpriced,
+            SendRejection::InsufficientFunds,
+        ] {
+            let provider = provider(10);
+            *provider.outcome.lock().unwrap() = SendOutcome::Rejected(rejection);
+            let submitter = submitter_with(Arc::clone(&provider), false);
+            let first = block_on(submitter.sign(&request(), &ctx(1))).unwrap();
+            assert!(block_on(submitter.send(&first, &ctx(2))).unwrap().is_err());
+            let next = block_on(submitter.sign(&request(), &ctx(3))).unwrap();
+            assert_eq!(next.nonce(), 10, "{rejection:?}");
+        }
     }
 
     #[test]
