@@ -219,6 +219,7 @@ impl Settlement for ExactEvmFacilitator {
             let tx = submitter
                 .sign(
                     &TxRequest {
+                        from: None,
                         to: call.to,
                         data: call.data,
                         gas_limit,
@@ -882,6 +883,8 @@ mod tests {
         assert_eq!(observe_with(None, None, 20).0, Observation::NotYet);
         let receipt = Receipt {
             status: true,
+            from: PAYER,
+            to: Some(ASSET),
             block_number: 20,
             logs: vec![],
         };
@@ -930,6 +933,8 @@ mod tests {
     fn observe_unknown_calldata_shape_and_reorg_are_safe() {
         let receipt = Receipt {
             status: true,
+            from: PAYER,
+            to: Some(ASSET),
             block_number: 10,
             logs: vec![],
         };

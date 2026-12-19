@@ -654,6 +654,15 @@ impl Provider for RpcProvider {
                     .ok_or_else(|| Fault::new(FaultKind::Network, RpcFault::Decode))
                     .and_then(hex_u64)?
                     == 1,
+                from: r
+                    .get("from")
+                    .and_then(Value::as_str)
+                    .and_then(|s| s.parse().ok())
+                    .ok_or_else(|| Fault::new(FaultKind::Network, RpcFault::Decode))?,
+                to: r
+                    .get("to")
+                    .and_then(Value::as_str)
+                    .and_then(|s| s.parse().ok()),
                 block_number: r
                     .get("blockNumber")
                     .ok_or_else(|| Fault::new(FaultKind::Network, RpcFault::Decode))

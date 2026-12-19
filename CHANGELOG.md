@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Changed
 
+- **Breaking:** EVM `TxRequest` carries an optional `from` account for
+  account-directed signing. `None` keeps the previous round-robin pool
+  selection; `Some` binds the transaction to exactly that pooled account and
+  its own nonce sequence.
 - **Breaking:** `Settlement::prepare` returns `Prepare`, so mechanism
   implementations distinguish a signed transaction from a validated
   zero-charge settlement (`Prepare::NoCharge`).
@@ -100,6 +104,16 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Added
 
+- EVM `upto` with the Permit2 asset-transfer method in the authorization
+  flow, across the client, resource-server and facilitator roles. The
+  facilitator enforces the signed maximum while settling the server-chosen
+  actual amount, supports validated zero charges without a transaction,
+  honours inclusive Permit2 time bounds with ledger retention through the
+  final valid second, sends from the witness-bound facilitator account, and
+  proves the settled
+  amount from the canonical proxy's strict receipt shape. EIP-3009 upto and
+  gas-sponsoring extensions remain explicit later-lane non-goals and are
+  rejected rather than silently executed through a fallback.
 - `AmountRule` and `ServerMechanism::amount_rule` for fixed versus upto
   settlement amounts, `SettleAmountError` for invalid server-provided settle
   amounts, the HTTP seller `SettleAmount` response extension, and

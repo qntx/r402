@@ -13,7 +13,7 @@ use r402_core::network::Network;
 use serde_json::{Map, Value, json};
 
 use crate::networks;
-use crate::wire::{Eip3009Authorization, Permit2Authorization};
+use crate::wire::{Eip3009Authorization, Permit2Authorization, UptoPermit2Authorization};
 
 mod abi {
     use alloy_sol_types::sol;
@@ -48,6 +48,31 @@ mod abi {
     }
 }
 
+mod upto_abi {
+    use alloy_sol_types::sol;
+
+    sol! {
+        struct TokenPermissions {
+            address token;
+            uint256 amount;
+        }
+
+        struct Witness {
+            address to;
+            address facilitator;
+            uint256 validAfter;
+        }
+
+        struct PermitWitnessTransferFrom {
+            TokenPermissions permitted;
+            address spender;
+            uint256 nonce;
+            uint256 deadline;
+            Witness witness;
+        }
+    }
+}
+
 /// One exact-EVM typed-data value.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TypedData {
@@ -64,6 +89,13 @@ pub enum TypedData {
         domain: Eip712Domain,
         /// Permit2 message.
         message: Permit2Authorization,
+    },
+    /// Upto Permit2 `PermitWitnessTransferFrom` with a facilitator-bound witness.
+    UptoPermit2 {
+        /// Typed-data domain.
+        domain: Eip712Domain,
+        /// Permit2 message.
+        message: UptoPermit2Authorization,
     },
 }
 
@@ -104,6 +136,21 @@ impl TypedData {
         }
     }
 
+    /// Builds upto Permit2 typed data. The Permit2 domain has no version field.
+    #[must_use]
+    pub fn upto_permit2(chain_id: u64, message: &UptoPermit2Authorization) -> Self {
+        Self::UptoPermit2 {
+            domain: Eip712Domain::new(
+                Some(Cow::Borrowed("Permit2")),
+                None,
+                Some(U256::from(chain_id)),
+                Some(networks::PERMIT2),
+                None,
+            ),
+            message: *message,
+        }
+    }
+
     /// The EIP-712 signing hash.
     #[must_use]
     pub fn signing_hash(&self) -> B256 {
@@ -112,6 +159,9 @@ impl TypedData {
                 transfer_struct(message).eip712_signing_hash(domain)
             }
             Self::Permit2 { domain, message } => permit_struct(message).eip712_signing_hash(domain),
+            Self::UptoPermit2 { domain, message } => {
+                upto_permit_struct(message).eip712_signing_hash(domain)
+            }
         }
     }
 
@@ -186,6 +236,47 @@ impl TypedData {
                     }
                 }
             }),
+            Self::UptoPermit2 { domain, message } => json!({
+                "types": {
+                    "EIP712Domain": [
+                        {"name":"name","type":"string"},
+                        {"name":"chainId","type":"uint256"},
+                        {"name":"verifyingContract","type":"address"}
+                    ],
+                    "PermitWitnessTransferFrom": [
+                        {"name":"permitted","type":"TokenPermissions"},
+                        {"name":"spender","type":"address"},
+                        {"name":"nonce","type":"uint256"},
+                        {"name":"deadline","type":"uint256"},
+                        {"name":"witness","type":"Witness"}
+                    ],
+                    "TokenPermissions": [
+                        {"name":"token","type":"address"},
+                        {"name":"amount","type":"uint256"}
+                    ],
+                    "Witness": [
+                        {"name":"to","type":"address"},
+                        {"name":"facilitator","type":"address"},
+                        {"name":"validAfter","type":"uint256"}
+                    ]
+                },
+                "primaryType": "PermitWitnessTransferFrom",
+                "domain": domain_json(domain),
+                "message": {
+                    "permitted": {
+                        "token": message.permitted.token.to_string(),
+                        "amount": message.permitted.amount.to_string()
+                    },
+                    "spender": message.spender.to_string(),
+                    "nonce": message.nonce.to_string(),
+                    "deadline": message.deadline.to_string(),
+                    "witness": {
+                        "to": message.witness.to.to_string(),
+                        "facilitator": message.witness.facilitator.to_string(),
+                        "validAfter": message.witness.valid_after.to_string()
+                    }
+                }
+            }),
         }
     }
 }
@@ -212,6 +303,25 @@ const fn permit_struct(message: &Permit2Authorization) -> abi::PermitWitnessTran
         deadline: message.deadline,
         witness: abi::Witness {
             to: message.witness.to,
+            validAfter: message.witness.valid_after,
+        },
+    }
+}
+
+const fn upto_permit_struct(
+    message: &UptoPermit2Authorization,
+) -> upto_abi::PermitWitnessTransferFrom {
+    upto_abi::PermitWitnessTransferFrom {
+        permitted: upto_abi::TokenPermissions {
+            token: message.permitted.token,
+            amount: message.permitted.amount,
+        },
+        spender: message.spender,
+        nonce: message.nonce,
+        deadline: message.deadline,
+        witness: upto_abi::Witness {
+            to: message.witness.to,
+            facilitator: message.witness.facilitator,
             validAfter: message.witness.valid_after,
         },
     }
@@ -266,12 +376,25 @@ pub fn permit2_typed_data(
     networks::chain_id(network).map(|chain_id| TypedData::permit2(chain_id, authorization))
 }
 
+/// Builds upto Permit2 typed data from wire values and a network chain id.
+///
+/// Returns `None` when the network is not a representable `eip155` chain.
+#[must_use]
+pub fn upto_permit2_typed_data(
+    network: &Network,
+    authorization: &UptoPermit2Authorization,
+) -> Option<TypedData> {
+    networks::chain_id(network).map(|chain_id| TypedData::upto_permit2(chain_id, authorization))
+}
+
 #[cfg(test)]
 mod tests {
     use alloy_primitives::{address, b256};
 
     use super::*;
-    use crate::wire::{Permit2Witness, TokenPermissions};
+    use crate::wire::{
+        Permit2Witness, TokenPermissions, UptoPermit2Authorization, UptoPermit2Witness,
+    };
 
     fn authorization() -> Eip3009Authorization {
         Eip3009Authorization {
@@ -313,6 +436,38 @@ mod tests {
             typed.signing_hash(),
             b256!("b98375175f160fc632118b44abede5fc279742220287d128302afb14834a0254")
         );
+    }
+
+    /// req: SCHEME-UPTO-EVM-062, SCHEME-UPTO-EVM-063, SCHEME-UPTO-EVM-064
+    #[test]
+    fn upto_permit2_signing_hash_matches_independent_vector() {
+        let message = UptoPermit2Authorization {
+            permitted: TokenPermissions {
+                token: address!("036CbD53842c5426634e7929541eC2318f3dCF7e"),
+                amount: U256::from(10000),
+            },
+            from: address!("f39Fd6e51aad88F6F4ce6aB8827279cffFb92266"),
+            spender: networks::UPTO_PERMIT2_PROXY,
+            nonce: U256::from(7),
+            deadline: U256::from(200),
+            witness: UptoPermit2Witness {
+                to: address!("209693Bc6afc0C5328bA36FaF03C514EF312287C"),
+                facilitator: address!("70997970C51812dc3A010C7d01b50e0d17dc79C8"),
+                valid_after: U256::from(90),
+            },
+        };
+        // Independent derivation with the EIP-712 type strings:
+        // Witness(address to,address facilitator,uint256 validAfter)
+        // PermitWitnessTransferFrom(TokenPermissions permitted,address spender,uint256 nonce,uint256 deadline,Witness witness)TokenPermissions(address token,uint256 amount)Witness(address to,address facilitator,uint256 validAfter)
+        // digest = keccak256(0x1901 || Permit2-domain-separator || message-hash).
+        let typed = TypedData::upto_permit2(84532, &message);
+        assert_eq!(
+            typed.signing_hash(),
+            b256!("5987c415586e10cd1b8ece9f97fb331065f4f7d5e80bef93d42afd53c348320e")
+        );
+        let text = typed.to_json().to_string();
+        assert!(!text.contains("null"));
+        assert!(text.contains(r#"{"name":"facilitator","type":"address"}"#));
     }
 
     #[test]

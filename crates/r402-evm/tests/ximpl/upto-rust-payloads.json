@@ -1,0 +1,59 @@
+{
+  "metadata": {
+    "fixedClockSeconds": 10000,
+    "fixedEntropyByte": "0x07",
+    "fixedFacilitatorKey": "0x0000000000000000000000000000000000000000000000000000000000000003",
+    "fixedKey": "0x0000000000000000000000000000000000000000000000000000000000000002"
+  },
+  "payloads": [
+    {
+      "id": "rust-upto-permit2",
+      "method": "permit2",
+      "paymentPayload": {
+        "accepted": {
+          "amount": "10000",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "extra": {
+            "assetTransferMethod": "permit2",
+            "facilitatorAddress": "0x6813Eb9362372EEF6200f3b1dbC3f819671cBA69"
+          },
+          "maxTimeoutSeconds": 60,
+          "network": "eip155:84532",
+          "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+          "scheme": "upto"
+        },
+        "payload": {
+          "permit2Authorization": {
+            "deadline": "10060",
+            "from": "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF",
+            "nonce": "3178606371220444580254889784552217078325058402586211561867463090413301597959",
+            "permitted": {
+              "amount": "10000",
+              "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+            },
+            "spender": "0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002",
+            "witness": {
+              "facilitator": "0x6813Eb9362372EEF6200f3b1dbC3f819671cBA69",
+              "to": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+              "validAfter": "9400"
+            }
+          },
+          "signature": "0x654b36b515f2bbd58f254431a8d5ab5b47e8ae73d903dcb48228e47aaf9b260d6f6aef77af1535987e390d80ed7c0cff68d079ffe51aff08e644d72e6999687b1b"
+        },
+        "x402Version": 2
+      },
+      "requirements": {
+        "amount": "10000",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "extra": {
+          "assetTransferMethod": "permit2",
+          "facilitatorAddress": "0x6813Eb9362372EEF6200f3b1dbC3f819671cBA69"
+        },
+        "maxTimeoutSeconds": 60,
+        "network": "eip155:84532",
+        "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+        "scheme": "upto"
+      }
+    }
+  ]
+}

@@ -256,7 +256,10 @@ pub(crate) fn decode_pure(request: &PaymentRequest, chain_id: u64) -> Result<Dec
     })
 }
 
-fn payer_rejection(code: &impl r402_core::error::AsErrorCode, payer: Address) -> Rejection {
+pub(crate) fn payer_rejection(
+    code: &impl r402_core::error::AsErrorCode,
+    payer: Address,
+) -> Rejection {
     Rejection::new(code).with_payer(payer.to_string())
 }
 
@@ -333,6 +336,7 @@ async fn verify_decoded(
             digest,
             signature,
             &classification,
+            true,
         )
         .await?
         {
@@ -534,13 +538,14 @@ fn window_checks(payload: &ExactEvmPayload, now: u64) -> Result<(), Rejection> {
     Ok(())
 }
 
-async fn signature_valid(
+pub(crate) async fn signature_valid(
     provider: &dyn Provider,
     payer: Address,
     payer_deployed: bool,
     digest: alloy_primitives::B256,
     original: &Bytes,
     classification: &ClassifiedSignature,
+    reject_high_s: bool,
 ) -> Result<SignatureVerdict, Fault> {
     if payer_deployed {
         let signature = match classification {
@@ -561,7 +566,7 @@ async fn signature_valid(
             _ => SignatureVerdict::Invalid,
         });
     }
-    if crate::signature::has_high_s_ecdsa_shape(original) {
+    if reject_high_s && crate::signature::has_high_s_ecdsa_shape(original) {
         return Ok(SignatureVerdict::NonCanonical);
     }
     let ClassifiedSignature::Ecdsa(signature) = classification else {
@@ -574,13 +579,13 @@ async fn signature_valid(
     }
 }
 
-enum SignatureVerdict {
+pub(crate) enum SignatureVerdict {
     Valid,
     Invalid,
     NonCanonical,
 }
 
-async fn call_u256(
+pub(crate) async fn call_u256(
     provider: &dyn Provider,
     to: Address,
     data: Bytes,
@@ -1455,6 +1460,8 @@ mod tests {
             ExactEvmError::TransferEventMismatch => crate::settle::transfer_event_mismatch(
                 &Receipt {
                     status: true,
+                    from: PAYER,
+                    to: Some(ASSET),
                     block_number: 1,
                     logs: Vec::new(),
                 },

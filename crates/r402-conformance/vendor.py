@@ -396,6 +396,8 @@ def scope_requirements(requirements):
         if not excluded_by_section(r, TRANSACTION_PROOF_EXCLUSION)
         and (
             r["id"].startswith(("CORE-", "HTTP-", "FAC-", "SCHEME-EXACT-EVM-", "SCHEME-EXACT-SVM-"))
+            or re.fullmatch(r"SCHEME-UPTO-\d+", r["id"])
+            or r["id"].startswith("SCHEME-UPTO-EVM-")
             or anchor_matches(r, DEDUP_ANCHORS)
             or anchor_matches(r, SVM_SCHEME_EXACT_ANCHORS)
         )
@@ -426,6 +428,8 @@ def scope_description(requirements):
         evm += " except the transaction-proof section"
     parts.append(evm)
     parts.append("SCHEME-EXACT-SVM-* (exact on Solana, r402-svm)")
+    parts.append("SCHEME-UPTO-* (generic upto only)")
+    parts.append("SCHEME-UPTO-EVM-* (upto on EVM; eip3009-only behaviour is lane S3-1c)")
     svm = positional_label(requirements, SVM_SCHEME_EXACT_ANCHORS)
     if svm:
         parts.append(f"{svm} (SVM subsection of the exact scheme)")
@@ -520,6 +524,42 @@ def vendor_evm_codes(dossier, assignments, upstream=None):
     }
     write_json(HERE / "requirements" / "evm-codes.json", out)
     write_json(HERE.parent / "r402-evm" / "tests" / "data" / "evm-codes.json", out)
+
+
+def vendor_upto_evm_codes(dossier, assignments, upstream=None):
+    tree, commit, data = upstream_tree(dossier, upstream)
+    pattern = re.compile(r"`((?:invalid_upto_evm_[a-z0-9_]+)|(?:upto_facilitator_mismatch))`")
+    spec = []
+    seen = set()
+    for r in data["requirements"]:
+        if r["source"]["file"] != "specs/schemes/upto/scheme_upto_evm.md":
+            continue
+        for code in pattern.findall(r["quote"]):
+            if code in seen:
+                continue
+            seen.add(code)
+            spec.append({
+                "code": code,
+                "requirement": persistent_requirement(assignments, r),
+                "quote": r["quote"],
+                "source": r["source"],
+            })
+    rel = "typescript/packages/mechanisms/evm/src/upto/facilitator/errors.ts"
+    text = (tree / rel).read_text()
+    reference = [
+        {"constant": name, "code": code}
+        for name, code in re.findall(r"export const (\w+)\s*=\s*\"([^\"]+)\"\s*;", text)
+    ]
+    out = {
+        "upstream": {"repo": data["upstream"]["repo"], "commit": commit},
+        "generated_by": "crates/r402-conformance/vendor.py",
+        "spec_source": "specs/schemes/upto/scheme_upto_evm.md",
+        "reference_source": {"path": rel, "commit": commit},
+        "spec_codes": spec,
+        "reference_codes": reference,
+    }
+    write_json(HERE / "requirements" / "upto-evm-codes.json", out)
+    write_json(HERE.parent / "r402-evm" / "tests" / "data" / "upto-evm-codes.json", out)
 
 
 def vendor_evm_default_assets(dossier, upstream=None):
@@ -628,6 +668,9 @@ def classify_core(v, origin):
     if vid == "SPEC-SCHEME-EXACT-EVM-002":
         return {**entry, "kind": "excluded",
                 "reason": "invalid JSON in the spec block: an inline `//` comment inside permit2Authorization and a missing comma after the accepted object; the hand-repaired copy is replayed in r402-evm"}
+    if vid == "SPEC-SCHEME-UPTO-EVM-004":
+        return {**entry, "kind": "upto_payload", "expect": "reject", "upstream": v["valid"],
+                "differs": "the spec example violates the spec's own Permit2 wire format: permit2Authorization.nonce is a 0x-hex string while uint256 fields are decimal strings, and witness.facilitator `0xFacilitatorAddress1234567890123456789012` is not a hex address; the reference TypeScript validator rejects it for the same reasons"}
     if vid == "SPEC-SCHEME-EXACT-EVM-003":
         return {**entry, "kind": "excluded",
                 "reason": "ERC-7710 exact-EVM example; ERC-7710 is not shipped in the reference facilitator (dossier Q20) and the payload contains elided placeholder values"}
@@ -751,6 +794,26 @@ def outcome(entry, base, obj, v):
     if exact_evm and isinstance(code, str) and (code.startswith("eip2612_") or code.startswith("erc20_")):
         return {**entry, "kind": "excluded",
                 "reason": f"gas-sponsoring extension code `{code}`; extensions are replayed by r402-extensions (stage 3)"}
+    upto_evm = ("/mechanisms/evm/upto/" in provenance_file
+                or "/mechanisms/evm/test/unit/upto/" in provenance_file
+                or provenance_file == "python/x402/tests/unit/mechanisms/evm/test_upto_facilitator.py")
+    if upto_evm:
+        out = {**entry, "kind": "evm_outcome", "type": base, "outcome": v["valid"],
+               "upstream": v["valid"], "note": "upto-EVM SDK outcome assertion replayed as an outcome fragment"}
+        if code is not None:
+            if obj.get(reason_field) != code:
+                return {**entry, "kind": "excluded", "reason": "assertion fragment whose reason field differs from expected_error"}
+            out["scheme_code"] = code
+            divergences = {
+                "invalid_upto_evm_scheme": "reference-only code; r402-evm uses the core unsupported_scheme rejection",
+                "invalid_upto_evm_network_mismatch": "reference-only code; r402-evm uses the core invalid_network rejection",
+                "invalid_upto_evm_payload": "reference-only malformed-payload spelling; r402-evm uses the core invalid_payload rejection",
+                "invalid_upto_evm_required_amount": "reference-only malformed-requirements spelling; r402-evm uses the core invalid_payment_requirements rejection",
+                "invalid_upto_evm_transaction_failed": "reference-only terminal signer code; r402-evm uses invalid_transaction_state for mined reverts and simulation-specific codes before broadcast",
+            }
+            if code in divergences:
+                out["differs"] = divergences[code]
+        return out
     if exact_evm:
         out = {**entry, "kind": "evm_outcome", "type": base, "outcome": v["valid"],
                "upstream": v["valid"], "note": "exact-EVM SDK outcome assertion replayed as an outcome fragment"}
@@ -849,6 +912,7 @@ def main():
     verdicts = vendor_vectors(dossier)
     write_table(verdicts)
     vendor_evm_codes(dossier, assignments, upstream)
+    vendor_upto_evm_codes(dossier, assignments, upstream)
     vendor_evm_default_assets(dossier, upstream)
     kinds = {}
     for v in verdicts:

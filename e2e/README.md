@@ -7,19 +7,22 @@ This directory mirrors the upstream x402 harness layout for the Rust SDK.
 `./e2e/smoke.sh` runs one shared fake/EVM/SVM process structure:
 
 - `facilitators/rust`: `/verify`, `/settle`, `/supported`, `/health`, `/close`;
-- `servers/rust/http/axum`: a priced `GET /protected`, `/health`, `/close`;
+- `servers/rust/http/axum`: a priced `GET /protected` exact endpoint and, for
+  EVM, a `GET /upto/evm/permit2` upto endpoint, plus `/health` and `/close`;
 - `clients/rust/http/reqwest`: a one-shot buyer.
 
 `R402_E2E_MECHANISM` selects the mechanism family: `fake` (the default),
-`evm`, or `svm`. Any other value exits non-zero with
-`mechanism family not available in this build`. Component ports are selected
-from 18531–18549. Logs, balances and `summary.txt` are written to
-`${R402_E2E_LOG_DIR:-target/e2e-smoke/$R402_E2E_MECHANISM}`.
+`evm`, or `svm`. `R402_E2E_SCHEME` selects `exact` (the default) or `upto`;
+upto is available only for EVM. Any other value exits non-zero. Component
+ports are selected from 18531–18549. Logs, balances and `summary.txt` are
+written to
+`${R402_E2E_LOG_DIR:-target/e2e-smoke/$R402_E2E_MECHANISM-$R402_E2E_SCHEME}`.
 
 The smoke validates the readiness strings, JSON health responses, graceful
 `POST /close`, the compact client JSON result line, a successful payment
 receipt, the expected network, and a non-empty transaction. Real chains also
-record balances before and after and verify exact token deltas on chain.
+record balances before and after and verify exact token deltas on chain. The
+upto smoke additionally requires the receipt amount to be the partial charge.
 
 ## Solana smoke
 
@@ -46,22 +49,39 @@ Environment names:
 `R402_E2E_MECHANISM=evm bash e2e/smoke.sh` uses `anvil` and `cast` from the
 pinned Foundry toolchain. It creates fresh keys, funds them with anvil test
 RPCs, deploys the committed `TestUSDC` fixture, mints to the client and
-settles 1000 atomic units.
+settles 1000 atomic units through the exact endpoint.
+
+`R402_E2E_MECHANISM=evm R402_E2E_SCHEME=upto bash e2e/smoke.sh` additionally
+deploys canonical Permit2 and `x402UptoPermit2Proxy` through the CREATE2
+deployer, approves Permit2 for the client, advertises a 2000-unit maximum and
+settles the harness's 1000-unit partial charge.
 
 Environment names:
 
 - facilitator: `EVM_NETWORK`, `EVM_RPC_URL`, `FACILITATOR_EVM_PRIVATE_KEY`;
 - server: `EVM_NETWORK`, `SERVER_EVM_ADDRESS`, optional `EVM_ASSET`,
-  `EVM_ASSET_NAME`, `EVM_ASSET_VERSION` and `EVM_AMOUNT` (default 1000);
+  `EVM_ASSET_NAME`, `EVM_ASSET_VERSION`, `EVM_PERMIT2_ASSET` and `EVM_AMOUNT`
+  (default 1000);
 - client: `CLIENT_EVM_PRIVATE_KEY`.
 
 Keys are passed only through child-process environments. The Rust examples
 read them into zeroizing strings and never print them.
 
-## Upstream harness edits
+## Upstream harness registration
 
-Discovery by the upstream TypeScript harness needs the edits listed in the
-research dossier `e2e-integration.md` §7: add `rust` to `LANGUAGES`, widen the
-catalog `SdkId` union, update route SDK lists, and teach `setup.sh` (or the
-component hooks) how to build Rust components. The component-local `run.sh`
-files and `test.config.json` files are already present here.
+`e2e/upstream-matrix.sh /path/to/x402` installs the Rust component launchers
+and config into a local upstream checkout, registers `rust` for
+`/upto/evm/permit2`, widens the harness language unions, and applies the
+test-only approval-script narrowing needed for a custom local token. The
+script edits that checkout in place; use a disposable or lane-specific
+upstream worktree. Gas-sponsoring upto rows remain registered only for the
+SDKs that implement those extensions.
+
+After the upstream workspace is installed, the Rust Permit2 row is:
+
+```sh
+cd /path/to/x402/e2e
+pnpm test --testnet --schemes=upto --assetTransferMethod=permit2 \
+  --sdks=rust --servers=rust/http/axum --clients=rust/http/reqwest \
+  --facilitators=rust
+```

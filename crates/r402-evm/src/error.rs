@@ -112,6 +112,88 @@ impl fmt::Display for ExactEvmError {
     }
 }
 
+macro_rules! upto_evm_errors {
+    ($($(#[$doc:meta])* $variant:ident = $code:literal,)+) => {
+        /// A wire error code emitted by the upto EVM mechanism.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        pub enum UptoEvmError {
+            $($(#[$doc])* $variant,)+
+        }
+
+        impl UptoEvmError {
+            /// Every code in the table, in table order.
+            pub const ALL: &'static [Self] = &[$(Self::$variant,)+];
+
+            /// The code as written on the wire.
+            #[must_use]
+            pub const fn as_str(self) -> &'static str {
+                match self {
+                    $(Self::$variant => $code,)+
+                }
+            }
+        }
+    };
+}
+
+upto_evm_errors! {
+    /// The upto asset transfer method is unknown or unimplemented.
+    UnsupportedAssetTransferMethod = "invalid_upto_evm_unsupported_asset_transfer_method",
+    /// An upto EIP-3009 authorization facilitator differs from the bound facilitator.
+    Eip3009FacilitatorMismatch = "invalid_upto_evm_eip3009_facilitator_mismatch",
+    /// An upto EIP-3009 payload nonce differs from the server-issued nonce.
+    Eip3009NonceMismatch = "invalid_upto_evm_eip3009_nonce_mismatch",
+    /// The settle-time amount exceeds the signed maximum.
+    SettlementExceedsAmount = "invalid_upto_evm_payload_settlement_exceeds_amount",
+    /// The Permit2 witness facilitator is not one of the facilitator's accounts.
+    FacilitatorMismatch = "upto_facilitator_mismatch",
+    /// Upto EIP-3009 does not support ERC-6492 envelopes.
+    Eip3009Erc6492Unsupported = "invalid_upto_evm_eip3009_erc6492_unsupported",
+    /// Upto EIP-3009 does not support EIP-2098 compact signatures.
+    Eip3009CompactSignatureUnsupported = "invalid_upto_evm_eip3009_compact_signature_unsupported",
+    /// Broadcasting or executing the upto settlement certainly failed.
+    TransactionFailed = "invalid_upto_evm_transaction_failed",
+}
+
+impl UptoEvmError {
+    /// Parses a wire code.
+    ///
+    /// # Errors
+    ///
+    /// [`UnknownUptoEvmError`] when the code is not in this table.
+    pub fn parse(code: &str) -> Result<Self, UnknownUptoEvmError> {
+        Self::ALL
+            .iter()
+            .copied()
+            .find(|variant| variant.as_str() == code)
+            .ok_or(UnknownUptoEvmError)
+    }
+}
+
+impl AsErrorCode for UptoEvmError {
+    fn error_code(&self) -> &'static str {
+        self.as_str()
+    }
+}
+
+impl fmt::Display for UptoEvmError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// The string is not an upto-EVM error code of this crate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("not an upto EVM error code")]
+pub struct UnknownUptoEvmError;
+
+impl FromStr for UptoEvmError {
+    type Err = UnknownUptoEvmError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::parse(s)
+    }
+}
+
 /// The string is not an exact-EVM error code of this crate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[error("not an exact EVM error code")]
@@ -174,5 +256,46 @@ mod tests {
             !ours.contains("invalid_exact_evm_signature"),
             "the TypeScript spelling is a recorded divergence; the spec spelling wins"
         );
+    }
+
+    #[test]
+    fn upto_codes_are_unique_round_trip_and_vendored() {
+        use super::UptoEvmError;
+
+        #[derive(serde::Deserialize)]
+        struct Code {
+            code: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct Codes {
+            spec_codes: Vec<Code>,
+            reference_codes: Vec<Code>,
+        }
+
+        let mut seen = BTreeSet::new();
+        for code in UptoEvmError::ALL {
+            assert!(seen.insert(code.as_str()), "{code} duplicated");
+            assert_eq!(code.as_str().parse(), Ok(*code));
+        }
+
+        let vendored: Codes =
+            serde_json::from_str(include_str!("../tests/data/upto-evm-codes.json")).unwrap();
+        let ours: BTreeSet<_> = UptoEvmError::ALL.iter().map(|c| c.as_str()).collect();
+        for spec in &vendored.spec_codes {
+            assert!(
+                ours.contains(spec.code.as_str()),
+                "missing spec {}",
+                spec.code
+            );
+        }
+        let upstream: BTreeSet<_> = vendored
+            .spec_codes
+            .iter()
+            .chain(vendored.reference_codes.iter())
+            .map(|c| c.code.as_str())
+            .collect();
+        for code in &ours {
+            assert!(upstream.contains(code), "{code} is not vendored");
+        }
     }
 }

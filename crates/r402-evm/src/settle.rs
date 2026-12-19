@@ -236,6 +236,8 @@ mod tests {
     fn missing_transfer_event_produces_the_observe_error_code() {
         let receipt = Receipt {
             status: true,
+            from: Address::ZERO,
+            to: Some(Address::ZERO),
             block_number: 1,
             logs: Vec::<Log>::new(),
         };

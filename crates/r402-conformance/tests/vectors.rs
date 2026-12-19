@@ -28,8 +28,8 @@ use r402_core::wire::{
     DecodeError, ExtensionResponses, Extensions, Message, Object, PaymentPayload, PaymentRequest,
     PaymentRequired, SettleResponse, SupportedResponse, VerifyResponse,
 };
-use r402_evm::error::ExactEvmError;
-use r402_evm::wire::{AssetTransferMethod, ExactEvmPayload};
+use r402_evm::error::{ExactEvmError, UptoEvmError};
+use r402_evm::wire::{AssetTransferMethod, ExactEvmPayload, UptoPermit2Payload};
 use r402_svm::error::SvmErrorCode;
 use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
 use r402_svm::networks::SOLANA_DEVNET;
@@ -351,6 +351,41 @@ fn replay_exact_evm_payload(verdict: &Verdict, vector: &Value) {
     );
 }
 
+fn replay_upto_permit2_payload(verdict: &Verdict, vector: &Value) {
+    let payload_object = vector["json"]["payload"]
+        .as_object()
+        .unwrap_or_else(|| panic!("{}: upto vector has no payload object", verdict.id));
+    let decoded = UptoPermit2Payload::decode(payload_object);
+    match verdict.expect.as_deref().unwrap() {
+        "accept" => {
+            let payload = decoded.unwrap_or_else(|error| {
+                panic!("{}: upto-EVM payload rejected: {error:?}", verdict.id)
+            });
+            assert_eq!(
+                payload.to_object(),
+                *payload_object,
+                "{}: canonical serialisation differs",
+                verdict.id
+            );
+        }
+        "reject" => {
+            let Err(rejection) = decoded else {
+                panic!(
+                    "{}: expected an upto-EVM payload rejection, decoded",
+                    verdict.id
+                );
+            };
+            assert_eq!(
+                rejection.code(),
+                ErrorCode::InvalidPayload.as_str(),
+                "{}: upto-EVM payload rejections use the core invalid_payload code",
+                verdict.id
+            );
+        }
+        other => panic!("{}: bad upto-EVM payload expectation {other}", verdict.id),
+    }
+}
+
 fn reference_evm_codes() -> BTreeSet<String> {
     #[derive(Deserialize)]
     struct Codes {
@@ -360,13 +395,15 @@ fn reference_evm_codes() -> BTreeSet<String> {
     struct ReferenceCode {
         code: String,
     }
-    let codes: Codes =
-        serde_json::from_str(include_str!("../requirements/evm-codes.json")).unwrap();
-    codes
-        .reference_codes
-        .into_iter()
-        .map(|code| code.code)
-        .collect()
+    let mut out = BTreeSet::new();
+    for bytes in [
+        include_str!("../requirements/evm-codes.json"),
+        include_str!("../requirements/upto-evm-codes.json"),
+    ] {
+        let codes: Codes = serde_json::from_str(bytes).unwrap();
+        out.extend(codes.reference_codes.into_iter().map(|code| code.code));
+    }
+    out
 }
 
 fn replay_exact_evm_outcome(verdict: &Verdict, vector: &Value) {
@@ -396,7 +433,10 @@ fn replay_exact_evm_outcome(verdict: &Verdict, vector: &Value) {
         "{}: exact-EVM outcome reason",
         verdict.id
     );
-    if ExactEvmError::parse(code).is_ok() || ErrorCode::from_str(code).is_ok() {
+    if ExactEvmError::parse(code).is_ok()
+        || UptoEvmError::parse(code).is_ok()
+        || ErrorCode::from_str(code).is_ok()
+    {
         return;
     }
     assert!(
@@ -632,6 +672,7 @@ fn replay(verdict: &Verdict, vector: &Value) {
             assert_svm_wire_code(verdict);
         }
         "evm_payload" => replay_exact_evm_payload(verdict, vector),
+        "upto_payload" => replay_upto_permit2_payload(verdict, vector),
         "evm_outcome" => replay_exact_evm_outcome(verdict, vector),
         "svm_payload" => {
             // The specification's transaction placeholder is not a decodable

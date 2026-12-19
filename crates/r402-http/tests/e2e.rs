@@ -1456,6 +1456,7 @@ where
         .unwrap()
 }
 
+/// req: SCHEME-UPTO-016, SCHEME-UPTO-019, SCHEME-UPTO-EVM-091, SCHEME-UPTO-EVM-106, SCHEME-UPTO-EVM-115
 #[tokio::test]
 async fn settle_amount_reaches_settlement_and_never_reaches_the_buyer() {
     let port = recording_port().await;
@@ -1612,6 +1613,7 @@ async fn streaming_upfront_route_returns_receipt_and_body() {
 /// req: HTTP-037
 /// req: HTTP-041
 /// req: CORE-013
+/// req: SCHEME-UPTO-EVM-079, SCHEME-UPTO-EVM-080
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn permit2_allowance_required_maps_to_412() {
     let (inner, _) = inprocess_port().await;

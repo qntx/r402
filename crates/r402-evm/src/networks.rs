@@ -16,6 +16,9 @@ use crate::wire::AssetTransferMethod;
 pub const PERMIT2: Address = address!("000000000022D473030F116dDEE9F6B43aC78BA3");
 /// Canonical x402 exact Permit2 proxy address.
 pub const EXACT_PERMIT2_PROXY: Address = address!("402085c248EeA27D92E8b30b2C58ed07f9E20001");
+
+/// Canonical x402 upto-Permit2 proxy.
+pub const UPTO_PERMIT2_PROXY: Address = address!("4020A4f3b7b90ccA423B9fabCc0CE57C6C240002");
 /// Canonical Multicall3 address used for atomic ERC-6492 deployment and transfer.
 pub const MULTICALL3: Address = address!("cA11bde05977b3631167028862bE2a173976CA11");
 /// ERC-6492 magic suffix.

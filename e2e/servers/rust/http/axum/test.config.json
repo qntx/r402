@@ -4,28 +4,86 @@
   "enabled": true,
   "language": "rust",
   "transport": "http",
-  "protocolFamilies": ["evm", "svm"],
+  "protocolFamilies": [
+    "evm",
+    "svm"
+  ],
   "x402Version": 2,
-  "schemes": ["exact"],
+  "schemes": [
+    "exact",
+    "upto"
+  ],
   "evm": {
-    "assetTransferMethods": ["eip3009", "permit2"]
+    "assetTransferMethods": [
+      "eip3009",
+      "permit2"
+    ]
   },
   "endpoints": [
     {
       "path": "/protected",
       "method": "GET",
-      "description": "fake-mechanism smoke endpoint",
+      "description": "exact smoke endpoint",
       "requiresPayment": true,
       "protocolFamily": "evm",
       "scheme": "exact",
       "assetTransferMethod": "eip3009",
       "paymentFlow": "authorization"
     },
-    {"path": "/health", "method": "GET", "description": "health", "health": true},
-    {"path": "/close", "method": "POST", "description": "close", "close": true}
+    {
+      "path": "/upto/evm/permit2",
+      "method": "GET",
+      "description": "upto Permit2 endpoint settling 1000 of a 2000 maximum",
+      "requiresPayment": true,
+      "protocolFamily": "evm",
+      "scheme": "upto",
+      "assetTransferMethod": "permit2",
+      "paymentFlow": "authorization",
+      "schemeOptions": {
+        "permit2Direct": true
+      },
+      "extensions": [
+        "bazaar"
+      ],
+      "sdks": [
+        "typescript",
+        "go",
+        "python",
+        "rust"
+      ]
+    },
+    {
+      "path": "/health",
+      "method": "GET",
+      "description": "health",
+      "health": true
+    },
+    {
+      "path": "/close",
+      "method": "POST",
+      "description": "close",
+      "close": true
+    }
   ],
   "environment": {
-    "required": ["PORT", "FACILITATOR_URL", "EVM_NETWORK", "SVM_NETWORK", "SERVER_EVM_ADDRESS", "SERVER_SVM_ADDRESS"],
-    "optional": ["R402_E2E_MECHANISM", "ENDPOINT_PATH", "EVM_RPC_URL", "SVM_RPC_URL", "SVM_ASSET", "SVM_AMOUNT", "EVM_ASSET", "EVM_ASSET_NAME", "EVM_ASSET_VERSION", "EVM_AMOUNT"]
+    "required": [
+      "PORT",
+      "FACILITATOR_URL",
+      "SERVER_EVM_ADDRESS"
+    ],
+    "optional": [
+      "R402_E2E_MECHANISM",
+      "EVM_NETWORK",
+      "SVM_NETWORK",
+      "SVM_RPC_URL",
+      "SERVER_SVM_ADDRESS",
+      "SVM_ASSET",
+      "SVM_AMOUNT",
+      "EVM_ASSET",
+      "EVM_ASSET_NAME",
+      "EVM_ASSET_VERSION",
+      "EVM_AMOUNT",
+      "EVM_PERMIT2_ASSET"
+    ]
   }
 }
