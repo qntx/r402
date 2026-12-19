@@ -6,7 +6,7 @@ method Client::builder — Starts building a client.
 method Client::pay — Pays the best acceptable entry of `required` for `host`.
 struct ClientBuilder — Builds an immutable buyer client.
 method ClientBuilder::build — Builds the client.
-method ClientBuilder::mechanism — Registers a client mechanism.
+method ClientBuilder::mechanism — Registers a client mechanism in per-scheme registration order.
 method ClientBuilder::policy — Replaces the payment policy.
 enum PayError — Why no payment could be built.
 struct Payment — A built payment and its budget reservation.

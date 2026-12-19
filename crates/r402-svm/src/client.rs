@@ -5,9 +5,11 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use base64::Engine as _;
+use r402_core::flow::PaymentFlow;
 use r402_core::mechanism::{ClientMechanism, CreatePayloadError, PayloadContext, SchemePayload};
 use r402_core::scheme::Scheme;
 use r402_core::wire::PaymentRequirements;
+use serde_json::Value;
 use solana_address::Address;
 use solana_hash::Hash;
 use solana_message::VersionedMessage;
@@ -27,6 +29,24 @@ fn unsupported(reason: impl Into<String>) -> CreatePayloadError {
     CreatePayloadError::Unsupported {
         reason: reason.into(),
     }
+}
+
+fn supported_method(requirements: &PaymentRequirements) -> bool {
+    match requirements
+        .extra
+        .as_ref()
+        .and_then(|extra| extra.get("assetTransferMethod"))
+    {
+        None => true,
+        Some(Value::String(method)) => method == "default",
+        Some(_) => false,
+    }
+}
+
+fn supported_flow(requirements: &PaymentRequirements) -> bool {
+    requirements
+        .payment_flow()
+        .is_ok_and(|flow| matches!(flow, PaymentFlow::Authorization | PaymentFlow::Upfront))
 }
 
 /// Client transaction-cost configuration.
@@ -97,6 +117,15 @@ impl ExactSvmClient {
     ) -> Result<PaymentTerms, CreatePayloadError> {
         if requirements.scheme.as_str() != "exact" {
             return Err(unsupported("unsupported_scheme"));
+        }
+        if requirements.network.namespace() != "solana" {
+            return Err(unsupported("unsupported_network"));
+        }
+        if !supported_method(requirements) {
+            return Err(unsupported("unsupported_asset_transfer_method"));
+        }
+        if !supported_flow(requirements) {
+            return Err(unsupported("unsupported_payment_flow"));
         }
         let extra = ExactSvmExtra::parse(requirements.extra.as_ref())
             .map_err(|rejection| unsupported(rejection.code()))?;
@@ -312,6 +341,24 @@ fn memo_bytes(extra: &ExactSvmExtra) -> Result<Vec<u8>, CreatePayloadError> {
 impl ClientMechanism for ExactSvmClient {
     fn scheme(&self) -> &Scheme {
         &self.scheme
+    }
+
+    fn supports(&self, requirements: &PaymentRequirements) -> bool {
+        if requirements.scheme.as_str() != self.scheme.as_str()
+            || requirements.network.namespace() != "solana"
+        {
+            return false;
+        }
+        if !supported_method(requirements) || !supported_flow(requirements) {
+            return false;
+        }
+        let Ok(extra) = ExactSvmExtra::parse(requirements.extra.as_ref()) else {
+            return false;
+        };
+        extra
+            .transaction_versions
+            .unwrap_or(TransactionVersions::V0)
+            .contains(0)
     }
 
     fn create_payload<'a>(

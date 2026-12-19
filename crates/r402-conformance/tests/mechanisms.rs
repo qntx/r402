@@ -16,6 +16,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use r402_core::BoxFuture;
+use r402_core::flow::PaymentFlow;
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::{
     ClientMechanism, CreatePayloadError, FacilitatorMechanism, PayloadContext, SchemePayload,
@@ -26,10 +27,10 @@ use r402_core::settle::{Backoff, settle};
 use r402_core::time::{Clock, UnixTime};
 use r402_core::version::X402Version;
 use r402_core::wire::{PaymentPayload, PaymentRequirements};
-use r402_testkit::fake::{FakeMechanism, request};
+use r402_testkit::fake::{FakeMechanism, NETWORK, request};
 use r402_testkit::runtime::ManualRuntime;
 use r402_testkit::time::ManualClock;
-use serde_json::json;
+use serde_json::{Value, json};
 
 struct Nonce {
     scheme: Scheme,
@@ -38,6 +39,24 @@ struct Nonce {
 impl ClientMechanism for Nonce {
     fn scheme(&self) -> &Scheme {
         &self.scheme
+    }
+
+    fn supports(&self, requirements: &PaymentRequirements) -> bool {
+        let method_supported = match requirements
+            .extra
+            .as_ref()
+            .and_then(|extra| extra.get("assetTransferMethod"))
+        {
+            None => true,
+            Some(Value::String(method)) => method == "fake",
+            Some(_) => false,
+        };
+        requirements.scheme.as_str() == self.scheme.as_str()
+            && requirements.network.as_str() == NETWORK
+            && method_supported
+            && requirements
+                .payment_flow()
+                .is_ok_and(|flow| matches!(flow, PaymentFlow::Authorization | PaymentFlow::Upfront))
     }
 
     fn create_payload<'a>(

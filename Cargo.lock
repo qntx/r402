@@ -2998,6 +2998,7 @@ dependencies = [
 name = "r402-conformance"
 version = "1.0.0-alpha.0"
 dependencies = [
+ "alloy-primitives",
  "axum",
  "proptest",
  "r402-client",
@@ -3014,6 +3015,7 @@ dependencies = [
  "serde_json",
  "solana-address",
  "solana-hash",
+ "solana-keypair",
  "solana-signature",
  "thiserror",
  "tokio",
