@@ -139,8 +139,8 @@ async function main() {
 
   const tsVectors = {
     metadata: {
-      upstreamCommit: "ab40a491a32de8378f86017e680190c52ebb6bfb",
-      upstreamPackages: { "@x402/core": "2.33.0", "@x402/evm": "2.33.0" },
+      upstreamCommit: "6db240ae6b70fd8b5bc9eb02b9224c53a9d664da",
+      upstreamPackages: { "@x402/core": "2.34.0", "@x402/evm": "2.34.0" },
       node: process.version,
       fixedClockSeconds: FIXED_CLOCK_SECONDS,
       fixedKey: FIXED_KEY,

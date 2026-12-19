@@ -1,32 +1,32 @@
 # Cross-implementation exact-EVM vectors
 
 `ximpl.cjs` drives the upstream TypeScript exact-EVM implementation at commit
-`ab40a491a32de8378f86017e680190c52ebb6bfb` (`@x402/core` and `@x402/evm`
-2.33.0). It uses fixed keys, fixed deterministic randomness and a fixed clock
+`6db240ae6b70fd8b5bc9eb02b9224c53a9d664da` (`@x402/core` and `@x402/evm`
+2.34.0). It uses fixed keys, fixed deterministic randomness and a fixed clock
 of Unix time 10000.
 
 The generation environment used for the committed files was:
 
 - Node.js `v22.23.5` (upstream CI pins Node 22)
 - pnpm `11.1.1` (upstream `packageManager`)
-- upstream commit `ab40a491a32de8378f86017e680190c52ebb6bfb`
+- upstream commit `6db240ae6b70fd8b5bc9eb02b9224c53a9d664da`
 
 To reproduce the upstream build in a copy of the upstream repository:
 
 ```sh
 git clone --shared --no-checkout ~/Desktop/qntx/x402-research/x402 /tmp/x402-ximpl
 cd /tmp/x402-ximpl
-git checkout ab40a491a32de8378f86017e680190c52ebb6bfb
+git checkout 6db240ae6b70fd8b5bc9eb02b9224c53a9d664da
 cd typescript
-npx -y -p node@22 -p pnpm@11.1.1 pnpm install --frozen-lockfile
-npx -y -p node@22 -p pnpm@11.1.1 pnpm --filter @x402/core --filter @x402/evm build
+npx -y -p node@22.23.5 -p pnpm@11.1.1 pnpm install --frozen-lockfile
+npx -y -p node@22.23.5 -p pnpm@11.1.1 pnpm --filter @x402/core --filter @x402/evm build
 ```
 
 Then regenerate the TypeScript vectors and the upstream verification results:
 
 ```sh
 cd crates/r402-evm/tests/ximpl
-npx -y node@22 ximpl.cjs \
+npx -y node@22.23.5 ximpl.cjs \
   --evm-package /tmp/x402-ximpl/typescript/packages/mechanisms/evm \
   --rust-input rust-payloads.json \
   --ts-output ts-payloads.json \
