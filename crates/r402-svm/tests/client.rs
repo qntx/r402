@@ -23,7 +23,7 @@ use base64::Engine;
 use common::{Ctx, FakeProvider, devnet, requirements, unique};
 use r402_core::mechanism::{ClientMechanism, CreatePayloadError, PayloadContext};
 use r402_core::time::UnixTime;
-use r402_svm::client::{ClientConfig, ExactSvmClient};
+use r402_svm::client::{ClientConfig, ConfigError, ExactSvmClient};
 use r402_svm::programs::{ATA_PROGRAM, TOKEN_2022_PROGRAM};
 use r402_svm::provider::{LatestBlockhash, Provider};
 use r402_svm::signer::{Signer, SignerError};
@@ -243,6 +243,88 @@ async fn absent_or_malformed_recent_blockhash_fetches_from_provider() {
     }
 }
 
+#[test]
+fn supports_requires_solana_v0_decodable_extra_and_a_supported_flow() {
+    let fixture = make_fixture();
+    assert!(fixture.client.supports(&fixture.requirements));
+
+    let mut version_one = fixture.requirements.clone();
+    version_one
+        .extra
+        .as_mut()
+        .unwrap()
+        .insert("transactionVersions".to_owned(), serde_json::json!([1]));
+    assert!(!fixture.client.supports(&version_one));
+
+    let mut implicit_versions = fixture.requirements.clone();
+    implicit_versions
+        .extra
+        .as_mut()
+        .unwrap()
+        .remove("transactionVersions");
+    assert!(fixture.client.supports(&implicit_versions));
+
+    let mut wrong_network = fixture.requirements.clone();
+    wrong_network.network = "eip155:84532".parse().unwrap();
+    assert!(!fixture.client.supports(&wrong_network));
+
+    let mut escrow = fixture.requirements.clone();
+    escrow
+        .extra
+        .as_mut()
+        .unwrap()
+        .insert("paymentFlow".to_owned(), serde_json::json!("escrow"));
+    assert!(!fixture.client.supports(&escrow));
+
+    let mut unknown_method = fixture.requirements.clone();
+    unknown_method.extra.as_mut().unwrap().insert(
+        "assetTransferMethod".to_owned(),
+        serde_json::json!("eip3009"),
+    );
+    assert!(!fixture.client.supports(&unknown_method));
+
+    let mut null_method = fixture.requirements.clone();
+    null_method
+        .extra
+        .as_mut()
+        .unwrap()
+        .insert("assetTransferMethod".to_owned(), serde_json::Value::Null);
+    assert!(!fixture.client.supports(&null_method));
+
+    let mut missing_fee_payer = fixture.requirements.clone();
+    missing_fee_payer.extra.as_mut().unwrap().remove("feePayer");
+    assert!(!fixture.client.supports(&missing_fee_payer));
+}
+
+#[tokio::test]
+async fn create_payload_rejects_unsupported_static_terms_before_signing() {
+    let fixture = make_fixture();
+    let mut wrong_network = fixture.requirements.clone();
+    wrong_network.network = "eip155:84532".parse().unwrap();
+    let mut unknown_method = fixture.requirements.clone();
+    unknown_method.extra.as_mut().unwrap().insert(
+        "assetTransferMethod".to_owned(),
+        serde_json::json!("eip3009"),
+    );
+    let mut escrow = fixture.requirements.clone();
+    escrow
+        .extra
+        .as_mut()
+        .unwrap()
+        .insert("paymentFlow".to_owned(), serde_json::json!("escrow"));
+
+    for requirements in [wrong_network, unknown_method, escrow] {
+        assert!(
+            fixture
+                .client
+                .create_payload(&requirements, &payload_context())
+                .await
+                .is_err()
+        );
+    }
+    assert_eq!(fixture.signer.calls(), 0);
+}
+
 /// req: SCHEME-EXACT-SVM-044
 /// req: SCHEME-EXACT-SVM-057
 /// req: SCHEME-EXACT-SVM-060
@@ -382,6 +464,34 @@ async fn existing_recipient_ata_means_no_create_instruction() {
     let payload = create(&fixture).await;
     let tx = transaction(&payload);
     assert_eq!(program(&tx, 2), r402_svm::programs::TOKEN_PROGRAM);
+}
+
+/// req: SCHEME-EXACT-SVM-090
+#[test]
+fn compute_unit_price_is_bounded_at_construction() {
+    let fixture = make_fixture();
+    let signer: Arc<dyn Signer> = Arc::<CountingSigner>::clone(&fixture.signer);
+    let provider: Arc<dyn Provider> = Arc::<FakeProvider>::clone(&fixture.provider);
+    assert_eq!(Policy::default().max_compute_unit_price, 5_000_000);
+    assert!(
+        ExactSvmClient::new(
+            Arc::clone(&signer),
+            Arc::clone(&provider),
+            ClientConfig {
+                compute_unit_price: 5_000_000,
+            },
+        )
+        .is_ok()
+    );
+    let error = ExactSvmClient::new(
+        signer,
+        provider,
+        ClientConfig {
+            compute_unit_price: 5_000_001,
+        },
+    )
+    .unwrap_err();
+    assert_eq!(error, ConfigError::ComputeUnitPriceTooHigh);
 }
 
 /// req: SCHEME-EXACT-SVM-198

@@ -75,6 +75,7 @@ module mechanism — The three mechanism traits, one per role, and their context
 trait mechanism::ClientMechanism — The buyer side of a mechanism.
 trait method mechanism::ClientMechanism::create_payload — Builds the scheme payload for the requirements the engine selected.
 trait method mechanism::ClientMechanism::scheme — The scheme this mechanism pays.
+trait method mechanism::ClientMechanism::supports — Whether this mechanism can build a payload for these requirements.
 enum mechanism::CreatePayloadError — Why a client mechanism could not build a payload.
 trait mechanism::FacilitatorMechanism — The facilitator side of a mechanism.
 trait method mechanism::FacilitatorMechanism::family — The CAIP-2 namespace pattern its signers are grouped under in

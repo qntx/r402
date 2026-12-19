@@ -57,11 +57,6 @@ reason  = "Token availability depends on facilitator deployments; a review item 
 decided = "2026-12-06"
 
 [[waiver]]
-id      = "CORE-144"
-reason  = "Client selection does not yet skip entries with an unimplemented assetTransferMethod or unrecognized paymentFlow; implemented by lane L3 (ARCHITECTURE §12, owner decision 2026-12-18)."
-decided = "2026-12-18"
-
-[[waiver]]
 id      = "CORE-146"
 reason  = "informative clarification within the invalid_exact_evm_facilitator_insufficient_balance bullet; states no behaviour of any role to test (the client consequence is CORE-147, covered by an r402-http buyer test)"
 decided = "2026-12-18"

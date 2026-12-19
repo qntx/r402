@@ -490,12 +490,37 @@ impl ClientMechanism for FakeClient {
         &self.scheme
     }
 
+    fn supports(&self, requirements: &PaymentRequirements) -> bool {
+        if requirements.scheme.as_str() != self.scheme.as_str()
+            || requirements.network.as_str() != NETWORK
+        {
+            return false;
+        }
+        let method_supported = match requirements
+            .extra
+            .as_ref()
+            .and_then(|extra| extra.get("assetTransferMethod"))
+        {
+            None => true,
+            Some(Value::String(method)) => method == "fake",
+            Some(_) => false,
+        };
+        method_supported
+            && requirements
+                .payment_flow()
+                .is_ok_and(|flow| matches!(flow, PaymentFlow::Authorization | PaymentFlow::Upfront))
+    }
+
     fn create_payload<'a>(
         &'a self,
         requirements: &'a PaymentRequirements,
         ctx: &'a PayloadContext<'a>,
     ) -> BoxFuture<'a, Result<SchemePayload, CreatePayloadError>> {
-        Box::pin(std::future::ready(if self.fail {
+        Box::pin(std::future::ready(if !self.supports(requirements) {
+            Err(CreatePayloadError::Unsupported {
+                reason: "cannot pay these fake requirements".to_owned(),
+            })
+        } else if self.fail {
             Err(CreatePayloadError::Unsupported {
                 reason: "injected client failure".to_owned(),
             })

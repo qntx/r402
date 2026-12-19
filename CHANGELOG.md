@@ -12,6 +12,13 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Changed
 
+- **Breaking:** add the required synchronous `ClientMechanism::supports`
+  predicate and let clients register several mechanisms per scheme. Each
+  candidate uses the first supporting mechanism in registration order;
+  unsupported entries are skipped before any budget reservation;
+  `BuildError::Duplicate` is removed: registration order alone decides.
+- Return a 402 response unpaid when the original request already carried
+  `PAYMENT-SIGNATURE`, instead of paying the same request again.
 - `main` is now the 1.0 development line (the former `next` branch); the
   0.22 line is archived at `archive/legacy-main` and unmaintained.
 - **Breaking:** verify only ledger-owned objects when opening `r402-ledger-sql` databases.
@@ -76,3 +83,7 @@ The format is based on [Keep a Changelog]; this project follows
   text-encoded integer results so a Durable Object SQL host can run the
   identical state machine; `r402-testkit` now carries the shared
   ledger/memory equivalence property.
+- **Breaking:** `r402-svm` `ExactSvmClient::new` refuses a
+  `compute_unit_price` above 5,000,000 micro-lamports with the new
+  `ConfigError::ComputeUnitPriceTooHigh`, the same ceiling facilitators
+  enforce.

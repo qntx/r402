@@ -16,7 +16,9 @@ thiserror.workspace  = true
 toml.workspace       = true
 
 [dev-dependencies]
+alloy-primitives.workspace = true
 solana-hash.workspace      = true
+solana-keypair.workspace   = true
 r402-core.workspace        = true
 r402-evm                   = { workspace = true, features = ["facilitator", "client", "server", "local-signer", "rpc"] }
 r402-testkit.workspace     = true
