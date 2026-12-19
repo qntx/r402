@@ -50,14 +50,15 @@ async fn main() -> ExitCode {
         sleeper: Arc::new(TokioRuntime),
         spawn: Arc::new(TokioRuntime),
     };
-    let (network, mechanism) = match mechanism_kind.facilitator(Arc::clone(&clock)) {
-        Ok(pair) => pair,
+    let registrations = match mechanism_kind.facilitator(Arc::clone(&clock)) {
+        Ok(registrations) => registrations,
         Err(code) => return code,
     };
-    let facilitator = FacilitatorBuilder::new(runtime, ledger)
-        .register([NetworkPattern::Exact(network)], mechanism)
-        .build()
-        .expect("facilitator");
+    let mut builder = FacilitatorBuilder::new(runtime, ledger);
+    for (network, mechanism) in registrations {
+        builder = builder.register([NetworkPattern::Exact(network)], mechanism);
+    }
+    let facilitator = builder.build().expect("facilitator");
     let close = Arc::new(Notify::new());
     let close_state = Arc::clone(&close);
     let app = r402_facilitator::router(facilitator, RouterConfig::default()).route(

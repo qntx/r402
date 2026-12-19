@@ -27,19 +27,18 @@ async fn main() -> ExitCode {
         Ok(kind) => kind,
         Err(code) => return code,
     };
-    let mechanism = match kind.client().await {
-        Ok(mechanism) => mechanism,
+    let mechanisms = match kind.client().await {
+        Ok(mechanisms) => mechanisms,
         Err(code) => return code,
     };
     let base = std::env::var("RESOURCE_SERVER_URL").expect("RESOURCE_SERVER_URL is required");
     let path = std::env::var("ENDPOINT_PATH").expect("ENDPOINT_PATH is required");
     let url = format!("{}{}", base.trim_end_matches('/'), path);
-    let client = Arc::new(
-        Client::builder(Arc::new(SystemClock))
-            .mechanism(mechanism)
-            .build()
-            .expect("buyer"),
-    );
+    let mut builder = Client::builder(Arc::new(SystemClock));
+    for mechanism in mechanisms {
+        builder = builder.mechanism(mechanism);
+    }
+    let client = Arc::new(builder.build().expect("buyer"));
     let service = PayLayer::new(client).layer(reqwest::Client::new());
     let url = reqwest::Url::parse(&url).expect("resource URL");
     let request = reqwest::Request::new(reqwest::Method::GET, url);

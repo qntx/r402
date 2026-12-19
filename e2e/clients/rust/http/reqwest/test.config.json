@@ -4,14 +4,34 @@
   "enabled": true,
   "language": "rust",
   "transport": "http",
-  "protocolFamilies": ["evm", "svm"],
-  "x402Versions": [2],
-  "schemes": ["exact"],
+  "protocolFamilies": [
+    "evm",
+    "svm"
+  ],
+  "x402Versions": [
+    2
+  ],
+  "schemes": [
+    "exact",
+    "upto"
+  ],
   "evm": {
-    "assetTransferMethods": ["eip3009", "permit2"]
+    "assetTransferMethods": [
+      "eip3009",
+      "permit2"
+    ]
   },
   "environment": {
-    "required": ["RESOURCE_SERVER_URL", "ENDPOINT_PATH", "EVM_NETWORK", "SVM_NETWORK", "CLIENT_EVM_PRIVATE_KEY", "CLIENT_SVM_PRIVATE_KEY"],
-    "optional": ["R402_E2E_MECHANISM", "EVM_RPC_URL", "SVM_RPC_URL"]
+    "required": [
+      "RESOURCE_SERVER_URL",
+      "ENDPOINT_PATH",
+      "CLIENT_EVM_PRIVATE_KEY"
+    ],
+    "optional": [
+      "R402_E2E_MECHANISM",
+      "SVM_NETWORK",
+      "SVM_RPC_URL",
+      "CLIENT_SVM_PRIVATE_KEY"
+    ]
   }
 }
