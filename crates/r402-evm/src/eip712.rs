@@ -554,7 +554,7 @@ mod tests {
         assert!(text.contains(r#"{"name":"facilitator","type":"address"}"#));
     }
 
-    /// req: SCHEME-UPTO-EVM-008, SCHEME-UPTO-EVM-029
+    /// req: SCHEME-UPTO-EVM-005, SCHEME-UPTO-EVM-008, SCHEME-UPTO-EVM-029, SCHEME-UPTO-EVM-145
     #[test]
     fn upto_eip3009_signing_hash_matches_independent_vector() {
         // Independent foundry derivation (values in this test):
@@ -586,6 +586,18 @@ mod tests {
         assert!(!text.contains("null"));
         assert!(text.contains("ReceiveWithAuthorization"));
         assert!(!text.contains("TransferWithAuthorization"));
+        let json = typed.to_json();
+        let surface = &json["message"];
+        assert_eq!(
+            surface["to"].as_str(),
+            Some(networks::UPTO_ERC3009_PROXY.to_string().as_str()),
+            "the signing surface displays the proxy as the recipient"
+        );
+        assert_eq!(
+            surface["value"].as_str(),
+            Some("10000"),
+            "the signing surface displays the signed maximum"
+        );
     }
 
     #[test]

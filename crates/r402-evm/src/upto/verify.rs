@@ -1364,7 +1364,7 @@ mod tests {
         assert_eq!(expectation.pay_to, PAY_TO);
     }
 
-    /// req: SCHEME-UPTO-EVM-044, SCHEME-UPTO-EVM-045, SCHEME-UPTO-EVM-046, SCHEME-UPTO-EVM-043
+    /// req: SCHEME-UPTO-EVM-035, SCHEME-UPTO-EVM-043, SCHEME-UPTO-EVM-044, SCHEME-UPTO-EVM-045, SCHEME-UPTO-EVM-046
     #[test]
     fn eip3009_settle_simulates_the_actual_charge_not_the_maximum() {
         let provider = Arc::new(TestProvider::default());
@@ -1389,7 +1389,7 @@ mod tests {
         );
     }
 
-    /// req: SCHEME-UPTO-EVM-020, SCHEME-UPTO-EVM-051, SCHEME-UPTO-EVM-052, SCHEME-UPTO-EVM-126
+    /// req: SCHEME-UPTO-EVM-010, SCHEME-UPTO-EVM-020, SCHEME-UPTO-EVM-051, SCHEME-UPTO-EVM-052, SCHEME-UPTO-EVM-126
     #[test]
     fn eip3009_erc6492_envelopes_are_rejected_with_the_distinct_code() {
         let mut envelope = valid_eip3009_payload();
@@ -1403,7 +1403,7 @@ mod tests {
         );
     }
 
-    /// req: SCHEME-UPTO-EVM-021, SCHEME-UPTO-EVM-127
+    /// req: SCHEME-UPTO-EVM-010, SCHEME-UPTO-EVM-021, SCHEME-UPTO-EVM-127
     #[test]
     fn eip3009_compact_eip2098_signatures_are_rejected_with_the_distinct_code() {
         let mut compact = valid_eip3009_payload();
@@ -1415,7 +1415,7 @@ mod tests {
         );
     }
 
-    /// req: SCHEME-UPTO-EVM-021
+    /// req: SCHEME-UPTO-EVM-010, SCHEME-UPTO-EVM-021
     #[test]
     fn eip3009_undeployed_payer_with_nonstandard_signature_bytes_is_rejected() {
         for length in [2, 100] {
@@ -1430,7 +1430,7 @@ mod tests {
         }
     }
 
-    /// req: SCHEME-UPTO-EVM-022
+    /// req: SCHEME-UPTO-EVM-009, SCHEME-UPTO-EVM-022
     #[test]
     fn eip3009_deployed_contract_wallets_use_arbitrary_erc1271_signature_bytes() {
         let provider = Arc::new(TestProvider::default());
@@ -1583,7 +1583,7 @@ mod tests {
         );
     }
 
-    /// req: SCHEME-UPTO-EVM-032, SCHEME-UPTO-EVM-034, SCHEME-UPTO-EVM-137
+    /// req: SCHEME-UPTO-EVM-032, SCHEME-UPTO-EVM-034, SCHEME-UPTO-EVM-137, SCHEME-UPTO-EVM-139
     #[test]
     fn eip3009_balance_must_cover_the_full_signed_maximum() {
         let provider = Arc::new(TestProvider::default());

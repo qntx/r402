@@ -396,7 +396,7 @@ mod tests {
         requirements
     }
 
-    /// req: SCHEME-UPTO-007, SCHEME-UPTO-EVM-001, SCHEME-UPTO-EVM-013, SCHEME-UPTO-EVM-014, SCHEME-UPTO-EVM-015, SCHEME-UPTO-EVM-016, SCHEME-UPTO-EVM-017, SCHEME-UPTO-EVM-136
+    /// req: SCHEME-UPTO-007, SCHEME-UPTO-EVM-001, SCHEME-UPTO-EVM-013, SCHEME-UPTO-EVM-014, SCHEME-UPTO-EVM-015, SCHEME-UPTO-EVM-016, SCHEME-UPTO-EVM-017, SCHEME-UPTO-EVM-136, SCHEME-UPTO-EVM-146
     #[test]
     fn eip3009_payload_binds_the_proxy_window_salt_and_committed_nonce() {
         let client = client();

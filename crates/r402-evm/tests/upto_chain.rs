@@ -1597,7 +1597,7 @@ fn upto_eip3009_full_charge_settles_on_chain() {
     });
 }
 
-/// req: SCHEME-UPTO-EVM-042, SCHEME-UPTO-EVM-044, SCHEME-UPTO-EVM-050, SCHEME-UPTO-EVM-053, SCHEME-UPTO-EVM-138, SCHEME-UPTO-EVM-156, CORE-128
+/// req: SCHEME-UPTO-EVM-042, SCHEME-UPTO-EVM-044, SCHEME-UPTO-EVM-050, SCHEME-UPTO-EVM-053, SCHEME-UPTO-EVM-138, SCHEME-UPTO-EVM-144, SCHEME-UPTO-EVM-156, CORE-128
 #[test]
 fn upto_eip3009_partial_charge_moves_exact_amounts() {
     block_on(async {
@@ -1843,7 +1843,7 @@ fn upto_eip3009_not_yet_valid_is_rejected() {
     });
 }
 
-/// req: SCHEME-UPTO-EVM-030, SCHEME-UPTO-EVM-031, SCHEME-UPTO-EVM-054
+/// req: SCHEME-UPTO-EVM-007, SCHEME-UPTO-EVM-030, SCHEME-UPTO-EVM-031, SCHEME-UPTO-EVM-054, SCHEME-UPTO-EVM-147
 #[test]
 fn upto_eip3009_exclusive_bounds_are_enforced_on_chain() {
     block_on(async {
@@ -1942,6 +1942,20 @@ fn upto_eip3009_exclusive_bounds_are_enforced_on_chain() {
             "validBefore - 1 must be valid on chain: {mined}"
         );
 
+        // A caller other than the authorization's `to` is rejected: the
+        // supported-token caller check the proxy relies on.
+        let (auth, signature) = sign_case(0xa5, valid_after, valid_before).await;
+        set_next_block_timestamp(&harness.anvil.url, valid_before - 1).await;
+        let data = encode_receive(&auth, &signature);
+        let hash =
+            send_transaction(&harness.anvil.url, PAY_TO, Some(token), &data, 300_000).await;
+        let mined = receipt(&harness.anvil.url, hash).await;
+        assert_eq!(
+            mined.get("status").and_then(Value::as_str),
+            Some("0x0"),
+            "a receiveWithAuthorization caller other than `to` must revert: {mined}"
+        );
+
         // Exactly at validBefore: expired.
         let (auth, signature) = sign_case(0xa4, valid_after, valid_before).await;
         set_next_block_timestamp(&harness.anvil.url, valid_before).await;
@@ -1958,7 +1972,7 @@ fn upto_eip3009_exclusive_bounds_are_enforced_on_chain() {
     });
 }
 
-/// req: SCHEME-UPTO-EVM-047, SCHEME-UPTO-EVM-048, SCHEME-UPTO-EVM-149, SCHEME-UPTO-EVM-150, SCHEME-UPTO-EVM-152, CORE-128
+/// req: SCHEME-UPTO-EVM-047, SCHEME-UPTO-EVM-048, SCHEME-UPTO-EVM-149, SCHEME-UPTO-EVM-150, SCHEME-UPTO-EVM-152, SCHEME-UPTO-EVM-160, CORE-128
 #[test]
 fn upto_eip3009_front_run_balance_transfer_makes_mined_settlement_revert() {
     block_on(async {
