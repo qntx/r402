@@ -1,9 +1,21 @@
 # r402 — architecture of the rewrite
 
-Status: decided by the owner on 2026-12-06. Baseline: upstream x402 at `ab40a49` (2026-12-04), protocol version 2.
-Inputs: `x402-research/dossier/` (normative requirements, wire vectors, reference architecture, open questions)
-and `x402-research/audit/` (findings on r402 0.22 and facilitator 0.8). This document wins over both where they
-differ; a lane that finds it wrong against the spec stops and reports instead of improvising.
+Status: decided by the owner on 2026-12-06. Baseline: upstream x402 specification at `b2028c6a` (2026-12-17),
+protocol version 2.
+
+## Inputs
+
+The canonical design record of the rewrite program lives in `qntx/handbook` (merged at `bb94b0f`):
+`docs/architecture/r402/` for the architecture, baseline, verification and roadmap pages, and
+`docs/decisions/r402/` for decision records R402-001 through R402-019. This file is the binding engineering
+contract inside `qntx/r402`; a lane that finds it wrong against the specification stops and reports instead of
+improvising.
+
+The repository keeps specification and interoperability pins separate. The vendored requirements and wire vectors
+(`crates/r402-conformance/requirements/in-scope.json` and `crates/r402-conformance/vectors/provenance.json`) pin
+upstream `b2028c6ab75149c8baaf6bcb9195bbd74452bcdf`. The exact-EVM and SVM cross-implementation fixtures are pinned
+in their metadata to the published SDK 2.34.0 release commit `6db240ae6b70fd8b5bc9eb02b9224c53a9d664da`; the
+`upto` EVM cross-implementation fixtures are pinned to `b2028c6ab75149c8baaf6bcb9195bbd74452bcdf`.
 
 ## 1. Goals and non-goals
 
@@ -19,11 +31,12 @@ differ; a lane that finds it wrong against the spec stops and reports instead of
 
 ## 2. Repositories and branches
 
-- `qntx/r402`: the SDK workspace. `qntx/facilitator`: the server product, depends on r402 by version.
+- `qntx/r402`: the SDK workspace. `qntx/facilitator`: the server product, depends on r402 by a pinned revision.
 - `qntx/r402` was rebuilt on a long-lived branch `next` whose first commit removes the 0.22/0.8 tree; `next` became
-  `main` on 2026-12-19 (decision R402-018) and pull requests target `main`. `qntx/facilitator` still develops on
-  its own `next`. The 0.22 code stays reachable at branch `archive/legacy-main` and tag `v0.22.0`, the 0.8 code at
-  tag `v0.8.0`; the old code is a reference to read, never a base to copy files from wholesale: logic is re-derived
+  `main` on 2026-12-19 (decision R402-018) and pull requests target `main`. `qntx/facilitator` made its own `main`
+  the 1.0 development line on the same day; its `next` is frozen. The 0.22 code stays reachable at the r402 branch
+  `archive/legacy-main` and tag `v0.22.0`, the 0.8 code at the facilitator branch `archive/legacy-main` and tag
+  `v0.8.0`; the old code is a reference to read, never a base to copy files from wholesale: logic is re-derived
   from the spec and the dossier, and each ported detail cites the audit's "hard-won details" entry it preserves.
 - Version line: `1.0.0-alpha.N` on `main`; `1.0.0` is a release from `main`.
 
@@ -295,7 +308,8 @@ other mined shape is `Failed(invalid_transaction_state)`; unrelated logs are ign
 ## 8. Quality bar (binding for every lane)
 
 - House style of qntx/nosfry (`audit/house-style.md`): explicit members, workspace lints copied verbatim,
-  `clippy.toml`, `rustfmt.toml`, pinned `rust-toolchain.toml` (1.100) and nightly rustfmt pin, `.taplo.toml`,
+  `clippy.toml`, `rustfmt.toml`, pinned `rust-toolchain.toml` (1.100.1; MSRV floor 1.100) and the nightly
+  rustfmt pin, `.taplo.toml`,
   `deny.toml` at nosfry strictness with graph-specific exceptions each carrying a reachability analysis and review
   date, Justfile, CI/release workflows on the nosfry pattern with reusable workflows pinned by full version.
 - `#![forbid(unsafe_code)]` in every crate. No `unwrap`/`expect`/`panic!`/indexing/slicing that can fail outside
