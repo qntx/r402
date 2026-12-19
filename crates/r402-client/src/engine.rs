@@ -50,15 +50,10 @@ pub struct Policy {
 }
 
 /// Why a client cannot be built.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BuildError {
     /// No client mechanism was registered.
     Empty,
-    /// Two mechanisms of the same type use the same scheme.
-    Duplicate {
-        /// The duplicated scheme.
-        scheme: Scheme,
-    },
     /// The budget window is zero.
     ZeroWindow,
     /// The budget host limit is zero.
@@ -69,9 +64,6 @@ impl fmt::Display for BuildError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Empty => f.write_str("no client mechanism registered"),
-            Self::Duplicate { scheme } => {
-                write!(f, "duplicate mechanism type for scheme {scheme}")
-            }
             Self::ZeroWindow => f.write_str("budget window must be positive"),
             Self::ZeroHostLimit => f.write_str("budget max_hosts must be positive"),
         }
@@ -492,7 +484,6 @@ fn budget_refusals(outcomes: &[(usize, Evaluation)]) -> Vec<Refusal> {
 pub struct ClientBuilder {
     clock: Arc<dyn Clock>,
     mechanisms: BTreeMap<Scheme, Vec<Arc<dyn ClientMechanism>>>,
-    duplicate: Option<Scheme>,
     policy: Policy,
 }
 
@@ -509,27 +500,18 @@ impl ClientBuilder {
         Self {
             clock,
             mechanisms: BTreeMap::new(),
-            duplicate: None,
             policy: Policy::default(),
         }
     }
 
     /// Registers a client mechanism in per-scheme registration order.
     ///
-    /// Registering the same concrete mechanism type twice for one scheme
-    /// makes [`build`](Self::build) fail with [`BuildError::Duplicate`].
+    /// Every registration is kept. When several mechanisms of one scheme
+    /// support the same entry, the earliest registration is used.
     #[must_use]
     pub fn mechanism(mut self, mechanism: Arc<dyn ClientMechanism>) -> Self {
         let scheme = mechanism.scheme().clone();
-        let type_id = mechanism.as_ref().type_id();
-        let registered = self.mechanisms.entry(scheme.clone()).or_default();
-        if registered
-            .iter()
-            .any(|existing| existing.as_ref().type_id() == type_id)
-        {
-            self.duplicate = Some(scheme);
-        }
-        registered.push(mechanism);
+        self.mechanisms.entry(scheme).or_default().push(mechanism);
         self
     }
 
@@ -544,14 +526,11 @@ impl ClientBuilder {
     ///
     /// # Errors
     ///
-    /// A [`BuildError`] for no mechanisms, a duplicate mechanism type, or a zero budget
-    /// window or host bound.
+    /// A [`BuildError`] for no mechanisms or a zero budget window or host
+    /// bound.
     pub fn build(self) -> Result<Client, BuildError> {
         if self.mechanisms.is_empty() {
             return Err(BuildError::Empty);
-        }
-        if let Some(scheme) = self.duplicate {
-            return Err(BuildError::Duplicate { scheme });
         }
         if let Some(budget) = &self.policy.budget {
             if budget.window.is_zero() {

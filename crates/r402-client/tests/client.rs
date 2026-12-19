@@ -192,6 +192,35 @@ impl<const N: usize> ClientMechanism for MarkerClient<N> {
     }
 }
 
+struct InstanceClient {
+    inner: FakeClient,
+    label: &'static str,
+}
+
+impl ClientMechanism for InstanceClient {
+    fn scheme(&self) -> &Scheme {
+        self.inner.scheme()
+    }
+
+    fn supports(&self, requirements: &PaymentRequirements) -> bool {
+        self.inner.supports(requirements)
+    }
+
+    fn create_payload<'a>(
+        &'a self,
+        requirements: &'a PaymentRequirements,
+        ctx: &'a PayloadContext<'a>,
+    ) -> BoxFuture<'a, Result<SchemePayload, CreatePayloadError>> {
+        Box::pin(async move {
+            let mut created = self.inner.create_payload(requirements, ctx).await?;
+            created
+                .payload
+                .insert("instance".to_owned(), Value::from(self.label));
+            Ok(created)
+        })
+    }
+}
+
 struct EscrowClient {
     inner: FakeClient,
 }
@@ -223,32 +252,13 @@ impl ClientMechanism for EscrowClient {
 }
 
 #[test]
-fn builder_rejects_empty_duplicate_and_zero_budget_bounds() {
+fn builder_rejects_empty_and_zero_budget_bounds() {
     let clock: Arc<dyn Clock> = Arc::new(ManualClock::new(START));
     assert!(matches!(
         Client::builder(clock.clone()).build(),
         Err(BuildError::Empty)
     ));
     let one: Arc<dyn ClientMechanism> = Arc::new(FakeClient::new().unwrap());
-    let two: Arc<dyn ClientMechanism> = Arc::new(FakeClient::new().unwrap());
-    assert!(matches!(
-        Client::builder(clock.clone())
-            .mechanism(one.clone())
-            .mechanism(two)
-            .build(),
-        Err(BuildError::Duplicate { .. })
-    ));
-    let marker: Arc<dyn ClientMechanism> = Arc::new(MarkerClient::<1> {
-        inner: FakeClient::new().unwrap(),
-    });
-    assert!(
-        Client::builder(clock.clone())
-            .mechanism(one.clone())
-            .mechanism(marker)
-            .build()
-            .is_ok(),
-        "different mechanism types may share one scheme"
-    );
     for (window, max_hosts, expected) in [
         (Duration::ZERO, 10, BuildError::ZeroWindow),
         (Duration::from_secs(1), 0, BuildError::ZeroHostLimit),
@@ -270,6 +280,45 @@ fn builder_rejects_empty_duplicate_and_zero_budget_bounds() {
             expected
         );
     }
+}
+
+#[test]
+fn same_type_registrations_build_and_registration_order_wins() {
+    let clock = Arc::new(ManualClock::new(START));
+    let runtime = ManualRuntime::new(clock.clone());
+    let first: Arc<dyn ClientMechanism> = Arc::new(InstanceClient {
+        inner: FakeClient::new().unwrap(),
+        label: "first",
+    });
+    let second: Arc<dyn ClientMechanism> = Arc::new(InstanceClient {
+        inner: FakeClient::new().unwrap(),
+        label: "second",
+    });
+    assert!(
+        Client::builder(clock.clone())
+            .mechanism(first.clone())
+            .mechanism(first.clone())
+            .build()
+            .is_ok(),
+        "registering the same mechanism twice is valid"
+    );
+    let client = Client::builder(clock.clone())
+        .mechanism(first)
+        .mechanism(second)
+        .build()
+        .unwrap();
+    let required = make_required(vec![requirements("10")]);
+    let client2 = client.clone();
+    let required2 = required.clone();
+    let payment = runtime.block_on(async move { client2.pay("host", &required2).await.unwrap() });
+    assert_eq!(
+        payment
+            .payload
+            .payload
+            .get("instance")
+            .and_then(Value::as_str),
+        Some("first")
+    );
 }
 
 #[test]

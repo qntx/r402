@@ -15,7 +15,8 @@ The format is based on [Keep a Changelog]; this project follows
 - **Breaking:** add the required synchronous `ClientMechanism::supports`
   predicate and let clients register several mechanisms per scheme. Each
   candidate uses the first supporting mechanism in registration order;
-  unsupported entries are skipped before any budget reservation.
+  unsupported entries are skipped before any budget reservation;
+  `BuildError::Duplicate` is removed: registration order alone decides.
 - Return a 402 response unpaid when the original request already carried
   `PAYMENT-SIGNATURE`, instead of paying the same request again.
 - `main` is now the 1.0 development line (the former `next` branch); the

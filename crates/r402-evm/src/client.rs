@@ -70,7 +70,7 @@ fn supported_flow(requirements: &PaymentRequirements) -> bool {
         .is_ok_and(|flow| matches!(flow, PaymentFlow::Authorization | PaymentFlow::Upfront))
 }
 
-impl<S: Signer + 'static, E: Entropy + 'static> ClientMechanism for ExactEvmClient<S, E> {
+impl<S: Signer, E: Entropy> ClientMechanism for ExactEvmClient<S, E> {
     fn scheme(&self) -> &Scheme {
         static SCHEME: std::sync::OnceLock<Scheme> = std::sync::OnceLock::new();
         SCHEME.get_or_init(|| "exact".parse().unwrap_or_else(|_| unreachable!()))

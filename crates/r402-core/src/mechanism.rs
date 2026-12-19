@@ -49,11 +49,7 @@ pub enum CreatePayloadError {
 }
 
 /// The buyer side of a mechanism.
-///
-/// The [`std::any::Any`] supertrait lets a client distinguish concrete
-/// mechanism types when applying its duplicate-registration rule, so
-/// implementors must be `'static`.
-pub trait ClientMechanism: Send + Sync + std::any::Any {
+pub trait ClientMechanism: Send + Sync {
     /// The scheme this mechanism pays.
     fn scheme(&self) -> &Scheme;
 
