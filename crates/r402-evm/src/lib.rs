@@ -89,6 +89,8 @@ pub mod wire;
 pub mod client;
 #[cfg(feature = "facilitator")]
 mod facilitator;
+#[cfg(feature = "facilitator")]
+pub(crate) mod permit2;
 #[cfg(feature = "rpc")]
 pub mod rpc;
 #[cfg(feature = "server")]
