@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Changed
 
+- `r402-evm` facilitators report `invalid_exact_evm_facilitator_insufficient_balance`
+  (with the payer and no message) when a node certainly refuses the
+  settlement transaction for insufficient native funds, for EIP-3009 and
+  Permit2 alike, instead of `unexpected_settle_error`; the reservation and
+  nonce are released, so a retry after re-funding settles.
 - **Breaking:** verify only ledger-owned objects when opening `r402-ledger-sql` databases.
   Objects on other tables belong to the host or embedder and are left alone;
   consequently, a database holding unrelated tables at schema version 0 now
