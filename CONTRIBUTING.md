@@ -35,7 +35,7 @@ terms.
 
 | Recipe | What it is |
 | --- | --- |
-| `fmt-check` | `cargo +nightly fmt --check` with the pinned nightly (rustfmt.toml options are nightly-only) |
+| `fmt-check` | `cargo +nightly fmt --check` with the pinned nightly |
 | `taplo` | TOML formatting check |
 | `lint` | clippy with the pinned nightly and the pinned stable toolchain, `--workspace --all-targets --all-features -- -D warnings` |
 | `test` | `cargo test --workspace --all-features` |
