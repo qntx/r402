@@ -10,8 +10,9 @@
 )]
 
 use std::env;
+use std::ffi::OsStr;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -249,10 +250,11 @@ pub(crate) struct Validator {
 
 impl Validator {
     pub(crate) fn start() -> Option<Self> {
-        let binary = env::var("R402_SOLANA_TEST_VALIDATOR")
-            .ok()
-            .filter(|value| !value.is_empty())
-            .unwrap_or_else(|| "solana-test-validator".to_owned());
+        let configured_binary =
+            env::var_os("R402_SOLANA_TEST_VALIDATOR").filter(|value| !value.is_empty());
+        let binary = configured_binary
+            .as_deref()
+            .unwrap_or_else(|| OsStr::new("solana-test-validator"));
         let ledger = LedgerDir::new();
         let child = Command::new(binary)
             .arg("--ledger")
@@ -277,7 +279,15 @@ impl Validator {
             .spawn();
         match child {
             Ok(child) => Some(Self { child, ledger }),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                if let Some(configured_binary) = configured_binary {
+                    panic!(
+                        "R402_SOLANA_TEST_VALIDATOR is set to missing solana-test-validator binary: {}",
+                        Path::new(&configured_binary).display()
+                    );
+                }
+                None
+            }
             Err(error) => panic!("cannot start solana-test-validator: {error}"),
         }
     }

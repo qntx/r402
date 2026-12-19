@@ -281,24 +281,21 @@ fn generation_unix() -> u64 {
 )]
 #[tokio::test(flavor = "multi_thread")]
 async fn typescript_exact_svm_interop() {
-    let Ok(workspace) = std::env::var("R402_TS_INTEROP_DIR").map(PathBuf::from) else {
+    let Some(workspace) = std::env::var_os("R402_TS_INTEROP_DIR").map(PathBuf::from) else {
         println!("skipped: R402_TS_INTEROP_DIR is not set to the x402 TypeScript workspace");
         return;
     };
-    if !workspace
-        .join("packages/mechanisms/svm/package.json")
-        .is_file()
-    {
-        println!(
-            "skipped: R402_TS_INTEROP_DIR does not contain packages/mechanisms/svm/package.json"
-        );
-        return;
-    }
+    assert!(
+        workspace
+            .join("packages/mechanisms/svm/package.json")
+            .is_file(),
+        "R402_TS_INTEROP_DIR does not contain packages/mechanisms/svm/package.json: {}",
+        workspace.display()
+    );
     let Some(mut validator) = Validator::start() else {
-        println!(
-            "skipped: solana-test-validator not found (set R402_SOLANA_TEST_VALIDATOR to the pinned Agave v4.4.2 binary)"
+        panic!(
+            "solana-test-validator not found while R402_TS_INTEROP_DIR is set; set R402_SOLANA_TEST_VALIDATOR to the pinned Agave v4.4.2 binary"
         );
-        return;
     };
     let rpc = TestRpc::new(RPC_URL);
     validator.wait_ready(&rpc).await;

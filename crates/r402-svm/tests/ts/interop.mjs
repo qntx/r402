@@ -10,6 +10,9 @@
 // @solana/kit 8.4.0. The workspace is resolved through its own
 // packages/mechanisms/svm/package.json so @x402/svm uses package self-reference
 // and its pnpm dependency closure rather than any globally installed package.
+// The Rust test skips only while R402_TS_INTEROP_DIR is unset; once set, it
+// must name this upstream TypeScript workspace. CI sets it in svm-chain after
+// building the pinned workspace above.
 
 import { createRequire } from "node:module";
 import { join } from "node:path";

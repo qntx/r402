@@ -214,6 +214,35 @@ jobs:
         env:
           R402_SOLANA_TEST_VALIDATOR: /tmp/agave/solana-release/bin/solana-test-validator
         run: R402_E2E_MECHANISM=svm bash e2e/smoke.sh
+      - name: Read the pinned TypeScript SDK metadata
+        id: sdk
+        run: |
+          vectors=crates/r402-svm/tests/vectors/ts-client.json
+          echo "commit=$(jq -r .metadata.x402Commit "$vectors")" >> "$GITHUB_OUTPUT"
+          echo "node=$(jq -r .metadata.node "$vectors")" >> "$GITHUB_OUTPUT"
+          echo "pnpm=$(jq -r .metadata.pnpm "$vectors")" >> "$GITHUB_OUTPUT"
+      - name: Check out the pinned TypeScript SDK
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: x402-foundation/x402
+          ref: ${{ steps.sdk.outputs.commit }}
+          path: x402-sdk
+          persist-credentials: false
+      - name: Set up the pinned TypeScript SDK Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ steps.sdk.outputs.node }}
+      - name: Install the pinned TypeScript SDK dependencies
+        working-directory: x402-sdk/typescript
+        run: npx --yes pnpm@${{ steps.sdk.outputs.pnpm }} install --frozen-lockfile --filter '@x402/svm...'
+      - name: Build the pinned TypeScript SVM SDK
+        working-directory: x402-sdk/typescript
+        run: npx --yes pnpm@${{ steps.sdk.outputs.pnpm }} --filter '@x402/svm...' build
+      - name: Run the live TypeScript SVM interop test
+        env:
+          R402_TS_INTEROP_DIR: ${{ github.workspace }}/x402-sdk/typescript
+          R402_SOLANA_TEST_VALIDATOR: /tmp/agave/solana-release/bin/solana-test-validator
+        run: cargo test -p r402-svm --all-features --test ts_interop -- --nocapture
 
   gate:
     if: always()
