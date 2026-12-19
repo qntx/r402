@@ -219,6 +219,7 @@ impl Settlement for ExactEvmFacilitator {
             let tx = submitter
                 .sign(
                     &TxRequest {
+                        from: None,
                         to: call.to,
                         data: call.data,
                         gas_limit,

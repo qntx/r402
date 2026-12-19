@@ -55,11 +55,16 @@ enum SubmitterError {
     NonceOverflow,
     #[error("nonce unavailable")]
     NonceUnavailable,
+    #[error("requested account is not in the submitter pool")]
+    UnknownAccount,
 }
 
 /// A transaction to sign.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TxRequest {
+    /// Signing facilitator account. `None` chooses from the submitter pool;
+    /// `Some` binds the transaction to exactly that pooled account.
+    pub from: Option<Address>,
     /// Destination contract.
     pub to: Address,
     /// Calldata.
@@ -406,9 +411,16 @@ impl Submitter for AccountSubmitter {
         ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<SignedTx, Fault>> {
         Box::pin(async move {
-            let index = self.round_robin.fetch_add(1, Ordering::Relaxed) % self.accounts.len();
-            let Some(account) = self.accounts.get(index) else {
-                return Err(Fault::bare(FaultKind::Task));
+            let account = if let Some(from) = request.from {
+                self.accounts
+                    .iter()
+                    .find(|account| account.address() == from)
+                    .ok_or_else(|| Fault::new(FaultKind::Task, SubmitterError::UnknownAccount))?
+            } else {
+                let index = self.round_robin.fetch_add(1, Ordering::Relaxed) % self.accounts.len();
+                self.accounts
+                    .get(index)
+                    .ok_or_else(|| Fault::bare(FaultKind::Task))?
             };
             let fee_data = self.provider.fees().await?;
             let (max_fee, priority) = self.fees(fee_data)?;
@@ -688,6 +700,7 @@ mod tests {
 
     fn request() -> TxRequest {
         TxRequest {
+            from: None,
             to: Address::ZERO,
             data: Bytes::new(),
             gas_limit: 21_000,
@@ -702,6 +715,70 @@ mod tests {
         assert_eq!((first.nonce(), second.nonce()), (10, 11));
         block_on(submitter.send(&first, &ctx(3))).unwrap().unwrap();
         assert_eq!(first.hash().len(), 32);
+    }
+
+    fn test_account(last_byte: u8) -> FacilitatorAccount {
+        let mut key = [0_u8; 32];
+        key[31] = last_byte;
+        FacilitatorAccount::from_bytes(key).unwrap()
+    }
+
+    fn two_account_submitter(provider: Arc<NonceProvider>) -> (AccountSubmitter, Address, Address) {
+        let first = test_account(1);
+        let second = test_account(2);
+        let first_address = first.address();
+        let second_address = second.address();
+        let submitter = AccountSubmitter::new(
+            vec![first, second],
+            provider,
+            FeePolicy {
+                max_fee_per_gas: 100,
+                max_priority_fee_per_gas: 10,
+                legacy: false,
+            },
+            &"eip155:84532".parse().unwrap(),
+        )
+        .unwrap();
+        (submitter, first_address, second_address)
+    }
+
+    #[test]
+    fn directed_signing_uses_the_named_account_and_its_own_nonce_sequence() {
+        let (submitter, first_address, second_address) = two_account_submitter(provider(10));
+        let mut directed = request();
+        directed.from = Some(second_address);
+        let first = block_on(submitter.sign(&directed, &ctx(1))).unwrap();
+        let second = block_on(submitter.sign(&directed, &ctx(2))).unwrap();
+        assert_eq!(first.account(), second_address);
+        assert_eq!(second.account(), second_address);
+        assert_eq!((first.nonce(), second.nonce()), (10, 11));
+
+        directed.from = Some(first_address);
+        let other = block_on(submitter.sign(&directed, &ctx(3))).unwrap();
+        assert_eq!(other.account(), first_address);
+        assert_eq!(other.nonce(), 10);
+    }
+
+    #[test]
+    fn undirected_signing_keeps_pool_round_robin() {
+        let (submitter, first_address, second_address) = two_account_submitter(provider(10));
+        let first = block_on(submitter.sign(&request(), &ctx(1))).unwrap();
+        let second = block_on(submitter.sign(&request(), &ctx(2))).unwrap();
+        assert_eq!(first.account(), first_address);
+        assert_eq!(second.account(), second_address);
+    }
+
+    #[test]
+    fn directed_unknown_account_faults_before_nonce_allocation() {
+        let (submitter, first_address, _) = two_account_submitter(provider(10));
+        let mut directed = request();
+        directed.from = Some(Address::ZERO);
+        let fault = block_on(submitter.sign(&directed, &ctx(1))).unwrap_err();
+        assert_eq!(fault.kind(), FaultKind::Task);
+
+        directed.from = Some(first_address);
+        let signed = block_on(submitter.sign(&directed, &ctx(2))).unwrap();
+        assert_eq!(signed.nonce(), 10);
     }
 
     #[test]
