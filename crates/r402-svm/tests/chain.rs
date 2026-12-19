@@ -39,7 +39,7 @@ use r402_core::mechanism::{
     ClientMechanism, FacilitatorMechanism, PayloadContext, ServerMechanism, Verified, VerifyContext,
 };
 use r402_core::settle::{self, Backoff, SettleJob, spawn_settle};
-use r402_core::settlement::{ClaimantKey, Reservation, SettleContext, SettlementLedger};
+use r402_core::settlement::{ClaimantKey, Prepare, Reservation, SettleContext, SettlementLedger};
 use r402_core::time::{Clock, Sleeper};
 use r402_core::version::X402Version;
 use r402_core::wire::{
@@ -952,6 +952,9 @@ async fn crash_record_before_submit_expiry() {
         .await
         .unwrap()
         .unwrap();
+    let Prepare::Transaction(prepared) = prepared else {
+        panic!("exact SVM always prepares a transaction");
+    };
     let broadcast = prepared.broadcast().clone();
     ledger_trait
         .record_broadcast(&lease, &broadcast)

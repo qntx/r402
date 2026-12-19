@@ -26,6 +26,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use r402_core::BoxFuture;
+use r402_core::amount::Amount;
 use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
 use r402_core::ledger::MemoryLedger;
 use r402_core::limits::{MAX_JSON_BYTES, MAX_JSON_DEPTH, MAX_KINDS};
@@ -592,6 +593,26 @@ fn settle_owns_the_amount_check_and_does_not_reject_amount_mismatch() {
         reply.body.success,
         "settle amount mismatch must not be an engine rejection"
     );
+    assert_eq!(
+        fixture.mechanism.prepared("amount-settle"),
+        1,
+        "the differing settle amount reached the mechanism"
+    );
+}
+
+#[test]
+fn zero_settle_amount_reaches_no_charge_without_an_engine_special_case() {
+    let fixture = fixture(&[]);
+    let mut request = payment("zero-settle");
+    request.payment_requirements.amount = Amount::from(0_u64);
+    let reply = settle(&fixture, request);
+    assert_eq!(reply.status, Status::Ok);
+    assert!(reply.body.success, "{:?}", reply.body);
+    assert_eq!(reply.body.transaction, "", "no transaction is sent");
+    assert_eq!(reply.body.amount, Some(Amount::from(0_u64)));
+    assert_eq!(reply.body.payer.as_deref(), Some(r402_testkit::fake::PAYER));
+    assert_eq!(fixture.mechanism.prepared("zero-settle"), 0);
+    assert_eq!(fixture.mechanism.landed("zero-settle"), 0);
 }
 
 #[test]

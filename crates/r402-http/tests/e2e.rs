@@ -54,6 +54,8 @@ fn remote(url: reqwest::Url, config: RemoteConfig) -> RemoteFacilitator {
     )
 }
 use axum::routing::get;
+use bytes::Bytes;
+use http_body_util::{BodyExt, Full};
 use r402_client::Client;
 use r402_core::BoxFuture;
 use r402_core::amount::Amount;
@@ -74,10 +76,10 @@ use r402_facilitator::{Facilitator, FacilitatorBuilder, RouterConfig, Runtime};
 use r402_http::runtime::{SystemClock, SystemRandom, TokioRuntime};
 use r402_http::{
     InProcess, LayerConfig, PayLayer, PayService, PaymentLayer, RemoteConfig, RemoteFacilitator,
-    Routes, receipt,
+    Routes, SettleAmount, receipt,
 };
 use r402_server::{FacilitatorPort, Offer, ResourceServer, Route, ServerConfig};
-use r402_testkit::fake::{FakeClient, FakeMechanism, NETWORK};
+use r402_testkit::fake::{FakeClient, FakeMechanism, FakeServer, NETWORK};
 use r402_transport::ReqwestTransport;
 use serde_json::Value;
 use tokio::net::TcpListener;
@@ -1314,6 +1316,212 @@ async fn audit_arch_13_observer_and_debug_never_see_payloads() {
     let url: reqwest::Url = "http://SECRET.invalid/".parse().unwrap();
     let remote = remote(url, RemoteConfig::default());
     assert!(!format!("{remote:?}").contains("SECRET"));
+}
+
+struct RecordingPort {
+    inner: InProcess,
+    settle_requests: std::sync::Mutex<Vec<PaymentRequest>>,
+}
+
+impl std::fmt::Debug for RecordingPort {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RecordingPort").finish_non_exhaustive()
+    }
+}
+
+impl FacilitatorPort for RecordingPort {
+    fn verify<'a>(
+        &'a self,
+        request: &'a PaymentRequest,
+    ) -> BoxFuture<'a, Result<VerifyResponse, Fault>> {
+        self.inner.verify(request)
+    }
+
+    fn settle<'a>(
+        &'a self,
+        request: &'a PaymentRequest,
+        claimant: &'a ClaimantKey,
+    ) -> BoxFuture<'a, Result<SettleResponse, Fault>> {
+        self.settle_requests.lock().unwrap().push(request.clone());
+        self.inner.settle(request, claimant)
+    }
+
+    fn supported(&self) -> BoxFuture<'_, Result<SupportedResponse, Fault>> {
+        self.inner.supported()
+    }
+}
+
+async fn recording_port() -> Arc<RecordingPort> {
+    let (inner, _) = inprocess_port().await;
+    Arc::new(RecordingPort {
+        inner,
+        settle_requests: std::sync::Mutex::new(Vec::new()),
+    })
+}
+
+fn server_with_mechanism(
+    port: Arc<dyn FacilitatorPort>,
+    mechanism: Arc<dyn ServerMechanism>,
+    upfront: bool,
+) -> Arc<ResourceServer> {
+    let flow = upfront.then_some("upfront");
+    Arc::new(
+        ResourceServer::builder(
+            port,
+            Arc::new(SystemClock),
+            Arc::new(TokioRuntime),
+            Arc::new(SystemRandom),
+        )
+        .mechanism(mechanism)
+        .route(
+            "paid",
+            route(flow, false, "http://example.test/paid".to_owned()),
+        )
+        .build()
+        .unwrap(),
+    )
+}
+
+fn amount_response(amount: u64) -> axum::http::Response<Full<Bytes>> {
+    let mut response = axum::http::Response::new(Full::new(Bytes::from_static(BODY.as_bytes())));
+    response
+        .extensions_mut()
+        .insert(SettleAmount(Amount::from(amount)));
+    response
+}
+
+fn layer_request(payment: Option<&str>) -> axum::http::Request<Full<Bytes>> {
+    let mut builder = axum::http::Request::builder()
+        .method(axum::http::Method::GET)
+        .uri("/paid");
+    if let Some(payment) = payment {
+        builder = builder.header("payment-signature", payment);
+    }
+    builder.body(Full::new(Bytes::new())).unwrap()
+}
+
+fn decode_layer_required(
+    response: &axum::http::Response<r402_http::ResponseBody>,
+) -> PaymentRequired {
+    let value = response.headers().get("payment-required").unwrap();
+    header::decode(value.to_str().unwrap()).unwrap()
+}
+
+async fn body_bytes(response: axum::http::Response<r402_http::ResponseBody>) -> Bytes {
+    response.into_body().collect().await.unwrap().to_bytes()
+}
+
+fn layer_service(
+    server: Arc<ResourceServer>,
+    amount: u64,
+) -> impl tower::Service<
+    axum::http::Request<Full<Bytes>>,
+    Response = axum::http::Response<r402_http::ResponseBody>,
+    Error = std::convert::Infallible,
+> {
+    let layer = PaymentLayer::new(
+        server,
+        Routes::new().route(axum::http::Method::GET, "/paid", "paid"),
+        LayerConfig::default(),
+    );
+    layer.layer(tower::service_fn(move |_| async move {
+        Ok::<_, std::convert::Infallible>(amount_response(amount))
+    }))
+}
+
+async fn paid_layer_response<S>(service: &mut S) -> axum::http::Response<r402_http::ResponseBody>
+where
+    S: tower::Service<
+            axum::http::Request<Full<Bytes>>,
+            Response = axum::http::Response<r402_http::ResponseBody>,
+            Error = std::convert::Infallible,
+        >,
+{
+    let first = service
+        .ready()
+        .await
+        .unwrap()
+        .call(layer_request(None))
+        .await
+        .unwrap();
+    assert_eq!(first.status(), axum::http::StatusCode::PAYMENT_REQUIRED);
+    let required = decode_layer_required(&first);
+    let signed = signed_header(&required, |_| {});
+    service
+        .ready()
+        .await
+        .unwrap()
+        .call(layer_request(Some(&signed)))
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn settle_amount_reaches_settlement_and_never_reaches_the_buyer() {
+    let port = recording_port().await;
+    let port_dyn: Arc<dyn FacilitatorPort> = port.clone();
+    let server = server_with_mechanism(
+        port_dyn,
+        arc_server_mechanism(FakeServer::upto().unwrap()),
+        false,
+    );
+    let mut service = layer_service(server, 250);
+    let response = paid_layer_response(&mut service).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    assert!(response.headers().contains_key("payment-response"));
+    assert!(
+        response.extensions().get::<SettleAmount>().is_none(),
+        "the layer removed the handler extension"
+    );
+    assert_eq!(body_bytes(response).await.as_ref(), BODY.as_bytes());
+    let requests = port.settle_requests.lock().unwrap();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0].payment_requirements.amount.as_str(), "250");
+    assert_eq!(requests[0].payment_payload.accepted.amount.as_str(), "1000");
+}
+
+#[tokio::test]
+async fn invalid_settle_amount_is_500_empty_without_receipt_or_facilitator_call() {
+    let port = recording_port().await;
+    let port_dyn: Arc<dyn FacilitatorPort> = port.clone();
+    let server = server_with_mechanism(
+        port_dyn,
+        arc_server_mechanism(FakeServer::new().unwrap()),
+        false,
+    );
+    let mut service = layer_service(server, 250);
+    let response = paid_layer_response(&mut service).await;
+    assert_eq!(
+        response.status(),
+        axum::http::StatusCode::INTERNAL_SERVER_ERROR
+    );
+    assert!(!response.headers().contains_key("payment-response"));
+    assert!(response.extensions().get::<SettleAmount>().is_none());
+    assert_eq!(body_bytes(response).await.len(), 0);
+    assert!(
+        port.settle_requests.lock().unwrap().is_empty(),
+        "the amount error happened before the facilitator settle call"
+    );
+}
+
+#[tokio::test]
+async fn upfront_ignores_and_removes_settle_amount() {
+    let port = recording_port().await;
+    let port_dyn: Arc<dyn FacilitatorPort> = port.clone();
+    let server = server_with_mechanism(
+        port_dyn,
+        arc_server_mechanism(FakeServer::new().unwrap()),
+        true,
+    );
+    let mut service = layer_service(server, 250);
+    let response = paid_layer_response(&mut service).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    assert!(response.headers().contains_key("payment-response"));
+    assert!(response.extensions().get::<SettleAmount>().is_none());
+    assert_eq!(body_bytes(response).await.as_ref(), BODY.as_bytes());
+    let requests = port.settle_requests.lock().unwrap();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0].payment_requirements.amount.as_str(), "1000");
 }
 
 struct PermitsOrBlocks {

@@ -10,7 +10,7 @@ use r402_core::mechanism::{FacilitatorMechanism, Verified, VerifyContext};
 use r402_core::network::{Network, NetworkPattern};
 use r402_core::scheme::Scheme;
 use r402_core::settlement::{
-    Broadcast, Observation, Prepared, SettleContext, Settlement, SettlementKey, TxRef,
+    Broadcast, Observation, Prepare, Prepared, SettleContext, Settlement, SettlementKey, TxRef,
 };
 use r402_core::wire::{Object, PaymentRequest};
 
@@ -170,7 +170,7 @@ impl Settlement for ExactEvmFacilitator {
         &'a self,
         request: &'a PaymentRequest,
         ctx: &'a SettleContext,
-    ) -> BoxFuture<'a, Result<Result<Prepared, Rejection>, Fault>> {
+    ) -> BoxFuture<'a, Result<Result<Prepare, Rejection>, Fault>> {
         Box::pin(async move {
             let verified = self
                 .verify_payment(request, &VerifyContext { now: ctx.now })
@@ -229,7 +229,7 @@ impl Settlement for ExactEvmFacilitator {
             let reference = TxRef::new(tx.hash().to_string())
                 .map_err(|_| Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference))?;
             let (valid_until, expiry_error) = valid_before(&decoded.payload);
-            Ok(Ok(Prepared::new(
+            Ok(Ok(Prepare::Transaction(Prepared::new(
                 Broadcast {
                     tx: reference,
                     payer: Some(payer.to_string()),
@@ -239,7 +239,7 @@ impl Settlement for ExactEvmFacilitator {
                     valid_until,
                     expiry_error,
                 },
-            )))
+            ))))
         })
     }
 
@@ -742,6 +742,13 @@ mod tests {
         }
     }
 
+    fn into_prepared(prepare: Prepare) -> Prepared {
+        let Prepare::Transaction(prepared) = prepare else {
+            panic!("exact EVM always prepares a transaction")
+        };
+        prepared
+    }
+
     #[test]
     fn prepare_reverifies_signatures_for_both_methods() {
         for (request, expected) in [
@@ -797,9 +804,11 @@ mod tests {
     fn submit_rejects_wrong_payload_and_expired_payment_without_sending() {
         let provider = Arc::new(TestProvider::default());
         let facilitator = make_facilitator(Arc::clone(&provider));
-        let prepared = block_on(facilitator.prepare(&request(), &ctx(100)))
-            .unwrap()
-            .unwrap();
+        let prepared = into_prepared(
+            block_on(facilitator.prepare(&request(), &ctx(100)))
+                .unwrap()
+                .unwrap(),
+        );
         let rejection = block_on(facilitator.submit(&prepared, &ctx(200)))
             .unwrap()
             .unwrap_err();
@@ -824,9 +833,11 @@ mod tests {
             provider.state.lock().unwrap().send_outcome =
                 SendOutcome::Rejected(SendRejection::InsufficientFunds);
             let facilitator = make_facilitator(Arc::clone(&provider));
-            let prepared = block_on(facilitator.prepare(&request, &ctx(100)))
-                .unwrap()
-                .unwrap();
+            let prepared = into_prepared(
+                block_on(facilitator.prepare(&request, &ctx(100)))
+                    .unwrap()
+                    .unwrap(),
+            );
             let rejection = block_on(facilitator.submit(&prepared, &ctx(100)))
                 .unwrap()
                 .unwrap_err();

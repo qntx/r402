@@ -1,14 +1,16 @@
 //! The transport-free resource-server engine.
 
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use r402_core::BoxFuture;
+use r402_core::amount::Amount;
 use r402_core::error::{AsErrorCode, ErrorCode, Fault, FaultKind};
 use r402_core::flow::{AcceptedMismatch, FlowError, PaymentFlow, check_accepted, resolve_flow};
 use r402_core::limits::MAX_ACCEPTS;
-use r402_core::mechanism::ServerMechanism;
+use r402_core::mechanism::{AmountRule, ServerMechanism};
 use r402_core::network::Network;
 use r402_core::price::{Price, PriceError};
 use r402_core::scheme::Scheme;
@@ -263,12 +265,29 @@ pub enum Begin {
     UnknownRoute,
 }
 
+/// Why a settle-time amount was refused before any facilitator call.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum SettleAmountError {
+    /// The matched mechanism charges exactly the requirements amount.
+    #[error("a settle-time amount is valid only for an upto mechanism")]
+    NotUpTo,
+    /// The requested amount exceeds the authorized maximum.
+    #[error("settle amount {requested} exceeds the maximum {maximum}")]
+    AboveMaximum {
+        /// The authorized maximum.
+        maximum: Amount,
+        /// The requested settle amount.
+        requested: Amount,
+    },
+}
+
 /// An authorized payment whose settlement can run at most once.
 pub struct Authorized {
     server: ResourceServer,
     request: PaymentRequest,
     requirements: PaymentRequirements,
     claimant: ClaimantKey,
+    amount_rule: AmountRule,
 }
 
 impl std::fmt::Debug for Authorized {
@@ -282,8 +301,33 @@ impl std::fmt::Debug for Authorized {
 
 impl Authorized {
     /// Settles the authorized payment once.
-    pub async fn settle(self) -> Settlement {
-        self.server.settle_rule(&self.request, &self.claimant).await
+    ///
+    /// `None` settles the matched requirements unchanged (their amount is
+    /// the maximum for an upto mechanism). `Some(amount)` is valid only for
+    /// a mechanism whose [`AmountRule`] is [`AmountRule::UpTo`] and only up
+    /// to that maximum; then the settle request carries `amount` in its
+    /// requirements while the payload and its `accepted` echo remain
+    /// unchanged. The reconciliation retry reuses the same request.
+    ///
+    /// # Errors
+    ///
+    /// A [`SettleAmountError`] before any facilitator call when the rule or
+    /// maximum forbids `amount`.
+    pub async fn settle(mut self, amount: Option<Amount>) -> Result<Settlement, SettleAmountError> {
+        if let Some(amount) = amount {
+            if self.amount_rule != AmountRule::UpTo {
+                return Err(SettleAmountError::NotUpTo);
+            }
+            let maximum = self.requirements.amount.clone();
+            if amount.cmp_value(&maximum) == Ordering::Greater {
+                return Err(SettleAmountError::AboveMaximum {
+                    maximum,
+                    requested: amount,
+                });
+            }
+            self.request.payment_requirements.amount = amount;
+        }
+        Ok(self.server.settle_rule(&self.request, &self.claimant).await)
     }
 
     /// Abandons the authorization without settling.
@@ -352,6 +396,7 @@ struct PreparedRoute {
 struct BuiltRequired {
     required: PaymentRequired,
     flows: Vec<PaymentFlow>,
+    amount_rules: Vec<AmountRule>,
 }
 
 impl std::fmt::Debug for PreparedRoute {
@@ -456,6 +501,7 @@ impl ResourceServer {
             return Begin::Fault(Fault::bare(FaultKind::Network));
         };
         let flow = built.flows.get(index).copied();
+        let amount_rule = built.amount_rules.get(index).copied();
         let request = PaymentRequest {
             x402_version: X402Version,
             payment_payload: payload,
@@ -465,13 +511,13 @@ impl ResourceServer {
             Ok(claimant) => claimant,
             Err(fault) => return Begin::Fault(fault),
         };
-        match flow {
-            Some(PaymentFlow::Authorization) => {
-                self.begin_authorized(base, request, requirements, claimant)
+        match (flow, amount_rule) {
+            (Some(PaymentFlow::Authorization), Some(amount_rule)) => {
+                self.begin_authorized(base, request, requirements, claimant, amount_rule)
                     .await
             }
-            Some(PaymentFlow::Upfront) => self.begin_upfront(base, request, claimant).await,
-            Some(PaymentFlow::Escrow) | None => Begin::Fault(Fault::bare(FaultKind::Network)),
+            (Some(PaymentFlow::Upfront), _) => self.begin_upfront(base, request, claimant).await,
+            _ => Begin::Fault(Fault::bare(FaultKind::Network)),
         }
     }
 
@@ -491,6 +537,7 @@ impl ResourceServer {
         request: PaymentRequest,
         requirements: PaymentRequirements,
         claimant: ClaimantKey,
+        amount_rule: AmountRule,
     ) -> Begin {
         match self.inner.port.verify(&request).await {
             Ok(response) => {
@@ -501,6 +548,7 @@ impl ResourceServer {
                         request,
                         requirements,
                         claimant,
+                        amount_rule,
                     })
                 } else {
                     let code = response
@@ -588,6 +636,7 @@ impl ResourceServer {
         }
         let mut accepts = Vec::new();
         let mut flows = Vec::new();
+        let mut amount_rules = Vec::new();
         for offer in &route.offers {
             let Some(kind) = snapshot.value.kinds.iter().find(|kind| {
                 kind.scheme == offer.draft.scheme && kind.network == offer.draft.network
@@ -600,6 +649,7 @@ impl ResourceServer {
             {
                 accepts.push(requirements);
                 flows.push(offer.flow);
+                amount_rules.push(offer.mechanism.amount_rule());
             }
         }
         if accepts.is_empty() {
@@ -617,6 +667,7 @@ impl ResourceServer {
                 extensions: route.route.extensions.clone(),
             },
             flows,
+            amount_rules,
         };
         store_required(route, snapshot.generation, &built);
         Ok(built)

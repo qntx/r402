@@ -350,7 +350,12 @@ impl ScriptedChain for EvmChain {
         &self.facilitator
     }
 
-    fn request(&self, index: usize, valid_until: UnixTime) -> Result<PaymentRequest, DecodeError> {
+    fn request(
+        &self,
+        index: usize,
+        valid_until: UnixTime,
+        _settle_amount: Option<u64>,
+    ) -> Result<PaymentRequest, DecodeError> {
         let signer = payer_signer(index);
         let authorization = Eip3009Authorization {
             from: signer.address(),

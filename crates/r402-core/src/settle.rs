@@ -36,6 +36,11 @@
 //!    not accepted), so the same payment may be settled again. A failed
 //!    `submit` is an unknown outcome: the record stays pending and the
 //!    transaction is observed exactly as after a successful send.
+//! 6. A validated [`Prepare::NoCharge`] also releases its reservation and
+//!    stores nothing: it answers success with an empty transaction and
+//!    zero amount. The reservation still comes first, so an in-flight key
+//!    answers `duplicate_settlement` and a stored confirmed outcome keeps
+//!    its claimant rule.
 //!
 //! Failures of the best-effort outcome and release writes are emitted as
 //! `tracing` error events; they never change the answer to the caller.
@@ -61,7 +66,7 @@ use crate::error::{ErrorCode, Fault, FaultKind, Rejection};
 use crate::mechanism::FacilitatorMechanism;
 use crate::network::Network;
 use crate::settlement::{
-    Broadcast, ClaimantKey, Completion, Lease, Observation, Reservation, SettleContext,
+    Broadcast, ClaimantKey, Completion, Lease, Observation, Prepare, Reservation, SettleContext,
     SettledOutcome, Settlement, SettlementLedger, TxRef,
 };
 use crate::time::{Clock, Sleeper, UnixTime};
@@ -209,7 +214,14 @@ async fn acquire_broadcast(
         deadline,
     };
     let prepared = match settlement.prepare(request, &ctx).await {
-        Ok(Ok(prepared)) => prepared,
+        Ok(Ok(Prepare::Transaction(prepared))) => prepared,
+        Ok(Ok(Prepare::NoCharge { payer })) => {
+            release(ledger, lease, None).await;
+            return Ok(Acquire::Answer(SettleResponse::no_charge(
+                network.clone(),
+                payer,
+            )));
+        }
         Ok(Err(rejection)) => {
             release(ledger, lease, None).await;
             return Ok(Acquire::Answer(SettleResponse::failure(

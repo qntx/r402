@@ -13,6 +13,18 @@ use r402_core::settlement::{
 use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::SettleResponse;
 
+/// The result of one prepare step, without the mechanism's opaque transaction payload.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PrepareTrace {
+    /// A transaction was prepared.
+    Transaction(Broadcast),
+    /// A zero charge was validated; nothing will be sent.
+    NoCharge {
+        /// The payer, when the mechanism knows it.
+        payer: Option<String>,
+    },
+}
+
 /// One observable step of a settlement.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Event {
@@ -65,7 +77,7 @@ pub enum Event {
         /// The settlement key of the request.
         key: SettlementKey,
         /// The result.
-        result: Result<Result<Broadcast, Rejection>, FaultKind>,
+        result: Result<Result<PrepareTrace, Rejection>, FaultKind>,
     },
     /// `Settlement::submit` returned.
     Submit {

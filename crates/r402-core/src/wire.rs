@@ -603,6 +603,24 @@ pub struct SettleResponse {
 }
 
 impl SettleResponse {
+    /// A successful zero charge: validation succeeded and nothing was
+    /// broadcast. This is the only success constructor with an empty
+    /// transaction reference.
+    #[must_use]
+    pub fn no_charge(network: Network, payer: Option<String>) -> Self {
+        Self {
+            success: true,
+            error_reason: None,
+            error_message: None,
+            payer,
+            transaction: String::new(),
+            network,
+            amount: Some(Amount::from(0_u64)),
+            extensions: None,
+            extra: None,
+        }
+    }
+
     /// A failed settlement on `network`, with the transaction reference
     /// when one was broadcast.
     #[must_use]

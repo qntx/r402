@@ -2,6 +2,8 @@ type alias BoxFuture — A boxed, sendable future: the return type of every asyn
 module amount — Atomic token amounts as they appear in `amount` fields.
 struct amount::Amount — A non-negative integer amount in atomic units, kept in its decimal
 method amount::Amount::as_str — The decimal string as written on the wire.
+method amount::Amount::cmp_value — Compares the numeric values of two amounts of any length up to
+method amount::Amount::is_zero — Whether the numeric value is zero, however many digits the string
 method amount::Amount::to_u128 — The value as a `u128`.
 enum amount::AmountError — Why a string is not an atomic amount.
 module error — Wire error codes, business rejections and infrastructure faults.
@@ -72,6 +74,7 @@ constant limits::MAX_TAGS — Most tags in `resource.tags`, as the core specific
 constant limits::MAX_TEXT_BYTES — Longest free-text field: `error`, `invalidMessage`, `errorMessage`,
 constant limits::MAX_URL_BYTES — Longest URL (`resource.url`, `resource.iconUrl`) accepted at decode.
 module mechanism — The three mechanism traits, one per role, and their contexts.
+enum mechanism::AmountRule — How the settled amount of a mechanism is determined.
 trait mechanism::ClientMechanism — The buyer side of a mechanism.
 trait method mechanism::ClientMechanism::create_payload — Builds the scheme payload for the requirements the engine selected.
 trait method mechanism::ClientMechanism::scheme — The scheme this mechanism pays.
@@ -88,6 +91,7 @@ struct mechanism::PayloadContext — Inputs of [`ClientMechanism::create_payload
 enum mechanism::RequirementsError — Why a server mechanism could not finish requirements.
 struct mechanism::SchemePayload — What a client mechanism produces: the scheme payload of a
 trait mechanism::ServerMechanism — The resource-server side of a mechanism.
+trait method mechanism::ServerMechanism::amount_rule — How the settled amount is determined.
 trait method mechanism::ServerMechanism::finish_requirements — Adds facilitator-provided data (fee payer, domain, ...) from the
 trait method mechanism::ServerMechanism::flows — The flows the mechanism supports per asset transfer method.
 trait method mechanism::ServerMechanism::parse_price — Converts a seller price into an asset amount on `network`.
@@ -139,6 +143,7 @@ method settlement::Lease::token — The ledger's token for this reservation.
 enum settlement::LedgerError — Why a ledger call failed.
 struct settlement::LedgerStats — Live records of a ledger by state, for operators. Never names keys.
 enum settlement::Observation — One bounded look at a transaction.
+enum settlement::Prepare — What [`Settlement::prepare`] validated and built. Sends nothing.
 struct settlement::Prepared — A signed transaction ready to send, from [`Settlement::prepare`].
 method settlement::Prepared::broadcast — The transaction reference and payer.
 method settlement::Prepared::new — A prepared transaction named by `broadcast`, carrying the
@@ -149,7 +154,7 @@ enum settlement::SettledOutcome — The final result of a settlement, kept by th
 trait settlement::Settlement — The chain-specific steps of settlement. The state machine of
 trait method settlement::Settlement::key — The idempotency key of the payment.
 trait method settlement::Settlement::observe — One bounded observation of a transaction. Dropping the future must
-trait method settlement::Settlement::prepare — Re-checks the payment, builds and signs the transaction. Sends
+trait method settlement::Settlement::prepare — Re-checks the payment and either builds and signs its transaction
 trait method settlement::Settlement::submit — Sends a prepared transaction and returns as soon as it is handed to
 trait method settlement::Settlement::valid_until — The instant after which this payment can no longer land on chain
 struct settlement::SettlementKey — The idempotency key of one payment, e.g. chain, asset, payer and nonce
@@ -198,6 +203,7 @@ method wire::ResourceInfo::validate — Checks the display rules of the core spe
 enum wire::ResourceInfoError — Why a [`ResourceInfo`] breaks the display rules of the core
 struct wire::SettleResponse — The result of a settlement: the facilitator's answer to
 method wire::SettleResponse::failure — A failed settlement on `network`, with the transaction reference
+method wire::SettleResponse::no_charge — A successful zero charge: validation succeeded and nothing was
 struct wire::SupportedKind — One scheme and network a facilitator serves.
 struct wire::SupportedResponse — The facilitator's answer to `GET /supported`.
 struct wire::VerifyResponse — The facilitator's answer to `POST /verify`.
