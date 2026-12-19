@@ -700,6 +700,106 @@ proptest! {
     }
 }
 
+/// The fb217ba inclusive-deadline regression scenarios replayed with the
+/// target payment on an odd index, routing it through ERC-3009: the
+/// exclusive `validBefore` boundary must satisfy the same
+/// first-invalid-instant model at `validBefore - 1` and `validBefore`.
+#[test]
+fn upto_eip3009_boundary_schedules_match_the_model() {
+    use r402_testkit::differential::{Call, Payment, Scenario};
+    use std::collections::BTreeSet;
+
+    let script = ChainScript {
+        prepare: PrepareStep::Sign,
+        submit: vec![],
+        observe: vec![],
+    };
+    let mirrored = [
+        (
+            Scenario {
+                payments: vec![
+                    Payment {
+                        valid_for: 8,
+                        settle_amount: None,
+                        script: script.clone(),
+                    },
+                    Payment {
+                        valid_for: 8,
+                        settle_amount: None,
+                        script: script.clone(),
+                    },
+                ],
+                settles: vec![
+                    Call {
+                        payment: 1,
+                        claimant: None,
+                    },
+                    Call {
+                        payment: 1,
+                        claimant: None,
+                    },
+                    Call {
+                        payment: 1,
+                        claimant: None,
+                    },
+                ],
+                deadline: 4,
+                ledger_faults: BTreeSet::new(),
+                crashes: 0,
+            },
+            vec![245, 102, 45, 8, 0, 72, 8, 53, 22, 0, 0, 38, 0, 0],
+        ),
+        (
+            Scenario {
+                payments: vec![
+                    Payment {
+                        valid_for: 14,
+                        settle_amount: Some(1),
+                        script: script.clone(),
+                    },
+                    Payment {
+                        valid_for: 14,
+                        settle_amount: Some(1),
+                        script: script.clone(),
+                    },
+                ],
+                settles: vec![
+                    Call {
+                        payment: 1,
+                        claimant: None,
+                    },
+                    Call {
+                        payment: 1,
+                        claimant: None,
+                    },
+                    Call {
+                        payment: 1,
+                        claimant: None,
+                    },
+                ],
+                deadline: 3,
+                ledger_faults: BTreeSet::new(),
+                crashes: 0,
+            },
+            vec![
+                103, 42, 171, 221, 66, 189, 72, 120, 219, 220, 195, 113, 12, 43, 96, 76, 249, 118,
+                245, 17, 25, 211, 245, 10, 139, 250, 36, 59, 31, 27, 76, 84, 223, 66, 107, 170,
+                178, 19, 204, 229, 231, 30, 164, 175, 219, 102, 28, 52, 106, 65, 39, 41, 253, 233,
+                156, 72, 31, 225, 24, 200, 87, 58, 67, 30,
+            ],
+        ),
+    ];
+    for (scenario, schedule) in &mirrored {
+        let summary = run_clocked(scenario, schedule, |clock| MemoryLedger::new(1024, clock), EvmChain::new);
+        assert!(
+            summary.is_ok(),
+            "eip3009 boundary scenario diverged: {:?}
+schedule: {schedule:?}",
+            summary.err()
+        );
+    }
+}
+
 #[test]
 fn zz_report_coverage() {
     upto_evm_driver_matches_the_model();
