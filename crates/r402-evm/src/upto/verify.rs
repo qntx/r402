@@ -663,10 +663,10 @@ async fn verify_permit2(
     }
 
     let caller = Some(permit2_payload.permit2_authorization.witness.facilitator);
-    // Complete extension data replaces the allowance, balance and
-    // nonce-bitmap reads: the mandatory `settleWithPermit` simulation covers
-    // them atomically. The extension amount binds the signed maximum because
-    // the proxy enforces `permit2612.value == permit.permitted.amount`.
+    // The permit replaces the allowance step only: the balance and
+    // nonce-bitmap checks below apply to every Permit2 payload. The extension
+    // amount binds the signed maximum because the proxy enforces
+    // `permit2612.value == permit.permitted.amount`.
     let eip2612_permit = match decoded.eip2612.as_ref() {
         Some(info) => {
             let not_before = ctx.now.as_secs() + crate::verify::PROPAGATION_MARGIN_SECS;
@@ -687,8 +687,8 @@ async fn verify_permit2(
         }
         None => None,
     };
+    let funds_amount = simulation_amount;
     if eip2612_permit.is_none() {
-        let funds_amount = simulation_amount;
         let allowance = crate::verify::call_u256(
             provider,
             decoded.asset,
@@ -702,16 +702,16 @@ async fn verify_permit2(
                 payer,
             )));
         }
-        let balance = crate::verify::call_u256(
-            provider,
-            decoded.asset,
-            crate::settle::balance_of(payer),
-            caller,
-        )
-        .await?;
-        if balance < funds_amount {
-            return Ok(Err(payer_rejection(&ErrorCode::InsufficientFunds, payer)));
-        }
+    }
+    let balance = crate::verify::call_u256(
+        provider,
+        decoded.asset,
+        crate::settle::balance_of(payer),
+        caller,
+    )
+    .await?;
+    if balance < funds_amount {
+        return Ok(Err(payer_rejection(&ErrorCode::InsufficientFunds, payer)));
     }
 
     // The equality form is verify-time only. Settlement uses the ceiling as a
@@ -742,23 +742,21 @@ async fn verify_permit2(
         )));
     }
 
-    if eip2612_permit.is_none() {
-        let word = auth.nonce >> 8;
-        let bitmap = crate::verify::call_u256(
-            provider,
-            PERMIT2,
-            crate::settle::nonce_bitmap(payer, word),
-            caller,
-        )
-        .await?;
-        let bit_index = auth.nonce & U256::from(255);
-        let bit = (bitmap >> bit_index) & U256::from(1);
-        if bit != U256::ZERO {
-            return Ok(Err(payer_rejection(
-                &ExactEvmError::Permit2InvalidNonce,
-                payer,
-            )));
-        }
+    let word = auth.nonce >> 8;
+    let bitmap = crate::verify::call_u256(
+        provider,
+        PERMIT2,
+        crate::settle::nonce_bitmap(payer, word),
+        caller,
+    )
+    .await?;
+    let bit_index = auth.nonce & U256::from(255);
+    let bit = (bitmap >> bit_index) & U256::from(1);
+    if bit != U256::ZERO {
+        return Ok(Err(payer_rejection(
+            &ExactEvmError::Permit2InvalidNonce,
+            payer,
+        )));
     }
 
     let settlement = match eip2612_permit {
@@ -1863,16 +1861,72 @@ mod tests {
             "settle(((address,uint256),uint256,uint256),uint256,address,(address,address,uint256),bytes)",
         );
         let allowance = crate::settle::selector("allowance(address,address)");
+        let balance = crate::settle::selector("balanceOf(address)");
+        let bitmap = crate::settle::selector("nonceBitmap(address,uint256)");
         let state = provider.state();
         let mut saw_with_permit = false;
+        let mut saw_balance = false;
+        let mut saw_bitmap = false;
         for (_, _, selector, _) in &state.calls {
             assert_ne!(*selector, plain, "plain settle never simulated");
             assert_ne!(*selector, allowance, "allowance never read");
             if *selector == with_permit {
                 saw_with_permit = true;
             }
+            if *selector == balance {
+                saw_balance = true;
+            }
+            if *selector == bitmap {
+                saw_bitmap = true;
+            }
         }
         assert!(saw_with_permit, "settleWithPermit simulated");
+        assert!(
+            saw_balance,
+            "the balance read still happens: the permit replaces the allowance step only"
+        );
+        assert!(saw_bitmap, "the nonce-bitmap read still happens");
+    }
+
+    /// req: SCHEME-UPTO-EVM-081
+    #[test]
+    fn upto_extension_data_with_insufficient_balance_rejects_before_simulation() {
+        let provider = extension_provider();
+        provider.set_word(
+            "balanceOf(address)",
+            U256::from(crate::upto::testutil::MAX_AMOUNT - 1),
+        );
+        let (facilitator, _) = make_facilitator(provider.clone());
+        let err = verify_outcome(&facilitator, &valid_extension_request(), NOW).unwrap_err();
+        assert_eq!(err.code(), ErrorCode::InsufficientFunds.as_str());
+        let with_permit =
+            crate::settle::selector(crate::upto::settle::UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE);
+        for (_, _, selector, _) in &provider.state().calls {
+            assert_ne!(
+                *selector, with_permit,
+                "no simulation call once the balance check fails"
+            );
+        }
+    }
+
+    /// The permit replaces the allowance step only: a used Permit2 nonce bit
+    /// rejects exactly as on the plain path.
+    #[test]
+    fn upto_extension_data_with_used_nonce_bit_rejects_before_simulation() {
+        let provider = extension_provider();
+        // The authorization nonce is 7: word 0, bit 7.
+        provider.set_word("nonceBitmap(address,uint256)", U256::from(1 << 7));
+        let (facilitator, _) = make_facilitator(provider.clone());
+        let err = verify_outcome(&facilitator, &valid_extension_request(), NOW).unwrap_err();
+        assert_eq!(err.code(), ExactEvmError::Permit2InvalidNonce.as_str());
+        let with_permit =
+            crate::settle::selector(crate::upto::settle::UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE);
+        for (_, _, selector, _) in &provider.state().calls {
+            assert_ne!(
+                *selector, with_permit,
+                "no simulation call once the nonce-bitmap check fails"
+            );
+        }
     }
 
     /// req: SCHEME-UPTO-EVM-078

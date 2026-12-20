@@ -425,9 +425,8 @@ async fn verify_decoded(
                 )));
             }
             if let Some(info) = decoded.eip2612.as_ref() {
-                // The extension carries everything the allowance, balance and
-                // nonce-bitmap reads would establish, and the mandatory
-                // `settleWithPermit` simulation below covers them atomically.
+                // The permit replaces the allowance step only: the balance and
+                // nonce-bitmap checks below apply to every Permit2 payload.
                 let not_before = ctx.now.as_secs() + PROPAGATION_MARGIN_SECS;
                 eip2612_permit = match crate::gas_sponsoring::verify_extension(
                     provider,
@@ -458,33 +457,33 @@ async fn verify_decoded(
                         payer,
                     )));
                 }
-                let balance = call_u256(
-                    provider,
-                    decoded.asset,
-                    crate::settle::balance_of(payer),
-                    simulation_from,
-                )
-                .await?;
-                if balance < payload.permit2_authorization.permitted.amount {
-                    return Ok(Err(payer_rejection(&ErrorCode::InsufficientFunds, payer)));
-                }
-                let auth = &payload.permit2_authorization;
-                let word = auth.nonce >> 8;
-                let bitmap = call_u256(
-                    provider,
-                    PERMIT2,
-                    crate::settle::nonce_bitmap(payer, word),
-                    simulation_from,
-                )
-                .await?;
-                let bit_index = auth.nonce & U256::from(255);
-                let bit = (bitmap >> bit_index) & U256::from(1);
-                if bit != U256::ZERO {
-                    return Ok(Err(payer_rejection(
-                        &ExactEvmError::Permit2InvalidNonce,
-                        payer,
-                    )));
-                }
+            }
+            let balance = call_u256(
+                provider,
+                decoded.asset,
+                crate::settle::balance_of(payer),
+                simulation_from,
+            )
+            .await?;
+            if balance < payload.permit2_authorization.permitted.amount {
+                return Ok(Err(payer_rejection(&ErrorCode::InsufficientFunds, payer)));
+            }
+            let auth = &payload.permit2_authorization;
+            let word = auth.nonce >> 8;
+            let bitmap = call_u256(
+                provider,
+                PERMIT2,
+                crate::settle::nonce_bitmap(payer, word),
+                simulation_from,
+            )
+            .await?;
+            let bit_index = auth.nonce & U256::from(255);
+            let bit = (bitmap >> bit_index) & U256::from(1);
+            if bit != U256::ZERO {
+                return Ok(Err(payer_rejection(
+                    &ExactEvmError::Permit2InvalidNonce,
+                    payer,
+                )));
             }
         }
     }
@@ -1799,8 +1798,14 @@ mod tests {
         );
         // Exactly one eth_call carries the settleWithPermit encoding; the plain
         // settle encoding is never simulated and the allowance is never read.
+        // The balance and nonce-bitmap reads still happen: the permit replaces
+        // the allowance step only.
+        let balance_selector = crate::settle::selector("balanceOf(address)");
+        let bitmap_selector = crate::settle::selector("nonceBitmap(address,uint256)");
         let recorded = provider.recorded_calls();
         let mut saw_with_permit = false;
+        let mut saw_balance = false;
+        let mut saw_bitmap = false;
         for (_, data) in &recorded {
             assert_ne!(
                 data.get(..4),
@@ -1815,11 +1820,64 @@ mod tests {
             if data.get(..4) == Some(settle_with_permit.as_slice()) {
                 saw_with_permit = true;
             }
+            if data.get(..4) == Some(balance_selector.as_slice()) {
+                saw_balance = true;
+            }
+            if data.get(..4) == Some(bitmap_selector.as_slice()) {
+                saw_bitmap = true;
+            }
         }
         assert!(
             saw_with_permit,
             "settleWithPermit was simulated: {recorded:?}"
         );
+        assert!(saw_balance, "the balance read still happens: {recorded:?}");
+        assert!(
+            saw_bitmap,
+            "the nonce-bitmap read still happens: {recorded:?}"
+        );
+    }
+
+    /// req: SCHEME-EXACT-EVM-038
+    #[test]
+    fn extension_data_with_insufficient_balance_rejects_before_simulation() {
+        let provider = extension_provider();
+        provider.set_word("balanceOf(address)", U256::from(9999));
+        let facilitator = make_facilitator(provider.clone());
+        let err = verify_outcome_at(&facilitator, &valid_extension_request(), EXT_NOW).unwrap_err();
+        assert_eq!(code(&err), ErrorCode::InsufficientFunds.as_str());
+        let settle_with_permit = crate::settle::selector(
+            "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
+        );
+        for (_, data) in provider.recorded_calls() {
+            assert_ne!(
+                data.get(..4),
+                Some(settle_with_permit.as_slice()),
+                "no simulation call once the balance check fails"
+            );
+        }
+    }
+
+    /// The permit replaces the allowance step only: a used Permit2 nonce bit
+    /// rejects exactly as on the plain path.
+    #[test]
+    fn extension_data_with_used_nonce_bit_rejects_before_simulation() {
+        let provider = extension_provider();
+        // The payload nonce is 7: word 0, bit 7.
+        provider.set_word("nonceBitmap(address,uint256)", U256::from(1 << 7));
+        let facilitator = make_facilitator(provider.clone());
+        let err = verify_outcome_at(&facilitator, &valid_extension_request(), EXT_NOW).unwrap_err();
+        assert_eq!(code(&err), ExactEvmError::Permit2InvalidNonce.as_str());
+        let settle_with_permit = crate::settle::selector(
+            "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
+        );
+        for (_, data) in provider.recorded_calls() {
+            assert_ne!(
+                data.get(..4),
+                Some(settle_with_permit.as_slice()),
+                "no simulation call once the nonce-bitmap check fails"
+            );
+        }
     }
 
     /// req: SCHEME-EXACT-EVM-035
