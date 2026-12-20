@@ -8,7 +8,8 @@ This directory mirrors the upstream x402 harness layout for the Rust SDK.
 
 - `facilitators/rust`: `/verify`, `/settle`, `/supported`, `/health`, `/close`;
 - `servers/rust/http/axum`: a priced `GET /protected` exact endpoint and, for
-  EVM, a `GET /upto/evm/permit2` upto endpoint, plus `/health` and `/close`;
+  EVM, the `GET /upto/evm/permit2` and `GET /upto/evm/eip3009` upto
+  endpoints, plus `/health` and `/close`;
 - `clients/rust/http/reqwest`: a one-shot buyer.
 
 `R402_E2E_MECHANISM` selects the mechanism family: `fake` (the default),
@@ -52,9 +53,12 @@ RPCs, deploys the committed `TestUSDC` fixture, mints to the client and
 settles 1000 atomic units through the exact endpoint.
 
 `R402_E2E_MECHANISM=evm R402_E2E_SCHEME=upto bash e2e/smoke.sh` additionally
-deploys canonical Permit2 and `x402UptoPermit2Proxy` through the CREATE2
-deployer, approves Permit2 for the client, advertises a 2000-unit maximum and
-settles the harness's 1000-unit partial charge.
+deploys canonical Permit2, `x402UptoPermit2Proxy` and
+`x402UptoERC3009Proxy` through the CREATE2 deployer, approves Permit2 for
+the client, advertises a 2000-unit maximum and settles the harness's
+1000-unit partial charge. `R402_E2E_UPTO_METHOD` selects `permit2` (the
+default) or `eip3009`; the method picks the `/upto/evm/permit2` or
+`/upto/evm/eip3009` endpoint, which advertises that asset transfer method.
 
 Environment names:
 

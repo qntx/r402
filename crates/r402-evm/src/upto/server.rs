@@ -12,7 +12,8 @@ use r402_core::wire::{PaymentRequirements, SupportedKind};
 use crate::networks::{DefaultAsset, network_row};
 use crate::wire::{AssetTransferMethod, UptoEvmExtra, UptoMethod};
 
-/// Upto-EVM server mechanism. This lane serves Permit2 authorization only.
+/// Upto-EVM server mechanism serving authorization payments through the
+/// Permit2 and EIP-3009 asset-transfer methods. Permit2 is the default.
 #[derive(Debug)]
 pub struct UptoEvmServer {
     flows: FlowDeclaration,
@@ -26,16 +27,24 @@ impl Default for UptoEvmServer {
 }
 
 impl UptoEvmServer {
-    /// A server supporting authorization payment through Permit2.
+    /// A server supporting authorization payment through Permit2 and
+    /// EIP-3009.
     #[must_use]
     pub fn new() -> Self {
         let flows = FlowDeclaration::new(
             "permit2",
-            vec![MethodFlows {
-                method: "permit2",
-                supported: &[PaymentFlow::Authorization],
-                default: PaymentFlow::Authorization,
-            }],
+            vec![
+                MethodFlows {
+                    method: "permit2",
+                    supported: &[PaymentFlow::Authorization],
+                    default: PaymentFlow::Authorization,
+                },
+                MethodFlows {
+                    method: "eip3009",
+                    supported: &[PaymentFlow::Authorization],
+                    default: PaymentFlow::Authorization,
+                },
+            ],
         )
         .unwrap_or_else(|_| unreachable!());
         Self {
@@ -119,7 +128,8 @@ impl ServerMechanism for UptoEvmServer {
                 .clone()
                 .or_else(|| Some(AssetTransferMethod::Permit2.as_str().to_owned()));
         }
-        if extra.method() != UptoMethod::Permit2 {
+        let method = extra.method();
+        if method == UptoMethod::Unknown {
             return Err(invalid("upto EVM asset transfer method is unsupported"));
         }
         if extra.facilitator_address.is_none() {
@@ -141,6 +151,16 @@ impl ServerMechanism for UptoEvmServer {
             }
             if extra.version.is_none() {
                 extra.version = Some(default.version.to_owned());
+            }
+        }
+        // The EIP-3009 signing domain is mandatory: without a known token
+        // domain the client cannot produce a signature at all.
+        if method == UptoMethod::Eip3009 {
+            if extra.name.is_none() {
+                return Err(RequirementsError::MissingKindData { field: "name" });
+            }
+            if extra.version.is_none() {
+                return Err(RequirementsError::MissingKindData { field: "version" });
             }
         }
         let object = extra.to_object();
@@ -228,7 +248,7 @@ mod tests {
 
     /// req: SCHEME-UPTO-EVM-003
     #[test]
-    fn missing_kind_facilitator_and_eip3009_are_rejected() {
+    fn missing_kind_facilitator_and_unknown_methods_are_rejected() {
         let empty = SupportedKind {
             x402_version: X402Version,
             scheme: "upto".parse().unwrap(),
@@ -245,7 +265,7 @@ mod tests {
         let mut draft = draft();
         draft.extra = Some(
             UptoEvmExtra {
-                asset_transfer_method: Some("eip3009".to_owned()),
+                asset_transfer_method: Some("erc7710".to_owned()),
                 ..UptoEvmExtra::default()
             }
             .to_object(),
@@ -256,13 +276,81 @@ mod tests {
         ));
     }
 
-    /// req: SCHEME-UPTO-001, SCHEME-UPTO-EVM-004, SCHEME-UPTO-EVM-114
+    /// req: SCHEME-UPTO-EVM-001, SCHEME-UPTO-EVM-006, SCHEME-UPTO-EVM-111
+    #[test]
+    fn finish_requirements_publishes_eip3009_with_the_token_domain() {
+        let mut draft = draft();
+        draft.extra = Some(
+            UptoEvmExtra {
+                asset_transfer_method: Some("eip3009".to_owned()),
+                ..UptoEvmExtra::default()
+            }
+            .to_object(),
+        );
+        let finished = UptoEvmServer::new()
+            .finish_requirements(draft, &kind(facilitator()))
+            .unwrap();
+        let extra = finished.extra.unwrap();
+        assert_eq!(extra.get("assetTransferMethod").unwrap(), "eip3009");
+        assert_eq!(extra.get("name").unwrap(), "USDC");
+        assert_eq!(extra.get("version").unwrap(), "2");
+        assert_eq!(
+            extra.get("facilitatorAddress").unwrap(),
+            "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-006, SCHEME-UPTO-EVM-111
+    #[test]
+    fn eip3009_without_a_known_token_domain_is_rejected() {
+        let mut draft = draft();
+        draft.asset = "0x15d4c048f83bd7e37d49ea4c83a07267ec4203da".to_owned();
+        draft.extra = Some(
+            UptoEvmExtra {
+                asset_transfer_method: Some("eip3009".to_owned()),
+                ..UptoEvmExtra::default()
+            }
+            .to_object(),
+        );
+        assert_eq!(
+            UptoEvmServer::new().finish_requirements(draft, &kind(facilitator())),
+            Err(RequirementsError::MissingKindData { field: "name" })
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-001, SCHEME-UPTO-EVM-006
+    #[test]
+    fn kind_advertised_eip3009_is_inherited_by_an_unpinned_seller() {
+        let mut kind_extra = facilitator();
+        kind_extra.asset_transfer_method = Some("eip3009".to_owned());
+        let finished = UptoEvmServer::new()
+            .finish_requirements(draft(), &kind(kind_extra))
+            .unwrap();
+        assert_eq!(
+            finished.extra.unwrap().get("assetTransferMethod").unwrap(),
+            "eip3009"
+        );
+    }
+
+    /// req: SCHEME-UPTO-001, SCHEME-UPTO-EVM-001, SCHEME-UPTO-EVM-004, SCHEME-UPTO-EVM-114
     #[test]
     fn amount_rule_and_flows_are_upto_authorization() {
         let server = UptoEvmServer::new();
         assert_eq!(server.amount_rule(), AmountRule::UpTo);
         let resolved = resolve_flow(&draft(), server.flows()).unwrap();
         assert_eq!(resolved.method, "permit2");
+        assert_eq!(resolved.flow, PaymentFlow::Authorization);
+
+        let mut eip3009 = draft();
+        eip3009.extra = Some(
+            UptoEvmExtra {
+                asset_transfer_method: Some("eip3009".to_owned()),
+                ..UptoEvmExtra::default()
+            }
+            .to_object(),
+        );
+        let resolved = resolve_flow(&eip3009, server.flows()).unwrap();
+        assert_eq!(resolved.method, "eip3009");
         assert_eq!(resolved.flow, PaymentFlow::Authorization);
     }
 

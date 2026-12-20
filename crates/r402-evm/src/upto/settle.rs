@@ -1,12 +1,131 @@
-//! Upto Permit2 settlement calldata and receipt decoding.
+//! Upto settlement calldata and receipt decoding for the Permit2 and
+//! EIP-3009 asset-transfer methods.
 
 use alloy_primitives::{Address, B256, Bytes, U256, keccak256};
 use alloy_sol_types::{SolValue, abi::AbiDecoderConfig};
 
-use crate::networks::UPTO_PERMIT2_PROXY;
+use crate::networks::{UPTO_ERC3009_PROXY, UPTO_PERMIT2_PROXY};
 use crate::provider::{Log, Receipt};
 use crate::settle::SettlementCall;
-use crate::wire::UptoPermit2Authorization;
+use crate::wire::{Eip3009Authorization, UptoPermit2Authorization};
+
+type UptoEip3009SettleParams = (
+    Address,
+    U256,
+    (Address, Address, U256, U256, U256, B256),
+    (Address, Address, B256),
+    Bytes,
+);
+
+pub(crate) const UPTO_EIP3009_SETTLE_SIGNATURE: &str = "settle(address,uint256,(address,address,uint256,uint256,uint256,bytes32),(address,address,bytes32),bytes)";
+
+/// Builds the canonical ERC-3009 upto proxy `settle` calldata for an actual
+/// charge `amount`.
+pub(crate) fn upto_eip3009_settle(
+    asset: Address,
+    authorization: &Eip3009Authorization,
+    pay_to: Address,
+    settler: Address,
+    salt: B256,
+    amount: U256,
+    signature: Bytes,
+) -> Bytes {
+    crate::settle::call(
+        crate::settle::selector(UPTO_EIP3009_SETTLE_SIGNATURE),
+        &(
+            asset,
+            amount,
+            (
+                authorization.from,
+                authorization.to,
+                authorization.value,
+                authorization.valid_after,
+                authorization.valid_before,
+                authorization.nonce,
+            ),
+            (pay_to, settler, salt),
+            signature,
+        )
+            .abi_encode_params(),
+    )
+}
+
+/// The target and calldata whose successful static call proves the ERC-3009
+/// upto settlement.
+pub(crate) fn upto_eip3009_settlement_call(
+    asset: Address,
+    authorization: &Eip3009Authorization,
+    pay_to: Address,
+    settler: Address,
+    salt: B256,
+    amount: U256,
+    signature: Bytes,
+) -> SettlementCall {
+    SettlementCall {
+        to: UPTO_ERC3009_PROXY,
+        data: upto_eip3009_settle(
+            asset,
+            authorization,
+            pay_to,
+            settler,
+            salt,
+            amount,
+            signature,
+        ),
+    }
+}
+
+/// What a mined ERC-3009 upto settlement transaction must prove, decoded
+/// from the calldata the facilitator itself produced for the verified
+/// payment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct UptoEip3009Expectation {
+    /// ERC-20 token contract.
+    pub(crate) token: Address,
+    /// Payer and authorization owner.
+    pub(crate) payer: Address,
+    /// Payment recipient committed through the nonce.
+    pub(crate) pay_to: Address,
+    /// Bound settling facilitator.
+    pub(crate) facilitator: Address,
+    /// Committed authorization nonce.
+    pub(crate) nonce: B256,
+    /// Signed maximum pulled into the proxy.
+    pub(crate) value: U256,
+    /// Requested settlement amount paid to the recipient.
+    pub(crate) amount: U256,
+}
+
+/// Decodes the settlement expectation from a transaction known to call the
+/// canonical ERC-3009 upto proxy. Any other target or calldata shape yields
+/// `None`.
+pub(crate) fn decode_upto_eip3009_expectation(
+    target: Address,
+    input: &Bytes,
+) -> Option<UptoEip3009Expectation> {
+    if target != UPTO_ERC3009_PROXY {
+        return None;
+    }
+    let selector = crate::settle::selector(UPTO_EIP3009_SETTLE_SIGNATURE);
+    if input.get(..4) != Some(&selector) {
+        return None;
+    }
+    let (token, amount, (from, _, value, _, _, nonce), (pay_to, settler, _), _): UptoEip3009SettleParams =
+        SolValue::abi_decode_params_with_config(
+            input.get(4..)?,
+            AbiDecoderConfig::new().strict(true),
+        )
+        .ok()?;
+    Some(UptoEip3009Expectation {
+        token,
+        payer: from,
+        pay_to,
+        facilitator: settler,
+        nonce,
+        value,
+        amount,
+    })
+}
 
 type UptoSettleParams = (
     ((Address, U256), U256, U256),
@@ -113,23 +232,130 @@ fn indexed_address(log: &Log, topic: usize) -> Option<Address> {
         .map(Address::from)
 }
 
-fn transfer_log_value(log: &Log, token: Address, from: Address, to: Address) -> Option<U256> {
+/// How one receipt log bears on a settlement receipt proof. A log the token
+/// emits under the `Transfer` topic must parse into the canonical shape of
+/// three topics and one 32-byte data word; one that does not is an extra
+/// `Transfer` log and therefore fatal to the proof, never silently ignored.
+enum TransferLog {
+    /// Not emitted by the token, or no `Transfer` topic — ignored.
+    Ignored,
+    /// A token `Transfer` of the canonical shape: from, to, value.
+    Valid(Address, Address, U256),
+    /// A token log under the `Transfer` topic but not of the canonical shape.
+    Malformed,
+}
+
+fn classify_transfer_log(log: &Log, token: Address) -> TransferLog {
     let transfer_topic = keccak256("Transfer(address,address,uint256)".as_bytes());
-    if log.address != token
-        || log.topics.len() != 3
-        || log.topics.first() != Some(&transfer_topic)
-        || indexed_address(log, 1) != Some(from)
-        || indexed_address(log, 2) != Some(to)
-        || log.data.len() != 32
-    {
-        return None;
+    if log.address != token || log.topics.first() != Some(&transfer_topic) {
+        return TransferLog::Ignored;
     }
-    let word: [u8; 32] = log.data.get(..32)?.try_into().ok()?;
-    Some(U256::from_be_bytes(word))
+    if log.topics.len() != 3 || log.data.len() != 32 {
+        return TransferLog::Malformed;
+    }
+    let (Some(from), Some(to)) = (indexed_address(log, 1), indexed_address(log, 2)) else {
+        return TransferLog::Malformed;
+    };
+    let word: [u8; 32] = match log.data.get(..32).and_then(|data| data.try_into().ok()) {
+        Some(word) => word,
+        None => return TransferLog::Malformed,
+    };
+    TransferLog::Valid(from, to, U256::from_be_bytes(word))
 }
 
 fn settled_topic() -> B256 {
     keccak256(b"Settled()")
+}
+
+fn eip3009_settled_topic() -> B256 {
+    keccak256(b"Settled(address,address,address,bytes32,uint256,uint256)")
+}
+
+/// Whether a log is the proxy's `Settled` event whose indexed and data
+/// fields all equal the expectation.
+fn is_expected_settled(log: &Log, expectation: &UptoEip3009Expectation) -> bool {
+    if log.address != UPTO_ERC3009_PROXY
+        || log.topics.len() != 4
+        || log.topics.first() != Some(&eip3009_settled_topic())
+        || indexed_address(log, 1) != Some(expectation.token)
+        || indexed_address(log, 2) != Some(expectation.payer)
+        || indexed_address(log, 3) != Some(expectation.pay_to)
+        || log.data.len() != 96
+    {
+        return false;
+    }
+    let word = |offset: usize| -> Option<U256> {
+        let bytes: [u8; 32] = log.data.get(offset..offset + 32)?.try_into().ok()?;
+        Some(U256::from_be_bytes(bytes))
+    };
+    let Some(nonce) = log
+        .data
+        .get(..32)
+        .and_then(|part| <[u8; 32]>::try_from(part).ok())
+        .map(B256::from)
+    else {
+        return false;
+    };
+    let (Some(amount), Some(refund)) = (word(32), word(64)) else {
+        return false;
+    };
+    nonce == expectation.nonce
+        && amount == expectation.amount
+        && Some(refund) == expectation.value.checked_sub(expectation.amount)
+}
+
+/// The ruled U3 receipt proof for EIP-3009 upto settlements: the receipt is
+/// a successful call to the canonical proxy from the bound facilitator, has
+/// exactly one proxy log — the rich `Settled` whose every field equals the
+/// expectation — and the token's `Transfer` logs equal exactly the
+/// pull/payment/refund multiset.
+pub(crate) fn eip3009_settlement_proven(
+    receipt: &Receipt,
+    expectation: &UptoEip3009Expectation,
+) -> bool {
+    if !receipt.status
+        || receipt.to != Some(UPTO_ERC3009_PROXY)
+        || receipt.from != expectation.facilitator
+    {
+        return false;
+    }
+    let proxy_logs = receipt
+        .logs
+        .iter()
+        .filter(|log| log.address == UPTO_ERC3009_PROXY)
+        .count();
+    if proxy_logs != 1 {
+        return false;
+    }
+    if !receipt
+        .logs
+        .iter()
+        .any(|log| is_expected_settled(log, expectation))
+    {
+        return false;
+    }
+    let mut expected = vec![
+        (expectation.payer, UPTO_ERC3009_PROXY, expectation.value),
+        (UPTO_ERC3009_PROXY, expectation.pay_to, expectation.amount),
+    ];
+    if let Some(refund) = expectation
+        .value
+        .checked_sub(expectation.amount)
+        .filter(|refund| *refund != U256::ZERO)
+    {
+        expected.push((UPTO_ERC3009_PROXY, expectation.payer, refund));
+    }
+    expected.sort();
+    let mut actual = Vec::new();
+    for log in &receipt.logs {
+        match classify_transfer_log(log, expectation.token) {
+            TransferLog::Ignored => {}
+            TransferLog::Malformed => return false,
+            TransferLog::Valid(from, to, value) => actual.push((from, to, value)),
+        }
+    }
+    actual.sort();
+    actual == expected
 }
 
 /// The settled amount proven by `receipt`, if and only if it matches ruling
@@ -159,13 +385,18 @@ pub(crate) fn proven_settled_amount(
     if settled != 1 {
         return None;
     }
-    let transfers: Vec<U256> = receipt
-        .logs
-        .iter()
-        .filter_map(|log| {
-            transfer_log_value(log, expectation.token, expectation.payer, expectation.to)
-        })
-        .collect();
+    let mut transfers = Vec::new();
+    for log in &receipt.logs {
+        match classify_transfer_log(log, expectation.token) {
+            TransferLog::Ignored => {}
+            TransferLog::Malformed => return None,
+            TransferLog::Valid(from, to, value) => {
+                if from == expectation.payer && to == expectation.to {
+                    transfers.push(value);
+                }
+            }
+        }
+    }
     match transfers.as_slice() {
         [value] => Some(*value),
         _ => None,

@@ -18,14 +18,15 @@ use r402_core::wire::PaymentRequest;
 
 use crate::eip712::TypedData;
 use crate::error::{ExactEvmError, UptoEvmError};
-use crate::networks::{PERMIT2, UPTO_PERMIT2_PROXY};
+use crate::networks::{PERMIT2, UPTO_ERC3009_PROXY, UPTO_PERMIT2_PROXY};
 use crate::provider::{CallOutcome, CallRequest};
-use crate::signature::{ClassifiedSignature, EcdsaSignature};
+use crate::signature::{ClassifiedSignature, EcdsaSignature, has_erc6492_suffix};
 use crate::verify::{
     ChainConfig, InvalidChainConfig, payer_rejection, settlement_signature, signature_valid,
 };
 use crate::wire::{
-    UptoEvmExtra, UptoMethod, UptoPermit2Payload, requirements_address, requirements_uint256,
+    UptoEip3009Payload, UptoEvmExtra, UptoEvmPayload, UptoMethod, UptoPermit2Payload,
+    requirements_address, requirements_uint256, upto_eip3009_nonce_commitment,
 };
 
 const EIP2612_GAS_SPONSORING_KEY: &str = "eip2612GasSponsoring";
@@ -146,9 +147,7 @@ impl UptoEvmFacilitator {
                 }
                 UptoVerifyPhase::Verify => None,
             };
-            if accepted_amount.is_some_and(|amount| {
-                amount != decoded.payload.permit2_authorization.permitted.amount
-            }) {
+            if accepted_amount.is_some_and(|amount| amount != decoded.maximum()) {
                 let mismatch = AcceptedMismatch::Amount;
                 return Ok(Err(
                     Rejection::new(&mismatch).with_message(mismatch.to_string())
@@ -203,11 +202,22 @@ pub(crate) struct UptoVerification {
 
 pub(crate) struct UptoDecoded {
     pub(crate) typed_data: TypedData,
+    pub(crate) chain_id: u64,
     pub(crate) asset: Address,
     pub(crate) pay_to: Address,
     pub(crate) amount: U256,
     pub(crate) facilitator: Address,
-    pub(crate) payload: UptoPermit2Payload,
+    pub(crate) payload: UptoEvmPayload,
+}
+
+impl UptoDecoded {
+    /// The signed maximum the authorization covers.
+    pub(crate) const fn maximum(&self) -> U256 {
+        match &self.payload {
+            UptoEvmPayload::Permit2(payload) => payload.permit2_authorization.permitted.amount,
+            UptoEvmPayload::Eip3009(payload) => payload.authorization.value,
+        }
+    }
 }
 
 pub(crate) fn decode_pure(
@@ -216,7 +226,7 @@ pub(crate) fn decode_pure(
 ) -> Result<UptoDecoded, Rejection> {
     let requirements = &request.payment_requirements;
     let extra = UptoEvmExtra::decode(requirements.extra.as_ref())?;
-    if extra.method() != UptoMethod::Permit2 {
+    if extra.method() == UptoMethod::Unknown {
         return Err(Rejection::new(
             &UptoEvmError::UnsupportedAssetTransferMethod,
         ));
@@ -232,10 +242,21 @@ pub(crate) fn decode_pure(
     let asset = requirements_address(&requirements.asset)?;
     let pay_to = requirements_address(&requirements.pay_to)?;
     let amount = requirements_uint256(requirements.amount.as_str())?;
-    let payload = UptoPermit2Payload::decode(&request.payment_payload.payload)?;
-    let typed_data = TypedData::upto_permit2(chain_id, &payload.permit2_authorization);
+    let payload = UptoEvmPayload::decode(&request.payment_payload.payload, extra.method())?;
+    let typed_data = match &payload {
+        UptoEvmPayload::Permit2(payload) => {
+            TypedData::upto_permit2(chain_id, &payload.permit2_authorization)
+        }
+        UptoEvmPayload::Eip3009(payload) => {
+            let (Some(name), Some(version)) = (extra.name, extra.version) else {
+                return Err(crate::wire::missing_domain());
+            };
+            TypedData::upto_eip3009(name, version, chain_id, asset, &payload.authorization)
+        }
+    };
     Ok(UptoDecoded {
         typed_data,
+        chain_id,
         asset,
         pay_to,
         amount,
@@ -256,10 +277,6 @@ fn window_checks(payload: &UptoPermit2Payload, now: u64) -> Result<(), Rejection
     Ok(())
 }
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "the mandated verification order is kept linear and auditable in one function"
-)]
 async fn verify_decoded(
     chain: &ChainConfig,
     accounts: Vec<Address>,
@@ -267,13 +284,272 @@ async fn verify_decoded(
     ctx: &VerifyContext,
     phase: UptoVerifyPhase,
 ) -> Result<Result<UptoVerification, Rejection>, Fault> {
+    match decoded.payload.clone() {
+        UptoEvmPayload::Permit2(payload) => {
+            verify_permit2(chain, accounts, decoded, payload, ctx, phase).await
+        }
+        UptoEvmPayload::Eip3009(payload) => {
+            verify_eip3009(chain, accounts, decoded, payload, ctx, phase).await
+        }
+    }
+}
+
+fn eip3009_window_checks(payload: &UptoEip3009Payload, now: u64) -> Result<(), Rejection> {
+    let now = U256::from(now);
+    let auth = &payload.authorization;
+    // Both ERC-3009 bounds are exclusive: the token rejects
+    // `block.timestamp <= validAfter` as not yet valid and
+    // `block.timestamp >= validBefore` as expired
+    // (`MockValidatingERC3009Token.sol:147-148` at pin b2028c6a).
+    if auth.valid_after >= now {
+        return Err(Rejection::new(&ExactEvmError::AuthorizationValidAfter));
+    }
+    if auth.valid_before <= now {
+        return Err(Rejection::new(&ExactEvmError::AuthorizationValidBefore));
+    }
+    Ok(())
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "the mandated verification order is kept linear and auditable in one function"
+)]
+async fn verify_eip3009(
+    chain: &ChainConfig,
+    accounts: Vec<Address>,
+    decoded: UptoDecoded,
+    payload: UptoEip3009Payload,
+    ctx: &VerifyContext,
+    phase: UptoVerifyPhase,
+) -> Result<Result<UptoVerification, Rejection>, Fault> {
     let provider = chain.provider.as_ref();
-    let payer = decoded.payload.payer();
+    let payer = payload.authorization.from;
+    let auth = &payload.authorization;
+    let maximum = auth.value;
+    let zero_charge = phase == UptoVerifyPhase::Settle && decoded.amount == U256::ZERO;
+
+    // Step 1: payload shape was validated at decode; the signature-shape
+    // rejections come before every other check. An ERC-6492 envelope is
+    // never unwrapped and an undeployed payer may only present a 65-byte
+    // `r || s || v` signature; the 64-byte EIP-2098 form is distinct.
+    let signature = &payload.signature;
+    if has_erc6492_suffix(signature) {
+        return Ok(Err(payer_rejection(
+            &UptoEvmError::Eip3009Erc6492Unsupported,
+            payer,
+        )));
+    }
+    let classification = classify_permit2_signature(signature);
+    let payer_code = provider.code(payer).await?;
+    let payer_deployed = !payer_code.is_empty();
+    if !payer_deployed {
+        if signature.len() == 64 {
+            return Ok(Err(payer_rejection(
+                &UptoEvmError::Eip3009CompactSignatureUnsupported,
+                payer,
+            )));
+        }
+        if !matches!(classification, ClassifiedSignature::Ecdsa(_)) {
+            return Ok(Err(payer_rejection(
+                &ExactEvmError::PayloadSignature,
+                payer,
+            )));
+        }
+    }
+
+    // Step 2: the facilitator address committed through the nonce must be
+    // one of this facilitator's own submitter accounts.
+    if !accounts.contains(&decoded.facilitator) {
+        return Ok(Err(payer_rejection(
+            &UptoEvmError::Eip3009FacilitatorMismatch,
+            payer,
+        )));
+    }
+
+    // Step 3: network agreement was established before decode; the
+    // authorization recipient is always the canonical proxy, and the
+    // signed value covers the maximum (at settle time, at least the
+    // requested charge).
+    if auth.to != UPTO_ERC3009_PROXY {
+        return Ok(Err(payer_rejection(
+            &ExactEvmError::PayloadRecipientMismatch,
+            payer,
+        )));
+    }
+    match phase {
+        UptoVerifyPhase::Verify if maximum != decoded.amount => {
+            return Ok(Err(payer_rejection(
+                &ExactEvmError::AuthorizationValueMismatch,
+                payer,
+            )));
+        }
+        UptoVerifyPhase::Settle if decoded.amount > maximum => {
+            return Ok(Err(payer_rejection(
+                &UptoEvmError::SettlementExceedsAmount,
+                payer,
+            )));
+        }
+        _ => {}
+    }
+
+    // Step 4: the nonce is the commitment to the chain, token, recipient,
+    // facilitator and salt of this payment and no other.
+    let expected_nonce = upto_eip3009_nonce_commitment(
+        decoded.chain_id,
+        decoded.asset,
+        decoded.pay_to,
+        decoded.facilitator,
+        payload.salt,
+    );
+    if auth.nonce != expected_nonce {
+        return Ok(Err(payer_rejection(
+            &UptoEvmError::Eip3009NonceMismatch,
+            payer,
+        )));
+    }
+
+    // Step 5: the ReceiveWithAuthorization signature over the signed
+    // maximum in the token domain.
+    let digest = decoded.typed_data.signing_hash();
+    match signature_valid(
+        provider,
+        payer,
+        payer_deployed,
+        digest,
+        signature,
+        &classification,
+        true,
+    )
+    .await?
+    {
+        crate::verify::SignatureVerdict::Valid => {}
+        crate::verify::SignatureVerdict::Invalid => {
+            return Ok(Err(payer_rejection(
+                &ExactEvmError::PayloadSignature,
+                payer,
+            )));
+        }
+        crate::verify::SignatureVerdict::NonCanonical => {
+            return Ok(Err(payer_rejection(
+                &ExactEvmError::NonCanonicalSignature,
+                payer,
+            )));
+        }
+    }
+
+    let settlement_signature = settlement_signature(&classification, payer_deployed, signature);
+    let settlement_amount = match phase {
+        UptoVerifyPhase::Verify => maximum,
+        UptoVerifyPhase::Settle => decoded.amount,
+    };
+    let settlement = crate::upto::settle::upto_eip3009_settlement_call(
+        decoded.asset,
+        auth,
+        decoded.pay_to,
+        decoded.facilitator,
+        payload.salt,
+        settlement_amount,
+        settlement_signature,
+    );
+
+    // A zero charge sends no transaction: steps 1–5 above validated the
+    // payload, facilitator binding, nonce commitment and signature, and
+    // the time-window, unused-authorization, balance and simulation
+    // checks are skipped because no funds move.
+    if zero_charge {
+        return Ok(Ok(UptoVerification {
+            payer,
+            decoded,
+            settlement,
+        }));
+    }
+
+    // Step 6: exclusive time bounds and the unused-authorization state.
+    if let Err(rejection) = eip3009_window_checks(&payload, ctx.now.as_secs()) {
+        return Ok(Err(rejection.with_payer(payer.to_string())));
+    }
+    if provider.code(decoded.asset).await?.is_empty() {
+        return Ok(Err(payer_rejection(
+            &ExactEvmError::AssetNotDeployedContract,
+            payer,
+        )));
+    }
+    if provider.code(UPTO_ERC3009_PROXY).await?.is_empty() {
+        return Ok(Err(payer_rejection(
+            &ExactEvmError::Permit2ProxyNotDeployed,
+            payer,
+        )));
+    }
+    let caller = Some(decoded.facilitator);
+    let used = crate::verify::call_u256(
+        provider,
+        decoded.asset,
+        crate::settle::authorization_state(payer, auth.nonce),
+        caller,
+    )
+    .await?;
+    if used != U256::ZERO {
+        return Ok(Err(payer_rejection(
+            &ExactEvmError::NonceAlreadyUsed,
+            payer,
+        )));
+    }
+
+    // Step 7: the client must hold the entire signed maximum, since every
+    // settlement pulls it before paying and refunding.
+    let balance = crate::verify::call_u256(
+        provider,
+        decoded.asset,
+        crate::settle::balance_of(payer),
+        caller,
+    )
+    .await?;
+    if balance < maximum {
+        return Ok(Err(payer_rejection(&ErrorCode::InsufficientFunds, payer)));
+    }
+
+    // Step 8: simulate exactly the call settlement will broadcast — the
+    // full maximum at verify time, the metered charge at settle time.
+    let outcome = provider
+        .call(&CallRequest {
+            from: caller,
+            to: settlement.to,
+            data: settlement.data.clone(),
+        })
+        .await?;
+    if matches!(outcome, CallOutcome::Reverted(_)) {
+        return Ok(Err(payer_rejection(
+            &ExactEvmError::TransactionSimulationFailed,
+            payer,
+        )));
+    }
+
+    Ok(Ok(UptoVerification {
+        payer,
+        decoded,
+        settlement,
+    }))
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "the mandated verification order is kept linear and auditable in one function"
+)]
+async fn verify_permit2(
+    chain: &ChainConfig,
+    accounts: Vec<Address>,
+    decoded: UptoDecoded,
+    permit2_payload: UptoPermit2Payload,
+    ctx: &VerifyContext,
+    phase: UptoVerifyPhase,
+) -> Result<Result<UptoVerification, Rejection>, Fault> {
+    let provider = chain.provider.as_ref();
+    let payer = permit2_payload.permit2_authorization.from;
     let zero_charge = phase == UptoVerifyPhase::Settle && decoded.amount == U256::ZERO;
 
     // Phase 3's first three checks bind the proxy, recipient and witness
     // facilitator before any chain access.
-    let auth = &decoded.payload.permit2_authorization;
+    let auth = &permit2_payload.permit2_authorization;
     if auth.spender != UPTO_PERMIT2_PROXY {
         return Ok(Err(payer_rejection(
             &ExactEvmError::InvalidPermit2Spender,
@@ -298,7 +574,7 @@ async fn verify_decoded(
     // Step 4 is the signature over the signed Permit2 maximum. In particular
     // settle-time verification never substitutes the metered amount into the
     // typed data: `decoded.typed_data` is built only from the signed payload.
-    let signature = &decoded.payload.signature;
+    let signature = &permit2_payload.signature;
     let classification = classify_permit2_signature(signature);
     let payer_code = provider.code(payer).await?;
     let payer_deployed = !payer_code.is_empty();
@@ -324,14 +600,14 @@ async fn verify_decoded(
         }
     }
 
-    let maximum = decoded.payload.permit2_authorization.permitted.amount;
+    let maximum = permit2_payload.permit2_authorization.permitted.amount;
     let simulation_amount = match phase {
         UptoVerifyPhase::Verify => maximum,
         UptoVerifyPhase::Settle => decoded.amount,
     };
     let settlement_signature = settlement_signature(&classification, payer_deployed, signature);
     let settlement = crate::upto::settle::upto_permit2_settlement_call(
-        &decoded.payload.permit2_authorization,
+        &permit2_payload.permit2_authorization,
         simulation_amount,
         settlement_signature,
     );
@@ -339,7 +615,7 @@ async fn verify_decoded(
     // A zero charge sends no transaction and consumes neither allowance nor
     // the unordered nonce. It still must be a correctly bound, signed payload.
     if zero_charge {
-        if decoded.payload.permit2_authorization.permitted.token != decoded.asset {
+        if permit2_payload.permit2_authorization.permitted.token != decoded.asset {
             return Ok(Err(payer_rejection(
                 &ExactEvmError::Permit2TokenMismatch,
                 payer,
@@ -368,7 +644,7 @@ async fn verify_decoded(
         )));
     }
 
-    let caller = Some(decoded.payload.permit2_authorization.witness.facilitator);
+    let caller = Some(permit2_payload.permit2_authorization.witness.facilitator);
     let funds_amount = simulation_amount;
     let allowance = crate::verify::call_u256(
         provider,
@@ -411,10 +687,10 @@ async fn verify_decoded(
         }
         _ => {}
     }
-    if let Err(rejection) = window_checks(&decoded.payload, ctx.now.as_secs()) {
+    if let Err(rejection) = window_checks(&permit2_payload, ctx.now.as_secs()) {
         return Ok(Err(rejection.with_payer(payer.to_string())));
     }
-    if decoded.payload.permit2_authorization.permitted.token != decoded.asset {
+    if permit2_payload.permit2_authorization.permitted.token != decoded.asset {
         return Ok(Err(payer_rejection(
             &ExactEvmError::Permit2TokenMismatch,
             payer,
@@ -514,10 +790,7 @@ mod tests {
         let (facilitator, _) = make_facilitator(provider);
         let verified = verify_outcome(&facilitator, &request(valid_authorization_payload()), NOW)
             .unwrap_or_else(|e| panic!("valid payment rejected: {e:?}"));
-        assert_eq!(
-            verified.payer.as_deref(),
-            Some(crate::upto::testutil::PAYER.to_string().as_str())
-        );
+        assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
     }
 
     /// req: SCHEME-UPTO-EVM-066, SCHEME-UPTO-EVM-086
@@ -566,8 +839,8 @@ mod tests {
 
     /// req: SCHEME-UPTO-EVM-002, SCHEME-UPTO-EVM-003, SCHEME-UPTO-EVM-123
     #[test]
-    fn eip3009_and_unknown_methods_are_scheme_rejections() {
-        for method in ["eip3009", "erc7710"] {
+    fn unknown_methods_are_scheme_rejections() {
+        for method in ["erc7710", "erc20"] {
             let request = crate::upto::testutil::request_with_amounts(
                 valid_authorization_payload(),
                 "10000",
@@ -635,7 +908,7 @@ mod tests {
     #[test]
     fn wrong_witness_recipient_is_rejected() {
         let mut auth = crate::upto::testutil::authorization();
-        auth.witness.to = crate::upto::testutil::PAYER;
+        auth.witness.to = PAYER;
         let rejection = rejection_for(&request(signed_payload(auth)));
         assert_eq!(
             rejection.code(),
@@ -647,7 +920,7 @@ mod tests {
     #[test]
     fn witness_facilitator_outside_the_pool_is_rejected() {
         let mut auth = crate::upto::testutil::authorization();
-        auth.witness.facilitator = crate::upto::testutil::PAYER;
+        auth.witness.facilitator = PAYER;
         let rejection = rejection_for(&request(signed_payload(auth)));
         assert_eq!(rejection.code(), UptoEvmError::FacilitatorMismatch.as_str());
     }
@@ -661,7 +934,7 @@ mod tests {
         ] {
             requirements.extra.as_mut().unwrap().insert(
                 "facilitatorAddress".to_owned(),
-                serde_json::Value::String(crate::upto::testutil::OTHER_ACCOUNT.to_string()),
+                serde_json::Value::String(OTHER_ACCOUNT.to_string()),
             );
         }
         let rejection = rejection_for(&request);
@@ -753,10 +1026,7 @@ mod tests {
         );
 
         let provider = Arc::new(TestProvider::default());
-        provider.set_code(
-            crate::upto::testutil::PAYER,
-            alloy_primitives::Bytes::from_static(&[1]),
-        );
+        provider.set_code(PAYER, alloy_primitives::Bytes::from_static(&[1]));
         let digest = TypedData::upto_permit2(84_532, &valid.permit2_authorization).signing_hash();
         let mut magic = vec![0_u8; 32];
         magic[..4].copy_from_slice(&crate::networks::ERC1271_MAGIC);
@@ -786,7 +1056,7 @@ mod tests {
             alloy_primitives::Signature::new(r, s_value, bytes[64] == 28)
                 .recover_address_from_prehash(&digest)
                 .ok(),
-            Some(crate::upto::testutil::PAYER),
+            Some(PAYER),
             "test construction must start from the valid 65-byte signature"
         );
         let mut vs = s_value;
@@ -812,10 +1082,7 @@ mod tests {
         let mut contract_signed = valid_authorization_payload();
         contract_signed.signature = alloy_primitives::Bytes::from_static(&[1, 2, 3]);
         let provider = Arc::new(TestProvider::default());
-        provider.set_code(
-            crate::upto::testutil::PAYER,
-            alloy_primitives::Bytes::from_static(&[1]),
-        );
+        provider.set_code(PAYER, alloy_primitives::Bytes::from_static(&[1]));
         let mut magic = vec![0_u8; 32];
         magic[..4].copy_from_slice(&crate::networks::ERC1271_MAGIC);
         let digest =
@@ -954,12 +1221,7 @@ mod tests {
         .expect("settlement calldata must decode");
         assert_eq!(expectation.amount, U256::from(7_000_u64));
         assert_eq!(
-            verification
-                .decoded
-                .payload
-                .permit2_authorization
-                .permitted
-                .amount,
+            verification.decoded.maximum(),
             U256::from(10_000_u64),
             "the signed ceiling remains in the payload"
         );
@@ -1038,6 +1300,380 @@ mod tests {
             )
             .is_ok(),
             "a partial charge needs only the phase-dependent actual amount"
+        );
+    }
+    use crate::upto::testutil::{
+        OTHER_ACCOUNT, PAY_TO, PAYER, eip3009_authorization, eip3009_payload, eip3009_request,
+        eip3009_request_with_amounts, eip3009_settle_request, signed_eip3009_payload,
+    };
+    use crate::wire::UptoEip3009Payload;
+
+    fn valid_eip3009_payload() -> UptoEip3009Payload {
+        eip3009_payload()
+    }
+
+    /// req: SCHEME-UPTO-EVM-018, SCHEME-UPTO-EVM-019, SCHEME-UPTO-EVM-026, SCHEME-UPTO-EVM-029
+    #[test]
+    fn valid_eip3009_payment_verifies() {
+        let provider = Arc::new(TestProvider::default());
+        let (facilitator, _) = make_facilitator(provider);
+        let verified = verify_outcome(&facilitator, &eip3009_request(valid_eip3009_payload()), NOW)
+            .unwrap_or_else(|e| panic!("valid eip3009 payment rejected: {e:?}"));
+        assert_eq!(verified.payer, Some(PAYER.to_string()));
+    }
+
+    /// req: SCHEME-UPTO-EVM-032, SCHEME-UPTO-EVM-033, SCHEME-UPTO-EVM-030
+    #[test]
+    fn eip3009_verification_reads_follow_the_specified_order_and_amount() {
+        let provider = Arc::new(TestProvider::default());
+        let (facilitator, _) = make_facilitator(provider.clone());
+        verify_outcome(&facilitator, &eip3009_request(valid_eip3009_payload()), NOW)
+            .unwrap_or_else(|e| panic!("valid payment rejected: {e:?}"));
+        let calls = provider.state().calls;
+        let position = |signature: &str| {
+            let selector = crate::settle::selector(signature);
+            calls
+                .iter()
+                .position(|(_, _, found, _)| *found == selector)
+                .unwrap_or_else(|| panic!("missing {signature} call"))
+        };
+        let used = position("authorizationState(address,bytes32)");
+        let balance = position("balanceOf(address)");
+        let simulation = position(crate::upto::settle::UPTO_EIP3009_SETTLE_SIGNATURE);
+        assert!(
+            used < balance,
+            "the unused-authorization read precedes balance"
+        );
+        assert!(
+            balance < simulation,
+            "the simulation is the last chain read"
+        );
+        let (to, from, _, data) = &calls[simulation];
+        assert_eq!(
+            *from,
+            Some(FACILITATOR),
+            "simulated from the bound facilitator"
+        );
+        assert_eq!(*to, UPTO_ERC3009_PROXY);
+        let expectation = crate::upto::settle::decode_upto_eip3009_expectation(*to, data)
+            .expect("simulation calldata must decode");
+        assert_eq!(
+            expectation.amount,
+            U256::from(10_000_u64),
+            "verify simulates the full signed maximum"
+        );
+        assert_eq!(expectation.value, U256::from(10_000_u64));
+        assert_eq!(expectation.facilitator, FACILITATOR);
+        assert_eq!(expectation.pay_to, PAY_TO);
+    }
+
+    /// req: SCHEME-UPTO-EVM-035, SCHEME-UPTO-EVM-043, SCHEME-UPTO-EVM-044, SCHEME-UPTO-EVM-045, SCHEME-UPTO-EVM-046
+    #[test]
+    fn eip3009_settle_simulates_the_actual_charge_not_the_maximum() {
+        let provider = Arc::new(TestProvider::default());
+        let (facilitator, _) = make_facilitator(provider.clone());
+        let verification = block_on(facilitator.verify_payment(
+            &eip3009_settle_request(valid_eip3009_payload(), "7000"),
+            &verify_ctx(NOW),
+            UptoVerifyPhase::Settle,
+        ))
+        .unwrap()
+        .unwrap_or_else(|e| panic!("partial settlement rejected: {e:?}"));
+        let expectation = crate::upto::settle::decode_upto_eip3009_expectation(
+            verification.settlement.to,
+            &verification.settlement.data,
+        )
+        .expect("settlement calldata must decode");
+        assert_eq!(expectation.amount, U256::from(7_000_u64));
+        assert_eq!(
+            verification.decoded.maximum(),
+            U256::from(10_000_u64),
+            "the signed ceiling remains in the payload"
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-010, SCHEME-UPTO-EVM-020, SCHEME-UPTO-EVM-051, SCHEME-UPTO-EVM-052, SCHEME-UPTO-EVM-126
+    #[test]
+    fn eip3009_erc6492_envelopes_are_rejected_with_the_distinct_code() {
+        let mut envelope = valid_eip3009_payload();
+        let mut bytes = envelope.signature.to_vec();
+        bytes.extend_from_slice(crate::networks::ERC6492_MAGIC.as_slice());
+        envelope.signature = alloy_primitives::Bytes::from(bytes);
+        let rejection = rejection_for(&eip3009_request(envelope));
+        assert_eq!(
+            rejection.code(),
+            UptoEvmError::Eip3009Erc6492Unsupported.as_str()
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-010, SCHEME-UPTO-EVM-021, SCHEME-UPTO-EVM-127
+    #[test]
+    fn eip3009_compact_eip2098_signatures_are_rejected_with_the_distinct_code() {
+        let mut compact = valid_eip3009_payload();
+        compact.signature = alloy_primitives::Bytes::from(vec![7; 64]);
+        let rejection = rejection_for(&eip3009_request(compact));
+        assert_eq!(
+            rejection.code(),
+            UptoEvmError::Eip3009CompactSignatureUnsupported.as_str()
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-010, SCHEME-UPTO-EVM-021
+    #[test]
+    fn eip3009_undeployed_payer_with_nonstandard_signature_bytes_is_rejected() {
+        for length in [2, 100] {
+            let mut malformed = valid_eip3009_payload();
+            malformed.signature = alloy_primitives::Bytes::from(vec![7; length]);
+            let rejection = rejection_for(&eip3009_request(malformed));
+            assert_eq!(
+                rejection.code(),
+                ExactEvmError::PayloadSignature.as_str(),
+                "length {length}"
+            );
+        }
+    }
+
+    /// req: SCHEME-UPTO-EVM-009, SCHEME-UPTO-EVM-022
+    #[test]
+    fn eip3009_deployed_contract_wallets_use_arbitrary_erc1271_signature_bytes() {
+        let provider = Arc::new(TestProvider::default());
+        provider.set_code(PAYER, alloy_primitives::Bytes::from_static(&[1]));
+        let erc1271 = crate::settle::selector("isValidSignature(bytes32,bytes)");
+        provider.state.lock().unwrap().responses.insert(
+            erc1271,
+            alloy_primitives::Bytes::from(crate::networks::ERC1271_MAGIC.as_slice().to_vec()),
+        );
+        let (facilitator, _) = make_facilitator(provider);
+        let mut contract_signed = valid_eip3009_payload();
+        contract_signed.signature = alloy_primitives::Bytes::from(vec![9; 100]);
+        let verified = verify_outcome(&facilitator, &eip3009_request(contract_signed), NOW);
+        assert!(
+            verified.is_ok(),
+            "deployed contract wallet bytes rejected: {verified:?}"
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-023, SCHEME-UPTO-EVM-025, SCHEME-UPTO-EVM-125
+    #[test]
+    fn eip3009_facilitator_outside_the_pool_is_rejected() {
+        let mut request = eip3009_request(valid_eip3009_payload());
+        for requirements in [
+            &mut request.payment_payload.accepted,
+            &mut request.payment_requirements,
+        ] {
+            requirements.extra.as_mut().unwrap().insert(
+                "facilitatorAddress".to_owned(),
+                serde_json::Value::String(PAYER.to_string()),
+            );
+        }
+        let rejection = rejection_for(&request);
+        assert_eq!(
+            rejection.code(),
+            UptoEvmError::Eip3009FacilitatorMismatch.as_str()
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-013, SCHEME-UPTO-EVM-026
+    #[test]
+    fn eip3009_authorization_to_must_be_the_canonical_proxy() {
+        let mut authorization = eip3009_authorization();
+        authorization.to = PAY_TO;
+        let rejection = rejection_for(&eip3009_request(signed_eip3009_payload(authorization)));
+        assert_eq!(
+            rejection.code(),
+            ExactEvmError::PayloadRecipientMismatch.as_str()
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-014, SCHEME-UPTO-EVM-026
+    #[test]
+    fn eip3009_verify_requires_value_equal_to_the_requirements_amount() {
+        let rejection = rejection_for(&eip3009_request_with_amounts(
+            valid_eip3009_payload(),
+            "9999",
+            "9999",
+        ));
+        assert_eq!(
+            rejection.code(),
+            ExactEvmError::AuthorizationValueMismatch.as_str()
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-017, SCHEME-UPTO-EVM-027, SCHEME-UPTO-EVM-028, SCHEME-UPTO-EVM-124
+    #[test]
+    fn eip3009_nonce_mismatch_is_rejected_for_every_commitment_input() {
+        let mut authorization = eip3009_authorization();
+        authorization.nonce = alloy_primitives::B256::ZERO;
+        let rejection = rejection_for(&eip3009_request(signed_eip3009_payload(authorization)));
+        assert_eq!(
+            rejection.code(),
+            UptoEvmError::Eip3009NonceMismatch.as_str()
+        );
+
+        let mut foreign_salt = valid_eip3009_payload();
+        foreign_salt.salt = alloy_primitives::B256::ZERO;
+        let rejection = rejection_for(&eip3009_request(foreign_salt));
+        assert_eq!(
+            rejection.code(),
+            UptoEvmError::Eip3009NonceMismatch.as_str(),
+            "a salt other than the committed one must mismatch"
+        );
+
+        let mut request = eip3009_request(valid_eip3009_payload());
+        for requirements in [
+            &mut request.payment_payload.accepted,
+            &mut request.payment_requirements,
+        ] {
+            requirements.pay_to = OTHER_ACCOUNT.to_string();
+        }
+        let rejection = rejection_for(&request);
+        assert_eq!(
+            rejection.code(),
+            UptoEvmError::Eip3009NonceMismatch.as_str(),
+            "a recipient other than the committed one must mismatch"
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-029
+    #[test]
+    fn eip3009_invalid_signature_is_rejected() {
+        let mut invalid = valid_eip3009_payload();
+        let mut bytes = invalid.signature.to_vec();
+        bytes[0] ^= 0xff;
+        invalid.signature = alloy_primitives::Bytes::from(bytes);
+        let rejection = rejection_for(&eip3009_request(invalid));
+        assert_eq!(rejection.code(), ExactEvmError::PayloadSignature.as_str());
+    }
+
+    /// req: SCHEME-UPTO-EVM-030, SCHEME-UPTO-EVM-031
+    #[test]
+    fn eip3009_bounds_are_exclusive() {
+        let provider = Arc::new(TestProvider::default());
+        let (facilitator, _) = make_facilitator(provider);
+        for (now, expected) in [
+            (90, Some(ExactEvmError::AuthorizationValidAfter.as_str())),
+            (200, Some(ExactEvmError::AuthorizationValidBefore.as_str())),
+            (91, None),
+            (199, None),
+        ] {
+            let outcome =
+                verify_outcome(&facilitator, &eip3009_request(valid_eip3009_payload()), now);
+            match expected {
+                Some(code) => assert_eq!(
+                    outcome.unwrap_err().code(),
+                    code,
+                    "instant {now} must reject"
+                ),
+                None => assert!(outcome.is_ok(), "instant {now} must verify: {outcome:?}"),
+            }
+        }
+    }
+
+    /// req: SCHEME-UPTO-EVM-030
+    #[test]
+    fn eip3009_used_authorization_is_rejected() {
+        let provider = Arc::new(TestProvider::default());
+        provider.set_word("authorizationState(address,bytes32)", U256::from(1));
+        let (facilitator, _) = make_facilitator(provider);
+        let outcome = verify_outcome(&facilitator, &eip3009_request(valid_eip3009_payload()), NOW);
+        assert_eq!(
+            outcome.unwrap_err().code(),
+            ExactEvmError::NonceAlreadyUsed.as_str()
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-032, SCHEME-UPTO-EVM-034, SCHEME-UPTO-EVM-137, SCHEME-UPTO-EVM-139
+    #[test]
+    fn eip3009_balance_must_cover_the_full_signed_maximum() {
+        let provider = Arc::new(TestProvider::default());
+        provider.set_word("balanceOf(address)", U256::from(9_999_u64));
+        let (facilitator, _) = make_facilitator(provider);
+        let outcome = verify_outcome(&facilitator, &eip3009_request(valid_eip3009_payload()), NOW);
+        assert_eq!(
+            outcome.unwrap_err().code(),
+            ErrorCode::InsufficientFunds.as_str()
+        );
+
+        let outcome = block_on(facilitator.verify_payment(
+            &eip3009_settle_request(valid_eip3009_payload(), "1"),
+            &verify_ctx(NOW),
+            UptoVerifyPhase::Settle,
+        ))
+        .unwrap()
+        .map(|_| ());
+        assert_eq!(
+            outcome.unwrap_err().code(),
+            ErrorCode::InsufficientFunds.as_str(),
+            "a charge of 1 still requires the full 10000 maximum as balance"
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-033
+    #[test]
+    fn eip3009_simulation_revert_is_rejected() {
+        let provider = Arc::new(TestProvider::default());
+        provider.revert_selector(crate::upto::settle::UPTO_EIP3009_SETTLE_SIGNATURE);
+        let (facilitator, _) = make_facilitator(provider);
+        let outcome = verify_outcome(&facilitator, &eip3009_request(valid_eip3009_payload()), NOW);
+        assert_eq!(
+            outcome.unwrap_err().code(),
+            ExactEvmError::TransactionSimulationFailed.as_str()
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-039, SCHEME-UPTO-EVM-040
+    #[test]
+    fn eip3009_settle_amount_above_the_signed_maximum_is_rejected() {
+        let rejection = settle_rejection_for(
+            &eip3009_settle_request(valid_eip3009_payload(), "10001"),
+            NOW,
+        );
+        assert_eq!(
+            rejection.code(),
+            UptoEvmError::SettlementExceedsAmount.as_str()
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-041, SCHEME-UPTO-EVM-135
+    #[test]
+    fn eip3009_zero_charge_validates_but_skips_chain_state_checks() {
+        let provider = Arc::new(TestProvider::default());
+        provider.set_word("authorizationState(address,bytes32)", U256::from(1));
+        provider.set_word("balanceOf(address)", U256::ZERO);
+        provider.revert_selector(crate::upto::settle::UPTO_EIP3009_SETTLE_SIGNATURE);
+        let (facilitator, _) = make_facilitator(provider.clone());
+        let outcome = block_on(facilitator.verify_payment(
+            &eip3009_settle_request(valid_eip3009_payload(), "0"),
+            &verify_ctx(201),
+            UptoVerifyPhase::Settle,
+        ))
+        .unwrap();
+        assert!(
+            outcome.is_ok(),
+            "zero charge must skip window, unused, balance and simulation checks"
+        );
+        let calls = provider.state().calls;
+        assert!(
+            !calls.iter().any(|(_, _, selector, _)| *selector
+                == crate::settle::selector(crate::upto::settle::UPTO_EIP3009_SETTLE_SIGNATURE)),
+            "no settlement simulation runs for a zero charge"
+        );
+
+        let mut invalid = valid_eip3009_payload();
+        let mut bytes = invalid.signature.to_vec();
+        bytes[0] ^= 0xff;
+        invalid.signature = alloy_primitives::Bytes::from(bytes);
+        let outcome = block_on(facilitator.verify_payment(
+            &eip3009_settle_request(invalid, "0"),
+            &verify_ctx(NOW),
+            UptoVerifyPhase::Settle,
+        ))
+        .unwrap()
+        .map(|_| ());
+        assert_eq!(
+            outcome.unwrap_err().code(),
+            ExactEvmError::PayloadSignature.as_str(),
+            "zero charge still validates the signature"
         );
     }
 }

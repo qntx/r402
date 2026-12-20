@@ -9,7 +9,8 @@
 
 use std::str::FromStr;
 
-use alloy_primitives::{Address, B256, Bytes, U256};
+use alloy_primitives::{Address, B256, Bytes, U256, keccak256};
+use alloy_sol_types::SolValue;
 use r402_core::error::{ErrorCode, Rejection};
 use serde_json::{Map, Value};
 
@@ -564,6 +565,150 @@ fn decode_upto_permit2(payload: &Object) -> Result<UptoPermit2Payload, Rejection
     })
 }
 
+/// An upto EIP-3009 payload.
+///
+/// The authorization recipient is always the canonical upto ERC-3009 proxy;
+/// the recipient, facilitator and chain are committed through the nonce
+/// together with `salt`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UptoEip3009Payload {
+    /// Signature bytes; ERC-6492 envelopes and compact signatures are
+    /// rejected at verification, never unwrapped here.
+    pub signature: Bytes,
+    /// Signed `ReceiveWithAuthorization` authorization.
+    pub authorization: Eip3009Authorization,
+    /// Fresh random 32-byte salt committed through the nonce.
+    pub salt: B256,
+}
+
+impl UptoEip3009Payload {
+    /// Decodes an upto EIP-3009 `PaymentPayload.payload`.
+    ///
+    /// # Errors
+    ///
+    /// A rejection with `invalid_payload` for malformed or wrongly typed
+    /// fields. Integer fields are uint256 decimal strings; `nonce` and `salt`
+    /// are hex bytes32.
+    pub fn decode(payload: &Object) -> Result<Self, Rejection> {
+        decode_upto_eip3009(payload)
+    }
+
+    /// The payer address.
+    #[must_use]
+    pub const fn payer(&self) -> Address {
+        self.authorization.from
+    }
+
+    /// Canonical payload object.
+    #[must_use]
+    pub fn to_object(&self) -> Object {
+        let auth = &self.authorization;
+        let mut authorization = Object::new();
+        authorization.insert("from".to_owned(), Value::String(auth.from.to_string()));
+        authorization.insert("to".to_owned(), Value::String(auth.to.to_string()));
+        authorization.insert("value".to_owned(), Value::String(auth.value.to_string()));
+        authorization.insert(
+            "validAfter".to_owned(),
+            Value::String(auth.valid_after.to_string()),
+        );
+        authorization.insert(
+            "validBefore".to_owned(),
+            Value::String(auth.valid_before.to_string()),
+        );
+        authorization.insert(
+            "nonce".to_owned(),
+            Value::String(hex_lower(auth.nonce.as_slice())),
+        );
+        let mut out = Object::new();
+        out.insert(
+            "signature".to_owned(),
+            Value::String(hex_lower(self.signature.as_ref())),
+        );
+        out.insert("authorization".to_owned(), Value::Object(authorization));
+        out.insert(
+            "salt".to_owned(),
+            Value::String(hex_lower(self.salt.as_slice())),
+        );
+        out
+    }
+}
+
+fn decode_upto_eip3009(payload: &Object) -> Result<UptoEip3009Payload, Rejection> {
+    let signature = signature_bytes(string(payload, "signature")?)?;
+    let authorization = object(payload, "authorization")?;
+    Ok(UptoEip3009Payload {
+        signature,
+        authorization: Eip3009Authorization {
+            from: address(string(authorization, "from")?)?,
+            to: address(string(authorization, "to")?)?,
+            value: uint256(string(authorization, "value")?)?,
+            valid_after: uint256(string(authorization, "validAfter")?)?,
+            valid_before: uint256(string(authorization, "validBefore")?)?,
+            nonce: bytes32(string(authorization, "nonce")?)?,
+        },
+        salt: bytes32(string(payload, "salt")?)?,
+    })
+}
+
+/// The EIP-3009 upto nonce commitment of the reference proxy: the chain,
+/// token, recipient and bound facilitator are hashed with the payload salt
+/// so one authorization settles exactly one payment.
+///
+/// The typehash string is the contract's `NONCE_TYPEHASH`
+/// (`x402UptoERC3009Nonce(uint256 chainId,address token,address payTo,address settler,bytes32 salt)`).
+#[must_use]
+pub fn upto_eip3009_nonce_commitment(
+    chain_id: u64,
+    token: Address,
+    pay_to: Address,
+    settler: Address,
+    salt: B256,
+) -> B256 {
+    let typehash = keccak256(
+        b"x402UptoERC3009Nonce(uint256 chainId,address token,address payTo,address settler,bytes32 salt)"
+            .as_slice(),
+    );
+    let encoded =
+        (typehash, U256::from(chain_id), token, pay_to, settler, salt).abi_encode_params();
+    keccak256(&encoded)
+}
+
+/// A decoded upto-EVM payload.
+#[cfg(feature = "facilitator")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum UptoEvmPayload {
+    /// EIP-3009 through the canonical upto ERC-3009 proxy.
+    Eip3009(UptoEip3009Payload),
+    /// Permit2 through the canonical upto Permit2 proxy.
+    Permit2(UptoPermit2Payload),
+}
+
+#[cfg(feature = "facilitator")]
+impl UptoEvmPayload {
+    /// Decodes `PaymentPayload.payload` for `method`.
+    ///
+    /// # Errors
+    ///
+    /// A rejection with `invalid_payload` for malformed or wrongly typed
+    /// fields.
+    pub(crate) fn decode(payload: &Object, method: UptoMethod) -> Result<Self, Rejection> {
+        match method {
+            UptoMethod::Eip3009 => decode_upto_eip3009(payload).map(Self::Eip3009),
+            UptoMethod::Permit2 => decode_upto_permit2(payload).map(Self::Permit2),
+            UptoMethod::Unknown => Err(invalid_payload("upto asset transfer method is unknown")),
+        }
+    }
+
+    /// The payer address.
+    #[must_use]
+    pub(crate) const fn payer(&self) -> Address {
+        match self {
+            Self::Eip3009(payload) => payload.authorization.from,
+            Self::Permit2(payload) => payload.permit2_authorization.from,
+        }
+    }
+}
+
 fn invalid_payload(message: &'static str) -> Rejection {
     Rejection::new(&ErrorCode::InvalidPayload).with_message(message)
 }
@@ -1036,6 +1181,139 @@ mod tests {
             UptoPermit2Payload::decode(&object).is_err(),
             "a hex nonce is not the uint256 decimal wire form"
         );
+    }
+
+    fn sample_upto_eip3009() -> UptoEip3009Payload {
+        UptoEip3009Payload {
+            signature: Bytes::from(vec![5; 65]),
+            authorization: Eip3009Authorization {
+                from: Address::ZERO,
+                to: crate::networks::UPTO_ERC3009_PROXY,
+                value: U256::from(10_000_u64),
+                valid_after: U256::from(90),
+                valid_before: U256::from(200),
+                nonce: B256::ZERO,
+            },
+            salt: B256::ZERO,
+        }
+    }
+
+    /// req: SCHEME-UPTO-EVM-008, SCHEME-UPTO-EVM-011, SCHEME-UPTO-EVM-012
+    #[test]
+    fn upto_eip3009_round_trip_is_canonical_and_complete() {
+        let payload = sample_upto_eip3009();
+        let object = payload.to_object();
+        assert_eq!(UptoEip3009Payload::decode(&object).unwrap(), payload);
+        assert_eq!(
+            object.get("salt").unwrap(),
+            &format!("0x{}", "00".repeat(32))
+        );
+        for field in ["signature", "authorization", "salt"] {
+            let mut missing = object.clone();
+            missing.remove(field);
+            assert!(
+                UptoEip3009Payload::decode(&missing).is_err(),
+                "missing upto eip3009 {field} must be rejected"
+            );
+        }
+        for field in ["from", "to", "value", "validAfter", "validBefore", "nonce"] {
+            let mut missing = object.clone();
+            missing
+                .get_mut("authorization")
+                .and_then(Value::as_object_mut)
+                .unwrap()
+                .remove(field);
+            assert!(
+                UptoEip3009Payload::decode(&missing).is_err(),
+                "missing authorization {field} must be rejected"
+            );
+        }
+    }
+
+    /// req: SCHEME-UPTO-EVM-012, SCHEME-UPTO-EVM-015
+    #[test]
+    fn upto_eip3009_salt_is_strictly_a_bytes32() {
+        for bad in ["0x1234", "1234", &format!("0x{}", "00".repeat(33))] {
+            let mut object = sample_upto_eip3009().to_object();
+            object.insert("salt".to_owned(), Value::String(bad.to_owned()));
+            assert!(
+                UptoEip3009Payload::decode(&object).is_err(),
+                "salt {bad} must be rejected"
+            );
+        }
+    }
+
+    /// req: SCHEME-UPTO-EVM-017, SCHEME-UPTO-EVM-027
+    #[test]
+    fn upto_eip3009_nonce_commitment_matches_the_contract_derivation() {
+        // Independent foundry derivation (values in this test):
+        // cast keccak 'x402UptoERC3009Nonce(uint256 chainId,address token,address payTo,address settler,bytes32 salt)'
+        // cast abi-encode 'f(bytes32,uint256,address,address,address,bytes32)' \
+        //   0x83c4aa9c6dbce85f98083be3c7d1a239e44782dbde261d32ca7f0c27e49bef11 \
+        //   84532 \
+        //   0x036CbD53842c5426634e7929541eC2318f3dCF7e \
+        //   0x209693Bc6afc0C5328bA36FaF03C514EF312287C \
+        //   0x70997970C51812dc3A010C7d01b50e0d17dc79C8 \
+        //   0x7070707070707070707070707070707070707070707070707070707070707070
+        // cast keccak <encoded>
+        let nonce = upto_eip3009_nonce_commitment(
+            84532,
+            Address::from_str("0x036CbD53842c5426634e7929541eC2318f3dCF7e").unwrap(),
+            Address::from_str("0x209693Bc6afc0C5328bA36FaF03C514EF312287C").unwrap(),
+            Address::from_str("0x70997970C51812dc3A010C7d01b50e0d17dc79C8").unwrap(),
+            B256::from([0x70; 32]),
+        );
+        assert_eq!(
+            nonce,
+            B256::from_str("0x71bbb6c94c3d82e1236733a4af842922b5055af874a94428a831f04776b08bcb")
+                .unwrap()
+        );
+    }
+
+    /// req: SCHEME-UPTO-EVM-027
+    #[test]
+    fn upto_eip3009_nonce_commitment_binds_every_field() {
+        let base = upto_eip3009_nonce_commitment(
+            84532,
+            Address::ZERO,
+            Address::ZERO,
+            Address::ZERO,
+            B256::ZERO,
+        );
+        for (chain, token, pay_to, settler, salt) in [
+            (
+                84531,
+                Address::ZERO,
+                Address::ZERO,
+                Address::ZERO,
+                B256::ZERO,
+            ),
+            (
+                84532,
+                Address::ZERO,
+                Address::ZERO,
+                Address::ZERO,
+                B256::from([1; 32]),
+            ),
+        ] {
+            assert_ne!(
+                upto_eip3009_nonce_commitment(chain, token, pay_to, settler, salt),
+                base,
+                "changing one committed input must change the nonce"
+            );
+        }
+        let one = Address::from([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+        for (token, pay_to, settler) in [
+            (one, Address::ZERO, Address::ZERO),
+            (Address::ZERO, one, Address::ZERO),
+            (Address::ZERO, Address::ZERO, one),
+        ] {
+            assert_ne!(
+                upto_eip3009_nonce_commitment(84532, token, pay_to, settler, B256::ZERO),
+                base,
+                "the token, recipient and settler must each be bound"
+            );
+        }
     }
 
     /// req: SCHEME-EXACT-EVM-002

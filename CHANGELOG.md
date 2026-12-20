@@ -104,15 +104,20 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Added
 
-- EVM `upto` with the Permit2 asset-transfer method in the authorization
-  flow, across the client, resource-server and facilitator roles. The
-  facilitator enforces the signed maximum while settling the server-chosen
-  actual amount, supports validated zero charges without a transaction,
-  honours inclusive Permit2 time bounds with ledger retention through the
-  final valid second, sends from the witness-bound facilitator account, and
-  proves the settled
-  amount from the canonical proxy's strict receipt shape. EIP-3009 upto and
-  gas-sponsoring extensions remain explicit later-lane non-goals and are
+- EVM `upto` with the Permit2 and EIP-3009 asset-transfer methods in the
+  authorization flow, across the client, resource-server and facilitator
+  roles. The facilitator enforces the signed maximum while settling the
+  server-chosen actual amount, supports validated zero charges without a
+  transaction, honours inclusive Permit2 time bounds (exclusive
+  `validBefore` for EIP-3009) with ledger retention through the final valid
+  second, sends from the witness- or settler-bound facilitator account, and
+  proves the settled amount from the canonical proxy's strict receipt shape:
+  the parameterless `Settled()` plus exactly one payer-to-recipient
+  `Transfer` for Permit2, the rich `Settled(token, from, payTo, nonce,
+  amount, refund)` plus the exact three-leg `Transfer` multiset for
+  EIP-3009. The EIP-3009 authorization nonce is the commitment over chain,
+  asset, recipient, facilitator and salt that the canonical proxy requires.
+  Gas-sponsoring extensions remain an explicit later-lane non-goal and are
   rejected rather than silently executed through a fallback.
 - `AmountRule` and `ServerMechanism::amount_rule` for fixed versus upto
   settlement amounts, `SettleAmountError` for invalid server-provided settle

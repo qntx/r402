@@ -19,7 +19,8 @@ use crate::provider::{
 use crate::submitter::{AccountSubmitter, FacilitatorAccount, FeePolicy, SignedTx, TxRequest};
 use crate::upto::verify::UptoEvmFacilitator;
 use crate::wire::{
-    TokenPermissions, UptoPermit2Authorization, UptoPermit2Payload, UptoPermit2Witness,
+    Eip3009Authorization, TokenPermissions, UptoEip3009Payload, UptoPermit2Authorization,
+    UptoPermit2Payload, UptoPermit2Witness, upto_eip3009_nonce_commitment,
 };
 
 pub(crate) const PAYER: Address = address!("f39Fd6e51aad88F6F4ce6aB8827279cffFb92266");
@@ -65,6 +66,7 @@ impl Default for TestProvider {
         for address in [
             ASSET,
             crate::networks::UPTO_PERMIT2_PROXY,
+            crate::networks::UPTO_ERC3009_PROXY,
             crate::networks::PERMIT2,
         ] {
             codes.insert(address, Bytes::from_static(&[1]));
@@ -346,6 +348,94 @@ pub(crate) fn payload() -> UptoPermit2Payload {
     signed_payload(authorization())
 }
 
+pub(crate) const EIP3009_SALT: B256 = B256::new([7; 32]);
+
+/// The default EIP-3009 upto authorization: value 10 000, validAfter 90 and
+/// validBefore 200 with the committed nonce. Both bounds are exclusive, so
+/// the valid instants are 91..=199.
+pub(crate) fn eip3009_authorization() -> Eip3009Authorization {
+    Eip3009Authorization {
+        from: PAYER,
+        to: crate::networks::UPTO_ERC3009_PROXY,
+        value: U256::from(MAX_AMOUNT),
+        valid_after: U256::from(90),
+        valid_before: U256::from(200),
+        nonce: upto_eip3009_nonce_commitment(84_532, ASSET, PAY_TO, FACILITATOR, EIP3009_SALT),
+    }
+}
+
+pub(crate) fn signed_eip3009_payload(authorization: Eip3009Authorization) -> UptoEip3009Payload {
+    let typed = crate::eip712::TypedData::upto_eip3009(
+        "USDC".to_owned(),
+        "2".to_owned(),
+        84_532,
+        ASSET,
+        &authorization,
+    );
+    let key = alloy_primitives::hex::decode_to_array::<_, 32>(PAYER_KEY).unwrap();
+    let signer = PrivateKeySigner::from_slice(&key).unwrap();
+    let signature = signer.sign_hash_sync(&typed.signing_hash()).unwrap();
+    UptoEip3009Payload {
+        signature: Bytes::copy_from_slice(&signature.as_bytes()),
+        authorization,
+        salt: EIP3009_SALT,
+    }
+}
+
+pub(crate) fn eip3009_payload() -> UptoEip3009Payload {
+    signed_eip3009_payload(eip3009_authorization())
+}
+
+fn eip3009_requirements_amounts(
+    accepted_amount: &str,
+    requirements_amount: &str,
+) -> (PaymentRequirements, PaymentRequirements) {
+    let (mut accepted, mut requirements) =
+        requirements_amounts(accepted_amount, requirements_amount, Some("eip3009"));
+    for extra in [
+        accepted.extra.as_mut().unwrap(),
+        requirements.extra.as_mut().unwrap(),
+    ] {
+        extra.insert(
+            "name".to_owned(),
+            serde_json::Value::String("USDC".to_owned()),
+        );
+        extra.insert(
+            "version".to_owned(),
+            serde_json::Value::String("2".to_owned()),
+        );
+    }
+    (accepted, requirements)
+}
+
+pub(crate) fn eip3009_request_with_amounts(
+    payload: UptoEip3009Payload,
+    accepted_amount: &str,
+    requirements_amount: &str,
+) -> PaymentRequest {
+    let (accepted, requirements) =
+        eip3009_requirements_amounts(accepted_amount, requirements_amount);
+    PaymentRequest {
+        x402_version: Default::default(),
+        payment_payload: PaymentPayload {
+            x402_version: Default::default(),
+            resource: None,
+            accepted,
+            payload: payload.to_object(),
+            extensions: None,
+        },
+        payment_requirements: requirements,
+    }
+}
+
+pub(crate) fn eip3009_request(payload: UptoEip3009Payload) -> PaymentRequest {
+    eip3009_request_with_amounts(payload, "10000", "10000")
+}
+
+pub(crate) fn eip3009_settle_request(payload: UptoEip3009Payload, amount: &str) -> PaymentRequest {
+    eip3009_request_with_amounts(payload, "10000", amount)
+}
+
 fn requirements_amounts(
     accepted_amount: &str,
     requirements_amount: &str,
@@ -477,4 +567,81 @@ pub(crate) const fn receipt(logs: Vec<Log>) -> Receipt {
 
 pub(crate) fn upto_input(amount: U256) -> Bytes {
     crate::upto::settle::upto_permit2_settle(&authorization(), amount, Bytes::from(vec![7; 65]))
+}
+
+/// The proxy's rich `Settled` event log for an EIP-3009 upto settlement.
+pub(crate) fn eip3009_settled_log(
+    token: Address,
+    payer: Address,
+    pay_to: Address,
+    nonce: B256,
+    amount: U256,
+    refund: U256,
+) -> Log {
+    let mut data = nonce.as_slice().to_vec();
+    data.extend_from_slice(&amount.to_be_bytes::<32>());
+    data.extend_from_slice(&refund.to_be_bytes::<32>());
+    Log {
+        address: crate::networks::UPTO_ERC3009_PROXY,
+        topics: vec![
+            keccak256(b"Settled(address,address,address,bytes32,uint256,uint256)"),
+            topic(token),
+            topic(payer),
+            topic(pay_to),
+        ],
+        data: Bytes::from(data),
+    }
+}
+
+/// A settlement receipt for a transaction to the canonical ERC-3009 proxy.
+pub(crate) const fn eip3009_receipt(logs: Vec<Log>) -> Receipt {
+    Receipt {
+        status: true,
+        from: FACILITATOR,
+        to: Some(crate::networks::UPTO_ERC3009_PROXY),
+        block_number: 10,
+        logs,
+    }
+}
+
+/// Calldata of the default authorization settled for `amount`.
+pub(crate) fn eip3009_input(amount: U256) -> Bytes {
+    crate::upto::settle::upto_eip3009_settle(
+        ASSET,
+        &eip3009_authorization(),
+        PAY_TO,
+        FACILITATOR,
+        EIP3009_SALT,
+        amount,
+        Bytes::from(vec![7; 65]),
+    )
+}
+
+/// A valid receipt for the default authorization settled for `amount`:
+/// pull, payment and — when partial — refund legs plus the rich `Settled`.
+pub(crate) fn eip3009_valid_receipt(amount: u64) -> Receipt {
+    let value = U256::from(MAX_AMOUNT);
+    let amount = U256::from(amount);
+    let refund = value - amount;
+    let mut logs = vec![
+        eip3009_settled_log(
+            ASSET,
+            PAYER,
+            PAY_TO,
+            eip3009_authorization().nonce,
+            amount,
+            refund,
+        ),
+        transfer_log(ASSET, PAYER, crate::networks::UPTO_ERC3009_PROXY, value),
+        transfer_log(ASSET, crate::networks::UPTO_ERC3009_PROXY, PAY_TO, amount),
+    ];
+    if refund != U256::ZERO {
+        logs.push(transfer_log(
+            ASSET,
+            crate::networks::UPTO_ERC3009_PROXY,
+            PAYER,
+            refund,
+        ));
+    }
+    eip3009_receipt(logs)
 }

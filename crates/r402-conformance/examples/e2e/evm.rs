@@ -138,6 +138,25 @@ pub fn server() -> Result<ServerHarness, ExitCode> {
     .clone();
     let upto_offer = Offer {
         scheme: "upto".parse().expect("upto scheme"),
+        network: network.clone(),
+        price: Price::Asset(AssetAmount {
+            asset: upto_asset.clone(),
+            amount: Amount::from(2_000_u128),
+        }),
+        pay_to: pay_to.clone(),
+        max_timeout_seconds: 60,
+        extra: Some(upto_extra),
+    };
+    let upto_eip3009_extra = serde_json::json!({
+        "assetTransferMethod": "eip3009",
+        "name": upto_name,
+        "version": upto_version,
+    })
+    .as_object()
+    .unwrap()
+    .clone();
+    let upto_eip3009_offer = Offer {
+        scheme: "upto".parse().expect("upto scheme"),
         network,
         price: Price::Asset(AssetAmount {
             asset: upto_asset,
@@ -145,7 +164,7 @@ pub fn server() -> Result<ServerHarness, ExitCode> {
         }),
         pay_to,
         max_timeout_seconds: 60,
-        extra: Some(upto_extra),
+        extra: Some(upto_eip3009_extra),
     };
 
     let exact_mechanism: Arc<dyn ServerMechanism> = Arc::new(ExactEvmServer::new());
@@ -161,6 +180,11 @@ pub fn server() -> Result<ServerHarness, ExitCode> {
             HarnessRoute {
                 path: "/upto/evm/permit2",
                 offer: upto_offer,
+                settle_amount: Some(Amount::from(1_000_u128)),
+            },
+            HarnessRoute {
+                path: "/upto/evm/eip3009",
+                offer: upto_eip3009_offer,
                 settle_amount: Some(Amount::from(1_000_u128)),
             },
         ],

@@ -13,7 +13,15 @@ case "$MECHANISM" in
 esac
 case "$SCHEME" in
   exact) PAID_PATH=/protected ;;
-  upto) PAID_PATH=/upto/evm/permit2 ;;
+  upto)
+    case "${R402_E2E_UPTO_METHOD:-permit2}" in
+      permit2|eip3009) PAID_PATH="/upto/evm/${R402_E2E_UPTO_METHOD:-permit2}" ;;
+      *)
+        echo "upto asset transfer method not available in this build" >&2
+        exit 1
+        ;;
+    esac
+    ;;
   *)
     echo "payment scheme not available in this build" >&2
     exit 1

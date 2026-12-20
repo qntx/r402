@@ -66,3 +66,17 @@ and a successful simulation—but never writes or waits for transactions. The
 Rust tests additionally verify the TypeScript payload and settle it offline at
 both the signed maximum and a partial amount, proving the receipt amount from
 the strict upto Permit2 receipt shape.
+
+## Upto EIP-3009 vectors: none exist
+
+No cross-implementation vectors cover the upto EIP-3009 asset-transfer
+method because no upstream SDK implements it at the pin. The TypeScript
+upto server scheme hardcodes `assetTransferMethod: "permit2"`
+(`typescript/packages/mechanisms/evm/src/upto/server/scheme.ts:118,144`)
+and its README states "Uses **Permit2** exclusively (no EIP-3009 path)";
+the Go implementation is identical
+(`go/mechanisms/evm/upto/server/scheme.go:32,38,121`). With no reference
+implementation to compare against, the upto EIP-3009 behaviour is instead
+pinned by the wire-type unit vectors, the anvil chain tests against the
+canonical proxy built from the pinned reference source, and the mixed
+permit2/eip3009 differential schedules.
