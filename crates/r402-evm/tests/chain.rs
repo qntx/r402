@@ -2436,6 +2436,102 @@ fn permit2_eip2612_non_permit_asset_rejected() {
     });
 }
 
+/// Mutates one string field of the client-built permit info, for the
+/// pure-validation rejection chain tests.
+fn mutate_permit_info(
+    extensions: r402_core::wire::Extensions,
+    key: &str,
+    value: String,
+) -> r402_core::wire::Extensions {
+    let mut outer = extensions.0;
+    let entry = outer
+        .get_mut("eip2612GasSponsoring")
+        .and_then(Value::as_object_mut)
+        .expect("extension entry");
+    let info = entry
+        .get_mut("info")
+        .and_then(Value::as_object_mut)
+        .expect("info object");
+    info.insert(key.to_owned(), Value::String(value));
+    r402_core::wire::Extensions(outer)
+}
+
+/// req: EXT-EIP2612GAS-002
+#[test]
+fn permit2_eip2612_amount_mismatch_rejected() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_permit_token().await;
+        let signer = gasless_signer();
+        let payer = signer.address();
+        harness.mint(token, payer, U256::from(10_000_u64)).await;
+        let requirements = permit2_requirements(&harness.network, token, 10_000);
+        let (payload, extensions) = gasless_payload(&harness, &requirements, signer).await;
+        let mutated = mutate_permit_info(extensions, "amount", "10001".to_owned());
+        let request = permit2_request_with_extensions(&requirements, payload, mutated);
+        let response = assert_rejection(&harness, &request, "permit2_2612_amount_mismatch").await;
+        assert!(
+            response.transaction.is_empty(),
+            "nothing sent: {response:?}"
+        );
+        assert_eq!(balance(&harness.anvil.url, token, PAY_TO).await, U256::ZERO);
+    });
+}
+
+/// req: EXT-EIP2612GAS-002
+#[test]
+fn permit2_eip2612_deadline_inside_margin_rejected() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_permit_token().await;
+        let signer = gasless_signer();
+        let payer = signer.address();
+        harness.mint(token, payer, U256::from(10_000_u64)).await;
+        let requirements = permit2_requirements(&harness.network, token, 10_000);
+        let (payload, extensions) = gasless_payload(&harness, &requirements, signer).await;
+        let inside_margin = (harness.clock.now().as_secs() + 2).to_string();
+        let mutated = mutate_permit_info(extensions, "deadline", inside_margin);
+        let request = permit2_request_with_extensions(&requirements, payload, mutated);
+        let response = assert_rejection(&harness, &request, "eip2612_deadline_expired").await;
+        assert!(
+            response.transaction.is_empty(),
+            "nothing sent: {response:?}"
+        );
+        assert_eq!(balance(&harness.anvil.url, token, PAY_TO).await, U256::ZERO);
+    });
+}
+
+/// req: EXT-EIP2612GAS-002
+#[test]
+fn permit2_eip2612_spender_not_permit2_rejected() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_permit_token().await;
+        let signer = gasless_signer();
+        let payer = signer.address();
+        harness.mint(token, payer, U256::from(10_000_u64)).await;
+        let requirements = permit2_requirements(&harness.network, token, 10_000);
+        let (payload, extensions) = gasless_payload(&harness, &requirements, signer).await;
+        let mutated = mutate_permit_info(extensions, "spender", PAY_TO.to_string());
+        let request = permit2_request_with_extensions(&requirements, payload, mutated);
+        let response = assert_rejection(&harness, &request, "eip2612_spender_not_permit2").await;
+        assert!(
+            response.transaction.is_empty(),
+            "nothing sent: {response:?}"
+        );
+        assert_eq!(balance(&harness.anvil.url, token, PAY_TO).await, U256::ZERO);
+    });
+}
+
 /// req: SCHEME-EXACT-EVM-035
 #[test]
 fn permit2_erc20_extension_data_ignored_and_plain_settle_succeeds() {
