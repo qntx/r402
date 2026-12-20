@@ -157,6 +157,7 @@ jobs:
         with:
           key: conformance
       - run: cargo run -p r402-conformance --bin reqcheck
+      - run: python3 crates/r402-conformance/vendor_test.py
       - run: python3 tools/check-deps.py
       - run: python3 tools/readme.py --check
       - name: Install the pinned nightly for the census clippy run
