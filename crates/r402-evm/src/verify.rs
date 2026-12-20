@@ -1790,9 +1790,8 @@ mod tests {
             verify_outcome_at(&facilitator, &valid_extension_request(), EXT_NOW).unwrap();
         assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
         let allowance_selector = crate::settle::selector("allowance(address,address)");
-        let settle_with_permit = crate::settle::selector(
-            "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
-        );
+        let settle_with_permit =
+            crate::settle::selector(crate::settle::PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE);
         let plain_settle = crate::settle::selector(
             "settle(((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
         );
@@ -1846,9 +1845,8 @@ mod tests {
         let facilitator = make_facilitator(provider.clone());
         let err = verify_outcome_at(&facilitator, &valid_extension_request(), EXT_NOW).unwrap_err();
         assert_eq!(code(&err), ErrorCode::InsufficientFunds.as_str());
-        let settle_with_permit = crate::settle::selector(
-            "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
-        );
+        let settle_with_permit =
+            crate::settle::selector(crate::settle::PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE);
         for (_, data) in provider.recorded_calls() {
             assert_ne!(
                 data.get(..4),
@@ -1868,9 +1866,8 @@ mod tests {
         let facilitator = make_facilitator(provider.clone());
         let err = verify_outcome_at(&facilitator, &valid_extension_request(), EXT_NOW).unwrap_err();
         assert_eq!(code(&err), ExactEvmError::Permit2InvalidNonce.as_str());
-        let settle_with_permit = crate::settle::selector(
-            "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
-        );
+        let settle_with_permit =
+            crate::settle::selector(crate::settle::PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE);
         for (_, data) in provider.recorded_calls() {
             assert_ne!(
                 data.get(..4),
@@ -2020,9 +2017,7 @@ mod tests {
     #[test]
     fn settle_with_permit_simulation_revert_is_simulation_failed() {
         let provider = extension_provider();
-        provider.revert_selector(
-            "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
-        );
+        provider.revert_selector(crate::settle::PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE);
         let facilitator = make_facilitator(provider);
         let err = verify_outcome_at(&facilitator, &valid_extension_request(), EXT_NOW).unwrap_err();
         assert_eq!(code(&err), ExactEvmError::Permit2SimulationFailed.as_str());

@@ -421,9 +421,7 @@ fn decode_transfer_expectation(
             SolValue::abi_decode_params(input.get(4..)?).ok()?;
         return Some((token, owner, to, amount));
     }
-    let with_permit = crate::settle::selector(
-        "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
-    );
+    let with_permit = crate::settle::selector(crate::settle::PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE);
     if input.get(..4) == Some(&with_permit) {
         type WithPermitParams = (
             (U256, U256, B256, B256, U256),

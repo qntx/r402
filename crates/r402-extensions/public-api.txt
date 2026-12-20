@@ -7,10 +7,8 @@ method eip2612_gas::Eip2612GasError::as_str — The code as written on the wire.
 struct eip2612_gas::Eip2612GasSponsoring — The extension as core's merge rule sees it. No field is additive: the
 struct eip2612_gas::Eip2612GasSponsoringInfo — Client-populated `eip2612GasSponsoring` info, as written on the wire.
 constant eip2612_gas::VERSION — The schema version this implementation understands.
-function eip2612_gas::address_eq — Address equality, case-insensitive: the wire carries no checksum
 function eip2612_gas::decimal_u64_saturating — Parses a decimal uint256 string as `u64`, saturating at `u64::MAX` when
 function eip2612_gas::declaration — The canonical server declaration, value-identical to the extension
 function eip2612_gas::extract — Extracts the extension info from a payload's extensions.
-function eip2612_gas::info_fields — All info field names, for tests and documentation.
 function eip2612_gas::validate_fields — Validates the extracted info against the settlement context.
 function eip2612_gas::validate_format — Validates the wire format of an extracted info: address shapes, decimal

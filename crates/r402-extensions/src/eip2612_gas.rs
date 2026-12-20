@@ -11,6 +11,12 @@
 //! Extraction mirrors upstream `extractEip2612GasSponsoringInfo`: the info
 //! counts as data only when every client-populated field is present as a
 //! non-empty string. A bare echo of the server declaration is never data.
+//!
+//! Servers advertise the extension by placing [`declaration()`] in
+//! `PaymentRequired.extensions`; facilitators list it in `/supported` with
+//! `FacilitatorBuilder::extension(EIP2612_GAS_SPONSORING_KEY)`. Verification
+//! runs whenever the data is present, whether or not the server declared it,
+//! as upstream does.
 
 use r402_core::error::AsErrorCode;
 use r402_core::extension::Extension;
@@ -95,19 +101,6 @@ pub struct Eip2612GasSponsoringInfo {
     pub version: String,
 }
 
-impl Eip2612GasSponsoringInfo {
-    const FIELDS: [&'static str; 8] = [
-        "from",
-        "asset",
-        "spender",
-        "amount",
-        "nonce",
-        "deadline",
-        "signature",
-        "version",
-    ];
-}
-
 /// Extracts the extension info from a payload's extensions.
 ///
 /// Returns `Some` only when the extension key holds an object whose `info`
@@ -172,7 +165,7 @@ pub fn validate_format(info: &Eip2612GasSponsoringInfo) -> Result<(), Eip2612Gas
 /// Address equality, case-insensitive: the wire carries no checksum
 /// requirement, so casing never distinguishes addresses.
 #[must_use]
-pub fn address_eq(a: &str, b: &str) -> bool {
+fn address_eq(a: &str, b: &str) -> bool {
     a.len() == b.len()
         && a.chars()
             .zip(b.chars())
@@ -298,12 +291,6 @@ impl Extension for Eip2612GasSponsoring {
     fn key(&self) -> &str {
         EIP2612_GAS_SPONSORING_KEY
     }
-}
-
-/// All info field names, for tests and documentation.
-#[must_use]
-pub const fn info_fields() -> [&'static str; 8] {
-    Eip2612GasSponsoringInfo::FIELDS
 }
 
 #[cfg(test)]

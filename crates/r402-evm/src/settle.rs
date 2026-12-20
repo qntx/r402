@@ -133,15 +133,17 @@ pub(crate) fn domain_separator() -> Bytes {
 
 pub(crate) use crate::encode::eip2612_nonces;
 
+/// The exact-scheme `settleWithPermit` proxy function signature, shared by
+/// the encoder, the observer decode and the verify tests.
+pub(crate) const PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE: &str = "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)";
+
 pub(crate) fn permit2_settle_with_permit(
     permit: crate::gas_sponsoring::Eip2612Permit,
     authorization: &Permit2Authorization,
     signature: Bytes,
 ) -> Bytes {
     call(
-        selector(
-            "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
-        ),
+        selector(PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE),
         &(
             (
                 permit.value,
