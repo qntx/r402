@@ -34,7 +34,6 @@ bytes.workspace                = true
 http.workspace                 = true
 http-body-util.workspace       = true
 tower                          = { workspace = true, features = ["util"] }
-getrandom                      = { workspace = true, features = ["wasm_js"] }
 getrandom02                    = { workspace = true, features = ["js"] }
 getrandom03                    = { workspace = true, features = ["wasm_js"] }
 js-sys.workspace               = true

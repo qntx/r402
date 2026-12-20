@@ -21,6 +21,7 @@ use alloy_primitives::{Address, B256, Bytes, U256, address, keccak256};
 use alloy_sol_types::SolValue;
 use futures_executor::block_on;
 use r402_core::BoxFuture;
+use r402_core::entropy::Entropy;
 use r402_core::error::Fault;
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::{ClientMechanism, FacilitatorMechanism, PayloadContext};
@@ -31,7 +32,6 @@ use r402_core::wire::{
     Object, PaymentPayload, PaymentRequest, PaymentRequirements, SettleResponse,
 };
 use r402_evm::client::LocalSigner;
-use r402_evm::entropy::Entropy;
 use r402_evm::networks::UPTO_PERMIT2_PROXY;
 use r402_evm::provider::{CallOutcome, CallRequest, FeeData, Log, Provider, Receipt, SendOutcome};
 use r402_evm::submitter::{AccountSubmitter, FacilitatorAccount, FeePolicy};
@@ -52,7 +52,7 @@ const PAYER: Address = address!("2B5AD5c4795c026514f8317c7a215E218DcCD6cF");
 struct FixedEntropy;
 
 impl Entropy for FixedEntropy {
-    fn fill(&self, out: &mut [u8]) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    fn fill(&self, out: &mut [u8]) -> Result<(), Fault> {
         out.fill(7);
         Ok(())
     }

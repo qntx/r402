@@ -13,9 +13,11 @@
 //! transaction reference.
 //!
 //! No async runtime, no HTTP, no system clock and no randomness: time
-//! arrives through [`time::Clock`] and [`time::Sleeper`], tasks are spawned
-//! through [`settle::Spawn`], and the crate builds for
-//! `wasm32-unknown-unknown`. Protocol version 1 is not implemented.
+//! arrives through [`time::Clock`] and [`time::Sleeper`], randomness through
+//! [`entropy::Entropy`], tasks are spawned through [`settle::Spawn`], and the
+//! crate builds for `wasm32-unknown-unknown`. The optional `getrandom`
+//! feature provides `entropy::OsEntropy`. Protocol version 1 is not
+//! implemented.
 //!
 //! Decoding a `PAYMENT-RESPONSE` header value:
 //!
@@ -39,6 +41,7 @@
 )]
 
 pub mod amount;
+pub mod entropy;
 pub mod error;
 pub mod extension;
 pub mod flow;

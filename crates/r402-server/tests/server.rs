@@ -28,6 +28,7 @@ use std::time::Duration;
 
 use r402_core::BoxFuture;
 use r402_core::amount::Amount;
+use r402_core::entropy::Entropy;
 use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
 use r402_core::flow::{FlowDeclaration, MethodFlows, PaymentFlow};
 use r402_core::mechanism::{FacilitatorMechanism, RequirementsError, ServerMechanism};
@@ -44,8 +45,8 @@ use r402_core::wire::{
 };
 use r402_facilitator::{Facilitator, FacilitatorBuilder, Reply, Runtime};
 use r402_server::{
-    Authorized, Begin, BuildError, CacheConfig, FacilitatorPort, Offer, Presented, Randomness,
-    ResourceServer, Route, ServerConfig, SettleAmountError, Settlement,
+    Authorized, Begin, BuildError, CacheConfig, FacilitatorPort, Offer, Presented, ResourceServer,
+    Route, ServerConfig, SettleAmountError, Settlement,
 };
 use r402_testkit::fake::{FakeMechanism, FakeServer, NETWORK, request};
 use r402_testkit::runtime::{ManualRuntime, yield_now};
@@ -143,29 +144,33 @@ fn settle_failure(code: ErrorCode) -> SettleResponse {
 }
 
 #[derive(Default)]
-struct TestRandom {
+struct TestEntropy {
     next: Mutex<u8>,
 }
 
-impl Randomness for TestRandom {
-    fn random_128(&self) -> Result<[u8; 16], Fault> {
-        let mut next = self
-            .next
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        *next = next.wrapping_add(1);
-        Ok([*next; 16])
+impl Entropy for TestEntropy {
+    fn fill(&self, out: &mut [u8]) -> Result<(), Fault> {
+        let byte = {
+            let mut next = self
+                .next
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            *next = next.wrapping_add(1);
+            *next
+        };
+        out.fill(byte);
+        Ok(())
     }
 }
 
-fn randomness() -> Arc<dyn Randomness> {
-    Arc::new(TestRandom::default())
+fn entropy() -> Arc<dyn Entropy> {
+    Arc::new(TestEntropy::default())
 }
 
-struct FailingRandom;
+struct FailingEntropy;
 
-impl Randomness for FailingRandom {
-    fn random_128(&self) -> Result<[u8; 16], Fault> {
+impl Entropy for FailingEntropy {
+    fn fill(&self, _out: &mut [u8]) -> Result<(), Fault> {
         Err(Fault::bare(FaultKind::Randomness))
     }
 }
@@ -287,7 +292,7 @@ fn fixture_with_mechanism(
     let clock = Arc::new(ManualClock::new(START));
     let runtime = ManualRuntime::new(clock.clone());
     let port = Arc::new(Port::new(clock.clone()));
-    let server = ResourceServer::builder(port.clone(), clock.clone(), clock.clone(), randomness())
+    let server = ResourceServer::builder(port.clone(), clock.clone(), clock.clone(), entropy())
         .config(config)
         .mechanism(mechanism)
         .route("r", route)
@@ -346,7 +351,7 @@ fn build_validation_rejects_each_invalid_shape() {
     let port: Arc<dyn FacilitatorPort> = Arc::new(Port::new(Arc::new(ManualClock::new(START))));
     let mechanism = || -> Arc<dyn ServerMechanism> { Arc::new(FakeServer::new().unwrap()) };
     let build = |route: Route| {
-        ResourceServer::builder(port.clone(), clock.clone(), sleeper.clone(), randomness())
+        ResourceServer::builder(port.clone(), clock.clone(), sleeper.clone(), entropy())
             .mechanism(mechanism())
             .route("r", route)
             .build()
@@ -392,7 +397,7 @@ fn build_validation_rejects_each_invalid_shape() {
     ));
 
     assert!(matches!(
-        ResourceServer::builder(port.clone(), clock.clone(), sleeper.clone(), randomness())
+        ResourceServer::builder(port.clone(), clock.clone(), sleeper.clone(), entropy())
             .mechanism(mechanism())
             .mechanism(mechanism())
             .route("r", route(PaymentFlow::Authorization))
@@ -400,7 +405,7 @@ fn build_validation_rejects_each_invalid_shape() {
         Err(BuildError::DuplicateMechanism { .. })
     ));
     assert!(matches!(
-        ResourceServer::builder(port.clone(), clock.clone(), sleeper.clone(), randomness())
+        ResourceServer::builder(port.clone(), clock.clone(), sleeper.clone(), entropy())
             .mechanism(mechanism())
             .route("r", route(PaymentFlow::Authorization))
             .route("r", route(PaymentFlow::Authorization))
@@ -408,7 +413,7 @@ fn build_validation_rejects_each_invalid_shape() {
         Err(BuildError::DuplicateRoute { .. })
     ));
     assert!(matches!(
-        ResourceServer::builder(port.clone(), clock.clone(), sleeper.clone(), randomness())
+        ResourceServer::builder(port.clone(), clock.clone(), sleeper.clone(), entropy())
             .mechanism(Arc::new(BadPriceServer {
                 inner: FakeServer::new().unwrap(),
             }))
@@ -482,14 +487,13 @@ fn build_rejects_escrow_and_streaming_is_allowed_when_every_offer_is_upfront() {
         }],
     )
     .unwrap();
-    let result =
-        ResourceServer::builder(port.clone(), clock.clone(), sleeper.clone(), randomness())
-            .mechanism(Arc::new(EscrowServer {
-                inner: FakeServer::new().unwrap(),
-                flows,
-            }))
-            .route("r", route(PaymentFlow::Authorization))
-            .build();
+    let result = ResourceServer::builder(port.clone(), clock.clone(), sleeper.clone(), entropy())
+        .mechanism(Arc::new(EscrowServer {
+            inner: FakeServer::new().unwrap(),
+            flows,
+        }))
+        .route("r", route(PaymentFlow::Authorization))
+        .build();
     assert!(matches!(result, Err(BuildError::EscrowUnsupported { .. })));
 
     let mut streaming = route(PaymentFlow::Upfront);
@@ -728,8 +732,8 @@ fn randomness_failure_is_a_fault_before_any_settlement_call() {
     let clock = Arc::new(ManualClock::new(START));
     let runtime = ManualRuntime::new(clock.clone());
     let port = Arc::new(Port::new(clock.clone()));
-    let randomness: Arc<dyn Randomness> = Arc::new(FailingRandom);
-    let server = ResourceServer::builder(port.clone(), clock.clone(), clock.clone(), randomness)
+    let entropy: Arc<dyn Entropy> = Arc::new(FailingEntropy);
+    let server = ResourceServer::builder(port.clone(), clock.clone(), clock.clone(), entropy)
         .mechanism(Arc::new(FakeServer::new().unwrap()))
         .route("r", route(PaymentFlow::Upfront))
         .build()
@@ -746,7 +750,10 @@ fn randomness_failure_is_a_fault_before_any_settlement_call() {
     let supported_before = port.supported_calls.load(Ordering::SeqCst);
     let outcome =
         runtime.block_on(async move { server.begin("r", Presented::Payload(payment)).await });
-    assert!(matches!(outcome, Begin::Fault(_)));
+    let Begin::Fault(fault) = outcome else {
+        panic!("randomness failure must be a fault")
+    };
+    assert_eq!(fault.kind(), FaultKind::Randomness);
     assert_eq!(
         port.supported_calls.load(Ordering::SeqCst),
         supported_before,
@@ -1010,7 +1017,7 @@ fn audit_layer_payment_required_is_built_once_per_supported_snapshot() {
         finish: AtomicUsize::new(0),
     });
     let counting = mechanism.clone();
-    let server = ResourceServer::builder(port.clone(), clock.clone(), clock.clone(), randomness())
+    let server = ResourceServer::builder(port.clone(), clock.clone(), clock.clone(), entropy())
         .mechanism(mechanism)
         .route("r", route(PaymentFlow::Authorization))
         .build()
@@ -1174,7 +1181,7 @@ fn real_facilitator_engine_shape_matches_the_port() {
     let port: Arc<dyn FacilitatorPort> = Arc::new(EnginePort {
         facilitator: engine,
     });
-    let server = ResourceServer::builder(port, clock.clone(), clock.clone(), randomness())
+    let server = ResourceServer::builder(port, clock.clone(), clock.clone(), entropy())
         .mechanism(Arc::new(FakeServer::new().unwrap()))
         .route("r", route(PaymentFlow::Upfront))
         .build()

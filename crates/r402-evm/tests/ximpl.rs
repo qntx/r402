@@ -18,13 +18,13 @@ use std::sync::Arc;
 use alloy_primitives::{Address, B256, Bytes, U256, address, keccak256};
 use futures_executor::block_on;
 use r402_core::BoxFuture;
+use r402_core::entropy::Entropy;
 use r402_core::error::{Fault, FaultKind};
 use r402_core::mechanism::{ClientMechanism, PayloadContext};
 use r402_core::time::UnixTime;
 use r402_core::version::X402Version;
 use r402_core::wire::{Object, PaymentPayload, PaymentRequest, PaymentRequirements};
 use r402_evm::client::{ExactEvmClient, LocalSigner};
-use r402_evm::entropy::Entropy;
 use r402_evm::provider::{
     CallOutcome, CallRequest, FeeData, Provider, Receipt, SendOutcome, SendRejection,
 };
@@ -43,7 +43,7 @@ const FACILITATOR: Address = address!("000000000000000000000000000000000000fAc1"
 struct FixedEntropy;
 
 impl Entropy for FixedEntropy {
-    fn fill(&self, out: &mut [u8]) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    fn fill(&self, out: &mut [u8]) -> Result<(), Fault> {
         out.fill(7);
         Ok(())
     }

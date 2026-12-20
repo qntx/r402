@@ -17,6 +17,7 @@ fn svm_rpc_config() -> r402_svm::rpc::RpcConfig {
         read_retries: 2,
         max_response_bytes: 1024 * 1024,
         sleeper: Arc::new(r402_http::runtime::TokioRuntime),
+        entropy: Arc::new(r402_core::entropy::OsEntropy),
     }
 }
 
@@ -156,7 +157,12 @@ pub async fn client() -> Result<Vec<Arc<dyn ClientMechanism>>, ExitCode> {
         )
         .expect("svm rpc client"),
     );
-    let mechanism = ExactSvmClient::new(signer, provider, ClientConfig::default())
-        .expect("svm client mechanism");
+    let mechanism = ExactSvmClient::new(
+        signer,
+        provider,
+        Arc::new(r402_core::entropy::OsEntropy),
+        ClientConfig::default(),
+    )
+    .expect("svm client mechanism");
     Ok(vec![Arc::new(mechanism)])
 }

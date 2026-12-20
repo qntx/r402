@@ -59,6 +59,7 @@ use http_body_util::{BodyExt, Full};
 use r402_client::Client;
 use r402_core::BoxFuture;
 use r402_core::amount::Amount;
+use r402_core::entropy::OsEntropy;
 use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
 use r402_core::header;
 use r402_core::ledger::MemoryLedger;
@@ -73,7 +74,7 @@ use r402_core::wire::{
     VerifyResponse,
 };
 use r402_facilitator::{Facilitator, FacilitatorBuilder, RouterConfig, Runtime};
-use r402_http::runtime::{SystemClock, SystemRandom, TokioRuntime};
+use r402_http::runtime::{SystemClock, TokioRuntime};
 use r402_http::{
     InProcess, LayerConfig, PayLayer, PayService, PaymentLayer, RemoteConfig, RemoteFacilitator,
     Routes, SettleAmount, receipt,
@@ -241,7 +242,7 @@ async fn seller_with_port(
         facilitator_port,
         Arc::new(SystemClock),
         Arc::new(TokioRuntime),
-        Arc::new(SystemRandom),
+        Arc::new(OsEntropy),
     )
     .config(ServerConfig {
         reconcile_delay: Duration::from_millis(30),
@@ -1370,7 +1371,7 @@ fn server_with_mechanism(
             port,
             Arc::new(SystemClock),
             Arc::new(TokioRuntime),
-            Arc::new(SystemRandom),
+            Arc::new(OsEntropy),
         )
         .mechanism(mechanism)
         .route(
@@ -2542,7 +2543,7 @@ async fn buyer_paid_retry_adds_exactly_payment_signature() {
         arc_port(InProcess(engine)),
         Arc::new(SystemClock),
         Arc::new(TokioRuntime),
-        Arc::new(SystemRandom),
+        Arc::new(OsEntropy),
     )
     .mechanism(arc_server_mechanism(
         r402_testkit::fake::FakeServer::new().unwrap(),
@@ -2619,7 +2620,7 @@ async fn offers_unsupported_by_the_facilitator_are_left_out_over_http() {
         arc_port(port),
         Arc::new(SystemClock),
         Arc::new(TokioRuntime),
-        Arc::new(SystemRandom),
+        Arc::new(OsEntropy),
     )
     .mechanism(arc_server_mechanism(
         r402_testkit::fake::FakeServer::new().unwrap(),

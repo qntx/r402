@@ -5,6 +5,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use base64::Engine as _;
+use r402_core::entropy::Entropy;
 use r402_core::flow::PaymentFlow;
 use r402_core::mechanism::{ClientMechanism, CreatePayloadError, PayloadContext, SchemePayload};
 use r402_core::scheme::Scheme;
@@ -69,6 +70,7 @@ pub struct ExactSvmClient {
     scheme: Scheme,
     signer: Arc<dyn Signer>,
     provider: Arc<dyn Provider>,
+    entropy: Arc<dyn Entropy>,
     config: ClientConfig,
 }
 
@@ -99,6 +101,7 @@ impl ExactSvmClient {
     pub fn new(
         signer: Arc<dyn Signer>,
         provider: Arc<dyn Provider>,
+        entropy: Arc<dyn Entropy>,
         config: ClientConfig,
     ) -> Result<Self, ConfigError> {
         if config.compute_unit_price > crate::MAX_SPONSORED_COMPUTE_UNIT_PRICE {
@@ -108,6 +111,7 @@ impl ExactSvmClient {
             scheme: "exact".parse().map_err(|_| ConfigError::Scheme)?,
             signer,
             provider,
+            entropy,
             config,
         })
     }
@@ -271,7 +275,7 @@ impl ExactSvmClient {
         out.push(Instruction {
             program_id: MEMO_PROGRAM,
             accounts: Vec::new(),
-            data: memo_bytes(&terms.extra)?,
+            data: memo_bytes(&terms.extra, self.entropy.as_ref())?,
         });
         Ok(out)
     }
@@ -325,12 +329,14 @@ impl ExactSvmClient {
     }
 }
 
-fn memo_bytes(extra: &ExactSvmExtra) -> Result<Vec<u8>, CreatePayloadError> {
+fn memo_bytes(extra: &ExactSvmExtra, entropy: &dyn Entropy) -> Result<Vec<u8>, CreatePayloadError> {
     if let Some(memo) = &extra.memo {
         return Ok(memo.as_bytes().to_vec());
     }
     let mut bytes = [0_u8; 16];
-    getrandom::fill(&mut bytes).map_err(|_| unsupported("randomness unavailable"))?;
+    entropy
+        .fill(&mut bytes)
+        .map_err(|_| unsupported("randomness unavailable"))?;
     let mut text = String::with_capacity(32);
     for byte in bytes {
         let _written = write!(text, "{byte:02x}");

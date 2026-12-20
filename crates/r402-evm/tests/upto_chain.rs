@@ -31,6 +31,8 @@ use std::time::{Duration, SystemTime};
 
 use alloy_primitives::{Address, B256, Bytes, U256, address, b256, keccak256};
 use alloy_sol_types::SolValue;
+use r402_core::entropy::Entropy;
+use r402_core::error::Fault;
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::{ClientMechanism as _, PayloadContext};
 use r402_core::network::Network;
@@ -42,7 +44,6 @@ use r402_core::wire::{
 };
 use r402_evm::client::{LocalSigner, Signer as _};
 use r402_evm::eip712::TypedData;
-use r402_evm::entropy::Entropy;
 use r402_evm::networks::{PERMIT2, UPTO_ERC3009_PROXY, UPTO_PERMIT2_PROXY};
 use r402_evm::provider::Provider;
 use r402_evm::rpc::{RpcConfig, RpcProvider};
@@ -114,7 +115,7 @@ impl Sleeper for TokioSleeper {
 struct FixedEntropy(u8);
 
 impl Entropy for FixedEntropy {
-    fn fill(&self, out: &mut [u8]) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    fn fill(&self, out: &mut [u8]) -> Result<(), Fault> {
         out.fill(self.0);
         Ok(())
     }

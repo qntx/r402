@@ -18,10 +18,6 @@ method eip712::TypedData::upto_permit2 — Builds upto Permit2 typed data. The P
 function eip712::eip3009_typed_data — Builds EIP-3009 typed data from wire values and a network chain id.
 function eip712::permit2_typed_data — Builds Permit2 typed data from wire values and a network chain id.
 function eip712::upto_permit2_typed_data — Builds upto Permit2 typed data from wire values and a network chain id.
-module entropy — Injected randomness.
-trait entropy::Entropy — Randomness used for replay nonces and retry jitter, injected for deterministic tests.
-trait method entropy::Entropy::fill — Fills `out` with random bytes.
-struct entropy::OsEntropy — Operating-system entropy.
 module error — Exact-EVM wire error codes.
 struct error::AccountKeyError — Why key bytes are not a secp256k1 private key.
 enum error::ExactEvmError — A wire error code emitted by the exact EVM mechanism.

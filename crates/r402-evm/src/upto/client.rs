@@ -3,13 +3,13 @@
 
 use alloy_primitives::{Address, B256, U256};
 use r402_core::BoxFuture;
+use r402_core::entropy::Entropy;
 use r402_core::flow::PaymentFlow;
 use r402_core::mechanism::{ClientMechanism, CreatePayloadError, PayloadContext, SchemePayload};
 use r402_core::scheme::Scheme;
 use r402_core::wire::PaymentRequirements;
 
 use crate::client::Signer;
-use crate::entropy::Entropy;
 use crate::networks::{UPTO_ERC3009_PROXY, UPTO_PERMIT2_PROXY};
 use crate::wire::{
     Eip3009Authorization, TokenPermissions, UptoEip3009Payload, UptoEvmExtra, UptoMethod,
@@ -250,6 +250,7 @@ impl<S: Signer, E: Entropy> UptoEvmClient<S, E> {
 #[cfg(test)]
 mod tests {
     use futures_executor::block_on;
+    use r402_core::error::Fault;
     use r402_core::time::UnixTime;
 
     use super::*;
@@ -257,7 +258,7 @@ mod tests {
 
     struct FixedEntropy(u8);
     impl Entropy for FixedEntropy {
-        fn fill(&self, out: &mut [u8]) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+        fn fill(&self, out: &mut [u8]) -> Result<(), Fault> {
             out.fill(self.0);
             Ok(())
         }

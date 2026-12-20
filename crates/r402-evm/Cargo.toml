@@ -12,9 +12,9 @@ keywords.workspace     = true
 categories.workspace   = true
 
 [features]
-client       = ["dep:getrandom"]
+client       = ["r402-core/getrandom"]
 server       = []
-facilitator  = ["dep:alloy-consensus", "dep:alloy-signer", "dep:alloy-signer-local", "dep:zeroize", "dep:getrandom"]
+facilitator  = ["dep:alloy-consensus", "dep:alloy-signer", "dep:alloy-signer-local", "dep:zeroize", "r402-core/getrandom"]
 rpc          = ["dep:r402-transport", "dep:alloy-json-rpc"]
 local-signer = ["client", "dep:alloy-signer", "dep:alloy-signer-local", "dep:zeroize"]
 
@@ -25,7 +25,6 @@ alloy-primitives.workspace = true
 alloy-signer               = { workspace = true, optional = true }
 alloy-signer-local         = { workspace = true, optional = true }
 alloy-sol-types.workspace  = true
-getrandom                  = { workspace = true, optional = true }
 r402-core.workspace        = true
 r402-transport             = { workspace = true, optional = true }
 zeroize                    = { workspace = true, optional = true }

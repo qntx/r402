@@ -12,6 +12,13 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Changed
 
+- **Breaking:** centralise randomness injection in
+  `r402_core::entropy::{Entropy, OsEntropy}`, with `OsEntropy` behind the
+  new `r402-core` `getrandom` feature. This replaces and removes
+  `r402_evm::entropy::{Entropy, OsEntropy}`, `r402_server::Randomness`,
+  `r402_http::runtime::SystemRandom` and `r402_wasm_example::WasmEntropy`;
+  SVM clients and RPC configuration now take injected entropy, as does the
+  server engine for claimant keys.
 - **Breaking:** EVM `TxRequest` carries an optional `from` account for
   account-directed signing. `None` keeps the previous round-robin pool
   selection; `Some` binds the transaction to exactly that pooled account and
@@ -67,8 +74,8 @@ The format is based on [Keep a Changelog]; this project follows
   that links the client, server, facilitator and both mechanism engines,
   exercises the remote facilitator and seller layer over the transport
   seam, and keeps those engines reachable through exported entry points;
-  its fetch transport, timeout sleeper and entropy adapters pass the EVM
-  and SVM RPC behaviour tests under Node.
+  its fetch transport and timeout sleeper pass the EVM and SVM RPC
+  behaviour tests under Node.
 - Rewrite from scratch for x402 protocol version 2, starting the 1.0
   line on the `next` branch. The 0.22 tree is removed entirely; there is
   no backward compatibility with any 0.x API. The old code stays

@@ -21,6 +21,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use base64::Engine;
+use r402_core::entropy::Entropy;
 use r402_core::error::{Fault, FaultKind};
 use r402_core::time::Sleeper;
 use r402_svm::networks::SOLANA_DEVNET;
@@ -41,6 +42,41 @@ impl Sleeper for TokioSleeper {
     }
 }
 
+struct FixedEntropy([u8; 4]);
+
+impl Entropy for FixedEntropy {
+    fn fill(&self, out: &mut [u8]) -> Result<(), Fault> {
+        out.copy_from_slice(&self.0[..out.len()]);
+        Ok(())
+    }
+}
+
+struct FailingEntropy;
+
+impl Entropy for FailingEntropy {
+    fn fill(&self, _out: &mut [u8]) -> Result<(), Fault> {
+        Err(Fault::bare(FaultKind::Randomness))
+    }
+}
+
+#[derive(Default)]
+struct RecordingSleeper {
+    durations: Mutex<Vec<Duration>>,
+}
+
+impl RecordingSleeper {
+    fn durations(&self) -> Vec<Duration> {
+        self.durations.lock().unwrap().clone()
+    }
+}
+
+impl Sleeper for RecordingSleeper {
+    fn sleep(&self, duration: Duration) -> r402_core::BoxFuture<'_, ()> {
+        self.durations.lock().unwrap().push(duration);
+        Box::pin(async {})
+    }
+}
+
 fn transport() -> Arc<ReqwestTransport> {
     Arc::new(ReqwestTransport::new().unwrap())
 }
@@ -51,6 +87,7 @@ fn default_config() -> RpcConfig {
         read_retries: 2,
         max_response_bytes: 1024 * 1024,
         sleeper: Arc::new(TokioSleeper),
+        entropy: Arc::new(r402_core::entropy::OsEntropy),
     }
 }
 
@@ -198,6 +235,7 @@ fn client(server: &Server) -> RpcClient {
             read_retries: 2,
             max_response_bytes: 1_024,
             sleeper: Arc::new(TokioSleeper),
+            entropy: Arc::new(r402_core::entropy::OsEntropy),
         },
     )
     .unwrap()
@@ -364,6 +402,7 @@ fn client_endpoints(endpoints: Vec<RpcEndpoint>) -> RpcClient {
             read_retries: 2,
             max_response_bytes: 1_024,
             sleeper: Arc::new(TokioSleeper),
+            entropy: Arc::new(r402_core::entropy::OsEntropy),
         },
     )
     .unwrap()
@@ -533,6 +572,44 @@ async fn chunked_body_cap_fails_without_content_length() {
     assert_eq!(fault.kind(), FaultKind::Network);
 }
 
+async fn backoff_durations(entropy: Arc<dyn Entropy>) -> Vec<Duration> {
+    let server = server(|_, _| Reply::Status(500)).await;
+    let sleeper = Arc::new(RecordingSleeper::default());
+    let client = RpcClient::new(
+        &SOLANA_DEVNET.parse().unwrap(),
+        vec![RpcEndpoint::parse(&server.url).unwrap()],
+        transport(),
+        RpcConfig {
+            timeout: Duration::from_millis(150),
+            read_retries: 2,
+            max_response_bytes: 1_024,
+            sleeper: Arc::<RecordingSleeper>::clone(&sleeper),
+            entropy,
+        },
+    )
+    .unwrap();
+    assert!(client.block_height(Commitment::Finalized).await.is_err());
+    sleeper.durations()
+}
+
+#[tokio::test]
+async fn fixed_entropy_sets_the_exact_backoff_durations() {
+    let durations = backoff_durations(Arc::new(FixedEntropy([0, 0, 0, 123]))).await;
+    assert_eq!(
+        durations,
+        vec![Duration::from_millis(173), Duration::from_millis(346),]
+    );
+}
+
+#[tokio::test]
+async fn failing_entropy_uses_zero_as_the_backoff_randomness() {
+    let durations = backoff_durations(Arc::new(FailingEntropy)).await;
+    assert_eq!(
+        durations,
+        vec![Duration::from_millis(50), Duration::from_millis(100)]
+    );
+}
+
 fn assert_no_secret(secret: &str, fault: &Fault, client: &RpcClient) {
     let fault_display = format!("{fault}");
     let fault_debug = format!("{fault:?}");
@@ -561,6 +638,7 @@ async fn endpoint_secret_is_redacted_from_faults_sources_and_debug() {
             read_retries: 0,
             max_response_bytes: 1_024,
             sleeper: Arc::new(TokioSleeper),
+            entropy: Arc::new(r402_core::entropy::OsEntropy),
         },
     )
     .unwrap();
@@ -635,6 +713,7 @@ async fn an_endpoint_on_the_wrong_chain_is_fenced_for_reads() {
             read_retries: 2,
             max_response_bytes: 1_024,
             sleeper: Arc::new(TokioSleeper),
+            entropy: Arc::new(r402_core::entropy::OsEntropy),
         },
     )
     .unwrap();
@@ -666,6 +745,7 @@ async fn a_send_to_a_mismatched_chain_is_refused_without_transmission() {
             read_retries: 0,
             max_response_bytes: 1_024,
             sleeper: Arc::new(TokioSleeper),
+            entropy: Arc::new(r402_core::entropy::OsEntropy),
         },
     )
     .unwrap();
@@ -690,6 +770,7 @@ fn failover_client(endpoints: Vec<RpcEndpoint>) -> RpcClient {
             read_retries: 3,
             max_response_bytes: 1_024,
             sleeper: Arc::new(TokioSleeper),
+            entropy: Arc::new(r402_core::entropy::OsEntropy),
         },
     )
     .unwrap()
@@ -832,6 +913,7 @@ async fn genesis_hash_and_balance_parse() {
             read_retries: 1,
             max_response_bytes: 1_024,
             sleeper: Arc::new(TokioSleeper),
+            entropy: Arc::new(r402_core::entropy::OsEntropy),
         },
     )
     .unwrap();
@@ -875,6 +957,7 @@ async fn proxy_child_worker() {
             read_retries: 1,
             max_response_bytes: 1_024,
             sleeper: Arc::new(TokioSleeper),
+            entropy: Arc::new(r402_core::entropy::OsEntropy),
         },
     )
     .unwrap();

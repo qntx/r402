@@ -104,7 +104,9 @@ Members are listed explicitly. Every member except `r402-ledger-sqlite` builds f
 ### 4.3 Time and randomness
 
 Core takes `now: UnixTime` as an argument. Engines hold a `Clock` trait object (system clock in production, manual
-clock in tests). Nonce generation takes an RNG argument.
+clock in tests). Randomness is injected through `r402_core::entropy::Entropy`, the only randomness seam; core draws
+none itself. The optional core `getrandom` feature provides `OsEntropy`. EVM and SVM clients draw replay and memo
+nonces through it, both RPC stacks draw backoff jitter through it, and the resource server draws claimant keys through it.
 
 ### 4.4 Payment flows
 

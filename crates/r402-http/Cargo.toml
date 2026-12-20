@@ -13,7 +13,7 @@ categories.workspace   = true
 
 [features]
 default    = []
-server     = ["dep:r402-server", "dep:http", "dep:http-body", "dep:http-body-util", "dep:bytes", "dep:r402-transport", "dep:serde_json", "dep:tower", "dep:getrandom"]
+server     = ["dep:r402-server", "dep:http", "dep:http-body", "dep:http-body-util", "dep:bytes", "dep:r402-transport", "dep:serde_json", "dep:tower", "r402-core/getrandom"]
 client     = ["dep:r402-client", "dep:reqwest", "dep:serde_json", "dep:tower"]
 in-process = ["server", "dep:r402-facilitator"]
 tokio      = ["dep:tokio"]
@@ -24,7 +24,6 @@ serde_json          = { workspace = true, optional = true }
 tokio               = { workspace = true, optional = true, features = ["rt", "time"] }
 
 bytes            = { workspace = true, optional = true }
-getrandom        = { workspace = true, optional = true }
 http             = { workspace = true, optional = true }
 http-body        = { workspace = true, optional = true }
 http-body-util   = { workspace = true, optional = true }

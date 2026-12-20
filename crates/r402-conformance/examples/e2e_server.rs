@@ -20,8 +20,9 @@ use axum::http::Uri;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use r402_core::amount::Amount;
+use r402_core::entropy::OsEntropy;
 use r402_core::wire::ResourceInfo;
-use r402_http::runtime::{SystemClock, SystemRandom, TokioRuntime};
+use r402_http::runtime::{SystemClock, TokioRuntime};
 use r402_http::{LayerConfig, PaymentLayer, RemoteConfig, RemoteFacilitator, Routes, SettleAmount};
 use r402_server::{FacilitatorPort, ResourceServer, Route, ServerConfig};
 use r402_transport::ReqwestTransport;
@@ -81,7 +82,7 @@ async fn main() -> ExitCode {
         port_adapter,
         Arc::new(SystemClock),
         Arc::new(TokioRuntime),
-        Arc::new(SystemRandom),
+        Arc::new(OsEntropy),
     )
     .config(ServerConfig::default());
     for mechanism in harness.mechanisms {

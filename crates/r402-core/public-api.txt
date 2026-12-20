@@ -6,6 +6,10 @@ method amount::Amount::cmp_value — Compares the numeric values of two amounts 
 method amount::Amount::is_zero — Whether the numeric value is zero, however many digits the string
 method amount::Amount::to_u128 — The value as a `u128`.
 enum amount::AmountError — Why a string is not an atomic amount.
+module entropy — Randomness as an input.
+trait entropy::Entropy — A cryptographically secure randomness source.
+trait method entropy::Entropy::fill — Fills `out` with random bytes.
+struct entropy::OsEntropy — Operating-system entropy.
 module error — Wire error codes, business rejections and infrastructure faults.
 trait error::AsErrorCode — A value that names one wire error code.
 trait method error::AsErrorCode::error_code — The code as written on the wire.

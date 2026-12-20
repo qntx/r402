@@ -258,7 +258,13 @@ async fn end_to_end_client_server_verify_and_settle_succeeds() {
     let mut buyer_bytes = end.ctx.payer.insecure_clone().to_bytes();
     let buyer = Arc::new(LocalSigner::from_keypair_bytes(&mut buyer_bytes).unwrap());
     let provider: Arc<dyn Provider> = Arc::<FakeProvider>::clone(&end.provider);
-    let client = ExactSvmClient::new(buyer, provider, ClientConfig::default()).unwrap();
+    let client = ExactSvmClient::new(
+        buyer,
+        provider,
+        Arc::new(r402_core::entropy::OsEntropy),
+        ClientConfig::default(),
+    )
+    .unwrap();
     let context = PayloadContext {
         now: UnixTime::from_secs(1_000),
         extensions: None,

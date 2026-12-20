@@ -67,6 +67,7 @@ fn rpc_config() -> RpcConfig {
         read_retries: 2,
         max_response_bytes: 1024 * 1024,
         sleeper: Arc::new(TokioSleeper),
+        entropy: Arc::new(r402_core::entropy::OsEntropy),
     }
 }
 
@@ -132,8 +133,13 @@ async fn actors_with_config(config: FacilitatorConfig) -> ChainActors {
     let clock = Arc::new(SystemClock);
     let mechanism = mechanism_for(&rpc, &fee, &clock, config, &network);
     let provider: Arc<dyn Provider> = Arc::<RpcClient>::clone(&rpc);
-    let client =
-        ExactSvmClient::new(local_signer(&buyer), provider, ClientConfig::default()).unwrap();
+    let client = ExactSvmClient::new(
+        local_signer(&buyer),
+        provider,
+        Arc::new(r402_core::entropy::OsEntropy),
+        ClientConfig::default(),
+    )
+    .unwrap();
     ChainActors {
         network,
         buyer,
@@ -529,8 +535,13 @@ async fn ata_sponsorship_budget() {
                 .sponsor_observer(sightings),
         );
         let provider2: Arc<dyn Provider> = Arc::<RpcClient>::clone(&rpc);
-        let client =
-            ExactSvmClient::new(local_signer(&buyer), provider2, ClientConfig::default()).unwrap();
+        let client = ExactSvmClient::new(
+            local_signer(&buyer),
+            provider2,
+            Arc::new(r402_core::entropy::OsEntropy),
+            ClientConfig::default(),
+        )
+        .unwrap();
         ChainActors {
             network,
             buyer,
@@ -1193,8 +1204,13 @@ async fn budget_actors(
     }
     let mechanism: Arc<dyn FacilitatorMechanism> = Arc::new(mechanism);
     let provider2: Arc<dyn Provider> = Arc::<RpcClient>::clone(&rpc);
-    let client =
-        ExactSvmClient::new(local_signer(&buyer), provider2, ClientConfig::default()).unwrap();
+    let client = ExactSvmClient::new(
+        local_signer(&buyer),
+        provider2,
+        Arc::new(r402_core::entropy::OsEntropy),
+        ClientConfig::default(),
+    )
+    .unwrap();
     ChainActors {
         network,
         buyer,

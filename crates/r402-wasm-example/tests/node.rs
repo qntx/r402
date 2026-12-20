@@ -23,7 +23,7 @@ use r402_evm::rpc::{RpcConfig as EvmRpcConfig, RpcProvider};
 use r402_svm::provider::{Provider as SvmProvider, Sent};
 use r402_svm::rpc::{RpcClient, RpcConfig as SvmRpcConfig};
 use r402_transport::Endpoint;
-use r402_wasm_example::{FetchTransport, TimeoutSleeper, WasmEntropy};
+use r402_wasm_example::{FetchTransport, TimeoutSleeper};
 use serde_json::Value;
 use solana_signature::Signature;
 use wasm_bindgen::prelude::*;
@@ -89,7 +89,7 @@ fn evm_config(timeout: Duration, retries: usize) -> EvmRpcConfig {
         backoff_max: Duration::from_millis(2),
         max_response_bytes: 1024 * 1024,
         sleeper: Arc::new(TimeoutSleeper),
-        entropy: Arc::new(WasmEntropy),
+        entropy: Arc::new(r402_core::entropy::OsEntropy),
     }
 }
 
@@ -99,6 +99,7 @@ fn svm_config(timeout: Duration, retries: u8) -> SvmRpcConfig {
         read_retries: retries,
         max_response_bytes: 1024 * 1024,
         sleeper: Arc::new(TimeoutSleeper),
+        entropy: Arc::new(r402_core::entropy::OsEntropy),
     }
 }
 
