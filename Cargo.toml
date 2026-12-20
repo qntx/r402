@@ -15,7 +15,7 @@ categories   = ["network-programming", "cryptography::cryptocurrencies"]
 
 [workspace.dependencies]
 r402-core          = { path = "crates/r402-core", version = "1.0.0-alpha.0" }
-r402-extensions    = { path = "crates/r402-extensions", version = "1.0.0-alpha.0" }
+r402-extensions    = { path = "crates/r402-extensions", version = "1.0.0-alpha.0", features = ["eip2612-gas"] }
 r402-transport     = { path = "crates/r402-transport", version = "1.0.0-alpha.0" }
 r402-evm           = { path = "crates/r402-evm", version = "1.0.0-alpha.0" }
 r402-facilitator   = { path = "crates/r402-facilitator", version = "1.0.0-alpha.0" }

@@ -277,6 +277,7 @@ pub fn declaration() -> Value {
 
 /// The extension as core's merge rule sees it. No field is additive: the
 /// client may add the permit fields, never overwrite the server declaration.
+#[derive(Clone, Copy, Debug, Default)]
 pub struct Eip2612GasSponsoring;
 
 impl Extension for Eip2612GasSponsoring {

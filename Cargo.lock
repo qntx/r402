@@ -3051,6 +3051,7 @@ dependencies = [
  "futures-executor",
  "proptest",
  "r402-core",
+ "r402-extensions",
  "r402-testkit",
  "r402-transport",
  "reqwest",

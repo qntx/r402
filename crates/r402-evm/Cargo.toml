@@ -26,6 +26,7 @@ alloy-signer               = { workspace = true, optional = true }
 alloy-signer-local         = { workspace = true, optional = true }
 alloy-sol-types.workspace  = true
 r402-core.workspace        = true
+r402-extensions.workspace  = true
 r402-transport             = { workspace = true, optional = true }
 zeroize                    = { workspace = true, optional = true }
 serde.workspace            = true

@@ -29,20 +29,6 @@ use crate::wire::{
     requirements_address, requirements_uint256, upto_eip3009_nonce_commitment,
 };
 
-const EIP2612_GAS_SPONSORING_KEY: &str = "eip2612GasSponsoring";
-const ERC20_APPROVAL_GAS_SPONSORING_KEY: &str = "erc20ApprovalGasSponsoring";
-
-fn has_gas_sponsoring_extension(request: &PaymentRequest) -> bool {
-    request
-        .payment_payload
-        .extensions
-        .as_ref()
-        .is_some_and(|extensions| {
-            extensions.0.contains_key(EIP2612_GAS_SPONSORING_KEY)
-                || extensions.0.contains_key(ERC20_APPROVAL_GAS_SPONSORING_KEY)
-        })
-}
-
 fn classify_permit2_signature(bytes: &alloy_primitives::Bytes) -> ClassifiedSignature {
     if bytes.len() == 65
         && let Ok(signature) = EcdsaSignature::parse(bytes)
@@ -208,6 +194,10 @@ pub(crate) struct UptoDecoded {
     pub(crate) amount: U256,
     pub(crate) facilitator: Address,
     pub(crate) payload: UptoEvmPayload,
+    /// Complete `eip2612GasSponsoring` client data, when the payload carries
+    /// it. Extraction is shape-level only; validation happens in the permit2
+    /// verification branch.
+    pub(crate) eip2612: Option<r402_extensions::eip2612_gas::Eip2612GasSponsoringInfo>,
 }
 
 impl UptoDecoded {
@@ -231,10 +221,6 @@ pub(crate) fn decode_pure(
             &UptoEvmError::UnsupportedAssetTransferMethod,
         ));
     }
-    if has_gas_sponsoring_extension(request) {
-        return Err(Rejection::new(&ErrorCode::InvalidPayload)
-            .with_message("gas-sponsoring extensions are not supported"));
-    }
     let Some(facilitator) = extra.facilitator_address else {
         return Err(Rejection::new(&ErrorCode::InvalidPaymentRequirements)
             .with_message("facilitatorAddress is required"));
@@ -254,6 +240,11 @@ pub(crate) fn decode_pure(
             TypedData::upto_eip3009(name, version, chain_id, asset, &payload.authorization)
         }
     };
+    let eip2612 = request
+        .payment_payload
+        .extensions
+        .as_ref()
+        .and_then(r402_extensions::eip2612_gas::extract);
     Ok(UptoDecoded {
         typed_data,
         chain_id,
@@ -262,6 +253,7 @@ pub(crate) fn decode_pure(
         amount,
         facilitator,
         payload,
+        eip2612,
     })
 }
 
@@ -633,11 +625,6 @@ async fn verify_permit2(
         UptoVerifyPhase::Settle => decoded.amount,
     };
     let settlement_signature = settlement_signature(&classification, payer_deployed, signature);
-    let settlement = crate::upto::settle::upto_permit2_settlement_call(
-        &permit2_payload.permit2_authorization,
-        simulation_amount,
-        settlement_signature,
-    );
 
     // A zero charge sends no transaction and consumes neither allowance nor
     // the unordered nonce. It still must be a correctly bound, signed payload.
@@ -651,7 +638,11 @@ async fn verify_permit2(
         return Ok(Ok(UptoVerification {
             payer,
             decoded,
-            settlement,
+            settlement: crate::upto::settle::upto_permit2_settlement_call(
+                &permit2_payload.permit2_authorization,
+                simulation_amount,
+                settlement_signature,
+            ),
         }));
     }
 
@@ -672,29 +663,55 @@ async fn verify_permit2(
     }
 
     let caller = Some(permit2_payload.permit2_authorization.witness.facilitator);
-    let funds_amount = simulation_amount;
-    let allowance = crate::verify::call_u256(
-        provider,
-        decoded.asset,
-        crate::settle::allowance(payer, PERMIT2),
-        caller,
-    )
-    .await?;
-    if allowance < funds_amount {
-        return Ok(Err(payer_rejection(
-            &ErrorCode::Permit2AllowanceRequired,
-            payer,
-        )));
-    }
-    let balance = crate::verify::call_u256(
-        provider,
-        decoded.asset,
-        crate::settle::balance_of(payer),
-        caller,
-    )
-    .await?;
-    if balance < funds_amount {
-        return Ok(Err(payer_rejection(&ErrorCode::InsufficientFunds, payer)));
+    // Complete extension data replaces the allowance, balance and
+    // nonce-bitmap reads: the mandatory `settleWithPermit` simulation covers
+    // them atomically. The extension amount binds the signed maximum because
+    // the proxy enforces `permit2612.value == permit.permitted.amount`.
+    let eip2612_permit = match decoded.eip2612.as_ref() {
+        Some(info) => {
+            let not_before = ctx.now.as_secs() + crate::verify::PROPAGATION_MARGIN_SECS;
+            match crate::gas_sponsoring::verify_extension(
+                provider,
+                info,
+                payer,
+                decoded.asset,
+                maximum,
+                not_before,
+                caller,
+            )
+            .await?
+            {
+                Ok(permit) => Some(permit),
+                Err(rejection) => return Ok(Err(rejection)),
+            }
+        }
+        None => None,
+    };
+    if eip2612_permit.is_none() {
+        let funds_amount = simulation_amount;
+        let allowance = crate::verify::call_u256(
+            provider,
+            decoded.asset,
+            crate::settle::allowance(payer, PERMIT2),
+            caller,
+        )
+        .await?;
+        if allowance < funds_amount {
+            return Ok(Err(payer_rejection(
+                &ErrorCode::Permit2AllowanceRequired,
+                payer,
+            )));
+        }
+        let balance = crate::verify::call_u256(
+            provider,
+            decoded.asset,
+            crate::settle::balance_of(payer),
+            caller,
+        )
+        .await?;
+        if balance < funds_amount {
+            return Ok(Err(payer_rejection(&ErrorCode::InsufficientFunds, payer)));
+        }
     }
 
     // The equality form is verify-time only. Settlement uses the ceiling as a
@@ -725,23 +742,38 @@ async fn verify_permit2(
         )));
     }
 
-    let word = auth.nonce >> 8;
-    let bitmap = crate::verify::call_u256(
-        provider,
-        PERMIT2,
-        crate::settle::nonce_bitmap(payer, word),
-        caller,
-    )
-    .await?;
-    let bit_index = auth.nonce & U256::from(255);
-    let bit = (bitmap >> bit_index) & U256::from(1);
-    if bit != U256::ZERO {
-        return Ok(Err(payer_rejection(
-            &ExactEvmError::Permit2InvalidNonce,
-            payer,
-        )));
+    if eip2612_permit.is_none() {
+        let word = auth.nonce >> 8;
+        let bitmap = crate::verify::call_u256(
+            provider,
+            PERMIT2,
+            crate::settle::nonce_bitmap(payer, word),
+            caller,
+        )
+        .await?;
+        let bit_index = auth.nonce & U256::from(255);
+        let bit = (bitmap >> bit_index) & U256::from(1);
+        if bit != U256::ZERO {
+            return Ok(Err(payer_rejection(
+                &ExactEvmError::Permit2InvalidNonce,
+                payer,
+            )));
+        }
     }
 
+    let settlement = match eip2612_permit {
+        Some(permit) => crate::upto::settle::upto_permit2_settle_with_permit_call(
+            permit,
+            &permit2_payload.permit2_authorization,
+            simulation_amount,
+            settlement_signature,
+        ),
+        None => crate::upto::settle::upto_permit2_settlement_call(
+            &permit2_payload.permit2_authorization,
+            simulation_amount,
+            settlement_signature,
+        ),
+    };
     let outcome = provider
         .call(&CallRequest {
             from: caller,
@@ -885,26 +917,38 @@ mod tests {
     }
 
     #[test]
-    fn gas_sponsoring_extensions_are_rejected_as_unsupported() {
-        for key in [
-            EIP2612_GAS_SPONSORING_KEY,
-            ERC20_APPROVAL_GAS_SPONSORING_KEY,
-        ] {
-            let mut request = request(valid_authorization_payload());
-            let mut extensions = r402_core::wire::Object::new();
-            extensions.insert(key.to_owned(), serde_json::json!({"info": {}}));
-            request.payment_payload.extensions = Some(r402_core::wire::Extensions(extensions));
-            let rejection = rejection_for(&request);
-            assert_eq!(
-                rejection.code(),
-                ErrorCode::InvalidPayload.as_str(),
-                "{key}"
-            );
-            assert_eq!(
-                rejection.message(),
-                Some("gas-sponsoring extensions are not supported")
-            );
-        }
+    fn erc20_gas_sponsoring_extension_data_is_ignored() {
+        // r402 never implements the erc20ApprovalGasSponsoring extension:
+        // its data neither rejects nor alters the plain permit2 path.
+        let mut request = request(valid_authorization_payload());
+        let mut extensions = r402_core::wire::Object::new();
+        extensions.insert(
+            "erc20ApprovalGasSponsoring".to_owned(),
+            serde_json::json!({"info": {"signedTransaction": "0xdeadbeef"}}),
+        );
+        request.payment_payload.extensions = Some(r402_core::wire::Extensions(extensions));
+
+        // With a sufficient allowance the payment verifies as a plain settle.
+        let provider = Arc::new(TestProvider::default());
+        provider.set_word("allowance(address,address)", U256::from(crate::upto::testutil::MAX_AMOUNT));
+        provider.set_word("balanceOf(address)", U256::from(crate::upto::testutil::MAX_AMOUNT));
+        let (facilitator, _) = make_facilitator(provider.clone());
+        let verified = verify_outcome(&facilitator, &request, NOW);
+        assert!(verified.is_ok(), "erc20 data with allowance: {verified:?}");
+        let allowance_selector = crate::settle::selector("allowance(address,address)");
+        let state = provider.state();
+        assert!(
+            state.calls.iter().any(|(_, _, selector, _)| *selector == allowance_selector),
+            "the plain path reads the allowance"
+        );
+
+        // Without an allowance the answer is the plain-path rejection, never
+        // a gas-sponsoring verdict.
+        let provider = Arc::new(TestProvider::default());
+        provider.set_word("allowance(address,address)", U256::ZERO);
+        let (facilitator, _) = make_facilitator(provider);
+        let rejection = verify_outcome(&facilitator, &request, NOW).unwrap_err();
+        assert_eq!(rejection.code(), ErrorCode::Permit2AllowanceRequired.as_str());
     }
 
     /// req: SCHEME-UPTO-EVM-110

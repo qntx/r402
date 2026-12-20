@@ -232,6 +232,10 @@ pub(crate) struct Decoded {
     pub(crate) pay_to: Address,
     pub(crate) amount: U256,
     pub(crate) payload: ExactEvmPayload,
+    /// Complete `eip2612GasSponsoring` client data, when the payload carries
+    /// it. Extraction is shape-level only; validation happens in the permit2
+    /// verification branch.
+    pub(crate) eip2612: Option<r402_extensions::eip2612_gas::Eip2612GasSponsoringInfo>,
 }
 
 pub(crate) fn decode_pure(request: &PaymentRequest, chain_id: u64) -> Result<Decoded, Rejection> {
@@ -256,12 +260,18 @@ pub(crate) fn decode_pure(request: &PaymentRequest, chain_id: u64) -> Result<Dec
             TypedData::permit2(chain_id, &payload.permit2_authorization)
         }
     };
+    let eip2612 = request
+        .payment_payload
+        .extensions
+        .as_ref()
+        .and_then(r402_extensions::eip2612_gas::extract);
     Ok(Decoded {
         typed_data,
         asset,
         pay_to,
         amount,
         payload,
+        eip2612,
     })
 }
 
@@ -373,6 +383,7 @@ async fn verify_decoded(
         )));
     }
 
+    let mut eip2612_permit: Option<crate::gas_sponsoring::Eip2612Permit> = None;
     match &decoded.payload {
         ExactEvmPayload::Eip3009(payload) => {
             let balance = call_u256(
@@ -412,55 +423,91 @@ async fn verify_decoded(
                     payer,
                 )));
             }
-            let allowance = call_u256(
-                provider,
-                decoded.asset,
-                crate::settle::allowance(payer, PERMIT2),
-                simulation_from,
-            )
-            .await?;
-            if allowance < payload.permit2_authorization.permitted.amount {
-                return Ok(Err(payer_rejection(
-                    &ErrorCode::Permit2AllowanceRequired,
+            if let Some(info) = decoded.eip2612.as_ref() {
+                // The extension carries everything the allowance, balance and
+                // nonce-bitmap reads would establish, and the mandatory
+                // `settleWithPermit` simulation below covers them atomically.
+                let not_before = ctx.now.as_secs() + PROPAGATION_MARGIN_SECS;
+                eip2612_permit = match crate::gas_sponsoring::verify_extension(
+                    provider,
+                    info,
                     payer,
-                )));
+                    decoded.asset,
+                    payload.permit2_authorization.permitted.amount,
+                    not_before,
+                    simulation_from,
+                )
+                .await?
+                {
+                    Ok(permit) => Some(permit),
+                    Err(rejection) => return Ok(Err(rejection)),
+                };
             }
-            let balance = call_u256(
-                provider,
-                decoded.asset,
-                crate::settle::balance_of(payer),
-                simulation_from,
-            )
-            .await?;
-            if balance < payload.permit2_authorization.permitted.amount {
-                return Ok(Err(payer_rejection(&ErrorCode::InsufficientFunds, payer)));
-            }
-            let auth = &payload.permit2_authorization;
-            let word = auth.nonce >> 8;
-            let bitmap = call_u256(
-                provider,
-                PERMIT2,
-                crate::settle::nonce_bitmap(payer, word),
-                simulation_from,
-            )
-            .await?;
-            let bit_index = auth.nonce & U256::from(255);
-            let bit = (bitmap >> bit_index) & U256::from(1);
-            if bit != U256::ZERO {
-                return Ok(Err(payer_rejection(
-                    &ExactEvmError::Permit2InvalidNonce,
-                    payer,
-                )));
+            if eip2612_permit.is_none() {
+                let allowance = call_u256(
+                    provider,
+                    decoded.asset,
+                    crate::settle::allowance(payer, PERMIT2),
+                    simulation_from,
+                )
+                .await?;
+                if allowance < payload.permit2_authorization.permitted.amount {
+                    return Ok(Err(payer_rejection(
+                        &ErrorCode::Permit2AllowanceRequired,
+                        payer,
+                    )));
+                }
+                let balance = call_u256(
+                    provider,
+                    decoded.asset,
+                    crate::settle::balance_of(payer),
+                    simulation_from,
+                )
+                .await?;
+                if balance < payload.permit2_authorization.permitted.amount {
+                    return Ok(Err(payer_rejection(&ErrorCode::InsufficientFunds, payer)));
+                }
+                let auth = &payload.permit2_authorization;
+                let word = auth.nonce >> 8;
+                let bitmap = call_u256(
+                    provider,
+                    PERMIT2,
+                    crate::settle::nonce_bitmap(payer, word),
+                    simulation_from,
+                )
+                .await?;
+                let bit_index = auth.nonce & U256::from(255);
+                let bit = (bitmap >> bit_index) & U256::from(1);
+                if bit != U256::ZERO {
+                    return Ok(Err(payer_rejection(
+                        &ExactEvmError::Permit2InvalidNonce,
+                        payer,
+                    )));
+                }
             }
         }
     }
 
-    let settlement = settlement_call(
-        decoded.asset,
-        &decoded.payload,
-        &classification,
-        payer_deployed,
-    );
+    let settlement = match (&decoded.payload, eip2612_permit) {
+        (ExactEvmPayload::Permit2(payload), Some(permit)) => {
+            let signature =
+                settlement_signature(&classification, payer_deployed, &payload.signature);
+            crate::settle::SettlementCall {
+                to: EXACT_PERMIT2_PROXY,
+                data: crate::settle::permit2_settle_with_permit(
+                    permit,
+                    &payload.permit2_authorization,
+                    signature,
+                ),
+            }
+        }
+        _ => settlement_call(
+            decoded.asset,
+            &decoded.payload,
+            &classification,
+            payer_deployed,
+        ),
+    };
     let outcome = provider
         .call(&CallRequest {
             from: simulation_from,

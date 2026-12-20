@@ -179,6 +179,55 @@ pub(crate) fn upto_permit2_settlement_call(
     }
 }
 
+pub(crate) const UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE: &str = "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),uint256,address,(address,address,uint256),bytes)";
+
+/// Builds the upto proxy `settleWithPermit` calldata: the EIP-2612 permit
+/// followed by the plain settle arguments for an actual charge `amount`.
+pub(crate) fn upto_permit2_settle_with_permit(
+    permit: crate::gas_sponsoring::Eip2612Permit,
+    authorization: &UptoPermit2Authorization,
+    amount: U256,
+    signature: Bytes,
+) -> Bytes {
+    crate::settle::call(
+        crate::settle::selector(UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE),
+        &(
+            (permit.value, permit.deadline, permit.r, permit.s, U256::from(permit.v)),
+            (
+                (
+                    authorization.permitted.token,
+                    authorization.permitted.amount,
+                ),
+                authorization.nonce,
+                authorization.deadline,
+            ),
+            amount,
+            authorization.from,
+            (
+                authorization.witness.to,
+                authorization.witness.facilitator,
+                authorization.witness.valid_after,
+            ),
+            signature,
+        )
+            .abi_encode_params(),
+    )
+}
+
+/// The target and calldata whose successful static call proves the
+/// `settleWithPermit` settlement.
+pub(crate) fn upto_permit2_settle_with_permit_call(
+    permit: crate::gas_sponsoring::Eip2612Permit,
+    authorization: &UptoPermit2Authorization,
+    amount: U256,
+    signature: Bytes,
+) -> SettlementCall {
+    SettlementCall {
+        to: UPTO_PERMIT2_PROXY,
+        data: upto_permit2_settle_with_permit(permit, authorization, amount, signature),
+    }
+}
+
 /// What a mined upto settlement transaction must prove.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct UptoTransferExpectation {
@@ -203,25 +252,49 @@ pub(crate) fn decode_upto_transfer_expectation(
     if target != UPTO_PERMIT2_PROXY {
         return None;
     }
-    let selector = crate::settle::selector(
+    let settle = crate::settle::selector(
         "settle(((address,uint256),uint256,uint256),uint256,address,(address,address,uint256),bytes)",
     );
-    if input.get(..4) != Some(&selector) {
-        return None;
+    if input.get(..4) == Some(&settle) {
+        let (((token, _), _, _), amount, owner, (to, facilitator, _), _): UptoSettleParams =
+            SolValue::abi_decode_params_with_config(
+                input.get(4..)?,
+                AbiDecoderConfig::new().strict(true),
+            )
+            .ok()?;
+        return Some(UptoTransferExpectation {
+            token,
+            payer: owner,
+            facilitator,
+            to,
+            amount,
+        });
     }
-    let (((token, _), _, _), amount, owner, (to, facilitator, _), _): UptoSettleParams =
-        SolValue::abi_decode_params_with_config(
-            input.get(4..)?,
-            AbiDecoderConfig::new().strict(true),
-        )
-        .ok()?;
-    Some(UptoTransferExpectation {
-        token,
-        payer: owner,
-        facilitator,
-        to,
-        amount,
-    })
+    let with_permit = crate::settle::selector(UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE);
+    if input.get(..4) == Some(&with_permit) {
+        type WithPermitParams = (
+            (U256, U256, B256, B256, U256),
+            ((Address, U256), U256, U256),
+            U256,
+            Address,
+            (Address, Address, U256),
+            Bytes,
+        );
+        let (_, ((token, _), _, _), amount, owner, (to, facilitator, _), _): WithPermitParams =
+            SolValue::abi_decode_params_with_config(
+                input.get(4..)?,
+                AbiDecoderConfig::new().strict(true),
+            )
+            .ok()?;
+        return Some(UptoTransferExpectation {
+            token,
+            payer: owner,
+            facilitator,
+            to,
+            amount,
+        });
+    }
+    None
 }
 
 fn indexed_address(log: &Log, topic: usize) -> Option<Address> {

@@ -34,7 +34,24 @@ enum SettlementFault {
 struct EvmPrepared {
     tx: SignedTx,
     valid_until: u64,
-    expiry_error: ExactEvmError,
+    expiry_error: ExpiryError,
+}
+
+/// The deadline whose expiry binds the settlement validity window: the
+/// payment's own deadline, or the extension permit's when earlier.
+#[derive(Clone, Copy, Debug)]
+enum ExpiryError {
+    Exact(ExactEvmError),
+    Eip2612(r402_extensions::eip2612_gas::Eip2612GasError),
+}
+
+impl r402_core::error::AsErrorCode for ExpiryError {
+    fn error_code(&self) -> &'static str {
+        match self {
+            Self::Exact(error) => error.error_code(),
+            Self::Eip2612(error) => error.error_code(),
+        }
+    }
 }
 
 type Permit2SettleParams = (
@@ -88,17 +105,33 @@ fn hex_address(address: Address) -> String {
     address.to_string().to_ascii_lowercase()
 }
 
-fn valid_until(payload: &ExactEvmPayload) -> (u64, ExactEvmError) {
-    match payload {
+fn valid_until(
+    payload: &ExactEvmPayload,
+    eip2612: Option<&r402_extensions::eip2612_gas::Eip2612GasSponsoringInfo>,
+) -> (u64, ExpiryError) {
+    let base = match payload {
         ExactEvmPayload::Eip3009(payload) => (
             payload.authorization.valid_before.saturating_to::<u64>(),
-            ExactEvmError::AuthorizationValidBefore,
+            ExpiryError::Exact(ExactEvmError::AuthorizationValidBefore),
         ),
         ExactEvmPayload::Permit2(payload) => (
             crate::permit2::valid_until(payload.permit2_authorization.deadline),
-            ExactEvmError::Permit2DeadlineExpired,
+            ExpiryError::Exact(ExactEvmError::Permit2DeadlineExpired),
         ),
+    };
+    // The settlement transaction carries the extension permit: once its
+    // deadline passes the approval no longer applies, so the permit deadline
+    // binds the validity window when earlier than the payment's own.
+    if let (ExactEvmPayload::Permit2(_), Some(info)) = (payload, eip2612) {
+        let permit_until = crate::gas_sponsoring::permit_valid_until(info);
+        if permit_until < base.0 {
+            return (
+                permit_until,
+                ExpiryError::Eip2612(r402_extensions::eip2612_gas::Eip2612GasError::DeadlineExpired),
+            );
+        }
     }
+    base
 }
 
 impl FacilitatorMechanism for ExactEvmFacilitator {
@@ -158,8 +191,13 @@ impl Settlement for ExactEvmFacilitator {
         request: &PaymentRequest,
     ) -> Result<r402_core::time::UnixTime, Rejection> {
         let (_, payload, _) = payload_parts(request)?;
+        let eip2612 = request
+            .payment_payload
+            .extensions
+            .as_ref()
+            .and_then(r402_extensions::eip2612_gas::extract);
         Ok(r402_core::time::UnixTime::from_secs(
-            valid_until(&payload).0,
+            valid_until(&payload, eip2612.as_ref()).0,
         ))
     }
 
@@ -226,7 +264,8 @@ impl Settlement for ExactEvmFacilitator {
                 .await?;
             let reference = TxRef::new(tx.hash().to_string())
                 .map_err(|_| Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference))?;
-            let (valid_until, expiry_error) = valid_until(&decoded.payload);
+            let (valid_until, expiry_error) =
+                valid_until(&decoded.payload, decoded.eip2612.as_ref());
             Ok(Ok(Prepare::Transaction(Prepared::new(
                 Broadcast {
                     tx: reference,
@@ -372,15 +411,30 @@ fn decode_transfer_expectation(
         }
         return None;
     }
-    let selector = crate::settle::selector(
+    let settle = crate::settle::selector(
         "settle(((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
     );
-    if input.get(..4) != Some(&selector) {
-        return None;
+    if input.get(..4) == Some(&settle) {
+        let (((token, amount), _, _), owner, (to, _), _): Permit2SettleParams =
+            SolValue::abi_decode_params(input.get(4..)?).ok()?;
+        return Some((token, owner, to, amount));
     }
-    let (((token, amount), _, _), owner, (to, _), _): Permit2SettleParams =
-        SolValue::abi_decode_params(input.get(4..)?).ok()?;
-    Some((token, owner, to, amount))
+    let with_permit = crate::settle::selector(
+        "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
+    );
+    if input.get(..4) == Some(&with_permit) {
+        type WithPermitParams = (
+            (U256, U256, B256, B256, U256),
+            ((Address, U256), U256, U256),
+            Address,
+            (Address, U256),
+            Bytes,
+        );
+        let (_, ((token, amount), _, _), owner, (to, _), _): WithPermitParams =
+            SolValue::abi_decode_params(input.get(4..)?).ok()?;
+        return Some((token, owner, to, amount));
+    }
+    None
 }
 
 #[cfg(test)]

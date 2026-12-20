@@ -145,6 +145,39 @@ pub(crate) fn permit2_settle(authorization: &Permit2Authorization, signature: By
     )
 }
 
+pub(crate) fn domain_separator() -> Bytes {
+    call(selector("DOMAIN_SEPARATOR()"), &[])
+}
+
+pub(crate) fn eip2612_nonces(owner: Address) -> Bytes {
+    call(selector("nonces(address)"), &(owner,).abi_encode_params())
+}
+
+pub(crate) fn permit2_settle_with_permit(
+    permit: crate::gas_sponsoring::Eip2612Permit,
+    authorization: &Permit2Authorization,
+    signature: Bytes,
+) -> Bytes {
+    call(
+        selector("settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)"),
+        &(
+            (permit.value, permit.deadline, permit.r, permit.s, U256::from(permit.v)),
+            (
+                (
+                    authorization.permitted.token,
+                    authorization.permitted.amount,
+                ),
+                authorization.nonce,
+                authorization.deadline,
+            ),
+            authorization.from,
+            (authorization.witness.to, authorization.witness.valid_after),
+            signature,
+        )
+            .abi_encode_params(),
+    )
+}
+
 /// The target and calldata whose successful static call proves the transfer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct SettlementCall {
