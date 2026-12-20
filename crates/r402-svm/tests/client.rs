@@ -21,6 +21,8 @@ use std::sync::{Arc, Mutex};
 
 use base64::Engine;
 use common::{Ctx, FakeProvider, devnet, requirements, unique};
+use r402_core::entropy::{Entropy, OsEntropy};
+use r402_core::error::{Fault, FaultKind};
 use r402_core::mechanism::{ClientMechanism, CreatePayloadError, PayloadContext};
 use r402_core::time::UnixTime;
 use r402_svm::client::{ClientConfig, ConfigError, ExactSvmClient};
@@ -70,6 +72,37 @@ impl Signer for CountingSigner {
     }
 }
 
+struct FixedEntropy;
+
+impl Entropy for FixedEntropy {
+    fn fill(&self, out: &mut [u8]) -> Result<(), Fault> {
+        const BYTES: [u8; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+        out.copy_from_slice(&BYTES[..out.len()]);
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+struct FailingEntropy {
+    calls: Mutex<usize>,
+}
+
+impl FailingEntropy {
+    fn calls(&self) -> usize {
+        *self.calls.lock().unwrap()
+    }
+}
+
+impl Entropy for FailingEntropy {
+    fn fill(&self, _out: &mut [u8]) -> Result<(), Fault> {
+        *self
+            .calls
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) += 1;
+        Err(Fault::bare(FaultKind::Randomness))
+    }
+}
+
 struct Fixture {
     ctx: Ctx,
     provider: Arc<FakeProvider>,
@@ -79,6 +112,10 @@ struct Fixture {
 }
 
 fn make_fixture() -> Fixture {
+    make_fixture_with_entropy(Arc::new(OsEntropy))
+}
+
+fn make_fixture_with_entropy(entropy: Arc<dyn Entropy>) -> Fixture {
     let ctx = Ctx::new();
     let provider = FakeProvider::new(LatestBlockhash {
         blockhash: ctx.hash.clone(),
@@ -91,6 +128,7 @@ fn make_fixture() -> Fixture {
     let client = ExactSvmClient::new(
         Arc::<CountingSigner>::clone(&signer),
         provider_trait,
+        entropy,
         ClientConfig::default(),
     )
     .unwrap();
@@ -196,6 +234,45 @@ async fn absent_memo_is_random_lowercase_hex_and_differs_between_payloads() {
             .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
     );
     assert_ne!(first_memo, second_memo);
+}
+
+#[tokio::test]
+async fn absent_memo_uses_the_injected_entropy_bytes() {
+    let mut fixture = make_fixture_with_entropy(Arc::new(FixedEntropy));
+    fixture.requirements.extra.as_mut().unwrap().remove("memo");
+    let payload = create(&fixture).await;
+    assert_eq!(
+        memo_data(&transaction(&payload)),
+        b"000102030405060708090a0b0c0d0e0f".to_vec()
+    );
+}
+
+#[tokio::test]
+async fn absent_memo_reports_entropy_failure() {
+    let entropy = Arc::new(FailingEntropy::default());
+    let mut fixture = make_fixture_with_entropy(Arc::<FailingEntropy>::clone(&entropy));
+    fixture.requirements.extra.as_mut().unwrap().remove("memo");
+    let error = fixture
+        .client
+        .create_payload(&fixture.requirements, &payload_context())
+        .await
+        .unwrap_err();
+    match error {
+        CreatePayloadError::Unsupported { reason } => {
+            assert_eq!(reason, "randomness unavailable");
+        }
+        CreatePayloadError::Signer(_) => panic!("entropy failure is not a signer failure"),
+    }
+    assert_eq!(entropy.calls(), 1);
+}
+
+#[tokio::test]
+async fn explicit_memo_bypasses_entropy() {
+    let entropy = Arc::new(FailingEntropy::default());
+    let fixture = make_fixture_with_entropy(Arc::<FailingEntropy>::clone(&entropy));
+    let payload = create(&fixture).await;
+    assert_eq!(memo_data(&transaction(&payload)), fixture.ctx.memo);
+    assert_eq!(entropy.calls(), 0);
 }
 
 /// req: SCHEME-EXACT-SVM-008
@@ -477,6 +554,7 @@ fn compute_unit_price_is_bounded_at_construction() {
         ExactSvmClient::new(
             Arc::clone(&signer),
             Arc::clone(&provider),
+            Arc::new(OsEntropy),
             ClientConfig {
                 compute_unit_price: 5_000_000,
             },
@@ -486,6 +564,7 @@ fn compute_unit_price_is_bounded_at_construction() {
     let error = ExactSvmClient::new(
         signer,
         provider,
+        Arc::new(OsEntropy),
         ClientConfig {
             compute_unit_price: 5_000_001,
         },

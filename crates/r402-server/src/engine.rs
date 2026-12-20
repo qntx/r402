@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use r402_core::BoxFuture;
 use r402_core::amount::Amount;
+use r402_core::entropy::Entropy;
 use r402_core::error::{AsErrorCode, ErrorCode, Fault, FaultKind};
 use r402_core::flow::{AcceptedMismatch, FlowError, PaymentFlow, check_accepted, resolve_flow};
 use r402_core::limits::MAX_ACCEPTS;
@@ -23,19 +24,6 @@ use r402_core::wire::{
 };
 
 use crate::cache::{Snapshot, SupportedCache};
-
-/// The randomness claimant keys are drawn from: 128 bits per paid request.
-///
-/// The engine has no generator of its own; the transport injects one
-/// (`r402-http`'s `runtime::SystemRandom`).
-pub trait Randomness: Send + Sync {
-    /// Sixteen bytes from a cryptographically secure source.
-    ///
-    /// # Errors
-    ///
-    /// A [`Fault`] of kind [`FaultKind::Randomness`] when the source failed.
-    fn random_128(&self) -> Result<[u8; 16], Fault>;
-}
 
 /// The facilitator access a resource server needs.
 pub trait FacilitatorPort: Send + Sync {
@@ -408,7 +396,7 @@ impl std::fmt::Debug for PreparedRoute {
 struct Inner {
     port: Arc<dyn FacilitatorPort>,
     sleeper: Arc<dyn Sleeper>,
-    randomness: Arc<dyn Randomness>,
+    entropy: Arc<dyn Entropy>,
     config: ServerConfig,
     cache: SupportedCache,
     routes: BTreeMap<String, PreparedRoute>,
@@ -435,9 +423,9 @@ impl ResourceServer {
         port: Arc<dyn FacilitatorPort>,
         clock: Arc<dyn Clock>,
         sleeper: Arc<dyn Sleeper>,
-        randomness: Arc<dyn Randomness>,
+        entropy: Arc<dyn Entropy>,
     ) -> ResourceServerBuilder {
-        ResourceServerBuilder::new(port, clock, sleeper, randomness)
+        ResourceServerBuilder::new(port, clock, sleeper, entropy)
     }
 
     /// Returns the current payment requirements of `route`.
@@ -522,7 +510,8 @@ impl ResourceServer {
     }
 
     fn claimant_key(&self) -> Result<ClaimantKey, Fault> {
-        let bytes = self.inner.randomness.random_128()?;
+        let mut bytes = [0_u8; 16];
+        self.inner.entropy.fill(&mut bytes)?;
         let mut encoded = String::with_capacity(32);
         for byte in bytes {
             encoded.push(hex_digit(byte >> 4));
@@ -754,7 +743,7 @@ pub struct ResourceServerBuilder {
     port: Arc<dyn FacilitatorPort>,
     clock: Arc<dyn Clock>,
     sleeper: Arc<dyn Sleeper>,
-    randomness: Arc<dyn Randomness>,
+    entropy: Arc<dyn Entropy>,
     config: ServerConfig,
     mechanisms: BTreeMap<Scheme, Arc<dyn ServerMechanism>>,
     duplicate_mechanism: Option<Scheme>,
@@ -775,13 +764,13 @@ impl ResourceServerBuilder {
         port: Arc<dyn FacilitatorPort>,
         clock: Arc<dyn Clock>,
         sleeper: Arc<dyn Sleeper>,
-        randomness: Arc<dyn Randomness>,
+        entropy: Arc<dyn Entropy>,
     ) -> Self {
         Self {
             port,
             clock,
             sleeper,
-            randomness,
+            entropy,
             config: ServerConfig::default(),
             mechanisms: BTreeMap::new(),
             duplicate_mechanism: None,
@@ -845,7 +834,7 @@ impl ResourceServerBuilder {
             inner: Arc::new(Inner {
                 port: self.port,
                 sleeper: self.sleeper,
-                randomness: self.randomness,
+                entropy: self.entropy,
                 config: self.config,
                 cache,
                 routes,

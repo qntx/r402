@@ -16,13 +16,13 @@ use std::time::Duration;
 use alloy_json_rpc::{ErrorPayload, Id, Request, ResponsePacket, ResponsePayload};
 use alloy_primitives::{Address, B256, Bytes, U256};
 use r402_core::BoxFuture;
+use r402_core::entropy::Entropy;
 use r402_core::error::{Fault, FaultKind};
 use r402_core::network::Network;
 use r402_core::time::Sleeper;
 use r402_transport::{Endpoint, HttpTransport, Request as TransportRequest, TransportErrorKind};
 use serde_json::{Value, json};
 
-use crate::entropy::Entropy;
 use crate::provider::{
     CallOutcome, CallRequest, FeeData, Log, Provider, Receipt, SendOutcome, SendRejection,
 };
@@ -824,7 +824,7 @@ mod tests {
     struct FixedEntropy(u64);
 
     impl Entropy for FixedEntropy {
-        fn fill(&self, out: &mut [u8]) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+        fn fill(&self, out: &mut [u8]) -> Result<(), Fault> {
             let bytes = self.0.to_be_bytes();
             for chunk in out.chunks_mut(bytes.len()) {
                 chunk.copy_from_slice(&bytes[..chunk.len()]);

@@ -11,8 +11,13 @@ authors.workspace      = true
 keywords.workspace     = true
 categories.workspace   = true
 
+[features]
+default   = []
+getrandom = ["dep:getrandom"]
+
 [dependencies]
 base64.workspace     = true
+getrandom            = { workspace = true, optional = true }
 serde.workspace      = true
 serde_json.workspace = true
 thiserror.workspace  = true

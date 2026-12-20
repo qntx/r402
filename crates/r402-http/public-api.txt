@@ -22,5 +22,4 @@ struct SettleAmount — The actual amount an authorization-flow handler chooses 
 function receipt — Decodes the settlement receipt carried by the `PAYMENT-RESPONSE` header.
 module runtime — Tokio and system-time adapters for the runtime-free engines.
 struct runtime::SystemClock — A clock backed by `SystemTime`; a pre-epoch clock reads as zero.
-struct runtime::SystemRandom — Cryptographically secure system randomness for settlement claimant keys.
 struct runtime::TokioRuntime — A task runtime backed by `tokio::spawn`.

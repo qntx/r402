@@ -61,6 +61,7 @@ fn rpc_config() -> RpcConfig {
         read_retries: 2,
         max_response_bytes: 1024 * 1024,
         sleeper: Arc::new(TokioSleeper),
+        entropy: Arc::new(r402_core::entropy::OsEntropy),
     }
 }
 
@@ -118,6 +119,7 @@ async fn actors() -> Actors {
     let client = ExactSvmClient::new(
         local_signer(&buyer),
         client_provider,
+        Arc::new(r402_core::entropy::OsEntropy),
         ClientConfig::default(),
     )
     .unwrap();

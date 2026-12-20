@@ -200,18 +200,6 @@ impl Sleeper for TimeoutSleeper {
     }
 }
 
-/// Operating-system entropy through `getrandom`'s JavaScript backend.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct WasmEntropy;
-
-#[cfg(feature = "evm")]
-impl r402_evm::entropy::Entropy for WasmEntropy {
-    fn fill(&self, out: &mut [u8]) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-        getrandom::fill(out)
-            .map_err(|error| -> Box<dyn std::error::Error + Send + Sync> { Box::new(error) })
-    }
-}
-
 /// A detached-task runtime over JavaScript's local task queue.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct LocalSpawn;
@@ -293,7 +281,7 @@ fn evm_facilitator(
                 backoff_max: Duration::from_secs(1),
                 max_response_bytes: 1024 * 1024,
                 sleeper: std::sync::Arc::new(TimeoutSleeper),
-                entropy: std::sync::Arc::new(WasmEntropy),
+                entropy: std::sync::Arc::new(r402_core::entropy::OsEntropy),
             },
         )
         .map_err(js_error)?,
@@ -355,6 +343,7 @@ fn svm_facilitator(
                 read_retries: 2,
                 max_response_bytes: 1024 * 1024,
                 sleeper: std::sync::Arc::new(TimeoutSleeper),
+                entropy: std::sync::Arc::new(r402_core::entropy::OsEntropy),
             },
         )
         .map_err(js_error)?,
@@ -530,13 +519,13 @@ fn resource_server(
         streaming: false,
     };
     let clock: std::sync::Arc<dyn r402_core::time::Clock> = std::sync::Arc::new(JsClock);
-    let randomness: std::sync::Arc<dyn r402_server::Randomness> =
-        std::sync::Arc::new(r402_http::runtime::SystemRandom);
+    let entropy: std::sync::Arc<dyn r402_core::entropy::Entropy> =
+        std::sync::Arc::new(r402_core::entropy::OsEntropy);
     let server = r402_server::ResourceServer::builder(
         std::sync::Arc::new(r402_http::InProcess(facilitator)),
         clock,
         std::sync::Arc::new(TimeoutSleeper),
-        randomness,
+        entropy,
     )
     .mechanism(mechanism)
     .route("resource", route)
@@ -661,7 +650,7 @@ pub async fn evm_client_payload(private_key: &str, required_json: &str) -> Resul
     use r402_evm::client::{ExactEvmClient, LocalSigner};
 
     let signer = LocalSigner::from_hex(private_key).map_err(js_error)?;
-    let mechanism = ExactEvmClient::new(signer, WasmEntropy);
+    let mechanism = ExactEvmClient::new(signer, r402_core::entropy::OsEntropy);
     let clock: std::sync::Arc<dyn r402_core::time::Clock> = std::sync::Arc::new(JsClock);
     let client = r402_client::Client::builder(clock)
         .mechanism(std::sync::Arc::new(mechanism))
@@ -706,12 +695,18 @@ pub async fn svm_client_payload(
                 read_retries: 2,
                 max_response_bytes: 1024 * 1024,
                 sleeper: std::sync::Arc::new(TimeoutSleeper),
+                entropy: std::sync::Arc::new(r402_core::entropy::OsEntropy),
             },
         )
         .map_err(js_error)?,
     );
-    let mechanism =
-        ExactSvmClient::new(signer, provider, ClientConfig::default()).map_err(js_error)?;
+    let mechanism = ExactSvmClient::new(
+        signer,
+        provider,
+        std::sync::Arc::new(r402_core::entropy::OsEntropy),
+        ClientConfig::default(),
+    )
+    .map_err(js_error)?;
     let clock: std::sync::Arc<dyn r402_core::time::Clock> = std::sync::Arc::new(JsClock);
     let client = r402_client::Client::builder(clock)
         .mechanism(std::sync::Arc::new(mechanism))

@@ -15,6 +15,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 
 use base64::Engine as _;
+use r402_core::entropy::Entropy;
 use r402_core::error::{Fault, FaultKind};
 use r402_core::network::Network;
 use r402_core::time::Sleeper;
@@ -42,6 +43,8 @@ pub struct RpcConfig {
     pub max_response_bytes: usize,
     /// Injected sleeper used for read backoff.
     pub sleeper: Arc<dyn Sleeper>,
+    /// Injected full-jitter entropy.
+    pub entropy: Arc<dyn Entropy>,
 }
 
 impl fmt::Debug for RpcConfig {
@@ -124,9 +127,9 @@ fn chain_identity(fault: &Fault) -> bool {
     fault.kind() == FaultKind::ChainIdentity
 }
 
-async fn read_backoff(sleeper: &dyn Sleeper, attempt: usize) {
+async fn read_backoff(sleeper: &dyn Sleeper, entropy: &dyn Entropy, attempt: usize) {
     let mut bytes = [0_u8; 4];
-    let random = if getrandom::fill(&mut bytes).is_ok() {
+    let random = if entropy.fill(&mut bytes).is_ok() {
         u32::from_be_bytes(bytes)
     } else {
         0
@@ -386,7 +389,7 @@ impl RpcClient {
             };
             last_fault = Some(error);
             if attempt < retries {
-                read_backoff(&*self.config.sleeper, attempt).await;
+                read_backoff(&*self.config.sleeper, &*self.config.entropy, attempt).await;
             }
         }
         Err(last_fault.unwrap_or_else(fault))

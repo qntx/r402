@@ -31,6 +31,7 @@ use alloy_primitives::Address as EvmAddress;
 use r402_client::{AssetKey, Budget, Client, PayError, Payment, Policy, Refusal};
 use r402_core::BoxFuture;
 use r402_core::amount::Amount;
+use r402_core::entropy::OsEntropy;
 use r402_core::error::{Fault, FaultKind};
 use r402_core::mechanism::ClientMechanism;
 use r402_core::time::UnixTime;
@@ -38,7 +39,6 @@ use r402_core::version::X402Version;
 use r402_core::wire::{Object, PaymentRequired, PaymentRequirements, ResourceInfo};
 use r402_evm::client::{ExactEvmClient, LocalSigner, Signer as EvmSigner};
 use r402_evm::eip712::TypedData;
-use r402_evm::entropy::OsEntropy;
 use r402_svm::client::{ClientConfig, ExactSvmClient};
 use r402_svm::programs::{TOKEN_PROGRAM, associated_token_address};
 use r402_svm::provider::{
@@ -220,7 +220,13 @@ fn svm_fixture() -> SvmFixture {
             last_valid_block_height: 100,
         },
     });
-    let mechanism = ExactSvmClient::new(signer, provider, ClientConfig::default()).unwrap();
+    let mechanism = ExactSvmClient::new(
+        signer,
+        provider,
+        Arc::new(OsEntropy),
+        ClientConfig::default(),
+    )
+    .unwrap();
 
     let mut extra = Object::new();
     extra.insert("feePayer".to_owned(), Value::from(fee_payer.to_string()));

@@ -8,8 +8,8 @@ registered `ServerMechanism` implementations and the facilitator's
 call, and drives the authorization and upfront payment flows through a
 small `FacilitatorPort`. Time comes from injected `Clock` and
 `Sleeper` traits, and settlement claimant keys from injected
-`Randomness`; the only runtime dependency is tokio's runtime-free
-`Notify` used for single-flight cache coordination.
+`r402_core::entropy::Entropy`; the only runtime dependency is tokio's
+runtime-free `Notify` used for single-flight cache coordination.
 
 The engine is transport-free: it does not parse HTTP, execute the
 protected resource, serialize headers, spawn background tasks, authenticate

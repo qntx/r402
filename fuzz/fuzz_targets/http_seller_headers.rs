@@ -12,6 +12,7 @@ use http::{HeaderValue, Method, Request, Response, StatusCode};
 use http_body_util::Full;
 use libfuzzer_sys::fuzz_target;
 use r402_core::BoxFuture;
+use r402_core::entropy::Entropy;
 use r402_core::error::Fault;
 use r402_core::settlement::ClaimantKey;
 use r402_core::time::{Clock, Sleeper, UnixTime};
@@ -20,7 +21,7 @@ use r402_core::wire::{
     PaymentRequest, SettleResponse, SupportedKind, SupportedResponse, VerifyResponse,
 };
 use r402_http::{LayerConfig, PaymentLayer, Routes};
-use r402_server::{FacilitatorPort, Randomness, ResourceServer, Route};
+use r402_server::{FacilitatorPort, ResourceServer, Route};
 use r402_testkit::runtime::ManualRuntime;
 use r402_testkit::time::ManualClock;
 use tower::{Layer as _, Service, ServiceExt, service_fn};
@@ -28,11 +29,12 @@ use tower::{Layer as _, Service, ServiceExt, service_fn};
 #[derive(Debug)]
 struct ImmediatePort;
 
-struct FuzzRandom;
+struct FuzzEntropy;
 
-impl Randomness for FuzzRandom {
-    fn random_128(&self) -> Result<[u8; 16], Fault> {
-        Ok([7; 16])
+impl Entropy for FuzzEntropy {
+    fn fill(&self, out: &mut [u8]) -> Result<(), Fault> {
+        out.fill(7);
+        Ok(())
     }
 }
 
@@ -118,7 +120,7 @@ fuzz_target!(|data: &[u8]| {
     let port: Arc<dyn FacilitatorPort> = Arc::new(ImmediatePort);
     let clock_trait: Arc<dyn Clock> = clock.clone();
     let sleeper_trait: Arc<dyn Sleeper> = clock.clone();
-    let server = ResourceServer::builder(port, clock_trait, sleeper_trait, Arc::new(FuzzRandom))
+    let server = ResourceServer::builder(port, clock_trait, sleeper_trait, Arc::new(FuzzEntropy))
         .mechanism(Arc::new(
             r402_testkit::fake::FakeServer::new().expect("fake server mechanism"),
         ))

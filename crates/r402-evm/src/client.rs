@@ -2,6 +2,7 @@
 
 use alloy_primitives::{Address, B256, U256};
 use r402_core::BoxFuture;
+use r402_core::entropy::Entropy;
 use r402_core::flow::PaymentFlow;
 use r402_core::mechanism::{ClientMechanism, CreatePayloadError, PayloadContext, SchemePayload};
 use r402_core::scheme::Scheme;
@@ -28,8 +29,6 @@ pub trait Signer: Send + Sync {
         typed_data: &'a TypedData,
     ) -> BoxFuture<'a, Result<[u8; 65], Box<dyn std::error::Error + Send + Sync>>>;
 }
-
-use crate::entropy::Entropy;
 
 /// The exact-EVM client mechanism.
 #[derive(Debug)]
@@ -263,13 +262,14 @@ impl Signer for LocalSigner {
 #[cfg(test)]
 mod tests {
     use futures_executor::block_on;
+    use r402_core::error::Fault;
     use r402_core::time::UnixTime;
 
     use super::*;
 
     struct FixedEntropy(u8);
     impl Entropy for FixedEntropy {
-        fn fill(&self, out: &mut [u8]) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+        fn fill(&self, out: &mut [u8]) -> Result<(), Fault> {
             out.fill(self.0);
             Ok(())
         }

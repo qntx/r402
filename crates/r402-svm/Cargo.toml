@@ -16,10 +16,10 @@ workspace = true
 
 [features]
 default     = []
-client      = ["dep:getrandom"]
+client      = ["r402-core/getrandom"]
 server      = []
 facilitator = []
-rpc         = ["dep:r402-transport", "dep:getrandom"]
+rpc         = ["dep:r402-transport", "r402-core/getrandom"]
 keypair     = ["dep:solana-keypair", "dep:zeroize"]
 
 [dependencies]
@@ -36,7 +36,6 @@ solana-message.workspace     = true
 solana-transaction.workspace = true
 wincode.workspace            = true
 
-getrandom      = { workspace = true, optional = true }
 solana-keypair = { workspace = true, optional = true }
 zeroize        = { workspace = true, optional = true }
 

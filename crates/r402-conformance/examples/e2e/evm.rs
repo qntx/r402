@@ -14,7 +14,7 @@ use zeroize::Zeroizing;
 use super::{FacilitatorRegistrations, HarnessRoute, ServerHarness, required};
 
 pub fn facilitator(_clock: Arc<dyn Clock>) -> Result<FacilitatorRegistrations, ExitCode> {
-    use r402_evm::entropy::OsEntropy;
+    use r402_core::entropy::OsEntropy;
     use r402_evm::rpc::{RpcConfig, RpcProvider};
     use r402_evm::submitter::{AccountSubmitter, FacilitatorAccount, FeePolicy, Submitter};
     use r402_evm::upto::verify::UptoEvmFacilitator;
@@ -192,8 +192,8 @@ pub fn server() -> Result<ServerHarness, ExitCode> {
 }
 
 pub fn client() -> Result<Vec<Arc<dyn ClientMechanism>>, ExitCode> {
+    use r402_core::entropy::OsEntropy;
     use r402_evm::client::{ExactEvmClient, LocalSigner};
-    use r402_evm::entropy::OsEntropy;
     use r402_evm::upto::client::UptoEvmClient;
 
     let key = Zeroizing::new(required("CLIENT_EVM_PRIVATE_KEY")?);

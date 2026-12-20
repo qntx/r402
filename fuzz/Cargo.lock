@@ -2278,6 +2278,7 @@ name = "r402-core"
 version = "1.0.0-alpha.0"
 dependencies = [
  "base64",
+ "getrandom 0.4.4",
  "serde",
  "serde_json",
  "thiserror",
@@ -2335,7 +2336,6 @@ name = "r402-http"
 version = "1.0.0-alpha.0"
 dependencies = [
  "bytes",
- "getrandom 0.4.4",
  "http",
  "http-body",
  "http-body-util",
