@@ -265,10 +265,23 @@ pub(crate) fn decode_pure(
     })
 }
 
-fn window_checks(payload: &UptoPermit2Payload, now: u64) -> Result<(), Rejection> {
+fn window_checks(
+    payload: &UptoPermit2Payload,
+    now: u64,
+    settle_margin: bool,
+) -> Result<(), Rejection> {
     let now = U256::from(now);
     let auth = &payload.permit2_authorization;
-    if auth.deadline < now {
+    // `/verify` answers the specification window (`validAfter <= now <=
+    // deadline`, scheme_upto_evm.md:439 at pin b2028c6a). Settle-time
+    // verification of a charge that sends a transaction additionally refuses
+    // inside the propagation margin, as exact verification does (ruling U5).
+    let margin = if settle_margin {
+        U256::from(crate::verify::PROPAGATION_MARGIN_SECS)
+    } else {
+        U256::ZERO
+    };
+    if auth.deadline < now + margin {
         return Err(Rejection::new(&ExactEvmError::Permit2DeadlineExpired));
     }
     if auth.witness.valid_after > now {
@@ -294,7 +307,11 @@ async fn verify_decoded(
     }
 }
 
-fn eip3009_window_checks(payload: &UptoEip3009Payload, now: u64) -> Result<(), Rejection> {
+fn eip3009_window_checks(
+    payload: &UptoEip3009Payload,
+    now: u64,
+    settle_margin: bool,
+) -> Result<(), Rejection> {
     let now = U256::from(now);
     let auth = &payload.authorization;
     // Both ERC-3009 bounds are exclusive: the token rejects
@@ -304,7 +321,16 @@ fn eip3009_window_checks(payload: &UptoEip3009Payload, now: u64) -> Result<(), R
     if auth.valid_after >= now {
         return Err(Rejection::new(&ExactEvmError::AuthorizationValidAfter));
     }
-    if auth.valid_before <= now {
+    // `/verify` answers the specification window (`validAfter < now <
+    // validBefore`, scheme_upto_evm.md:188 at pin b2028c6a). Settle-time
+    // verification of a charge that sends a transaction additionally refuses
+    // inside the propagation margin, as exact verification does (ruling U5).
+    let expired = if settle_margin {
+        auth.valid_before < now + U256::from(crate::verify::PROPAGATION_MARGIN_SECS)
+    } else {
+        auth.valid_before <= now
+    };
+    if expired {
         return Err(Rejection::new(&ExactEvmError::AuthorizationValidBefore));
     }
     Ok(())
@@ -465,7 +491,8 @@ async fn verify_eip3009(
     }
 
     // Step 6: exclusive time bounds and the unused-authorization state.
-    if let Err(rejection) = eip3009_window_checks(&payload, ctx.now.as_secs()) {
+    let settle_margin = phase == UptoVerifyPhase::Settle && decoded.amount != U256::ZERO;
+    if let Err(rejection) = eip3009_window_checks(&payload, ctx.now.as_secs(), settle_margin) {
         return Ok(Err(rejection.with_payer(payer.to_string())));
     }
     if provider.code(decoded.asset).await?.is_empty() {
@@ -687,7 +714,8 @@ async fn verify_permit2(
         }
         _ => {}
     }
-    if let Err(rejection) = window_checks(&permit2_payload, ctx.now.as_secs()) {
+    let settle_margin = phase == UptoVerifyPhase::Settle && decoded.amount != U256::ZERO;
+    if let Err(rejection) = window_checks(&permit2_payload, ctx.now.as_secs(), settle_margin) {
         return Ok(Err(rejection.with_payer(payer.to_string())));
     }
     if permit2_payload.permit2_authorization.permitted.token != decoded.asset {
