@@ -20,7 +20,7 @@ r402-core.workspace  = true
 serde_json.workspace = true
 
 [dev-dependencies]
-serde.workspace = true
+serde.workspace    = true
 proptest.workspace = true
 
 [lints]

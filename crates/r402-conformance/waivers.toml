@@ -664,4 +664,3 @@ decided = "2026-12-21"
 id      = "EXT-ERC20GAS-024"
 reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
 decided = "2026-12-21"
-
