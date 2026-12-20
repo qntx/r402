@@ -3,7 +3,9 @@
 //! This is the only randomness seam in the workspace: core itself draws no
 //! randomness. Engines and mechanism clients receive an [`Entropy`] implementation
 //! from their embedder so production uses operating-system randomness and tests
-//! can use fixed bytes or failures.
+//! can use fixed bytes or failures. When `OsEntropy` is built for
+//! `wasm32-unknown-unknown`, the final binary selects `getrandom`'s backend
+//! (for example its `wasm_js` feature); core never selects one.
 
 use crate::error::Fault;
 #[cfg(feature = "getrandom")]

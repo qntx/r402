@@ -17,7 +17,7 @@ getrandom = ["dep:getrandom"]
 
 [dependencies]
 base64.workspace     = true
-getrandom            = { workspace = true, optional = true, features = ["wasm_js"] }
+getrandom            = { workspace = true, optional = true }
 serde.workspace      = true
 serde_json.workspace = true
 thiserror.workspace  = true

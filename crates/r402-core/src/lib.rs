@@ -16,7 +16,9 @@
 //! arrives through [`time::Clock`] and [`time::Sleeper`], randomness through
 //! [`entropy::Entropy`], tasks are spawned through [`settle::Spawn`], and the
 //! crate builds for `wasm32-unknown-unknown`. The optional `getrandom`
-//! feature provides `entropy::OsEntropy`. Protocol version 1 is not
+//! feature provides `entropy::OsEntropy`; on `wasm32-unknown-unknown` the
+//! final binary selects `getrandom`'s backend (for example its `wasm_js`
+//! feature), and core never selects one. Protocol version 1 is not
 //! implemented.
 //!
 //! Decoding a `PAYMENT-RESPONSE` header value:
