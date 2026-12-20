@@ -68,6 +68,7 @@ impl ClientMechanism for Nonce {
         let payload = json!({"nonce": "n1", "validBefore": valid_before.to_string()});
         Box::pin(std::future::ready(Ok(SchemePayload {
             payload: serde_json::from_value(payload).unwrap(),
+            extensions: None,
         })))
     }
 }

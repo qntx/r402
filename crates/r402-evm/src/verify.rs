@@ -284,6 +284,7 @@ pub(crate) fn payer_rejection(
 
 #[allow(
     clippy::too_many_lines,
+    clippy::cognitive_complexity,
     reason = "the mandated verification order is kept linear and auditable in one function"
 )]
 async fn verify_decoded(
@@ -490,14 +491,14 @@ async fn verify_decoded(
 
     let settlement = match (&decoded.payload, eip2612_permit) {
         (ExactEvmPayload::Permit2(payload), Some(permit)) => {
-            let signature =
+            let settle_signature =
                 settlement_signature(&classification, payer_deployed, &payload.signature);
             crate::settle::SettlementCall {
                 to: EXACT_PERMIT2_PROXY,
                 data: crate::settle::permit2_settle_with_permit(
                     permit,
                     &payload.permit2_authorization,
-                    signature,
+                    settle_signature,
                 ),
             }
         }

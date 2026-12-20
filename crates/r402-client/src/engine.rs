@@ -559,11 +559,11 @@ fn merged_extensions(
     server: Option<&r402_core::wire::Extensions>,
     overlay: Option<r402_core::wire::Extensions>,
 ) -> Option<r402_core::wire::Extensions> {
-    match overlay {
-        Some(overlay) => {
+    overlay.map_or_else(
+        || server.cloned(),
+        |overlay| {
             let server = server.cloned().unwrap_or_default();
             Some(r402_core::extension::merge(&server, &overlay, &[]))
-        }
-        None => server.cloned(),
-    }
+        },
+    )
 }

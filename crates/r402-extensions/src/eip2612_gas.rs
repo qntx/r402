@@ -393,12 +393,14 @@ mod tests {
 
     #[test]
     fn format_rejections() {
+        type Mutator = Box<dyn Fn(&mut Eip2612GasSponsoringInfo)>;
+
         let base = extract(&full_extensions()).expect("extract");
-        let cases: Vec<Box<dyn Fn(&mut Eip2612GasSponsoringInfo)>> = vec![
+        let cases: Vec<Mutator> = vec![
             Box::new(|i| i.from = "0x1111".into()),
             Box::new(|i| i.from = "1111111111111111111111111111111111111111".into()),
             Box::new(|i| i.asset = "0xzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz".into()),
-            Box::new(|i| i.spender = "".into()),
+            Box::new(|i| i.spender = String::new()),
             Box::new(|i| i.amount = "0x10".into()),
             Box::new(|i| i.amount = "10a0".into()),
             Box::new(|i| i.nonce = "-1".into()),
@@ -577,7 +579,7 @@ mod tests {
     #[test]
     fn extension_trait_key() {
         assert_eq!(Eip2612GasSponsoring.key(), EIP2612_GAS_SPONSORING_KEY);
-        assert!(Eip2612GasSponsoring.additive_fields().is_empty());
+        assert_eq!(Eip2612GasSponsoring.additive_fields(), Vec::<&str>::new());
     }
 
     #[test]
@@ -605,32 +607,41 @@ mod tests {
             .clone(),
         );
         let merged = merge(&server, &client, &[&Eip2612GasSponsoring]);
-        let info = &merged.0[EIP2612_GAS_SPONSORING_KEY]["info"];
+        let info = merged
+            .0
+            .get(EIP2612_GAS_SPONSORING_KEY)
+            .and_then(|entry| entry.get("info"))
+            .expect("merged info");
+        let declaration = declaration();
+        let declared = declaration
+            .get("info")
+            .and_then(|entry| entry.get("description"))
+            .and_then(Value::as_str);
         // Client adds the missing field; the server leaf wins the collision.
-        assert_eq!(info["from"], FROM);
-        assert_eq!(info["version"], "1");
-        assert_eq!(info["description"], declaration()["info"]["description"]);
+        assert_eq!(info.get("from").and_then(Value::as_str), Some(FROM));
+        assert_eq!(info.get("version").and_then(Value::as_str), Some("1"));
+        assert_eq!(info.get("description").and_then(Value::as_str), declared);
     }
     mod proptest_arbitrary_json {
         use proptest::prelude::*;
 
         use super::*;
 
-        fn arb_json() -> impl Strategy<Value = serde_json::Value> {
+        fn arb_json() -> impl Strategy<Value = Value> {
             let leaf = prop_oneof![
-                Just(serde_json::Value::Null),
-                any::<bool>().prop_map(serde_json::Value::from),
-                any::<i64>().prop_map(serde_json::Value::from),
+                Just(Value::Null),
+                any::<bool>().prop_map(Value::from),
+                any::<i64>().prop_map(Value::from),
                 any::<f64>()
                     .prop_filter("finite", |f| f.is_finite())
-                    .prop_map(|f| serde_json::json!(f)),
-                ".*".prop_map(serde_json::Value::from),
+                    .prop_map(|f| json!(f)),
+                ".*".prop_map(Value::from),
             ];
             leaf.prop_recursive(4, 32, 8, |inner| {
                 prop_oneof![
-                    prop::collection::vec(inner.clone(), 0..6).prop_map(serde_json::Value::from),
+                    prop::collection::vec(inner.clone(), 0..6).prop_map(Value::from),
                     prop::collection::btree_map(".*", inner, 0..6)
-                        .prop_map(|map| { serde_json::Value::Object(map.into_iter().collect()) }),
+                        .prop_map(|map| { Value::Object(map.into_iter().collect()) }),
                 ]
             })
         }
@@ -647,10 +658,10 @@ mod tests {
                 let mut outer = serde_json::Map::new();
                 outer.insert(
                     "eip2612GasSponsoring".to_owned(),
-                    serde_json::json!({"info": value}),
+                    json!({"info": value}),
                 );
                 if !key.is_empty() {
-                    outer.insert(key, serde_json::json!({"info": "noise"}));
+                    outer.insert(key, json!({"info": "noise"}));
                 }
                 let extensions = Extensions(outer);
                 if let Some(info) = extract(&extensions) {
@@ -658,7 +669,7 @@ mod tests {
                     // was found with its expected string shape. Running the
                     // validator on whatever was found must be total — a
                     // verdict, never a panic.
-                    let _ = validate_format(&info);
+                    let _verdict = validate_format(&info);
                 }
             }
         }

@@ -486,7 +486,7 @@ mod tests {
             let info = serde_json::json!({
                 "from": PAYER.to_string(),
                 "asset": ASSET.to_string(),
-                "spender": crate::networks::PERMIT2.to_string(),
+                "spender": PERMIT2.to_string(),
                 "amount": "10000",
                 "nonce": "0",
                 "deadline": deadline.to_string(),
@@ -496,10 +496,7 @@ mod tests {
             let mut entry = serde_json::Map::new();
             entry.insert("info".to_owned(), info);
             let mut outer = serde_json::Map::new();
-            outer.insert(
-                "eip2612GasSponsoring".to_owned(),
-                serde_json::Value::Object(entry),
-            );
+            outer.insert("eip2612GasSponsoring".to_owned(), Value::Object(entry));
             r402_core::wire::Extensions(outer)
         };
         let mut earlier = request(payload());

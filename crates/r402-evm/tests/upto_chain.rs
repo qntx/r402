@@ -819,10 +819,6 @@ fn assert_transfer_event(
     assert!(found, "expected Transfer event in {receipt}");
 }
 
-fn assert_settled_event(receipt: &Value) {
-    assert_completion_event(receipt, keccak256(b"Settled()"));
-}
-
 fn assert_completion_event(receipt: &Value, topic: B256) {
     let found = receipt
         .get("logs")
@@ -2270,7 +2266,7 @@ fn upto_eip3009_two_account_pool_sends_each_settlement_from_the_committed_accoun
 const GASLESS_KEY: [u8; 32] = [88_u8; 32];
 
 fn server_declaration() -> r402_core::wire::Extensions {
-    let mut outer = r402_core::wire::Object::new();
+    let mut outer = Object::new();
     outer.insert(
         "eip2612GasSponsoring".to_owned(),
         r402_extensions::eip2612_gas::declaration(),
@@ -2409,11 +2405,11 @@ fn upto_permit2_eip2612_wrong_signer_rejected_despite_allowance() {
             "amount": MAXIMUM.to_string(),
             "nonce": "0",
             "deadline": deadline.to_string(),
-            "signature": format!("0x{}", alloy_primitives::hex::encode(&signature)),
+            "signature": format!("0x{}", alloy_primitives::hex::encode(signature)),
             "version": "1"
         });
         let server = server_declaration();
-        let mut overlay = r402_core::wire::Object::new();
+        let mut overlay = Object::new();
         overlay.insert(
             "eip2612GasSponsoring".to_owned(),
             serde_json::json!({"info": info}),

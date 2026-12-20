@@ -210,11 +210,10 @@ impl<S: Signer, E: Entropy> ClientMechanism for ExactEvmClient<S, E> {
                     })
                 }
             };
-            let mut extensions = None;
-            if let (ExactEvmPayload::Permit2(_), Some(provider)) =
+            let extensions = if let (ExactEvmPayload::Permit2(_), Some(provider)) =
                 (&payload, self.gas_sponsoring.as_ref())
             {
-                extensions = crate::client_sponsoring::eip2612_overlay(
+                crate::client_sponsoring::eip2612_overlay(
                     &self.signer,
                     provider.as_ref(),
                     ctx.extensions,
@@ -225,8 +224,10 @@ impl<S: Signer, E: Entropy> ClientMechanism for ExactEvmClient<S, E> {
                     amount,
                     valid_before,
                 )
-                .await;
-            }
+                .await
+            } else {
+                None
+            };
             Ok(SchemePayload {
                 payload: payload.to_object(),
                 extensions,
@@ -545,7 +546,7 @@ mod tests {
             fn call<'a>(
                 &'a self,
                 request: &'a CallRequest,
-            ) -> r402_core::BoxFuture<'a, Result<CallOutcome, Fault>> {
+            ) -> BoxFuture<'a, Result<CallOutcome, Fault>> {
                 let selector: &[u8] = request.data.get(..4).unwrap_or(&[]);
                 let key: [u8; 4] = selector.try_into().unwrap_or([0; 4]);
                 let word = self
@@ -559,31 +560,31 @@ mod tests {
                 Box::pin(std::future::ready(Ok(CallOutcome::Success(bytes))))
             }
 
-            fn code(&self, _: Address) -> r402_core::BoxFuture<'_, Result<Bytes, Fault>> {
+            fn code(&self, _: Address) -> BoxFuture<'_, Result<Bytes, Fault>> {
                 Box::pin(std::future::ready(Ok(Bytes::from(vec![1_u8]))))
             }
 
             fn estimate_gas<'a>(
                 &'a self,
                 _: &'a CallRequest,
-            ) -> r402_core::BoxFuture<'a, Result<Result<u64, Bytes>, Fault>> {
+            ) -> BoxFuture<'a, Result<Result<u64, Bytes>, Fault>> {
                 Box::pin(std::future::ready(Ok(Ok(1))))
             }
 
-            fn fees(&self) -> r402_core::BoxFuture<'_, Result<crate::provider::FeeData, Fault>> {
+            fn fees(&self) -> BoxFuture<'_, Result<crate::provider::FeeData, Fault>> {
                 Box::pin(std::future::ready(Err(Fault::bare(
                     r402_core::error::FaultKind::Network,
                 ))))
             }
 
-            fn nonce(&self, _: Address, _: bool) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+            fn nonce(&self, _: Address, _: bool) -> BoxFuture<'_, Result<u64, Fault>> {
                 Box::pin(std::future::ready(Ok(0)))
             }
 
             fn send_raw<'a>(
                 &'a self,
                 _: &'a Bytes,
-            ) -> r402_core::BoxFuture<'a, Result<crate::provider::SendOutcome, Fault>> {
+            ) -> BoxFuture<'a, Result<crate::provider::SendOutcome, Fault>> {
                 Box::pin(std::future::ready(Ok(
                     crate::provider::SendOutcome::Accepted,
                 )))
@@ -591,28 +592,27 @@ mod tests {
 
             fn transaction_input(
                 &self,
-                _: alloy_primitives::B256,
-            ) -> r402_core::BoxFuture<'_, Result<Option<(Address, Bytes)>, Fault>> {
+                _: B256,
+            ) -> BoxFuture<'_, Result<Option<(Address, Bytes)>, Fault>> {
                 Box::pin(std::future::ready(Ok(None)))
             }
 
             fn receipt(
                 &self,
-                _: alloy_primitives::B256,
-            ) -> r402_core::BoxFuture<'_, Result<Option<crate::provider::Receipt>, Fault>>
-            {
+                _: B256,
+            ) -> BoxFuture<'_, Result<Option<crate::provider::Receipt>, Fault>> {
                 Box::pin(std::future::ready(Ok(None)))
             }
 
-            fn block_number(&self) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+            fn block_number(&self) -> BoxFuture<'_, Result<u64, Fault>> {
                 Box::pin(std::future::ready(Ok(0)))
             }
 
-            fn chain_id(&self) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+            fn chain_id(&self) -> BoxFuture<'_, Result<u64, Fault>> {
                 Box::pin(std::future::ready(Ok(84532)))
             }
 
-            fn balance(&self, _: Address) -> r402_core::BoxFuture<'_, Result<U256, Fault>> {
+            fn balance(&self, _: Address) -> BoxFuture<'_, Result<U256, Fault>> {
                 Box::pin(std::future::ready(Ok(U256::ZERO)))
             }
         }
@@ -635,9 +635,7 @@ mod tests {
             )))
         }
 
-        fn extension_info(
-            payload: &r402_core::wire::Extensions,
-        ) -> &serde_json::Map<String, serde_json::Value> {
+        fn extension_info(payload: &Extensions) -> &serde_json::Map<String, serde_json::Value> {
             payload
                 .0
                 .get("eip2612GasSponsoring")
@@ -702,7 +700,7 @@ mod tests {
                 nonce: U256::from(5_u64),
                 deadline: U256::from(deadline),
             };
-            let typed = crate::eip712::TypedData::eip2612_permit(
+            let typed = TypedData::eip2612_permit(
                 "USDC".to_owned(),
                 "2".to_owned(),
                 84532,

@@ -185,9 +185,9 @@ impl<S: Signer, E: Entropy> ClientMechanism for UptoEvmClient<S, E> {
                     return Err(unsupported("upto asset transfer method is unknown"));
                 }
             };
-            let mut extensions = None;
-            if permit2_method && let Some(provider) = self.gas_sponsoring.as_ref() {
-                extensions = crate::client_sponsoring::eip2612_overlay(
+            let extensions = if permit2_method && let Some(provider) = self.gas_sponsoring.as_ref()
+            {
+                crate::client_sponsoring::eip2612_overlay(
                     &self.signer,
                     provider.as_ref(),
                     ctx.extensions,
@@ -198,8 +198,10 @@ impl<S: Signer, E: Entropy> ClientMechanism for UptoEvmClient<S, E> {
                     amount,
                     U256::from(valid_before),
                 )
-                .await;
-            }
+                .await
+            } else {
+                None
+            };
             Ok(SchemePayload {
                 payload,
                 extensions,
@@ -540,7 +542,7 @@ mod tests {
             fn call<'a>(
                 &'a self,
                 request: &'a CallRequest,
-            ) -> r402_core::BoxFuture<'a, Result<CallOutcome, Fault>> {
+            ) -> BoxFuture<'a, Result<CallOutcome, Fault>> {
                 let selector: &[u8] = request.data.get(..4).unwrap_or(&[]);
                 let key: [u8; 4] = selector.try_into().unwrap_or([0; 4]);
                 let word = self
@@ -554,31 +556,31 @@ mod tests {
                 Box::pin(std::future::ready(Ok(CallOutcome::Success(bytes))))
             }
 
-            fn code(&self, _: Address) -> r402_core::BoxFuture<'_, Result<Bytes, Fault>> {
+            fn code(&self, _: Address) -> BoxFuture<'_, Result<Bytes, Fault>> {
                 Box::pin(std::future::ready(Ok(Bytes::from(vec![1_u8]))))
             }
 
             fn estimate_gas<'a>(
                 &'a self,
                 _: &'a CallRequest,
-            ) -> r402_core::BoxFuture<'a, Result<Result<u64, Bytes>, Fault>> {
+            ) -> BoxFuture<'a, Result<Result<u64, Bytes>, Fault>> {
                 Box::pin(std::future::ready(Ok(Ok(1))))
             }
 
-            fn fees(&self) -> r402_core::BoxFuture<'_, Result<crate::provider::FeeData, Fault>> {
+            fn fees(&self) -> BoxFuture<'_, Result<crate::provider::FeeData, Fault>> {
                 Box::pin(std::future::ready(Err(Fault::bare(
                     r402_core::error::FaultKind::Network,
                 ))))
             }
 
-            fn nonce(&self, _: Address, _: bool) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+            fn nonce(&self, _: Address, _: bool) -> BoxFuture<'_, Result<u64, Fault>> {
                 Box::pin(std::future::ready(Ok(0)))
             }
 
             fn send_raw<'a>(
                 &'a self,
                 _: &'a Bytes,
-            ) -> r402_core::BoxFuture<'a, Result<crate::provider::SendOutcome, Fault>> {
+            ) -> BoxFuture<'a, Result<crate::provider::SendOutcome, Fault>> {
                 Box::pin(std::future::ready(Ok(
                     crate::provider::SendOutcome::Accepted,
                 )))
@@ -586,28 +588,27 @@ mod tests {
 
             fn transaction_input(
                 &self,
-                _: alloy_primitives::B256,
-            ) -> r402_core::BoxFuture<'_, Result<Option<(Address, Bytes)>, Fault>> {
+                _: B256,
+            ) -> BoxFuture<'_, Result<Option<(Address, Bytes)>, Fault>> {
                 Box::pin(std::future::ready(Ok(None)))
             }
 
             fn receipt(
                 &self,
-                _: alloy_primitives::B256,
-            ) -> r402_core::BoxFuture<'_, Result<Option<crate::provider::Receipt>, Fault>>
-            {
+                _: B256,
+            ) -> BoxFuture<'_, Result<Option<crate::provider::Receipt>, Fault>> {
                 Box::pin(std::future::ready(Ok(None)))
             }
 
-            fn block_number(&self) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+            fn block_number(&self) -> BoxFuture<'_, Result<u64, Fault>> {
                 Box::pin(std::future::ready(Ok(0)))
             }
 
-            fn chain_id(&self) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+            fn chain_id(&self) -> BoxFuture<'_, Result<u64, Fault>> {
                 Box::pin(std::future::ready(Ok(84532)))
             }
 
-            fn balance(&self, _: Address) -> r402_core::BoxFuture<'_, Result<U256, Fault>> {
+            fn balance(&self, _: Address) -> BoxFuture<'_, Result<U256, Fault>> {
                 Box::pin(std::future::ready(Ok(U256::ZERO)))
             }
         }

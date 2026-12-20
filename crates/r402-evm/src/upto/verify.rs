@@ -1788,7 +1788,7 @@ mod tests {
         serde_json::json!({
             "from": PAYER.to_string(),
             "asset": ASSET.to_string(),
-            "spender": crate::networks::PERMIT2.to_string(),
+            "spender": PERMIT2.to_string(),
             "amount": crate::upto::testutil::MAX_AMOUNT.to_string(),
             "nonce": "0",
             "deadline": deadline.to_string(),

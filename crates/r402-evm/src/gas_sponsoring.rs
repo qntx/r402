@@ -3,7 +3,7 @@
 //!
 //! When a permit2 payload carries complete `eip2612GasSponsoring` extension
 //! data, verification validates the permit piecewise — wire format, field
-//! binding, the asset's IERC20Permit surface and the signature recovery —
+//! binding, the asset's `IERC20Permit` surface and the signature recovery —
 //! before simulating the proxy's `settleWithPermit`. The piecewise checks
 //! are required because the proxy tolerates a failed permit: a payer whose
 //! allowance already exists would settle even with a bogus permit, so the
@@ -105,7 +105,7 @@ pub(crate) fn validate_pure(
 
 /// Reads the asset's `DOMAIN_SEPARATOR()` and `nonces(owner)` in one
 /// Multicall3 `aggregate3` roundtrip. Either call failing or returning other
-/// than one 32-byte word proves the asset does not implement IERC20Permit.
+/// than one 32-byte word proves the asset does not implement `IERC20Permit`.
 async fn read_permit_surface(
     provider: &dyn Provider,
     asset: Address,
@@ -167,7 +167,7 @@ pub(crate) fn permit_digest(
 /// and returns the permit ready for `settleWithPermit` encoding.
 ///
 /// The order is the specification's: format and field binding first, then
-/// the asset's IERC20Permit surface, then the signature recovery. The
+/// the asset's `IERC20Permit` surface, then the signature recovery. The
 /// low-s canonicalness alloy enforces is part of the recovery step. Nothing
 /// here simulates; the caller simulates `settleWithPermit` afterwards.
 pub(crate) async fn verify_extension(
@@ -183,9 +183,8 @@ pub(crate) async fn verify_extension(
         Ok(parts) => parts,
         Err(rejection) => return Ok(Err(rejection)),
     };
-    let domain_separator = match read_permit_surface(provider, asset, payer, caller).await? {
-        Ok(domain_separator) => domain_separator,
-        Err(()) => return Ok(Err(not_implementing(payer))),
+    let Ok(domain_separator) = read_permit_surface(provider, asset, payer, caller).await? else {
+        return Ok(Err(not_implementing(payer)));
     };
     let digest = permit_digest(
         &domain_separator,

@@ -1157,7 +1157,7 @@ mod tests {
             let info = serde_json::json!({
                 "from": PAYER.to_string(),
                 "asset": ASSET.to_string(),
-                "spender": crate::networks::PERMIT2.to_string(),
+                "spender": PERMIT2.to_string(),
                 "amount": "10000",
                 "nonce": "0",
                 "deadline": deadline.to_string(),
@@ -1260,8 +1260,8 @@ mod tests {
                 let token = Address::from([token_byte; 20]);
                 let payer = Address::from([payer_byte; 20]);
                 let to = Address::from([9_u8; 20]);
-                let authorization = crate::wire::Permit2Authorization {
-                    permitted: crate::wire::TokenPermissions {
+                let authorization = Permit2Authorization {
+                    permitted: TokenPermissions {
                         token,
                         amount: U256::from(amount),
                     },
@@ -1269,7 +1269,7 @@ mod tests {
                     spender: crate::networks::EXACT_PERMIT2_PROXY,
                     nonce: U256::from(nonce),
                     deadline: U256::from(1000_u64),
-                    witness: crate::wire::Permit2Witness {
+                    witness: Permit2Witness {
                         to,
                         valid_after: U256::from(10_u64),
                     },

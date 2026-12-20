@@ -2211,7 +2211,7 @@ fn gasless_signer() -> LocalSigner {
 }
 
 fn server_declaration() -> r402_core::wire::Extensions {
-    let mut outer = r402_core::wire::Object::new();
+    let mut outer = Object::new();
     outer.insert(
         "eip2612GasSponsoring".to_owned(),
         r402_extensions::eip2612_gas::declaration(),
@@ -2356,11 +2356,11 @@ fn permit2_eip2612_wrong_signer_rejected_despite_allowance() {
             "amount": amount.to_string(),
             "nonce": "0",
             "deadline": deadline.to_string(),
-            "signature": format!("0x{}", alloy_primitives::hex::encode(&signature)),
+            "signature": format!("0x{}", alloy_primitives::hex::encode(signature)),
             "version": "1"
         });
         let server = server_declaration();
-        let mut overlay = r402_core::wire::Object::new();
+        let mut overlay = Object::new();
         overlay.insert(
             "eip2612GasSponsoring".to_owned(),
             serde_json::json!({"info": info}),
@@ -2378,7 +2378,7 @@ fn permit2_eip2612_wrong_signer_rejected_despite_allowance() {
     });
 }
 
-/// A token without the IERC20Permit surface is rejected before simulation.
+/// A token without the `IERC20Permit` surface is rejected before simulation.
 /// req: EXT-EIP2612GAS-003
 #[test]
 fn permit2_eip2612_non_permit_asset_rejected() {
@@ -2415,11 +2415,11 @@ fn permit2_eip2612_non_permit_asset_rejected() {
             "amount": amount.to_string(),
             "nonce": "0",
             "deadline": deadline.to_string(),
-            "signature": format!("0x{}", alloy_primitives::hex::encode(&signature)),
+            "signature": format!("0x{}", alloy_primitives::hex::encode(signature)),
             "version": "1"
         });
         let server = server_declaration();
-        let mut overlay = r402_core::wire::Object::new();
+        let mut overlay = Object::new();
         overlay.insert(
             "eip2612GasSponsoring".to_owned(),
             serde_json::json!({"info": info}),
@@ -2456,7 +2456,7 @@ fn permit2_erc20_extension_data_ignored_and_plain_settle_succeeds() {
         let requirements = permit2_requirements(&harness.network, token, 10_000);
         let signer = LocalSigner::from_hex(FACILITATOR_KEY).unwrap();
         let payload = permit2_payload(&signer, payer, &requirements, 33, harness.clock.now()).await;
-        let mut outer = r402_core::wire::Object::new();
+        let mut outer = Object::new();
         outer.insert(
             "erc20ApprovalGasSponsoring".to_owned(),
             serde_json::json!({"info": {"signedTransaction": "0xdeadbeef"}}),

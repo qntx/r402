@@ -502,7 +502,7 @@ mod tests {
         #[test]
         fn decode_never_panics(data in proptest::collection::vec(proptest::num::u8::ANY, 0..600)) {
             let _ = decode_upto_transfer_expectation(
-                crate::networks::UPTO_PERMIT2_PROXY,
+                UPTO_PERMIT2_PROXY,
                 &Bytes::from(data),
             );
         }
@@ -527,7 +527,7 @@ mod tests {
                     amount: U256::from(maximum),
                 },
                 from: payer,
-                spender: crate::networks::UPTO_PERMIT2_PROXY,
+                spender: UPTO_PERMIT2_PROXY,
                 nonce: U256::from(nonce),
                 deadline: U256::from(1000_u64),
                 witness: crate::wire::UptoPermit2Witness {
@@ -550,7 +550,7 @@ mod tests {
                 Bytes::from(vec![3_u8; 65]),
             );
             let expectation = decode_upto_transfer_expectation(
-                crate::networks::UPTO_PERMIT2_PROXY,
+                UPTO_PERMIT2_PROXY,
                 &data,
             )
             .expect("self-encoded calldata decodes");
