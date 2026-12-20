@@ -1881,7 +1881,7 @@
   "id": "TS-0079",
   "file": "sdk-tests-ts.json",
   "kind": "excluded",
-  "reason": "gas-sponsoring extension code `eip2612_spender_not_permit2`; extensions are replayed by r402-extensions (stage 3)"
+  "reason": "gas-sponsoring extension code `eip2612_spender_not_permit2`; extension outcomes are covered by the requirement-linked r402-evm extension tests rather than upstream SDK fixtures"
  },
  {
   "id": "TS-0080",

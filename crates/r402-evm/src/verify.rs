@@ -1857,7 +1857,7 @@ mod tests {
         assert_eq!(code(&err), ErrorCode::Permit2AllowanceRequired.as_str());
     }
 
-    /// req: EXT-EIP2612GAS-002
+    /// req: EXT-EIP2612GAS-002, EXT-EIP2612GAS-005
     #[test]
     fn extension_field_mismatches_reject_in_order() {
         let cases: Vec<(serde_json::Value, &str)> = {

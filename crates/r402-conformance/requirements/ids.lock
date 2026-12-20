@@ -1900,6 +1900,396 @@
    }
   },
   {
+   "id": "EXT-EIP2612GAS-001",
+   "quote_sha256": "05fe1c9c47d91a686161046448c6bb73aaa0223e5d09ee9f1f08a8025a20447f",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-EIP2612GAS-001",
+   "source": {
+    "file": "specs/extensions/eip2612_gas_sponsoring.md",
+    "lines": [
+     101,
+     101
+    ]
+   }
+  },
+  {
+   "id": "EXT-EIP2612GAS-002",
+   "quote_sha256": "8f295eb14bc7ea25110fed8fd4a51d1960d71b9611c29dde2177d00fa3869bbc",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-EIP2612GAS-002",
+   "source": {
+    "file": "specs/extensions/eip2612_gas_sponsoring.md",
+    "lines": [
+     159,
+     159
+    ]
+   }
+  },
+  {
+   "id": "EXT-EIP2612GAS-003",
+   "quote_sha256": "697c29b7e7b67eadf324b89c69c930d2f6c9e4787202b46405b677b182a7bff9",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-EIP2612GAS-003",
+   "source": {
+    "file": "specs/extensions/eip2612_gas_sponsoring.md",
+    "lines": [
+     161,
+     161
+    ]
+   }
+  },
+  {
+   "id": "EXT-EIP2612GAS-004",
+   "quote_sha256": "4886af34b7cd9afd22259400b19fc35decfe31f5e756aca5fd6789f3df560d68",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-EIP2612GAS-004",
+   "source": {
+    "file": "specs/extensions/eip2612_gas_sponsoring.md",
+    "lines": [
+     162,
+     162
+    ]
+   }
+  },
+  {
+   "id": "EXT-EIP2612GAS-005",
+   "quote_sha256": "376907fa708a43d1d85cdd456df33d3d37db153971337135ea72055e071c7316",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-EIP2612GAS-005",
+   "source": {
+    "file": "specs/extensions/eip2612_gas_sponsoring.md",
+    "lines": [
+     163,
+     163
+    ]
+   }
+  },
+  {
+   "id": "EXT-EIP2612GAS-006",
+   "quote_sha256": "a17da958c36952d82939dae1520ecbcae162a0243f8c74f2e77f2ccd7dfe3647",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-EIP2612GAS-006",
+   "source": {
+    "file": "specs/extensions/eip2612_gas_sponsoring.md",
+    "lines": [
+     164,
+     164
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-001",
+   "quote_sha256": "474a79f257c26941427404b6a4bcaa4c327c1d26244db48c72e8e520a313a165",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-001",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     9,
+     9
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-002",
+   "quote_sha256": "a5dc67bb3d7ca254dc4c0bba3d9522494be32a5a688a44daa701abac0faef777",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-002",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     16,
+     16
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-003",
+   "quote_sha256": "07be4b4deab87aba3199a28b6003067ae0dec07c5c607819738b3012d623c5a6",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-003",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     104,
+     104
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-004",
+   "quote_sha256": "43ed5c1ea57c999721447a9971ac77f1cbf548bafb6d736fd69c9dde3d036ae6",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-004",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     110,
+     110
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-005",
+   "quote_sha256": "d59a826763bf7881aaab4db2ff449612cde79a97f230b119e334a1333ae76ba3",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-005",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     112,
+     112
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-006",
+   "quote_sha256": "fa58c2ae2f1cdf2e737fe187f3f85f53dec3c6736d404eff1c28ba1df71493dc",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-006",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     120,
+     120
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-007",
+   "quote_sha256": "ec8e70fbb2631a3cebcde99801487282b935613f59047b011a382d81754eb1b6",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-007",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     122,
+     122
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-008",
+   "quote_sha256": "1e8fa9d7877a8fe1091d0871fb04b84b3237dac7db8c91486c1b0a7d99783f10",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-008",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     123,
+     123
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-009",
+   "quote_sha256": "9bf3d7b9c80bc89fae5abb28362ee04ac59f6c954417849c0a9d30dc04f4e97b",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-009",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     189,
+     189
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-010",
+   "quote_sha256": "ba5ce28b8e093c586c5c9f3d73f1c00baebe7efea1b6bced40688d3863eaf8e7",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-010",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     193,
+     193
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-011",
+   "quote_sha256": "17c1c382854ec81c5464c29dc616a2474842a0d68a84c985acde584c7ccdc0cc",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-011",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     194,
+     194
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-012",
+   "quote_sha256": "a25ad005327a632eafe1c9b9a4cd5c9ede9f3234044f0e42983210a1ae9b23fe",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-012",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     201,
+     201
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-013",
+   "quote_sha256": "7f86690859d7e4e9aba70d7ad132ac8b770ce0d2a7790ace8e240be56512f7a3",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-013",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     203,
+     203
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-014",
+   "quote_sha256": "d83fe6c15ec1a06f71626102608b8fa39992d83083c2d3104b8f8d5bad7060db",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-014",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     204,
+     204
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-015",
+   "quote_sha256": "68bb1030c37b022b0b21d7a4f083f68e917dce482ec46c7d957034dcaa8d802c",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-015",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     208,
+     208
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-016",
+   "quote_sha256": "ed3645e161b420b0231070c865a9834556bfebef9c3cb9fad1bbfffbade7dd16",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-016",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     209,
+     209
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-017",
+   "quote_sha256": "186d754122a203f2c339d4081e4a4b6ce91b5ee33cbb64fdd5f74a1ee11c7028",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-017",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     210,
+     210
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-018",
+   "quote_sha256": "68e5f770e98fac30593d3a1cc37bcf1a590a191c021333937f01a96af0d4e25c",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-018",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     214,
+     214
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-019",
+   "quote_sha256": "af4a8df466c5dfb431007b0db07a6ef43936ae113e25821bcbf3efeaf69baada",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-019",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     216,
+     216
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-020",
+   "quote_sha256": "1c486213be2a3aaef95d19617b0aab4e60e343f88b0d76ac7873f773eab6a369",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-020",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     217,
+     217
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-021",
+   "quote_sha256": "46ddc23a06f6b7ca1fe8386e72aa764dc6fa19de9b24af0d02a44c1b8d40a0aa",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-021",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     218,
+     218
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-022",
+   "quote_sha256": "a511449612e884b6c94e1929b9b9fdbfa0a0a755dc9932a2d4a0a76abd892352",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-022",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     226,
+     226
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-023",
+   "quote_sha256": "742e9a0954c9403a65f1df669f496eebf1145686e7f7bc1c14be7ff484da461f",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-023",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     228,
+     228
+    ]
+   }
+  },
+  {
+   "id": "EXT-ERC20GAS-024",
+   "quote_sha256": "8d040a3f587496f66b3fe72c6cd307d0446da8c8ce2cd7a90c595b2a764f666e",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "EXT-ERC20GAS-024",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     230,
+     230
+    ]
+   }
+  },
+  {
    "id": "FAC-001",
    "quote_sha256": "bc37b841a8b6605ad7e58913f2ce53eb5e7fd1605db06fc1557c3ce4ab8ebdea",
    "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
