@@ -232,19 +232,35 @@ fn indexed_address(log: &Log, topic: usize) -> Option<Address> {
         .map(Address::from)
 }
 
-fn transfer_log_value(log: &Log, token: Address, from: Address, to: Address) -> Option<U256> {
+/// How one receipt log bears on a settlement receipt proof. A log the token
+/// emits under the `Transfer` topic must parse into the canonical shape of
+/// three topics and one 32-byte data word; one that does not is an extra
+/// `Transfer` log and therefore fatal to the proof, never silently ignored.
+enum TransferLog {
+    /// Not emitted by the token, or no `Transfer` topic — ignored.
+    Ignored,
+    /// A token `Transfer` of the canonical shape: from, to, value.
+    Valid(Address, Address, U256),
+    /// A token log under the `Transfer` topic but not of the canonical shape.
+    Malformed,
+}
+
+fn classify_transfer_log(log: &Log, token: Address) -> TransferLog {
     let transfer_topic = keccak256("Transfer(address,address,uint256)".as_bytes());
-    if log.address != token
-        || log.topics.len() != 3
-        || log.topics.first() != Some(&transfer_topic)
-        || indexed_address(log, 1) != Some(from)
-        || indexed_address(log, 2) != Some(to)
-        || log.data.len() != 32
-    {
-        return None;
+    if log.address != token || log.topics.first() != Some(&transfer_topic) {
+        return TransferLog::Ignored;
     }
-    let word: [u8; 32] = log.data.get(..32)?.try_into().ok()?;
-    Some(U256::from_be_bytes(word))
+    if log.topics.len() != 3 || log.data.len() != 32 {
+        return TransferLog::Malformed;
+    }
+    let (Some(from), Some(to)) = (indexed_address(log, 1), indexed_address(log, 2)) else {
+        return TransferLog::Malformed;
+    };
+    let word: [u8; 32] = match log.data.get(..32).and_then(|data| data.try_into().ok()) {
+        Some(word) => word,
+        None => return TransferLog::Malformed,
+    };
+    TransferLog::Valid(from, to, U256::from_be_bytes(word))
 }
 
 fn settled_topic() -> B256 {
@@ -253,23 +269,6 @@ fn settled_topic() -> B256 {
 
 fn eip3009_settled_topic() -> B256 {
     keccak256(b"Settled(address,address,address,bytes32,uint256,uint256)")
-}
-
-fn transfer_log_parts(log: &Log, token: Address) -> Option<(Address, Address, U256)> {
-    let transfer_topic = keccak256("Transfer(address,address,uint256)".as_bytes());
-    if log.address != token
-        || log.topics.len() != 3
-        || log.topics.first() != Some(&transfer_topic)
-        || log.data.len() != 32
-    {
-        return None;
-    }
-    let word: [u8; 32] = log.data.get(..32)?.try_into().ok()?;
-    Some((
-        indexed_address(log, 1)?,
-        indexed_address(log, 2)?,
-        U256::from_be_bytes(word),
-    ))
 }
 
 /// Whether a log is the proxy's `Settled` event whose indexed and data
@@ -347,11 +346,14 @@ pub(crate) fn eip3009_settlement_proven(
         expected.push((UPTO_ERC3009_PROXY, expectation.payer, refund));
     }
     expected.sort();
-    let mut actual: Vec<(Address, Address, U256)> = receipt
-        .logs
-        .iter()
-        .filter_map(|log| transfer_log_parts(log, expectation.token))
-        .collect();
+    let mut actual = Vec::new();
+    for log in &receipt.logs {
+        match classify_transfer_log(log, expectation.token) {
+            TransferLog::Ignored => {}
+            TransferLog::Malformed => return false,
+            TransferLog::Valid(from, to, value) => actual.push((from, to, value)),
+        }
+    }
     actual.sort();
     actual == expected
 }
@@ -383,13 +385,18 @@ pub(crate) fn proven_settled_amount(
     if settled != 1 {
         return None;
     }
-    let transfers: Vec<U256> = receipt
-        .logs
-        .iter()
-        .filter_map(|log| {
-            transfer_log_value(log, expectation.token, expectation.payer, expectation.to)
-        })
-        .collect();
+    let mut transfers = Vec::new();
+    for log in &receipt.logs {
+        match classify_transfer_log(log, expectation.token) {
+            TransferLog::Ignored => {}
+            TransferLog::Malformed => return None,
+            TransferLog::Valid(from, to, value) => {
+                if from == expectation.payer && to == expectation.to {
+                    transfers.push(value);
+                }
+            }
+        }
+    }
     match transfers.as_slice() {
         [value] => Some(*value),
         _ => None,

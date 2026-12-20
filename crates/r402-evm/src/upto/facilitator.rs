@@ -726,6 +726,26 @@ mod tests {
             transfer_log(ASSET, PAYER, PAY_TO, U256::from(6_999_u64)),
         ]);
         assert_invalid_receipt(mismatch, 7_000);
+
+        // An extra token log under the Transfer topic whose shape is not the
+        // canonical three topics and one word is an extra Transfer log that
+        // fails the proof, never a log to skip.
+        for malformed in [
+            {
+                let mut log = transfer_log(ASSET, PAYER, PAY_TO, U256::from(1_u64));
+                log.topics.push(B256::ZERO);
+                log
+            },
+            {
+                let mut log = transfer_log(ASSET, PAYER, PAY_TO, U256::from(1_u64));
+                log.data = Bytes::from(vec![0; 64]);
+                log
+            },
+        ] {
+            let mut receipt_value = valid_receipt(7_000);
+            receipt_value.logs.push(malformed);
+            assert_invalid_receipt(receipt_value, 7_000);
+        }
     }
     #[test]
     fn certain_send_failure_uses_the_upto_transaction_failed_code() {
@@ -1049,6 +1069,31 @@ mod tests {
         ];
         extra.push(transfer_log(ASSET, PAYER, OTHER_ACCOUNT, U256::from(1_u64)));
         assert_eip3009_invalid(eip3009_receipt(extra), 7_000);
+
+        // An extra token log under the Transfer topic whose shape is not the
+        // canonical three topics and one word is an extra Transfer log that
+        // fails the proof, never a log to skip.
+        for malformed in [
+            {
+                let mut log = transfer_log(ASSET, PAYER, PAY_TO, U256::from(1_u64));
+                log.topics.push(B256::ZERO);
+                log
+            },
+            {
+                let mut log = transfer_log(ASSET, PAYER, PAY_TO, U256::from(1_u64));
+                log.data = Bytes::from(vec![0; 64]);
+                log
+            },
+        ] {
+            let mut logs = vec![
+                settled.clone(),
+                pull.clone(),
+                payment.clone(),
+                refund_leg.clone(),
+            ];
+            logs.push(malformed);
+            assert_eip3009_invalid(eip3009_receipt(logs), 7_000);
+        }
 
         // Wrong values in each leg.
         for leg in [
