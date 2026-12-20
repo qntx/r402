@@ -2429,3 +2429,73 @@ fn upto_permit2_eip2612_wrong_signer_rejected_despite_allowance() {
         assert_eq!(balance(&harness.anvil.url, token, PAY_TO).await, U256::ZERO);
     });
 }
+
+/// req: EXT-EIP2612GAS-003
+#[test]
+fn upto_permit2_eip2612_non_permit_asset_rejected() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        // Plain TestUSDC has DOMAIN_SEPARATOR but no nonces(): exactly the
+        // non-IERC20Permit shape the piecewise probe exists to catch.
+        let token = harness.deploy_token().await;
+        let payer = DEPLOYER_ACCOUNT;
+        harness.mint(token, payer, U256::from(MAXIMUM)).await;
+
+        let requirements = requirements(&harness.network, token, MAXIMUM, DEPLOYER_ACCOUNT);
+        let signer = LocalSigner::from_hex(FACILITATOR_KEY).unwrap();
+        let payload = upto_payload(
+            &signer,
+            payer,
+            &requirements,
+            42,
+            DEPLOYER_ACCOUNT,
+            harness.clock.now(),
+        )
+        .await;
+
+        let now = harness.clock.now();
+        let deadline = now.as_secs() + requirements.max_timeout_seconds;
+        let message = r402_evm::eip712::Eip2612PermitMessage {
+            owner: payer,
+            spender: PERMIT2,
+            value: U256::from(MAXIMUM),
+            nonce: U256::ZERO,
+            deadline: U256::from(deadline),
+        };
+        let typed =
+            TypedData::eip2612_permit("USDC".to_owned(), "2".to_owned(), CHAIN_ID, token, &message);
+        let signature = signer.sign_typed_data(&typed).await.unwrap();
+        let info = serde_json::json!({
+            "from": payer.to_string(),
+            "asset": token.to_string(),
+            "spender": PERMIT2.to_string(),
+            "amount": MAXIMUM.to_string(),
+            "nonce": "0",
+            "deadline": deadline.to_string(),
+            "signature": format!("0x{}", alloy_primitives::hex::encode(signature)),
+            "version": "1"
+        });
+        let server = server_declaration();
+        let mut overlay = Object::new();
+        overlay.insert(
+            "eip2612GasSponsoring".to_owned(),
+            serde_json::json!({"info": info}),
+        );
+        let merged =
+            r402_core::extension::merge(&server, &r402_core::wire::Extensions(overlay), &[]);
+        let request =
+            request_with_extensions(make_settle_request(&requirements, MAXIMUM, payload), merged);
+        let response = harness.settle_once(&request, 10).await;
+        assert!(!response.success, "unexpected success: {response:?}");
+        assert_eq!(error_code(&response), "invalid_payload", "{response:?}");
+        assert_eq!(
+            response.error_message.as_deref(),
+            Some("asset does not implement IERC20Permit"),
+            "{response:?}"
+        );
+        assert_eq!(balance(&harness.anvil.url, token, PAY_TO).await, U256::ZERO);
+    });
+}
