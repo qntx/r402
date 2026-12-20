@@ -1,9 +1,14 @@
 # r402-extensions
 
-Wire types, merge participation and validation of x402 protocol extensions,
-one cargo feature per extension. Depends on `r402-core` only; all chain
-behaviour lives in the mechanism crates.
+Wire types, merge participation and validation of x402 protocol
+extensions.
 
-- `eip2612-gas` — the `eip2612GasSponsoring` extension: gasless Permit2
-  approval for EIP-2612 tokens, settled atomically through the canonical
-  proxy's `settleWithPermit`.
+One cargo feature per extension. This crate depends on `r402-core` only
+and carries no chain behaviour: it extracts, validates and declares
+extension data. The mechanism crates (r402-evm) consume it.
+
+- `eip2612-gas` — `eip2612_gas`: the `eip2612GasSponsoring` extension.
+
+## License
+
+Licensed under either of MIT or Apache-2.0 at your option.

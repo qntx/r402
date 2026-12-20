@@ -7,12 +7,14 @@ default-asset table, EIP-712 typed-data hashing, signature parsing and
 classification, and read-only verification over a narrow chain-provider
 trait. `exact` supports EIP-3009 and Permit2; `upto` supports the Permit2
 and EIP-3009 asset-transfer methods in the authorization flow. ERC-7710,
-gas-sponsoring extensions and transaction fee bumping are explicit
-non-goals. Verification of a counterfactual ERC-6492 wallet is fail-closed:
+the `erc20ApprovalGasSponsoring` extension and transaction fee bumping are
+explicit non-goals; `eip2612GasSponsoring` is supported for Permit2 in
+both schemes, settling atomically through the proxy's `settleWithPermit`
+(ARCHITECTURE §6). Verification of a counterfactual ERC-6492 wallet is fail-closed:
 the factory allowlist is empty unless the facilitator configures it. In
 `exact`, a counterfactual Permit2 payment is rejected as
-`permit2_allowance_required`: without the later gas-sponsoring extensions,
-an undeployed wallet cannot have approved Permit2.
+`permit2_allowance_required`: an EIP-2612 permit is ECDSA-only, so an
+undeployed wallet can never use the gas-sponsoring extension.
 
 Upto requirements amounts are phase-dependent: the maximum at verification
 and the actual charge at settlement. The facilitator re-verifies the
