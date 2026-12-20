@@ -1,6 +1,7 @@
 module client
 module core
 module evm
+module extensions
 module facilitator
 module http
 module ledger_sqlite

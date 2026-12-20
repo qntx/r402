@@ -54,7 +54,9 @@ crates/
   r402-http/          HTTP transport: tower layer for sellers, reqwest middleware for buyers, remote facilitator client.
   r402-transport/     redacting one-exchange HTTP seam under mechanism RPC clients; implementations are injected.
   r402-mcp/           MCP transport (stage 3).        r402-a2a/   A2A transport (stage 3).
-  r402-extensions/    spec extensions, one cargo feature each (stage 3).
+  r402-extensions/    spec extensions, one cargo feature each: wire types, extraction, validation, the
+                      canonical server declaration and merge participation per extension. First shipped:
+                      `eip2612-gas`. Depends on r402-core only; builds for wasm32.
   r402-evm/ r402-svm/ mechanisms (stage 1); further families one crate each (stage 4), features `client`,
                       `server`, `facilitator` so a buyer never compiles a node client it does not use.
   r402/               facade: feature-gated re-exports only.
@@ -208,6 +210,14 @@ In-memory ledger ships in core (explicitly single-process). Durable backends are
 merge only if the extension declares the field additive), and optional per-role callbacks. Core knows no extension
 by name. Facilitator-side outcomes travel in the `EXTENSION-RESPONSES` sidechannel and are never forwarded to buyers.
 
+The buyer channel is an overlay on the echo: a mechanism's payload may carry extension data of its own
+(`SchemePayload.extensions`), which the client engine merges into the server declaration with the same rule —
+server leaves win, client keys are added — so the wire payload keeps the server's `description`/`schema`/`version`
+untouched while carrying, for `eip2612GasSponsoring`, the client-signed permit fields. Facilitator mechanisms read
+extension data only through the extracting crate (`r402-extensions`): extraction treats data as present only when
+every required client field exists with its expected shape, so a bare echo of the server's own declaration is not
+data and falls through to the unextended path.
+
 ## 5. Engines
 
 - **Facilitator** (`r402-facilitator`): registry keyed by (scheme, network or pattern); `handle_verify`,
@@ -252,6 +262,22 @@ transactions, sanitize before use, memo taken from the server's requirements, fe
 sign, bounded confirmation). Order of later mechanisms: EVM `upto`, SVM path 2 (smart wallets), gas-sponsoring
 extensions (atomic only), then other families in order of upstream reference availability, then `batch-settlement`
 and `auth-capture` written from their specs.
+
+Of the two gas-sponsoring extensions, `eip2612GasSponsoring` ships for exact and upto Permit2: the EIP-2612
+approval and the settlement land atomically inside a single facilitator-sent `settleWithPermit` proxy transaction,
+so there is no funding step (the payer needs zero native gas) and the single-transaction write-ahead ledger model
+is untouched. Verification is deliberately stricter than both reference implementations: before simulating, the
+facilitator probes the asset's `IERC20Permit` surface in one Multicall3 read (`DOMAIN_SEPARATOR()` and
+`nonces(from)`; either failing is `invalid_payload` "asset does not implement IERC20Permit") and piecewise-verifies
+the permit signature — low-`s`, 65 bytes, recovering to `from` over the digest rebuilt from the on-chain domain
+separator — because simulation alone cannot catch a wrong-signer permit when allowance already exists (the proxy
+swallows permit failure by design). `erc20ApprovalGasSponsoring` does not ship: the atomic batch it mandates is
+impossible for an EOA-signed approval on standard EVM chains — no in-protocol batching exists for externally owned
+accounts, bundle APIs are non-standard, chain-specific and absent on anvil, both reference implementations execute
+the sequence non-atomically and never implement the spec's funding step at all, and the ledger cannot honestly
+represent the intermediate states. r402 therefore never implements and never advertises it, and ignores its key in
+payloads: complete EIP-2612 extension data is handled, ERC-20 approval extension data is neither handled nor
+rejected.
 
 EVM Permit2 time bounds are inclusive on chain: a permit can land while `validAfter <= block.timestamp <= deadline`.
 For both exact and upto Permit2, `Settlement::valid_until` is therefore the first invalid instant (`deadline + 1`,

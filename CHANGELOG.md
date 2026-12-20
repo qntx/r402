@@ -10,6 +10,21 @@ The format is based on [Keep a Changelog]; this project follows
 
 ## [Unreleased]
 
+### Added
+
+- `eip2612GasSponsoring` for exact and upto EVM Permit2: buyers holding
+  zero native gas can pay in one atomic facilitator transaction. The new
+  `r402-extensions` crate (feature `eip2612-gas`) carries the extension's
+  wire types, extraction, validation and canonical server declaration;
+  client mechanisms gain `with_eip2612_gas_sponsoring(provider)` to sign
+  an EIP-2612 permit to canonical Permit2 when the server declares the
+  extension and the existing allowance is insufficient, overlaying it onto
+  the echoed extensions. Facilitators probe the asset's `IERC20Permit`
+  surface and piecewise-verify the permit signature before simulating the
+  proxy's `settleWithPermit`, then settle through the same encoding in a
+  single write-ahead transaction. `erc20ApprovalGasSponsoring` is not
+  implemented or advertised; its payload key is ignored (ARCHITECTURE §6).
+
 ### Changed
 
 - **Breaking:** centralise randomness injection in
