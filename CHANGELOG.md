@@ -28,6 +28,8 @@ The format is based on [Keep a Changelog]; this project follows
   `BuildError::Duplicate` is removed: registration order alone decides.
 - Return a 402 response unpaid when the original request already carried
   `PAYMENT-SIGNATURE`, instead of paying the same request again.
+- upto settlement refuses to send within six seconds of the authorization's
+  expiry; `/verify` keeps the specification window.
 - `main` is now the 1.0 development line (the former `next` branch); the
   0.22 line is archived at `archive/legacy-main` and unmaintained.
 - `r402-evm` facilitators report `invalid_exact_evm_facilitator_insufficient_balance`

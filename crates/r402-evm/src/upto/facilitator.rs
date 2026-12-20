@@ -396,7 +396,7 @@ mod tests {
     use crate::upto::testutil::{
         ASSET, FACILITATOR, NOW, OTHER_ACCOUNT, PAY_TO, PAYER, TestProvider, make_facilitator,
         payload, receipt, request, settle_ctx, settle_request, settled_log, transfer_log,
-        upto_input,
+        upto_input, verify_ctx,
     };
 
     fn prepare_outcome(
@@ -508,6 +508,52 @@ mod tests {
         );
         assert!(submitter.requests().is_empty());
         assert_eq!(provider.state().estimate_calls, 0);
+    }
+
+    /// Ruling U5: `/verify` answers the specification window with no margin,
+    /// a nonzero settle preparation refuses inside the propagation margin with
+    /// the exact-scheme expressions, and a no-charge settle is unaffected.
+    /// Facilitator policy, so no requirement identifiers.
+    #[test]
+    fn permit2_settle_refuses_inside_the_propagation_margin() {
+        // The fixture authorization is valid at instants 90..=200 inclusive.
+        let provider = Arc::new(TestProvider::default());
+        let (facilitator, submitter) = make_facilitator(provider.clone());
+
+        // `/verify` accepts at the inclusive deadline and inside the margin.
+        for now in [195, 200] {
+            block_on(facilitator.verify(&request(payload()), &verify_ctx(now)))
+                .unwrap()
+                .unwrap_or_else(|rejection| panic!("/verify rejected at {now}: {rejection:?}"));
+        }
+
+        // A nonzero charge still prepares six seconds before the deadline.
+        let prepared = prepare_outcome(&facilitator, &settle_request(payload(), "7000"), 194);
+        let Ok(Prepare::Transaction(_)) = prepared else {
+            panic!("settle at deadline - 6 did not prepare: {prepared:?}")
+        };
+        let signed = submitter.requests().len();
+
+        // Inside the margin and at the deadline itself it refuses before signing.
+        for now in [195, 200] {
+            let outcome = prepare_outcome(&facilitator, &settle_request(payload(), "7000"), now);
+            let Err(rejection) = outcome else {
+                panic!("settle inside the margin prepared at {now}")
+            };
+            assert_eq!(
+                rejection.code(),
+                ExactEvmError::Permit2DeadlineExpired.as_str(),
+                "rejection at {now}"
+            );
+            assert_eq!(submitter.requests().len(), signed);
+        }
+
+        // A no-charge settle at the deadline itself succeeds and sends nothing.
+        let outcome = prepare_outcome(&facilitator, &settle_request(payload(), "0"), 200);
+        let Ok(Prepare::NoCharge { .. }) = outcome else {
+            panic!("no-charge settle at the deadline did not succeed: {outcome:?}")
+        };
+        assert_eq!(provider.state().sent, 0);
     }
 
     /// req: SCHEME-UPTO-012, SCHEME-UPTO-013, SCHEME-UPTO-016, SCHEME-UPTO-020, SCHEME-UPTO-EVM-089, SCHEME-UPTO-EVM-096, SCHEME-UPTO-EVM-122
@@ -801,6 +847,47 @@ mod tests {
             200,
             "the exclusive validBefore is itself the first invalid instant: no +1"
         );
+    }
+
+    /// Ruling U5: `/verify` answers the specification window with no margin,
+    /// a nonzero settle preparation refuses inside the propagation margin with
+    /// the exact-scheme expressions, and a no-charge settle is unaffected.
+    /// Facilitator policy, so no requirement identifiers.
+    #[test]
+    fn eip3009_settle_refuses_inside_the_propagation_margin() {
+        // The fixture authorization is valid at the exclusive instants 91..=199.
+        let provider = Arc::new(TestProvider::default());
+        let (facilitator, submitter) = make_facilitator(provider.clone());
+
+        // `/verify` accepts one second before the exclusive validBefore.
+        block_on(facilitator.verify(&eip3009_request(eip3009_payload()), &verify_ctx(199)))
+            .unwrap()
+            .unwrap_or_else(|rejection| panic!("/verify rejected at 199: {rejection:?}"));
+
+        // A nonzero charge still prepares six seconds before validBefore.
+        let prepared = eip3009_prepare(&facilitator, "7000", 194);
+        let Ok(Prepare::Transaction(_)) = prepared else {
+            panic!("settle at validBefore - 6 did not prepare: {prepared:?}")
+        };
+
+        // Inside the margin it refuses with the valid-before code before signing.
+        let signed = submitter.requests().len();
+        let outcome = eip3009_prepare(&facilitator, "7000", 195);
+        let Err(rejection) = outcome else {
+            panic!("settle inside the margin prepared at 195")
+        };
+        assert_eq!(
+            rejection.code(),
+            ExactEvmError::AuthorizationValidBefore.as_str()
+        );
+        assert_eq!(submitter.requests().len(), signed);
+
+        // A no-charge settle one second before validBefore succeeds.
+        let outcome = eip3009_prepare(&facilitator, "0", 199);
+        let Ok(Prepare::NoCharge { .. }) = outcome else {
+            panic!("no-charge settle at validBefore - 1 did not succeed: {outcome:?}")
+        };
+        assert_eq!(provider.state().sent, 0);
     }
 
     /// req: SCHEME-UPTO-EVM-042, SCHEME-UPTO-EVM-043, SCHEME-UPTO-EVM-044, SCHEME-UPTO-EVM-142, SCHEME-UPTO-EVM-143

@@ -27,6 +27,15 @@ use crate::wire::{
     requirements_uint256,
 };
 
+/// Seconds before an authorization's expiry inside which settlement refuses
+/// to prepare a new transaction: a transaction submitted this close to expiry
+/// can land after it and revert, costing the settling facilitator gas for
+/// nothing — the propagation margin the reference SDKs apply
+/// (`typescript/packages/mechanisms/evm/src/exact/facilitator/permit2.ts:141`
+/// and `upto/facilitator/permit2.ts:167` at pin `b2028c6a`, Go
+/// `Permit2DeadlineBuffer`). Verification policy, not the chain's expiry rule.
+pub(crate) const PROPAGATION_MARGIN_SECS: u64 = 6;
+
 /// One configured EVM chain.
 pub struct ChainConfig {
     /// Chain access.
@@ -514,7 +523,7 @@ fn pure_payload_checks(decoded: &Decoded) -> Result<(), Rejection> {
 
 fn window_checks(payload: &ExactEvmPayload, now: u64) -> Result<(), Rejection> {
     let now = U256::from(now);
-    let propagation = U256::from(6);
+    let propagation = U256::from(PROPAGATION_MARGIN_SECS);
     match payload {
         ExactEvmPayload::Eip3009(payload) => {
             let auth = &payload.authorization;

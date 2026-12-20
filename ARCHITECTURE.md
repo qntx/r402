@@ -277,6 +277,15 @@ actual amount. A zero actual amount still must be well-formed, bound to the reci
 correctly signed; it then returns `Prepare::NoCharge` without time-window, allowance, balance, nonce-bitmap or
 simulation checks, sends nothing and leaves the nonce usable.
 
+The validity window is phase-dependent too. `/verify` answers the specification window exactly: Permit2
+`validAfter <= now <= deadline`, EIP-3009 `validAfter < now < validBefore`. Settle-time verification of a charge
+that will send a transaction additionally refuses inside the six-second propagation margin, with the exact
+scheme's expressions — Permit2 `deadline < now + 6`, EIP-3009 `validBefore < now + 6` — because a transaction
+submitted that close to expiry can land after it and revert, costing the settling facilitator gas for nothing.
+A no-charge settle sends nothing and is unaffected by the margin. Neither the submit gate nor the ledger TTL
+uses the margin: both stay at the first invalid instant (`valid_until`, deadline + 1 or validBefore), since a
+transaction already sent must be observed for as long as it can still land.
+
 Upto payments name one facilitator (Permit2 `witness.facilitator`, EIP-3009 `paymentInfo.settler`).
 `TxRequest.from` is the submitter's account-directed sending seam: `Some(account)` signs with exactly that pooled
 account and its own nonce sequence (an unknown account is a task fault before nonce allocation), while `None`
