@@ -937,7 +937,10 @@ mod tests {
         let upto = prepared.payload::<UptoPrepared>().unwrap();
         assert_eq!(upto.tx.account(), FACILITATOR);
         assert_eq!(upto.valid_until, 200);
-        assert!(matches!(upto.expiry_error, ExpiryError::AuthorizationValidBefore));
+        assert!(matches!(
+            upto.expiry_error,
+            ExpiryError::AuthorizationValidBefore
+        ));
         let requests = submitter.requests();
         assert_eq!(requests.len(), 1);
         assert_eq!(requests[0].from, Some(FACILITATOR));

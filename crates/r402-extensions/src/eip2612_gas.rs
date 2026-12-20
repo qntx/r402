@@ -15,7 +15,7 @@
 use r402_core::error::AsErrorCode;
 use r402_core::extension::Extension;
 use r402_core::wire::Extensions;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// The extension key on the wire.
 pub const EIP2612_GAS_SPONSORING_KEY: &str = "eip2612GasSponsoring";
@@ -97,7 +97,14 @@ pub struct Eip2612GasSponsoringInfo {
 
 impl Eip2612GasSponsoringInfo {
     const FIELDS: [&'static str; 8] = [
-        "from", "asset", "spender", "amount", "nonce", "deadline", "signature", "version",
+        "from",
+        "asset",
+        "spender",
+        "amount",
+        "nonce",
+        "deadline",
+        "signature",
+        "version",
     ];
 }
 
@@ -166,7 +173,10 @@ pub fn validate_format(info: &Eip2612GasSponsoringInfo) -> Result<(), Eip2612Gas
 /// requirement, so casing never distinguishes addresses.
 #[must_use]
 pub fn address_eq(a: &str, b: &str) -> bool {
-    a.len() == b.len() && a.chars().zip(b.chars()).all(|(x, y)| x.eq_ignore_ascii_case(&y))
+    a.len() == b.len()
+        && a.chars()
+            .zip(b.chars())
+            .all(|(x, y)| x.eq_ignore_ascii_case(&y))
 }
 
 /// Parses a decimal uint256 string as `u64`, saturating at `u64::MAX` when
@@ -175,7 +185,11 @@ pub fn address_eq(a: &str, b: &str) -> bool {
 #[must_use]
 pub fn decimal_u64_saturating(digits: &str) -> u64 {
     let normalized = digits.trim_start_matches('0');
-    let normalized = if normalized.is_empty() { "0" } else { normalized };
+    let normalized = if normalized.is_empty() {
+        "0"
+    } else {
+        normalized
+    };
     if normalized.len() > 20 {
         return u64::MAX;
     }
@@ -538,12 +552,21 @@ mod tests {
     #[test]
     fn error_codes_are_upstream_spellings() {
         let expected = [
-            (Eip2612GasError::InvalidExtensionFormat, "invalid_eip2612_extension_format"),
+            (
+                Eip2612GasError::InvalidExtensionFormat,
+                "invalid_eip2612_extension_format",
+            ),
             (Eip2612GasError::FromMismatch, "eip2612_from_mismatch"),
             (Eip2612GasError::AssetMismatch, "eip2612_asset_mismatch"),
-            (Eip2612GasError::SpenderNotPermit2, "eip2612_spender_not_permit2"),
+            (
+                Eip2612GasError::SpenderNotPermit2,
+                "eip2612_spender_not_permit2",
+            ),
             (Eip2612GasError::DeadlineExpired, "eip2612_deadline_expired"),
-            (Eip2612GasError::AmountMismatch, "permit2_2612_amount_mismatch"),
+            (
+                Eip2612GasError::AmountMismatch,
+                "permit2_2612_amount_mismatch",
+            ),
         ];
         for (error, code) in expected {
             assert_eq!(error.error_code(), code);
@@ -606,9 +629,8 @@ mod tests {
             leaf.prop_recursive(4, 32, 8, |inner| {
                 prop_oneof![
                     prop::collection::vec(inner.clone(), 0..6).prop_map(serde_json::Value::from),
-                    prop::collection::btree_map(".*", inner, 0..6).prop_map(|map| {
-                        serde_json::Value::Object(map.into_iter().collect())
-                    }),
+                    prop::collection::btree_map(".*", inner, 0..6)
+                        .prop_map(|map| { serde_json::Value::Object(map.into_iter().collect()) }),
                 ]
             })
         }
@@ -641,5 +663,4 @@ mod tests {
             }
         }
     }
-
 }

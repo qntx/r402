@@ -106,10 +106,11 @@ impl TestProvider {
     }
 
     pub(crate) fn set_bytes(&self, signature: &str, bytes: Bytes) {
-        self.state.lock().unwrap().responses.insert(
-            crate::settle::selector(signature),
-            bytes,
-        );
+        self.state
+            .lock()
+            .unwrap()
+            .responses
+            .insert(crate::settle::selector(signature), bytes);
     }
 
     pub(crate) fn set_exact_response(&self, data: Bytes, response: Bytes) {

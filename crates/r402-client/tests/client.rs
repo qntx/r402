@@ -619,10 +619,8 @@ fn mechanism_overlay_without_server_declarations_passes_through() {
         "demo".to_owned(),
         json!({"info":{"signature":"0xabc"}}),
     )]));
-    let (client, _, runtime) = client_with_mechanism(
-        Policy::default(),
-        overlay_client(overlay.clone()),
-    );
+    let (client, _, runtime) =
+        client_with_mechanism(Policy::default(), overlay_client(overlay.clone()));
     let payload = pay_with(&client, &runtime, &required);
     assert_eq!(payload.extensions, Some(overlay));
 }

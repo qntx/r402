@@ -2247,7 +2247,9 @@ async fn gasless_payload(
         )
         .await
         .unwrap();
-    let overlay = output.extensions.expect("client produced the permit overlay");
+    let overlay = output
+        .extensions
+        .expect("client produced the permit overlay");
     let merged = r402_core::extension::merge(&server, &overlay, &[]);
     (output.payload, merged)
 }
@@ -2290,7 +2292,10 @@ fn permit2_eip2612_gasless_settles_on_chain() {
             "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
         );
         assert!(
-            input.starts_with(&format!("0x{}", alloy_primitives::hex::encode(settle_with_permit))),
+            input.starts_with(&format!(
+                "0x{}",
+                alloy_primitives::hex::encode(settle_with_permit)
+            )),
             "settlement calldata is settleWithPermit: {input}"
         );
         let receipt = receipt(&harness.anvil.url, hash).await;
@@ -2321,7 +2326,14 @@ fn permit2_eip2612_wrong_signer_rejected_despite_allowance() {
 
         let requirements = permit2_requirements(&harness.network, token, 10_000);
         let correct_signer = LocalSigner::from_hex(FACILITATOR_KEY).unwrap();
-        let payload = permit2_payload(&correct_signer, payer, &requirements, 31, harness.clock.now()).await;
+        let payload = permit2_payload(
+            &correct_signer,
+            payer,
+            &requirements,
+            31,
+            harness.clock.now(),
+        )
+        .await;
 
         // Sign the real permit digest with the wrong key.
         let now = harness.clock.now();
@@ -2333,13 +2345,8 @@ fn permit2_eip2612_wrong_signer_rejected_despite_allowance() {
             nonce: U256::ZERO,
             deadline: U256::from(deadline),
         };
-        let typed = TypedData::eip2612_permit(
-            "USDC".to_owned(),
-            "2".to_owned(),
-            CHAIN_ID,
-            token,
-            &message,
-        );
+        let typed =
+            TypedData::eip2612_permit("USDC".to_owned(), "2".to_owned(), CHAIN_ID, token, &message);
         let wrong_signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
         let signature = wrong_signer.sign_typed_data(&typed).await.unwrap();
         let info = serde_json::json!({
@@ -2358,11 +2365,8 @@ fn permit2_eip2612_wrong_signer_rejected_despite_allowance() {
             "eip2612GasSponsoring".to_owned(),
             serde_json::json!({"info": info}),
         );
-        let merged = r402_core::extension::merge(
-            &server,
-            &r402_core::wire::Extensions(overlay),
-            &[],
-        );
+        let merged =
+            r402_core::extension::merge(&server, &r402_core::wire::Extensions(overlay), &[]);
         let request = permit2_request_with_extensions(&requirements, payload, merged);
         let response = assert_rejection(&harness, &request, "invalid_payload").await;
         assert_eq!(
@@ -2401,13 +2405,8 @@ fn permit2_eip2612_non_permit_asset_rejected() {
             nonce: U256::ZERO,
             deadline: U256::from(deadline),
         };
-        let typed = TypedData::eip2612_permit(
-            "USDC".to_owned(),
-            "2".to_owned(),
-            CHAIN_ID,
-            token,
-            &message,
-        );
+        let typed =
+            TypedData::eip2612_permit("USDC".to_owned(), "2".to_owned(), CHAIN_ID, token, &message);
         let signature = signer.sign_typed_data(&typed).await.unwrap();
         let info = serde_json::json!({
             "from": payer.to_string(),
@@ -2425,11 +2424,8 @@ fn permit2_eip2612_non_permit_asset_rejected() {
             "eip2612GasSponsoring".to_owned(),
             serde_json::json!({"info": info}),
         );
-        let merged = r402_core::extension::merge(
-            &server,
-            &r402_core::wire::Extensions(overlay),
-            &[],
-        );
+        let merged =
+            r402_core::extension::merge(&server, &r402_core::wire::Extensions(overlay), &[]);
         let request = permit2_request_with_extensions(&requirements, payload, merged);
         let response = assert_rejection(&harness, &request, "invalid_payload").await;
         assert_eq!(
@@ -2471,8 +2467,10 @@ fn permit2_erc20_extension_data_ignored_and_plain_settle_succeeds() {
             r402_core::wire::Extensions(outer),
         );
         let response = harness.settle_once(&request, 20).await;
-        assert!(response.success, "plain settle with ignored erc20 data: {response:?}");
+        assert!(
+            response.success,
+            "plain settle with ignored erc20 data: {response:?}"
+        );
         assert_eq!(balance(&harness.anvil.url, token, PAY_TO).await, amount);
     });
 }
-

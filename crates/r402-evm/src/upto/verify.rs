@@ -930,15 +930,24 @@ mod tests {
 
         // With a sufficient allowance the payment verifies as a plain settle.
         let provider = Arc::new(TestProvider::default());
-        provider.set_word("allowance(address,address)", U256::from(crate::upto::testutil::MAX_AMOUNT));
-        provider.set_word("balanceOf(address)", U256::from(crate::upto::testutil::MAX_AMOUNT));
+        provider.set_word(
+            "allowance(address,address)",
+            U256::from(crate::upto::testutil::MAX_AMOUNT),
+        );
+        provider.set_word(
+            "balanceOf(address)",
+            U256::from(crate::upto::testutil::MAX_AMOUNT),
+        );
         let (facilitator, _) = make_facilitator(provider.clone());
         let verified = verify_outcome(&facilitator, &request, NOW);
         assert!(verified.is_ok(), "erc20 data with allowance: {verified:?}");
         let allowance_selector = crate::settle::selector("allowance(address,address)");
         let state = provider.state();
         assert!(
-            state.calls.iter().any(|(_, _, selector, _)| *selector == allowance_selector),
+            state
+                .calls
+                .iter()
+                .any(|(_, _, selector, _)| *selector == allowance_selector),
             "the plain path reads the allowance"
         );
 
@@ -948,7 +957,10 @@ mod tests {
         provider.set_word("allowance(address,address)", U256::ZERO);
         let (facilitator, _) = make_facilitator(provider);
         let rejection = verify_outcome(&facilitator, &request, NOW).unwrap_err();
-        assert_eq!(rejection.code(), ErrorCode::Permit2AllowanceRequired.as_str());
+        assert_eq!(
+            rejection.code(),
+            ErrorCode::Permit2AllowanceRequired.as_str()
+        );
     }
 
     /// req: SCHEME-UPTO-EVM-110
@@ -1812,10 +1824,19 @@ mod tests {
         extension_request(extension_info(signature, 200))
     }
 
-    fn multicall_response(domain_separator: alloy_primitives::B256, nonce: U256) -> alloy_primitives::Bytes {
+    fn multicall_response(
+        domain_separator: alloy_primitives::B256,
+        nonce: U256,
+    ) -> alloy_primitives::Bytes {
         let results = vec![
-            (true, alloy_primitives::Bytes::from(domain_separator.to_vec())),
-            (true, alloy_primitives::Bytes::from(nonce.to_be_bytes::<32>().to_vec())),
+            (
+                true,
+                alloy_primitives::Bytes::from(domain_separator.to_vec()),
+            ),
+            (
+                true,
+                alloy_primitives::Bytes::from(nonce.to_be_bytes::<32>().to_vec()),
+            ),
         ];
         alloy_primitives::Bytes::from((results,).abi_encode_params())
     }
@@ -1836,9 +1857,8 @@ mod tests {
         let (facilitator, _) = make_facilitator(provider.clone());
         let verified = verify_outcome(&facilitator, &valid_extension_request(), NOW).unwrap();
         assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
-        let with_permit = crate::settle::selector(
-            crate::upto::settle::UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE,
-        );
+        let with_permit =
+            crate::settle::selector(crate::upto::settle::UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE);
         let plain = crate::settle::selector(
             "settle(((address,uint256),uint256,uint256),uint256,address,(address,address,uint256),bytes)",
         );
@@ -1911,5 +1931,4 @@ mod tests {
         let err = verify_outcome(&facilitator, &valid_extension_request(), NOW).unwrap_err();
         assert_eq!(err.code(), ExactEvmError::Permit2SimulationFailed.as_str());
     }
-
 }

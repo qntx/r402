@@ -192,7 +192,13 @@ pub(crate) fn upto_permit2_settle_with_permit(
     crate::settle::call(
         crate::settle::selector(UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE),
         &(
-            (permit.value, permit.deadline, permit.r, permit.s, U256::from(permit.v)),
+            (
+                permit.value,
+                permit.deadline,
+                permit.r,
+                permit.s,
+                U256::from(permit.v),
+            ),
             (
                 (
                     authorization.permitted.token,

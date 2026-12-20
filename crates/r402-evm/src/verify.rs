@@ -1707,19 +1707,19 @@ mod tests {
         nonce: U256,
         deadline: U256,
     ) -> [u8; 65] {
-        let digest = crate::gas_sponsoring::permit_digest(
-            &domain_separator,
-            PAYER,
-            value,
-            nonce,
-            deadline,
-        );
+        let digest =
+            crate::gas_sponsoring::permit_digest(&domain_separator, PAYER, value, nonce, deadline);
         let key_bytes = alloy_primitives::hex::decode_to_array::<_, 32>(key).unwrap();
         let signer = PrivateKeySigner::from_slice(&key_bytes).unwrap();
         signer.sign_hash_sync(&digest).unwrap().as_bytes()
     }
 
-    fn extension_info(signature: [u8; 65], nonce: u64, amount: u64, deadline: u64) -> serde_json::Value {
+    fn extension_info(
+        signature: [u8; 65],
+        nonce: u64,
+        amount: u64,
+        deadline: u64,
+    ) -> serde_json::Value {
         serde_json::json!({
             "from": PAYER.to_string(),
             "asset": ASSET.to_string(),
@@ -1786,7 +1786,8 @@ mod tests {
     fn complete_extension_data_simulates_settle_with_permit_and_skips_allowance() {
         let provider = extension_provider();
         let facilitator = make_facilitator(provider.clone());
-        let verified = verify_outcome_at(&facilitator, &valid_extension_request(), EXT_NOW).unwrap();
+        let verified =
+            verify_outcome_at(&facilitator, &valid_extension_request(), EXT_NOW).unwrap();
         assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
         let allowance_selector = crate::settle::selector("allowance(address,address)");
         let settle_with_permit = crate::settle::selector(
@@ -1800,7 +1801,11 @@ mod tests {
         let recorded = provider.recorded_calls();
         let mut saw_with_permit = false;
         for (_, data) in &recorded {
-            assert_ne!(data.get(..4), Some(plain_settle.as_slice()), "plain settle never simulated");
+            assert_ne!(
+                data.get(..4),
+                Some(plain_settle.as_slice()),
+                "plain settle never simulated"
+            );
             assert_ne!(
                 data.get(..4),
                 Some(allowance_selector.as_slice()),
@@ -1810,7 +1815,10 @@ mod tests {
                 saw_with_permit = true;
             }
         }
-        assert!(saw_with_permit, "settleWithPermit was simulated: {recorded:?}");
+        assert!(
+            saw_with_permit,
+            "settleWithPermit was simulated: {recorded:?}"
+        );
     }
 
     /// req: SCHEME-EXACT-EVM-035
@@ -1960,5 +1968,4 @@ mod tests {
         let err = verify_outcome_at(&facilitator, &valid_extension_request(), EXT_NOW).unwrap_err();
         assert_eq!(code(&err), ExactEvmError::Permit2SimulationFailed.as_str());
     }
-
 }

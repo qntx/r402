@@ -579,7 +579,9 @@ mod tests {
                 &'a self,
                 _: &'a Bytes,
             ) -> r402_core::BoxFuture<'a, Result<crate::provider::SendOutcome, Fault>> {
-                Box::pin(std::future::ready(Ok(crate::provider::SendOutcome::Accepted)))
+                Box::pin(std::future::ready(Ok(
+                    crate::provider::SendOutcome::Accepted,
+                )))
             }
 
             fn transaction_input(
@@ -592,7 +594,8 @@ mod tests {
             fn receipt(
                 &self,
                 _: alloy_primitives::B256,
-            ) -> r402_core::BoxFuture<'_, Result<Option<crate::provider::Receipt>, Fault>> {
+            ) -> r402_core::BoxFuture<'_, Result<Option<crate::provider::Receipt>, Fault>>
+            {
                 Box::pin(std::future::ready(Ok(None)))
             }
 
@@ -695,5 +698,4 @@ mod tests {
             assert!(output.extensions.is_none());
         }
     }
-
 }

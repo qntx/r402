@@ -21,7 +21,11 @@ use crate::provider::{CallOutcome, CallRequest, Provider};
 
 /// Reads one 32-byte word. Any failure — transport, revert or a short
 /// response — is `None`: the extension is skipped, never hard errors.
-async fn read_u256(provider: &dyn Provider, to: Address, data: alloy_primitives::Bytes) -> Option<U256> {
+async fn read_u256(
+    provider: &dyn Provider,
+    to: Address,
+    data: alloy_primitives::Bytes,
+) -> Option<U256> {
     let outcome = provider
         .call(&CallRequest {
             from: None,
@@ -94,7 +98,10 @@ pub(crate) async fn eip2612_overlay<S: Signer>(
     field("amount", amount.to_string());
     field("nonce", nonce.to_string());
     field("deadline", deadline.to_string());
-    field("signature", format!("0x{}", alloy_primitives::hex::encode(signature)));
+    field(
+        "signature",
+        format!("0x{}", alloy_primitives::hex::encode(signature)),
+    );
     field("version", "1".to_owned());
 
     let mut extension = Object::new();

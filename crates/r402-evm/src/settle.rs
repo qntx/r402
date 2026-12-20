@@ -139,9 +139,17 @@ pub(crate) fn permit2_settle_with_permit(
     signature: Bytes,
 ) -> Bytes {
     call(
-        selector("settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)"),
+        selector(
+            "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
+        ),
         &(
-            (permit.value, permit.deadline, permit.r, permit.s, U256::from(permit.v)),
+            (
+                permit.value,
+                permit.deadline,
+                permit.r,
+                permit.s,
+                U256::from(permit.v),
+            ),
             (
                 (
                     authorization.permitted.token,

@@ -70,7 +70,9 @@ pub(crate) fn validate_pure(
     if eip2612_gas::validate_format(info).is_err() {
         return Err(rejection(&Eip2612GasError::InvalidExtensionFormat, payer));
     }
-    if let Err(error) = eip2612_gas::validate_fields(info, &payer.to_string(), &asset.to_string(), not_before) {
+    if let Err(error) =
+        eip2612_gas::validate_fields(info, &payer.to_string(), &asset.to_string(), not_before)
+    {
         return Err(rejection(&error, payer));
     }
     let (Some(value), Some(nonce), Some(deadline)) = (
@@ -152,9 +154,8 @@ pub(crate) fn permit_digest(
     let typehash = keccak256(
         b"Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)",
     );
-    let struct_hash = keccak256(
-        (typehash, owner, PERMIT2, value, nonce, deadline).abi_encode_params(),
-    );
+    let struct_hash =
+        keccak256((typehash, owner, PERMIT2, value, nonce, deadline).abi_encode_params());
     let mut data = Vec::with_capacity(2 + 32 + 32);
     data.extend_from_slice(&[0x19, 0x01]);
     data.extend_from_slice(domain_separator.as_slice());
@@ -186,7 +187,13 @@ pub(crate) async fn verify_extension(
         Ok(domain_separator) => domain_separator,
         Err(()) => return Ok(Err(not_implementing(payer))),
     };
-    let digest = permit_digest(&domain_separator, payer, permit.value, nonce, permit.deadline);
+    let digest = permit_digest(
+        &domain_separator,
+        payer,
+        permit.value,
+        nonce,
+        permit.deadline,
+    );
     let signature = EcdsaSignature {
         r: U256::from_be_bytes(permit.r.0),
         s: U256::from_be_bytes(permit.s.0),

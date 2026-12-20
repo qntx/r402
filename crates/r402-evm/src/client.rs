@@ -530,7 +530,10 @@ mod tests {
         impl StubProvider {
             fn new(allowance: U256, nonce: U256) -> Self {
                 let mut words = BTreeMap::new();
-                words.insert(crate::encode::selector("allowance(address,address)"), allowance);
+                words.insert(
+                    crate::encode::selector("allowance(address,address)"),
+                    allowance,
+                );
                 words.insert(crate::encode::selector("nonces(address)"), nonce);
                 Self {
                     words: Mutex::new(words),
@@ -581,7 +584,9 @@ mod tests {
                 &'a self,
                 _: &'a Bytes,
             ) -> r402_core::BoxFuture<'a, Result<crate::provider::SendOutcome, Fault>> {
-                Box::pin(std::future::ready(Ok(crate::provider::SendOutcome::Accepted)))
+                Box::pin(std::future::ready(Ok(
+                    crate::provider::SendOutcome::Accepted,
+                )))
             }
 
             fn transaction_input(
@@ -594,7 +599,8 @@ mod tests {
             fn receipt(
                 &self,
                 _: alloy_primitives::B256,
-            ) -> r402_core::BoxFuture<'_, Result<Option<crate::provider::Receipt>, Fault>> {
+            ) -> r402_core::BoxFuture<'_, Result<Option<crate::provider::Receipt>, Fault>>
+            {
                 Box::pin(std::future::ready(Ok(None)))
             }
 
@@ -620,11 +626,18 @@ mod tests {
             Extensions(outer)
         }
 
-        fn gasless_client(allowance: U256, nonce: U256) -> ExactEvmClient<LocalSigner, FixedEntropy> {
-            client().with_eip2612_gas_sponsoring(std::sync::Arc::new(StubProvider::new(allowance, nonce)))
+        fn gasless_client(
+            allowance: U256,
+            nonce: U256,
+        ) -> ExactEvmClient<LocalSigner, FixedEntropy> {
+            client().with_eip2612_gas_sponsoring(std::sync::Arc::new(StubProvider::new(
+                allowance, nonce,
+            )))
         }
 
-        fn extension_info(payload: &r402_core::wire::Extensions) -> &serde_json::Map<String, serde_json::Value> {
+        fn extension_info(
+            payload: &r402_core::wire::Extensions,
+        ) -> &serde_json::Map<String, serde_json::Value> {
             payload
                 .0
                 .get("eip2612GasSponsoring")
@@ -652,7 +665,16 @@ mod tests {
             .unwrap();
             let overlay = output.extensions.expect("overlay produced");
             let info = extension_info(&overlay);
-            for key in ["from", "asset", "spender", "amount", "nonce", "deadline", "signature", "version"] {
+            for key in [
+                "from",
+                "asset",
+                "spender",
+                "amount",
+                "nonce",
+                "deadline",
+                "signature",
+                "version",
+            ] {
                 assert!(info.contains_key(key), "missing {key}");
             }
             assert_eq!(info["from"].as_str().unwrap(), payer.to_string());
@@ -720,11 +742,7 @@ mod tests {
 
             // Missing domain fields: no overlay.
             let mut requirements = requirements(Some("permit2"));
-            requirements
-                .extra
-                .as_mut()
-                .unwrap()
-                .remove("version");
+            requirements.extra.as_mut().unwrap().remove("version");
             let client = gasless_client(U256::ZERO, U256::ZERO);
             let output = block_on(client.create_payload(
                 &requirements,
@@ -751,5 +769,4 @@ mod tests {
             assert!(output.extensions.is_none());
         }
     }
-
 }

@@ -2398,13 +2398,8 @@ fn upto_permit2_eip2612_wrong_signer_rejected_despite_allowance() {
             nonce: U256::ZERO,
             deadline: U256::from(deadline),
         };
-        let typed = TypedData::eip2612_permit(
-            "USDC".to_owned(),
-            "2".to_owned(),
-            CHAIN_ID,
-            token,
-            &message,
-        );
+        let typed =
+            TypedData::eip2612_permit("USDC".to_owned(), "2".to_owned(), CHAIN_ID, token, &message);
         let wrong_signer = LocalSigner::from_bytes(GASLESS_KEY).unwrap();
         let signature = wrong_signer.sign_typed_data(&typed).await.unwrap();
         let info = serde_json::json!({
@@ -2423,15 +2418,10 @@ fn upto_permit2_eip2612_wrong_signer_rejected_despite_allowance() {
             "eip2612GasSponsoring".to_owned(),
             serde_json::json!({"info": info}),
         );
-        let merged = r402_core::extension::merge(
-            &server,
-            &r402_core::wire::Extensions(overlay),
-            &[],
-        );
-        let request = request_with_extensions(
-            make_settle_request(&requirements, MAXIMUM, payload),
-            merged,
-        );
+        let merged =
+            r402_core::extension::merge(&server, &r402_core::wire::Extensions(overlay), &[]);
+        let request =
+            request_with_extensions(make_settle_request(&requirements, MAXIMUM, payload), merged);
         let response = harness.settle_once(&request, 10).await;
         assert!(!response.success, "unexpected success: {response:?}");
         assert_eq!(error_code(&response), "invalid_payload", "{response:?}");
@@ -2443,4 +2433,3 @@ fn upto_permit2_eip2612_wrong_signer_rejected_despite_allowance() {
         assert_eq!(balance(&harness.anvil.url, token, PAY_TO).await, U256::ZERO);
     });
 }
-

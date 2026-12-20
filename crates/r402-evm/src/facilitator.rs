@@ -127,7 +127,9 @@ fn valid_until(
         if permit_until < base.0 {
             return (
                 permit_until,
-                ExpiryError::Eip2612(r402_extensions::eip2612_gas::Eip2612GasError::DeadlineExpired),
+                ExpiryError::Eip2612(
+                    r402_extensions::eip2612_gas::Eip2612GasError::DeadlineExpired,
+                ),
             );
         }
     }
@@ -1251,5 +1253,4 @@ mod tests {
             }
         }
     }
-
 }
