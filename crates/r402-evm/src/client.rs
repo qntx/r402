@@ -506,4 +506,250 @@ mod tests {
             .is_err()
         );
     }
+    // -- eip2612GasSponsoring client behavior --
+
+    #[cfg(feature = "local-signer")]
+    mod gas_sponsoring {
+        use std::collections::BTreeMap;
+        use std::sync::Mutex;
+
+        use alloy_primitives::{Address, Bytes, U256, address};
+        use r402_core::wire::Extensions;
+
+        use super::*;
+        use crate::networks::PERMIT2;
+        use crate::provider::{CallOutcome, CallRequest, Provider};
+        use crate::signature::EcdsaSignature;
+
+        const ASSET: Address = address!("036CbD53842c5426634e7929541eC2318f3dCF7e");
+
+        struct StubProvider {
+            words: Mutex<BTreeMap<[u8; 4], U256>>,
+        }
+
+        impl StubProvider {
+            fn new(allowance: U256, nonce: U256) -> Self {
+                let mut words = BTreeMap::new();
+                words.insert(crate::encode::selector("allowance(address,address)"), allowance);
+                words.insert(crate::encode::selector("nonces(address)"), nonce);
+                Self {
+                    words: Mutex::new(words),
+                }
+            }
+        }
+
+        impl Provider for StubProvider {
+            fn call<'a>(
+                &'a self,
+                request: &'a CallRequest,
+            ) -> r402_core::BoxFuture<'a, Result<CallOutcome, Fault>> {
+                let selector: &[u8] = request.data.get(..4).unwrap_or(&[]);
+                let key: [u8; 4] = selector.try_into().unwrap_or([0; 4]);
+                let word = self
+                    .words
+                    .lock()
+                    .unwrap()
+                    .get(&key)
+                    .copied()
+                    .unwrap_or(U256::ZERO);
+                let bytes = Bytes::from(word.to_be_bytes::<32>().to_vec());
+                Box::pin(std::future::ready(Ok(CallOutcome::Success(bytes))))
+            }
+
+            fn code(&self, _: Address) -> r402_core::BoxFuture<'_, Result<Bytes, Fault>> {
+                Box::pin(std::future::ready(Ok(Bytes::from(vec![1_u8]))))
+            }
+
+            fn estimate_gas<'a>(
+                &'a self,
+                _: &'a CallRequest,
+            ) -> r402_core::BoxFuture<'a, Result<Result<u64, Bytes>, Fault>> {
+                Box::pin(std::future::ready(Ok(Ok(1))))
+            }
+
+            fn fees(&self) -> r402_core::BoxFuture<'_, Result<crate::provider::FeeData, Fault>> {
+                Box::pin(std::future::ready(Err(Fault::bare(
+                    r402_core::error::FaultKind::Network,
+                ))))
+            }
+
+            fn nonce(&self, _: Address, _: bool) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+                Box::pin(std::future::ready(Ok(0)))
+            }
+
+            fn send_raw<'a>(
+                &'a self,
+                _: &'a Bytes,
+            ) -> r402_core::BoxFuture<'a, Result<crate::provider::SendOutcome, Fault>> {
+                Box::pin(std::future::ready(Ok(crate::provider::SendOutcome::Accepted)))
+            }
+
+            fn transaction_input(
+                &self,
+                _: alloy_primitives::B256,
+            ) -> r402_core::BoxFuture<'_, Result<Option<(Address, Bytes)>, Fault>> {
+                Box::pin(std::future::ready(Ok(None)))
+            }
+
+            fn receipt(
+                &self,
+                _: alloy_primitives::B256,
+            ) -> r402_core::BoxFuture<'_, Result<Option<crate::provider::Receipt>, Fault>> {
+                Box::pin(std::future::ready(Ok(None)))
+            }
+
+            fn block_number(&self) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+                Box::pin(std::future::ready(Ok(0)))
+            }
+
+            fn chain_id(&self) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+                Box::pin(std::future::ready(Ok(84532)))
+            }
+
+            fn balance(&self, _: Address) -> r402_core::BoxFuture<'_, Result<U256, Fault>> {
+                Box::pin(std::future::ready(Ok(U256::ZERO)))
+            }
+        }
+
+        fn declaration() -> Extensions {
+            let mut outer = r402_core::wire::Object::new();
+            outer.insert(
+                "eip2612GasSponsoring".to_owned(),
+                serde_json::json!({"info": {"version": "1"}, "schema": {}}),
+            );
+            Extensions(outer)
+        }
+
+        fn gasless_client(allowance: U256, nonce: U256) -> ExactEvmClient<LocalSigner, FixedEntropy> {
+            client().with_eip2612_gas_sponsoring(std::sync::Arc::new(StubProvider::new(allowance, nonce)))
+        }
+
+        fn extension_info(payload: &r402_core::wire::Extensions) -> &serde_json::Map<String, serde_json::Value> {
+            payload
+                .0
+                .get("eip2612GasSponsoring")
+                .and_then(|entry| entry.get("info"))
+                .and_then(serde_json::Value::as_object)
+                .expect("extension info")
+        }
+
+        /// req: EXT-EIP2612GAS-001
+        #[test]
+        fn declared_extension_with_insufficient_allowance_produces_signed_overlay() {
+            let client = gasless_client(U256::ZERO, U256::from(5_u64));
+            let payer = {
+                let mut key = [0_u8; 32];
+                key[31] = 2;
+                LocalSigner::from_bytes(key).unwrap().address()
+            };
+            let output = block_on(client.create_payload(
+                &requirements(Some("permit2")),
+                &PayloadContext {
+                    now: UnixTime::from_secs(10_000),
+                    extensions: Some(&declaration()),
+                },
+            ))
+            .unwrap();
+            let overlay = output.extensions.expect("overlay produced");
+            let info = extension_info(&overlay);
+            for key in ["from", "asset", "spender", "amount", "nonce", "deadline", "signature", "version"] {
+                assert!(info.contains_key(key), "missing {key}");
+            }
+            assert_eq!(info["from"].as_str().unwrap(), payer.to_string());
+            assert_eq!(info["asset"].as_str().unwrap(), ASSET.to_string());
+            assert_eq!(info["spender"].as_str().unwrap(), PERMIT2.to_string());
+            assert_eq!(info["amount"].as_str().unwrap(), "10000");
+            assert_eq!(info["nonce"].as_str().unwrap(), "5");
+            assert_eq!(info["version"].as_str().unwrap(), "1");
+            // The deadline equals the Permit2 authorization deadline.
+            let deadline: u64 = info["deadline"].as_str().unwrap().parse().unwrap();
+            assert_eq!(deadline, 10_000 + 60);
+
+            // The signature recovers to the payer over the independently
+            // rebuilt typed-data hash.
+            let signature_text = info["signature"].as_str().unwrap();
+            let signature_bytes = alloy_primitives::hex::decode(
+                signature_text.strip_prefix("0x").unwrap_or(signature_text),
+            )
+            .unwrap();
+            let signature = EcdsaSignature::parse(&signature_bytes).unwrap();
+            let message = crate::eip712::Eip2612PermitMessage {
+                owner: payer,
+                spender: PERMIT2,
+                value: U256::from(10_000_u64),
+                nonce: U256::from(5_u64),
+                deadline: U256::from(deadline),
+            };
+            let typed = crate::eip712::TypedData::eip2612_permit(
+                "USDC".to_owned(),
+                "2".to_owned(),
+                84532,
+                ASSET,
+                &message,
+            );
+            let hash = typed.signing_hash();
+            assert_eq!(signature.recover_address(&hash), Some(payer));
+        }
+
+        /// req: EXT-EIP2612GAS-001
+        #[test]
+        fn no_overlay_when_undeclared_sufficient_or_domainless() {
+            // Undeclared: no overlay even with zero allowance.
+            let client = gasless_client(U256::ZERO, U256::ZERO);
+            let output = block_on(client.create_payload(
+                &requirements(Some("permit2")),
+                &PayloadContext {
+                    now: UnixTime::from_secs(10_000),
+                    extensions: None,
+                },
+            ))
+            .unwrap();
+            assert!(output.extensions.is_none());
+
+            // Sufficient allowance: no overlay even when declared.
+            let client = gasless_client(U256::from(10_000_u64), U256::ZERO);
+            let output = block_on(client.create_payload(
+                &requirements(Some("permit2")),
+                &PayloadContext {
+                    now: UnixTime::from_secs(10_000),
+                    extensions: Some(&declaration()),
+                },
+            ))
+            .unwrap();
+            assert!(output.extensions.is_none());
+
+            // Missing domain fields: no overlay.
+            let mut requirements = requirements(Some("permit2"));
+            requirements
+                .extra
+                .as_mut()
+                .unwrap()
+                .remove("version");
+            let client = gasless_client(U256::ZERO, U256::ZERO);
+            let output = block_on(client.create_payload(
+                &requirements,
+                &PayloadContext {
+                    now: UnixTime::from_secs(10_000),
+                    extensions: Some(&declaration()),
+                },
+            ))
+            .unwrap();
+            assert!(output.extensions.is_none());
+        }
+
+        /// Without the capability configured, declared requirements produce no overlay.
+        #[test]
+        fn no_capability_means_no_overlay() {
+            let output = block_on(client().create_payload(
+                &requirements(Some("permit2")),
+                &PayloadContext {
+                    now: UnixTime::from_secs(10_000),
+                    extensions: Some(&declaration()),
+                },
+            ))
+            .unwrap();
+            assert!(output.extensions.is_none());
+        }
+    }
+
 }

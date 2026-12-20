@@ -731,6 +731,7 @@ mod tests {
     #[derive(Default)]
     struct FakeProvider {
         calls: Mutex<Vec<String>>,
+        data_calls: Mutex<Vec<(Address, Bytes)>>,
         codes: Mutex<BTreeMap<Address, Bytes>>,
         responses: Mutex<BTreeMap<[u8; 4], Bytes>>,
         revert_prefixes: Mutex<BTreeMap<[u8; 4], bool>>,
@@ -742,6 +743,9 @@ mod tests {
         }
         fn call_names(&self) -> Vec<String> {
             self.calls.lock().unwrap().clone()
+        }
+        fn recorded_calls(&self) -> Vec<(Address, Bytes)> {
+            self.data_calls.lock().unwrap().clone()
         }
         fn set_code(&self, address: Address, code: Bytes) {
             self.codes.lock().unwrap().insert(address, code);
@@ -789,6 +793,10 @@ mod tests {
             request: &'a CallRequest,
         ) -> BoxFuture<'a, Result<CallOutcome, Fault>> {
             self.record(format!("call:{:?}:{}", request.to, request.data.len()));
+            self.data_calls
+                .lock()
+                .unwrap()
+                .push((request.to, request.data.clone()));
             let selector = request
                 .data
                 .get(..4)
@@ -1678,4 +1686,279 @@ mod tests {
         }
         assert_eq!(unique.len(), ExactEvmError::ALL.len());
     }
+    // -- eip2612GasSponsoring extension verification --
+
+    use alloy_signer::SignerSync as _;
+    use alloy_signer_local::PrivateKeySigner;
+
+    const UNITTEST_KEY: &str = "ac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+    const WRONG_KEY: &str = "59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d";
+    const EXT_DEADLINE: u64 = 1_740_672_154;
+    const EXT_NOW: u64 = 1_740_672_100;
+
+    fn permit_domain_separator() -> B256 {
+        b256!("1111111111111111111111111111111111111111111111111111111111111111")
+    }
+
+    fn sign_permit(
+        key: &str,
+        domain_separator: B256,
+        value: U256,
+        nonce: U256,
+        deadline: U256,
+    ) -> [u8; 65] {
+        let digest = crate::gas_sponsoring::permit_digest(
+            &domain_separator,
+            PAYER,
+            value,
+            nonce,
+            deadline,
+        );
+        let key_bytes = alloy_primitives::hex::decode_to_array::<_, 32>(key).unwrap();
+        let signer = PrivateKeySigner::from_slice(&key_bytes).unwrap();
+        signer.sign_hash_sync(&digest).unwrap().as_bytes()
+    }
+
+    fn extension_info(signature: [u8; 65], nonce: u64, amount: u64, deadline: u64) -> serde_json::Value {
+        serde_json::json!({
+            "from": PAYER.to_string(),
+            "asset": ASSET.to_string(),
+            "spender": PERMIT2.to_string(),
+            "amount": amount.to_string(),
+            "nonce": nonce.to_string(),
+            "deadline": deadline.to_string(),
+            "signature": format!("0x{}", alloy_primitives::hex::encode(signature)),
+            "version": "1"
+        })
+    }
+
+    fn extensions_value(info: serde_json::Value) -> r402_core::wire::Extensions {
+        let mut entry = serde_json::Map::new();
+        entry.insert("info".to_owned(), info);
+        let mut outer = serde_json::Map::new();
+        outer.insert(
+            "eip2612GasSponsoring".to_owned(),
+            serde_json::Value::Object(entry),
+        );
+        r402_core::wire::Extensions(outer)
+    }
+
+    fn request_with_extensions(
+        payload: ExactEvmPayload,
+        extensions: r402_core::wire::Extensions,
+    ) -> PaymentRequest {
+        let mut request = make_request(payload, Some("permit2"));
+        request.payment_payload.extensions = Some(extensions);
+        request
+    }
+
+    fn valid_extension_request() -> PaymentRequest {
+        let signature = sign_permit(
+            UNITTEST_KEY,
+            permit_domain_separator(),
+            U256::from(10000),
+            U256::ZERO,
+            U256::from(EXT_DEADLINE),
+        );
+        let info = extension_info(signature, 0, 10000, EXT_DEADLINE);
+        request_with_extensions(permit2_eoa_payload(), extensions_value(info))
+    }
+
+    fn multicall_response(domain_separator: B256, nonce: U256) -> Bytes {
+        let results = vec![
+            (true, Bytes::from(domain_separator.to_vec())),
+            (true, Bytes::from(nonce.to_be_bytes::<32>().to_vec())),
+        ];
+        Bytes::from((results,).abi_encode_params())
+    }
+
+    fn extension_provider() -> Arc<FakeProvider> {
+        let provider = permit2_eoa_provider();
+        provider.set_bytes(
+            "aggregate3((address,bool,bytes)[])",
+            multicall_response(permit_domain_separator(), U256::ZERO),
+        );
+        provider
+    }
+
+    /// req: SCHEME-EXACT-EVM-035, SCHEME-EXACT-EVM-044, EXT-EIP2612GAS-006
+    #[test]
+    fn complete_extension_data_simulates_settle_with_permit_and_skips_allowance() {
+        let provider = extension_provider();
+        let facilitator = make_facilitator(provider.clone());
+        let verified = verify_outcome_at(&facilitator, &valid_extension_request(), EXT_NOW).unwrap();
+        assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
+        let allowance_selector = crate::settle::selector("allowance(address,address)");
+        let settle_with_permit = crate::settle::selector(
+            "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
+        );
+        let plain_settle = crate::settle::selector(
+            "settle(((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
+        );
+        // Exactly one eth_call carries the settleWithPermit encoding; the plain
+        // settle encoding is never simulated and the allowance is never read.
+        let recorded = provider.recorded_calls();
+        let mut saw_with_permit = false;
+        for (_, data) in &recorded {
+            assert_ne!(data.get(..4), Some(plain_settle.as_slice()), "plain settle never simulated");
+            assert_ne!(
+                data.get(..4),
+                Some(allowance_selector.as_slice()),
+                "allowance is never read on the extension path"
+            );
+            if data.get(..4) == Some(settle_with_permit.as_slice()) {
+                saw_with_permit = true;
+            }
+        }
+        assert!(saw_with_permit, "settleWithPermit was simulated: {recorded:?}");
+    }
+
+    /// req: SCHEME-EXACT-EVM-035
+    #[test]
+    fn bare_echoed_declaration_falls_through_to_the_plain_path() {
+        let provider = extension_provider();
+        let facilitator = make_facilitator(provider.clone());
+        let info = serde_json::json!({"description": "echo", "version": "1"});
+        let request = request_with_extensions(permit2_eoa_payload(), extensions_value(info));
+        // Sufficient allowance: the plain path verifies untouched.
+        let verified = verify_outcome_at(&facilitator, &request, EXT_NOW).unwrap();
+        assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
+
+        // Insufficient allowance: the plain-path rejection, not a format error.
+        let provider = extension_provider();
+        provider.set_word("allowance(address,address)", U256::ZERO);
+        let facilitator = make_facilitator(provider);
+        let err = verify_outcome_at(&facilitator, &request, EXT_NOW).unwrap_err();
+        assert_eq!(code(&err), ErrorCode::Permit2AllowanceRequired.as_str());
+    }
+
+    /// req: SCHEME-EXACT-EVM-035, SCHEME-UPTO-EVM-078
+    #[test]
+    fn erc20_extension_data_is_ignored_on_the_plain_path() {
+        // Sufficient allowance: verifies as a plain settle.
+        let mut extensions = serde_json::Map::new();
+        extensions.insert(
+            "erc20ApprovalGasSponsoring".to_owned(),
+            serde_json::json!({"info": {"signedTransaction": "0xdead"}}),
+        );
+        let request = request_with_extensions(
+            permit2_eoa_payload(),
+            r402_core::wire::Extensions(extensions),
+        );
+        let provider = permit2_eoa_provider();
+        let facilitator = make_facilitator(provider);
+        assert!(verify_outcome_at(&facilitator, &request, EXT_NOW).is_ok());
+
+        // No allowance: the plain-path rejection.
+        let provider = permit2_eoa_provider();
+        provider.set_word("allowance(address,address)", U256::ZERO);
+        let facilitator = make_facilitator(provider);
+        let err = verify_outcome_at(&facilitator, &request, EXT_NOW).unwrap_err();
+        assert_eq!(code(&err), ErrorCode::Permit2AllowanceRequired.as_str());
+    }
+
+    /// req: EXT-EIP2612GAS-002
+    #[test]
+    fn extension_field_mismatches_reject_in_order() {
+        let cases: Vec<(serde_json::Value, &str)> = {
+            let base = serde_json::json!({
+                "from": PAYER.to_string(),
+                "asset": ASSET.to_string(),
+                "spender": PERMIT2.to_string(),
+                "amount": "10000",
+                "nonce": "0",
+                "deadline": EXT_DEADLINE.to_string(),
+                "signature": format!("0x{}", "aa".repeat(65)),
+                "version": "1"
+            });
+            let mut wrong_from = base.clone();
+            wrong_from["from"] = serde_json::json!(PAY_TO.to_string());
+            let mut wrong_asset = base.clone();
+            wrong_asset["asset"] = serde_json::json!(PAY_TO.to_string());
+            let mut wrong_spender = base.clone();
+            wrong_spender["spender"] = serde_json::json!(PAY_TO.to_string());
+            let mut short_deadline = base.clone();
+            short_deadline["deadline"] = serde_json::json!("100");
+            let mut wrong_amount = base.clone();
+            wrong_amount["amount"] = serde_json::json!("9999");
+            let mut bad_sig_shape = base.clone();
+            bad_sig_shape["signature"] = serde_json::json!("0xaa");
+            vec![
+                (wrong_from, "eip2612_from_mismatch"),
+                (wrong_asset, "eip2612_asset_mismatch"),
+                (wrong_spender, "eip2612_spender_not_permit2"),
+                (short_deadline, "eip2612_deadline_expired"),
+                (wrong_amount, "permit2_2612_amount_mismatch"),
+                (bad_sig_shape, "invalid_eip2612_extension_format"),
+            ]
+        };
+        for (info, expected) in cases {
+            let provider = extension_provider();
+            let facilitator = make_facilitator(provider);
+            let request = request_with_extensions(permit2_eoa_payload(), extensions_value(info));
+            let err = verify_outcome_at(&facilitator, &request, EXT_NOW).unwrap_err();
+            assert_eq!(code(&err), expected, "{expected}");
+        }
+    }
+
+    /// req: EXT-EIP2612GAS-003
+    #[test]
+    fn asset_without_permit_surface_is_rejected() {
+        // The multicall read reverts entirely.
+        let provider = extension_provider();
+        provider.revert_selector("aggregate3((address,bool,bytes)[])");
+        let facilitator = make_facilitator(provider);
+        let err = verify_outcome_at(&facilitator, &valid_extension_request(), EXT_NOW).unwrap_err();
+        assert_eq!(code(&err), ErrorCode::InvalidPayload.as_str());
+        assert_eq!(err.message(), Some("asset does not implement IERC20Permit"));
+
+        // The token answers with short data: nonces() missing.
+        let provider = extension_provider();
+        let short = vec![
+            (true, Bytes::from(permit_domain_separator().to_vec())),
+            (true, Bytes::from(vec![1_u8, 2])),
+        ];
+        provider.set_bytes(
+            "aggregate3((address,bool,bytes)[])",
+            Bytes::from((short,).abi_encode_params()),
+        );
+        let facilitator = make_facilitator(provider);
+        let err = verify_outcome_at(&facilitator, &valid_extension_request(), EXT_NOW).unwrap_err();
+        assert_eq!(err.message(), Some("asset does not implement IERC20Permit"));
+    }
+
+    /// req: EXT-EIP2612GAS-004
+    #[test]
+    fn wrong_signer_permit_is_rejected_piecewise() {
+        let signature = sign_permit(
+            WRONG_KEY,
+            permit_domain_separator(),
+            U256::from(10000),
+            U256::ZERO,
+            U256::from(EXT_DEADLINE),
+        );
+        let info = extension_info(signature, 0, 10000, EXT_DEADLINE);
+        let request = request_with_extensions(permit2_eoa_payload(), extensions_value(info));
+        let provider = extension_provider();
+        let facilitator = make_facilitator(provider);
+        let err = verify_outcome_at(&facilitator, &request, EXT_NOW).unwrap_err();
+        assert_eq!(code(&err), ErrorCode::InvalidPayload.as_str());
+        assert_eq!(
+            err.message(),
+            Some("eip2612 permit signature does not recover to from")
+        );
+    }
+
+    /// req: EXT-EIP2612GAS-006
+    #[test]
+    fn settle_with_permit_simulation_revert_is_simulation_failed() {
+        let provider = extension_provider();
+        provider.revert_selector(
+            "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),address,(address,uint256),bytes)",
+        );
+        let facilitator = make_facilitator(provider);
+        let err = verify_outcome_at(&facilitator, &valid_extension_request(), EXT_NOW).unwrap_err();
+        assert_eq!(code(&err), ExactEvmError::Permit2SimulationFailed.as_str());
+    }
+
 }

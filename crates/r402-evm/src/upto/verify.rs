@@ -1748,4 +1748,168 @@ mod tests {
             "zero charge still validates the signature"
         );
     }
+    // -- eip2612GasSponsoring extension verification --
+
+    use alloy_signer::SignerSync as _;
+    use alloy_signer_local::PrivateKeySigner;
+
+    const EXT_WRONG_KEY: &str = "5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a";
+
+    fn permit_domain_separator() -> alloy_primitives::B256 {
+        alloy_primitives::B256::from([17_u8; 32])
+    }
+
+    fn sign_permit(key: &str, value: U256, nonce: U256, deadline: U256) -> [u8; 65] {
+        let digest = crate::gas_sponsoring::permit_digest(
+            &permit_domain_separator(),
+            PAYER,
+            value,
+            nonce,
+            deadline,
+        );
+        let key_bytes = alloy_primitives::hex::decode_to_array::<_, 32>(key).unwrap();
+        let signer = PrivateKeySigner::from_slice(&key_bytes).unwrap();
+        signer.sign_hash_sync(&digest).unwrap().as_bytes()
+    }
+
+    fn extension_info(signature: [u8; 65], deadline: u64) -> serde_json::Value {
+        serde_json::json!({
+            "from": PAYER.to_string(),
+            "asset": ASSET.to_string(),
+            "spender": crate::networks::PERMIT2.to_string(),
+            "amount": crate::upto::testutil::MAX_AMOUNT.to_string(),
+            "nonce": "0",
+            "deadline": deadline.to_string(),
+            "signature": format!("0x{}", alloy_primitives::hex::encode(signature)),
+            "version": "1"
+        })
+    }
+
+    fn extensions_value(info: serde_json::Value) -> r402_core::wire::Extensions {
+        let mut entry = serde_json::Map::new();
+        entry.insert("info".to_owned(), info);
+        let mut outer = serde_json::Map::new();
+        outer.insert(
+            "eip2612GasSponsoring".to_owned(),
+            serde_json::Value::Object(entry),
+        );
+        r402_core::wire::Extensions(outer)
+    }
+
+    fn extension_request(info: serde_json::Value) -> PaymentRequest {
+        let mut request = request(valid_authorization_payload());
+        request.payment_payload.extensions = Some(extensions_value(info));
+        request
+    }
+
+    fn valid_extension_request() -> PaymentRequest {
+        let signature = sign_permit(
+            crate::upto::testutil::PAYER_KEY,
+            U256::from(crate::upto::testutil::MAX_AMOUNT),
+            U256::ZERO,
+            U256::from(200_u64),
+        );
+        extension_request(extension_info(signature, 200))
+    }
+
+    fn multicall_response(domain_separator: alloy_primitives::B256, nonce: U256) -> alloy_primitives::Bytes {
+        let results = vec![
+            (true, alloy_primitives::Bytes::from(domain_separator.to_vec())),
+            (true, alloy_primitives::Bytes::from(nonce.to_be_bytes::<32>().to_vec())),
+        ];
+        alloy_primitives::Bytes::from((results,).abi_encode_params())
+    }
+
+    fn extension_provider() -> Arc<TestProvider> {
+        let provider = Arc::new(TestProvider::default());
+        provider.set_bytes(
+            "aggregate3((address,bool,bytes)[])",
+            multicall_response(permit_domain_separator(), U256::ZERO),
+        );
+        provider
+    }
+
+    /// req: SCHEME-UPTO-EVM-078, SCHEME-UPTO-EVM-088, EXT-EIP2612GAS-006
+    #[test]
+    fn upto_extension_data_simulates_settle_with_permit_and_skips_allowance() {
+        let provider = extension_provider();
+        let (facilitator, _) = make_facilitator(provider.clone());
+        let verified = verify_outcome(&facilitator, &valid_extension_request(), NOW).unwrap();
+        assert_eq!(verified.payer.as_deref(), Some(PAYER.to_string().as_str()));
+        let with_permit = crate::settle::selector(
+            crate::upto::settle::UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE,
+        );
+        let plain = crate::settle::selector(
+            "settle(((address,uint256),uint256,uint256),uint256,address,(address,address,uint256),bytes)",
+        );
+        let allowance = crate::settle::selector("allowance(address,address)");
+        let state = provider.state();
+        let mut saw_with_permit = false;
+        for (_, _, selector, _) in &state.calls {
+            assert_ne!(*selector, plain, "plain settle never simulated");
+            assert_ne!(*selector, allowance, "allowance never read");
+            if *selector == with_permit {
+                saw_with_permit = true;
+            }
+        }
+        assert!(saw_with_permit, "settleWithPermit simulated");
+    }
+
+    /// req: SCHEME-UPTO-EVM-078
+    #[test]
+    fn upto_bare_echo_falls_through_to_plain_path() {
+        let info = serde_json::json!({"description": "echo", "version": "1"});
+        let request = extension_request(info);
+        let provider = extension_provider();
+        let (facilitator, _) = make_facilitator(provider);
+        assert!(verify_outcome(&facilitator, &request, NOW).is_ok());
+
+        let provider = extension_provider();
+        provider.set_word("allowance(address,address)", U256::ZERO);
+        let (facilitator, _) = make_facilitator(provider);
+        let err = verify_outcome(&facilitator, &request, NOW).unwrap_err();
+        assert_eq!(err.code(), ErrorCode::Permit2AllowanceRequired.as_str());
+    }
+
+    /// req: EXT-EIP2612GAS-003
+    #[test]
+    fn upto_asset_without_permit_surface_is_rejected() {
+        let provider = extension_provider();
+        provider.revert_selector("aggregate3((address,bool,bytes)[])");
+        let (facilitator, _) = make_facilitator(provider);
+        let err = verify_outcome(&facilitator, &valid_extension_request(), NOW).unwrap_err();
+        assert_eq!(err.code(), ErrorCode::InvalidPayload.as_str());
+        assert_eq!(err.message(), Some("asset does not implement IERC20Permit"));
+    }
+
+    /// req: EXT-EIP2612GAS-004
+    #[test]
+    fn upto_wrong_signer_permit_is_rejected_piecewise() {
+        let signature = sign_permit(
+            EXT_WRONG_KEY,
+            U256::from(crate::upto::testutil::MAX_AMOUNT),
+            U256::ZERO,
+            U256::from(200_u64),
+        );
+        let request = extension_request(extension_info(signature, 200));
+        let provider = extension_provider();
+        let (facilitator, _) = make_facilitator(provider);
+        let err = verify_outcome(&facilitator, &request, NOW).unwrap_err();
+        assert_eq!(err.code(), ErrorCode::InvalidPayload.as_str());
+        assert_eq!(
+            err.message(),
+            Some("eip2612 permit signature does not recover to from")
+        );
+    }
+
+    /// req: EXT-EIP2612GAS-006
+    #[test]
+    fn upto_settle_with_permit_simulation_revert_is_simulation_failed() {
+        let provider = extension_provider();
+        provider.revert_selector(crate::upto::settle::UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE);
+        let (facilitator, _) = make_facilitator(provider);
+        let err = verify_outcome(&facilitator, &valid_extension_request(), NOW).unwrap_err();
+        assert_eq!(err.code(), ExactEvmError::Permit2SimulationFailed.as_str());
+    }
+
 }
