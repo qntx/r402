@@ -18,11 +18,17 @@ use crate::wire::{Extensions, Object, PaymentRequest, PaymentRequirements, Suppo
 
 /// What a client mechanism produces: the scheme payload of a
 /// `PaymentPayload`. The engine wraps it with `accepted`, `resource` and
-/// the extension echo.
+/// the merged extensions.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SchemePayload {
     /// The scheme-specific `payload` object.
     pub payload: Object,
+    /// Extension data the mechanism populated, keyed by extension
+    /// identifier: an overlay onto the server's declarations. The engine
+    /// merges it with [`crate::extension::merge`], so server leaves win
+    /// and the mechanism may only add keys. `None` — by far the common
+    /// case — leaves the echo unchanged.
+    pub extensions: Option<Extensions>,
 }
 
 /// Inputs of [`ClientMechanism::create_payload`] beyond the requirements.

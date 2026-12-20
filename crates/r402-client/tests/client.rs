@@ -245,6 +245,7 @@ impl ClientMechanism for EscrowClient {
         if requirements.payment_flow() == Ok(PaymentFlow::Escrow) {
             return Box::pin(std::future::ready(Ok(SchemePayload {
                 payload: Object::from_iter([("nonce".to_owned(), Value::from("escrow"))]),
+                extensions: None,
             })));
         }
         self.inner.create_payload(requirements, ctx)
@@ -541,6 +542,89 @@ fn payload_echoes_accepted_extensions_and_resource_verbatim() {
     assert_eq!(payment.payload.extensions, Some(extensions));
     assert_eq!(payment.payload.resource, Some(required.resource));
     assert!(payment.payload.payload.contains_key("nonce"));
+}
+
+struct OverlayClient {
+    inner: FakeClient,
+    overlay: Extensions,
+}
+
+impl ClientMechanism for OverlayClient {
+    fn scheme(&self) -> &Scheme {
+        self.inner.scheme()
+    }
+
+    fn supports(&self, requirements: &PaymentRequirements) -> bool {
+        self.inner.supports(requirements)
+    }
+
+    fn create_payload<'a>(
+        &'a self,
+        requirements: &'a PaymentRequirements,
+        ctx: &'a PayloadContext<'a>,
+    ) -> BoxFuture<'a, Result<SchemePayload, CreatePayloadError>> {
+        Box::pin(async move {
+            let mut created = self.inner.create_payload(requirements, ctx).await?;
+            created.extensions = Some(self.overlay.clone());
+            Ok(created)
+        })
+    }
+}
+
+fn overlay_client(overlay: Extensions) -> Arc<dyn ClientMechanism> {
+    Arc::new(OverlayClient {
+        inner: FakeClient::new().unwrap(),
+        overlay,
+    })
+}
+
+fn pay_with(
+    client: &Client,
+    runtime: &ManualRuntime,
+    required: &PaymentRequired,
+) -> r402_core::wire::PaymentPayload {
+    let client = client.clone();
+    let required = required.clone();
+    runtime
+        .block_on(async move { client.pay("host", &required).await.unwrap() })
+        .payload
+}
+
+#[test]
+fn mechanism_extension_overlay_merges_into_the_echo() {
+    let mut required = make_required(vec![requirements("10")]);
+    required.extensions = Some(Extensions(Object::from_iter([(
+        "demo".to_owned(),
+        json!({"info":{"version":"1","serverLeaf":true},"schema":{"type":"object"}}),
+    )])));
+    let overlay = Extensions(Object::from_iter([(
+        "demo".to_owned(),
+        json!({"info":{"version":"client-attack","signature":"0xabc"}}),
+    )]));
+    let (client, _, runtime) = client_with_mechanism(Policy::default(), overlay_client(overlay));
+    let payload = pay_with(&client, &runtime, &required);
+    let merged = payload.extensions.expect("merged extensions");
+    let info = &merged.0["demo"]["info"];
+    // The mechanism's addition lands; the server leaf wins the collision.
+    assert_eq!(info["signature"], json!("0xabc"));
+    assert_eq!(info["version"], json!("1"));
+    assert_eq!(info["serverLeaf"], json!(true));
+    assert_eq!(merged.0["demo"]["schema"], json!({"type":"object"}));
+}
+
+#[test]
+fn mechanism_overlay_without_server_declarations_passes_through() {
+    let required = make_required(vec![requirements("10")]);
+    let overlay = Extensions(Object::from_iter([(
+        "demo".to_owned(),
+        json!({"info":{"signature":"0xabc"}}),
+    )]));
+    let (client, _, runtime) = client_with_mechanism(
+        Policy::default(),
+        overlay_client(overlay.clone()),
+    );
+    let payload = pay_with(&client, &runtime, &required);
+    assert_eq!(payload.extensions, Some(overlay));
 }
 
 fn budget_policy(limit: &str, max_hosts: usize) -> Policy {

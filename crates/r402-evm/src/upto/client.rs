@@ -154,7 +154,10 @@ impl<S: Signer, E: Entropy> ClientMechanism for UptoEvmClient<S, E> {
                     return Err(unsupported("upto asset transfer method is unknown"));
                 }
             };
-            Ok(SchemePayload { payload })
+            Ok(SchemePayload {
+                payload,
+                extensions: None,
+            })
         })
     }
 }

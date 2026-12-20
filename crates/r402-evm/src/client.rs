@@ -182,6 +182,7 @@ impl<S: Signer, E: Entropy> ClientMechanism for ExactEvmClient<S, E> {
             };
             Ok(SchemePayload {
                 payload: payload.to_object(),
+                extensions: None,
             })
         })
     }

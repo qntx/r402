@@ -299,13 +299,20 @@ impl Client {
             let created = mechanism.create_payload(requirements, &ctx).await;
             match created {
                 Ok(scheme_payload) => {
+                    let extensions = match scheme_payload.extensions {
+                        Some(overlay) => {
+                            let server = required.extensions.clone().unwrap_or_default();
+                            Some(r402_core::extension::merge(&server, &overlay, &[]))
+                        }
+                        None => required.extensions.clone(),
+                    };
                     return Ok(Payment {
                         payload: PaymentPayload {
                             x402_version: X402Version,
                             resource: Some(required.resource.clone()),
                             accepted: requirements.clone(),
                             payload: scheme_payload.payload,
-                            extensions: required.extensions.clone(),
+                            extensions,
                         },
                         requirements: requirements.clone(),
                         reservation: reservation.defuse(),
