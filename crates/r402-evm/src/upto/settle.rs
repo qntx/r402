@@ -484,3 +484,79 @@ pub(crate) fn proven_settled_amount(
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use proptest::prelude::*;
+
+    use super::*;
+
+    proptest! {
+        /// Arbitrary calldata never panics the expectation decoder.
+        #[test]
+        fn decode_never_panics(data in proptest::collection::vec(proptest::num::u8::ANY, 0..600)) {
+            let _ = decode_upto_transfer_expectation(
+                crate::networks::UPTO_PERMIT2_PROXY,
+                &Bytes::from(data),
+            );
+        }
+
+        /// A settleWithPermit encoding round-trips: the expectation carries
+        /// the charged amount, never the signed maximum.
+        #[test]
+        fn settle_with_permit_round_trips(
+            token_byte in proptest::num::u8::ANY,
+            payer_byte in proptest::num::u8::ANY,
+            amount in proptest::num::u64::ANY,
+            maximum in proptest::num::u64::ANY,
+            nonce in proptest::num::u64::ANY,
+        ) {
+            let token = Address::from([token_byte; 20]);
+            let payer = Address::from([payer_byte; 20]);
+            let facilitator = Address::from([7_u8; 20]);
+            let to = Address::from([9_u8; 20]);
+            let authorization = UptoPermit2Authorization {
+                permitted: crate::wire::TokenPermissions {
+                    token,
+                    amount: U256::from(maximum),
+                },
+                from: payer,
+                spender: crate::networks::UPTO_PERMIT2_PROXY,
+                nonce: U256::from(nonce),
+                deadline: U256::from(1000_u64),
+                witness: crate::wire::UptoPermit2Witness {
+                    to,
+                    facilitator,
+                    valid_after: U256::from(10_u64),
+                },
+            };
+            let permit = crate::gas_sponsoring::Eip2612Permit {
+                value: U256::from(maximum),
+                deadline: U256::from(1000_u64),
+                r: B256::from([1_u8; 32]),
+                s: B256::from([2_u8; 32]),
+                v: 27,
+            };
+            let data = upto_permit2_settle_with_permit(
+                permit,
+                &authorization,
+                U256::from(amount),
+                Bytes::from(vec![3_u8; 65]),
+            );
+            let expectation = decode_upto_transfer_expectation(
+                crate::networks::UPTO_PERMIT2_PROXY,
+                &data,
+            )
+            .expect("self-encoded calldata decodes");
+            prop_assert_eq!(expectation.token, token);
+            prop_assert_eq!(expectation.payer, payer);
+            prop_assert_eq!(expectation.amount, U256::from(amount));
+            prop_assert_eq!(expectation.facilitator, facilitator);
+            prop_assert_eq!(expectation.to, to);
+            prop_assert_eq!(
+                expectation.completion_topic,
+                keccak256(b"SettledWithPermit()"),
+            );
+        }
+    }
+}

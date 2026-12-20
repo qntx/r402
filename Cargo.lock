@@ -3067,6 +3067,7 @@ dependencies = [
 name = "r402-extensions"
 version = "1.0.0-alpha.0"
 dependencies = [
+ "proptest",
  "r402-core",
  "serde",
  "serde_json",

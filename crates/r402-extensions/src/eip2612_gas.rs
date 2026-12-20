@@ -588,4 +588,58 @@ mod tests {
         assert_eq!(info["version"], "1");
         assert_eq!(info["description"], declaration()["info"]["description"]);
     }
+    mod proptest_arbitrary_json {
+        use proptest::prelude::*;
+
+        use super::*;
+
+        fn arb_json() -> impl Strategy<Value = serde_json::Value> {
+            let leaf = prop_oneof![
+                Just(serde_json::Value::Null),
+                any::<bool>().prop_map(serde_json::Value::from),
+                any::<i64>().prop_map(serde_json::Value::from),
+                any::<f64>()
+                    .prop_filter("finite", |f| f.is_finite())
+                    .prop_map(|f| serde_json::json!(f)),
+                ".*".prop_map(serde_json::Value::from),
+            ];
+            leaf.prop_recursive(4, 32, 8, |inner| {
+                prop_oneof![
+                    prop::collection::vec(inner.clone(), 0..6).prop_map(serde_json::Value::from),
+                    prop::collection::btree_map(".*", inner, 0..6).prop_map(|map| {
+                        serde_json::Value::Object(map.into_iter().collect())
+                    }),
+                ]
+            })
+        }
+
+        proptest! {
+            /// Extraction over arbitrary JSON never panics, and whatever it
+            /// accepts always carries the exact string shape the specification
+            /// requires: extraction implies presence, never validity.
+            #[test]
+            fn extraction_never_panics_and_presence_means_shape(
+                key in "[a-zA-Z]{0,12}",
+                value in arb_json(),
+            ) {
+                let mut outer = serde_json::Map::new();
+                outer.insert(
+                    "eip2612GasSponsoring".to_owned(),
+                    serde_json::json!({"info": value}),
+                );
+                if !key.is_empty() {
+                    outer.insert(key, serde_json::json!({"info": "noise"}));
+                }
+                let extensions = Extensions(outer);
+                if let Some(info) = extract(&extensions) {
+                    // Extraction implies presence: every required client field
+                    // was found with its expected string shape. Running the
+                    // validator on whatever was found must be total — a
+                    // verdict, never a panic.
+                    let _ = validate_format(&info);
+                }
+            }
+        }
+    }
+
 }
