@@ -231,7 +231,7 @@ pub fn validate_fields(
 }
 
 /// The canonical server declaration, value-identical to the extension
-/// specification's JSON (specs/extensions/eip2612_gas_sponsoring.md).
+/// specification's JSON (`specs/extensions/eip2612_gas_sponsoring.md`).
 #[must_use]
 pub fn declaration() -> Value {
     json!({
@@ -302,7 +302,7 @@ impl Extension for Eip2612GasSponsoring {
 
 /// All info field names, for tests and documentation.
 #[must_use]
-pub fn info_fields() -> [&'static str; 8] {
+pub const fn info_fields() -> [&'static str; 8] {
     Eip2612GasSponsoringInfo::FIELDS
 }
 

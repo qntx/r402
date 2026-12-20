@@ -1146,6 +1146,48 @@ mod tests {
         }
     }
 
+    /// An earlier extension permit deadline binds the validity window; a
+    /// later one does not. The permit deadline is inclusive on chain, so
+    /// the first invalid instant is one second after it.
+    #[test]
+    fn valid_until_follows_an_earlier_extension_permit_deadline() {
+        let provider = Arc::new(TestProvider::default());
+        let facilitator = make_facilitator(provider);
+        let extensions = |deadline: u64| {
+            let info = serde_json::json!({
+                "from": PAYER.to_string(),
+                "asset": ASSET.to_string(),
+                "spender": crate::networks::PERMIT2.to_string(),
+                "amount": "10000",
+                "nonce": "0",
+                "deadline": deadline.to_string(),
+                "signature": format!("0x{}", "aa".repeat(65)),
+                "version": "1"
+            });
+            let mut entry = serde_json::Map::new();
+            entry.insert("info".to_owned(), info);
+            let mut outer = serde_json::Map::new();
+            outer.insert(
+                "eip2612GasSponsoring".to_owned(),
+                serde_json::Value::Object(entry),
+            );
+            r402_core::wire::Extensions(outer)
+        };
+        let mut earlier = permit2_request_with_deadline(SIG, U256::from(200));
+        earlier.payment_payload.extensions = Some(extensions(150));
+        assert_eq!(
+            facilitator.valid_until(&earlier).unwrap(),
+            UnixTime::from_secs(151),
+            "the inclusive permit deadline 150 first becomes invalid at 151"
+        );
+        let mut later = permit2_request_with_deadline(SIG, U256::from(200));
+        later.payment_payload.extensions = Some(extensions(250));
+        assert_eq!(
+            facilitator.valid_until(&later).unwrap(),
+            UnixTime::from_secs(201)
+        );
+    }
+
     #[test]
     fn settlement_key_uses_permit2_as_permit2_replay_domain() {
         use crate::wire::{Permit2Authorization, Permit2Payload, Permit2Witness, TokenPermissions};

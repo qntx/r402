@@ -474,6 +474,46 @@ mod tests {
         assert_eq!(facilitator.valid_until(&request).unwrap().as_secs(), 201);
     }
 
+    /// The settlement transaction carries the extension permit, so an
+    /// earlier permit deadline binds the validity window; a later one does
+    /// not. The permit deadline is inclusive on chain, so the first invalid
+    /// instant is one second after it.
+    #[test]
+    fn valid_until_follows_an_earlier_extension_permit_deadline() {
+        let provider = Arc::new(TestProvider::default());
+        let (facilitator, _) = make_facilitator(provider);
+        let extensions = |deadline: u64| {
+            let info = serde_json::json!({
+                "from": PAYER.to_string(),
+                "asset": ASSET.to_string(),
+                "spender": crate::networks::PERMIT2.to_string(),
+                "amount": "10000",
+                "nonce": "0",
+                "deadline": deadline.to_string(),
+                "signature": format!("0x{}", "aa".repeat(65)),
+                "version": "1"
+            });
+            let mut entry = serde_json::Map::new();
+            entry.insert("info".to_owned(), info);
+            let mut outer = serde_json::Map::new();
+            outer.insert(
+                "eip2612GasSponsoring".to_owned(),
+                serde_json::Value::Object(entry),
+            );
+            r402_core::wire::Extensions(outer)
+        };
+        let mut earlier = request(payload());
+        earlier.payment_payload.extensions = Some(extensions(150));
+        assert_eq!(
+            facilitator.valid_until(&earlier).unwrap().as_secs(),
+            151,
+            "the inclusive permit deadline 150 first becomes invalid at 151"
+        );
+        let mut later = request(payload());
+        later.payment_payload.extensions = Some(extensions(250));
+        assert_eq!(facilitator.valid_until(&later).unwrap().as_secs(), 201);
+    }
+
     /// req: SCHEME-UPTO-EVM-072, SCHEME-UPTO-EVM-097, SCHEME-UPTO-EVM-098
     #[test]
     fn nonzero_prepare_signs_from_the_witness_account_for_the_actual_amount() {

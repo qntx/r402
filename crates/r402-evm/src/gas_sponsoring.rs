@@ -205,9 +205,12 @@ pub(crate) async fn verify_extension(
     Ok(Ok(permit))
 }
 
-/// The unix instant the extension's permit stops being valid, for the
-/// ledger validity window. Unparseable deadlines saturate: verification
-/// rejects them long before they reach preparation.
+/// The first unix instant the extension's permit is invalid, for the
+/// ledger validity window: token `permit()` deadlines are inclusive on
+/// chain (`block.timestamp <= deadline`), so the first invalid instant is
+/// the second after the deadline, mirroring the Permit2 deadline handling.
+/// Unparseable deadlines saturate: verification rejects them long before
+/// they reach preparation.
 pub(crate) fn permit_valid_until(info: &Eip2612GasSponsoringInfo) -> u64 {
-    eip2612_gas::decimal_u64_saturating(&info.deadline)
+    eip2612_gas::decimal_u64_saturating(&info.deadline).saturating_add(1)
 }

@@ -299,13 +299,8 @@ impl Client {
             let created = mechanism.create_payload(requirements, &ctx).await;
             match created {
                 Ok(scheme_payload) => {
-                    let extensions = match scheme_payload.extensions {
-                        Some(overlay) => {
-                            let server = required.extensions.clone().unwrap_or_default();
-                            Some(r402_core::extension::merge(&server, &overlay, &[]))
-                        }
-                        None => required.extensions.clone(),
-                    };
+                    let extensions =
+                        merged_extensions(required.extensions.as_ref(), scheme_payload.extensions);
                     return Ok(Payment {
                         payload: PaymentPayload {
                             x402_version: X402Version,
@@ -555,5 +550,20 @@ impl ClientBuilder {
                 windows: Arc::new(Mutex::new(BTreeMap::new())),
             }),
         })
+    }
+}
+/// Merges a mechanism's extension overlay into the server declarations:
+/// server leaves win, the mechanism may add keys. Without overlay data the
+/// server echo is preserved exactly as before.
+fn merged_extensions(
+    server: Option<&r402_core::wire::Extensions>,
+    overlay: Option<r402_core::wire::Extensions>,
+) -> Option<r402_core::wire::Extensions> {
+    match overlay {
+        Some(overlay) => {
+            let server = server.cloned().unwrap_or_default();
+            Some(r402_core::extension::merge(&server, &overlay, &[]))
+        }
+        None => server.cloned(),
     }
 }
