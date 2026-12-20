@@ -241,6 +241,9 @@ pub(crate) struct UptoTransferExpectation {
     pub(crate) to: Address,
     /// Requested settlement amount.
     pub(crate) amount: U256,
+    /// The completion event the encoded call emits: `Settled` for a plain
+    /// settle, `SettledWithPermit` for the gas-sponsored path.
+    pub(crate) completion_topic: B256,
 }
 
 /// Decodes the settlement expectation from a transaction known to call the
@@ -268,6 +271,7 @@ pub(crate) fn decode_upto_transfer_expectation(
             facilitator,
             to,
             amount,
+            completion_topic: settled_topic(),
         });
     }
     let with_permit = crate::settle::selector(UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE);
@@ -292,6 +296,7 @@ pub(crate) fn decode_upto_transfer_expectation(
             facilitator,
             to,
             amount,
+            completion_topic: settled_with_permit_topic(),
         });
     }
     None
@@ -338,6 +343,10 @@ fn classify_transfer_log(log: &Log, token: Address) -> TransferLog {
 
 fn settled_topic() -> B256 {
     keccak256(b"Settled()")
+}
+
+fn settled_with_permit_topic() -> B256 {
+    keccak256(b"SettledWithPermit()")
 }
 
 fn eip3009_settled_topic() -> B256 {
@@ -451,7 +460,7 @@ pub(crate) fn proven_settled_amount(
         .filter(|log| {
             log.address == UPTO_PERMIT2_PROXY
                 && log.topics.len() == 1
-                && log.topics.first() == Some(&settled_topic())
+                && log.topics.first() == Some(&expectation.completion_topic)
                 && log.data.is_empty()
         })
         .count();
