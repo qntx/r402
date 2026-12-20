@@ -251,6 +251,15 @@ sign, bounded confirmation). Order of later mechanisms: EVM `upto`, SVM path 2 (
 extensions (atomic only), then other families in order of upstream reference availability, then `batch-settlement`
 and `auth-capture` written from their specs.
 
+EVM Permit2 time bounds are inclusive on chain: a permit can land while `validAfter <= block.timestamp <= deadline`.
+For both exact and upto Permit2, `Settlement::valid_until` is therefore the first invalid instant (`deadline + 1`,
+saturating), so ledger retention covers the entire final valid second and derives from the payment's validity window
+rather than facilitator policy. EIP-3009 `validBefore` is exclusive and already has that first-invalid-instant form.
+Upto verification and submission accept the inclusive Permit2 bound directly. Exact verification keeps the reference
+facilitators' six-second propagation margin for both EIP-3009 `validBefore` and Permit2 `deadline` (rejecting when the
+bound is before `now + 6`); a new exact Permit2 preparation is therefore refused from `deadline - 5` onward, while an
+already prepared exact submission may still be sent through the inclusive Permit2 deadline.
+
 ### 6.1 EVM `upto` with Permit2
 
 `r402-evm::upto` implements the `upto` scheme for the Permit2 asset-transfer method and the `authorization` flow.
@@ -265,11 +274,6 @@ above the maximum before signing. Because Permit2 pulls only the actual charge, 
 simulation checks use that actual amount. A zero actual amount still must be well-formed, bound to the recipient and
 facilitator, and correctly signed; it then returns `Prepare::NoCharge` without time-window, allowance, balance,
 nonce-bitmap or simulation checks, sends nothing and leaves the unordered nonce usable.
-
-Permit2 time bounds are inclusive: verification and submission accept `validAfter <= now <= deadline` and reject
-only after the deadline. `Settlement::valid_until` is therefore the first invalid instant (`deadline + 1`, saturating),
-so ledger retention covers the entire final valid second while still deriving exactly from the payment's validity
-window.
 
 Upto payments name one facilitator in `witness.facilitator`. `TxRequest.from` is the submitter's account-directed
 sending seam: `Some(account)` signs with exactly that pooled account and its own nonce sequence (an unknown account
