@@ -19,17 +19,47 @@ use crate::wire::{
 
 /// The upto-EVM client mechanism, supporting the Permit2 and EIP-3009
 /// asset-transfer methods of the authorization flow.
-#[derive(Debug)]
 pub struct UptoEvmClient<S, E> {
     signer: S,
     entropy: E,
+    gas_sponsoring: Option<std::sync::Arc<dyn crate::provider::Provider>>,
+}
+
+impl<S: std::fmt::Debug, E: std::fmt::Debug> std::fmt::Debug for UptoEvmClient<S, E> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("UptoEvmClient")
+            .field("signer", &self.signer)
+            .field("entropy", &self.entropy)
+            .field("gas_sponsoring", &self.gas_sponsoring.is_some())
+            .finish()
+    }
 }
 
 impl<S, E> UptoEvmClient<S, E> {
     /// A client using `signer` and `entropy`.
     #[must_use]
     pub const fn new(signer: S, entropy: E) -> Self {
-        Self { signer, entropy }
+        Self {
+            signer,
+            entropy,
+            gas_sponsoring: None,
+        }
+    }
+}
+
+impl<S: Signer, E: Entropy> UptoEvmClient<S, E> {
+    /// Enables the `eip2612GasSponsoring` extension: when the server
+    /// declares it and the Permit2 allowance is insufficient, the client
+    /// signs an EIP-2612 permit over the signed maximum and adds it under
+    /// the extension key. Without this capability the client behaves
+    /// exactly as before.
+    #[must_use]
+    pub fn with_eip2612_gas_sponsoring(
+        mut self,
+        provider: std::sync::Arc<dyn crate::provider::Provider>,
+    ) -> Self {
+        self.gas_sponsoring = Some(provider);
+        self
     }
 }
 
@@ -122,6 +152,7 @@ impl<S: Signer, E: Entropy> ClientMechanism for UptoEvmClient<S, E> {
             let now = ctx.now.as_secs();
             let valid_after = now.saturating_sub(600);
             let valid_before = now.saturating_add(requirements.max_timeout_seconds);
+            let permit2_method = matches!(extra.method(), UptoMethod::Permit2);
             let payload = match extra.method() {
                 UptoMethod::Permit2 => self
                     .permit2_payload(
@@ -154,7 +185,27 @@ impl<S: Signer, E: Entropy> ClientMechanism for UptoEvmClient<S, E> {
                     return Err(unsupported("upto asset transfer method is unknown"));
                 }
             };
-            Ok(SchemePayload { payload })
+            let extensions = if permit2_method && let Some(provider) = self.gas_sponsoring.as_ref()
+            {
+                crate::client_sponsoring::eip2612_overlay(
+                    &self.signer,
+                    provider.as_ref(),
+                    ctx.extensions,
+                    extra.name.clone(),
+                    extra.version.clone(),
+                    chain_id,
+                    asset,
+                    amount,
+                    U256::from(valid_before),
+                )
+                .await
+            } else {
+                None
+            };
+            Ok(SchemePayload {
+                payload,
+                extensions,
+            })
         })
     }
 }
@@ -468,5 +519,184 @@ mod tests {
             Some(client.signer.address()),
             "the signature is over ReceiveWithAuthorization in the token domain"
         );
+    }
+    // -- eip2612GasSponsoring client behavior --
+
+    #[cfg(feature = "local-signer")]
+    mod gas_sponsoring {
+        use std::collections::BTreeMap;
+        use std::sync::Mutex;
+
+        use alloy_primitives::Bytes;
+        use r402_core::wire::Extensions;
+
+        use super::*;
+        use crate::networks::PERMIT2;
+        use crate::provider::{CallOutcome, CallRequest, Provider};
+
+        struct StubProvider {
+            words: Mutex<BTreeMap<[u8; 4], U256>>,
+        }
+
+        impl Provider for StubProvider {
+            fn call<'a>(
+                &'a self,
+                request: &'a CallRequest,
+            ) -> BoxFuture<'a, Result<CallOutcome, Fault>> {
+                let selector: &[u8] = request.data.get(..4).unwrap_or(&[]);
+                let key: [u8; 4] = selector.try_into().unwrap_or([0; 4]);
+                let word = self
+                    .words
+                    .lock()
+                    .unwrap()
+                    .get(&key)
+                    .copied()
+                    .unwrap_or(U256::ZERO);
+                let bytes = Bytes::from(word.to_be_bytes::<32>().to_vec());
+                Box::pin(std::future::ready(Ok(CallOutcome::Success(bytes))))
+            }
+
+            fn code(&self, _: Address) -> BoxFuture<'_, Result<Bytes, Fault>> {
+                Box::pin(std::future::ready(Ok(Bytes::from(vec![1_u8]))))
+            }
+
+            fn estimate_gas<'a>(
+                &'a self,
+                _: &'a CallRequest,
+            ) -> BoxFuture<'a, Result<Result<u64, Bytes>, Fault>> {
+                Box::pin(std::future::ready(Ok(Ok(1))))
+            }
+
+            fn fees(&self) -> BoxFuture<'_, Result<crate::provider::FeeData, Fault>> {
+                Box::pin(std::future::ready(Err(Fault::bare(
+                    r402_core::error::FaultKind::Network,
+                ))))
+            }
+
+            fn nonce(&self, _: Address, _: bool) -> BoxFuture<'_, Result<u64, Fault>> {
+                Box::pin(std::future::ready(Ok(0)))
+            }
+
+            fn send_raw<'a>(
+                &'a self,
+                _: &'a Bytes,
+            ) -> BoxFuture<'a, Result<crate::provider::SendOutcome, Fault>> {
+                Box::pin(std::future::ready(Ok(
+                    crate::provider::SendOutcome::Accepted,
+                )))
+            }
+
+            fn transaction_input(
+                &self,
+                _: B256,
+            ) -> BoxFuture<'_, Result<Option<(Address, Bytes)>, Fault>> {
+                Box::pin(std::future::ready(Ok(None)))
+            }
+
+            fn receipt(
+                &self,
+                _: B256,
+            ) -> BoxFuture<'_, Result<Option<crate::provider::Receipt>, Fault>> {
+                Box::pin(std::future::ready(Ok(None)))
+            }
+
+            fn block_number(&self) -> BoxFuture<'_, Result<u64, Fault>> {
+                Box::pin(std::future::ready(Ok(0)))
+            }
+
+            fn chain_id(&self) -> BoxFuture<'_, Result<u64, Fault>> {
+                Box::pin(std::future::ready(Ok(84532)))
+            }
+
+            fn balance(&self, _: Address) -> BoxFuture<'_, Result<U256, Fault>> {
+                Box::pin(std::future::ready(Ok(U256::ZERO)))
+            }
+        }
+
+        fn stub(allowance: u64) -> std::sync::Arc<StubProvider> {
+            let mut words = BTreeMap::new();
+            words.insert(
+                crate::encode::selector("allowance(address,address)"),
+                U256::from(allowance),
+            );
+            words.insert(crate::encode::selector("nonces(address)"), U256::ZERO);
+            std::sync::Arc::new(StubProvider {
+                words: Mutex::new(words),
+            })
+        }
+
+        /// req: EXT-EIP2612GAS-001
+        #[test]
+        fn upto_overlay_uses_the_signed_maximum_as_permit_value() {
+            let mut requirements = requirements(Some("permit2"));
+            let extra = requirements.extra.as_mut().unwrap();
+            extra.insert(
+                "name".to_owned(),
+                serde_json::Value::String("USDC".to_owned()),
+            );
+            extra.insert(
+                "version".to_owned(),
+                serde_json::Value::String("2".to_owned()),
+            );
+            let client = client().with_eip2612_gas_sponsoring(stub(0));
+            let declaration = {
+                let mut outer = r402_core::wire::Object::new();
+                outer.insert(
+                    "eip2612GasSponsoring".to_owned(),
+                    serde_json::json!({"info": {"version": "1"}}),
+                );
+                Extensions(outer)
+            };
+            let output = block_on(client.create_payload(
+                &requirements,
+                &PayloadContext {
+                    now: UnixTime::from_secs(10_000),
+                    extensions: Some(&declaration),
+                },
+            ))
+            .unwrap();
+            let overlay = output.extensions.expect("overlay produced");
+            let info = overlay
+                .0
+                .get("eip2612GasSponsoring")
+                .and_then(|entry| entry.get("info"))
+                .and_then(serde_json::Value::as_object)
+                .expect("extension info");
+            assert_eq!(info["amount"].as_str().unwrap(), "10000");
+            assert_eq!(info["spender"].as_str().unwrap(), PERMIT2.to_string());
+            assert_eq!(info["deadline"].as_str().unwrap(), "10060");
+        }
+
+        /// Sufficient allowance: no overlay.
+        #[test]
+        fn upto_sufficient_allowance_produces_no_overlay() {
+            let mut requirements = requirements(Some("permit2"));
+            requirements.extra.as_mut().unwrap().insert(
+                "name".to_owned(),
+                serde_json::Value::String("USDC".to_owned()),
+            );
+            requirements.extra.as_mut().unwrap().insert(
+                "version".to_owned(),
+                serde_json::Value::String("2".to_owned()),
+            );
+            let client = client().with_eip2612_gas_sponsoring(stub(10_000));
+            let declaration = {
+                let mut outer = r402_core::wire::Object::new();
+                outer.insert(
+                    "eip2612GasSponsoring".to_owned(),
+                    serde_json::json!({"info": {"version": "1"}}),
+                );
+                Extensions(outer)
+            };
+            let output = block_on(client.create_payload(
+                &requirements,
+                &PayloadContext {
+                    now: UnixTime::from_secs(10_000),
+                    extensions: Some(&declaration),
+                },
+            ))
+            .unwrap();
+            assert!(output.extensions.is_none());
+        }
     }
 }

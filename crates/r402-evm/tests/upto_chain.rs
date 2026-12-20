@@ -349,6 +349,24 @@ async fn deploy_canonical(url: &str, name: &str, salt: B256, expected: Address) 
     );
 }
 
+async fn install_multicall3(url: &str) {
+    use r402_evm::networks::MULTICALL3;
+    if !code(url, MULTICALL3).await.is_empty() {
+        return;
+    }
+    let runtime = artifact("Multicall3-runtime.hex");
+    rpc(
+        url,
+        "anvil_setCode",
+        json!([
+            MULTICALL3.to_string(),
+            format!("0x{}", alloy_primitives::hex::encode(runtime)),
+        ]),
+    )
+    .await;
+    assert!(!code(url, MULTICALL3).await.is_empty());
+}
+
 async fn eth_call_decoded(url: &str, to: Address, data: &[u8]) -> Vec<u8> {
     let result = rpc(
         url,
@@ -442,6 +460,7 @@ impl ChainHarness {
             UPTO_ERC3009_PROXY,
         )
         .await;
+        install_multicall3(&anvil.url).await;
 
         let network: Network = format!("eip155:{CHAIN_ID}").parse().unwrap();
         let endpoint = RpcEndpoint::parse(&anvil.url).unwrap();
@@ -504,6 +523,44 @@ impl ChainHarness {
         let mut creation = artifact("TestUSDC.hex");
         creation.extend_from_slice(&("USDC".to_owned(), "2".to_owned()).abi_encode_params());
         deploy_creation(&self.anvil.url, &creation).await
+    }
+
+    async fn deploy_permit_token(&self) -> Address {
+        let mut creation = artifact("TestUSDCPermit.hex");
+        creation.extend_from_slice(&("USDC".to_owned(), "2".to_owned()).abi_encode_params());
+        deploy_creation(&self.anvil.url, &creation).await
+    }
+
+    fn fresh_provider(&self) -> Arc<dyn Provider> {
+        let endpoint = RpcEndpoint::parse(&self.anvil.url).unwrap();
+        Arc::new(
+            RpcProvider::new(
+                &self.network,
+                vec![endpoint],
+                Arc::new(ReqwestTransport::new().unwrap()),
+                RpcConfig {
+                    timeout: Duration::from_secs(5),
+                    retries: 1,
+                    backoff_initial: Duration::from_millis(10),
+                    backoff_max: Duration::from_millis(50),
+                    max_response_bytes: 1024 * 1024,
+                    sleeper: self.sleeper.clone(),
+                    entropy: Arc::new(FixedEntropy(3)),
+                },
+            )
+            .unwrap(),
+        )
+    }
+
+    async fn native_balance(&self, account: Address) -> U256 {
+        let result = rpc(
+            &self.anvil.url,
+            "eth_getBalance",
+            json!([account.to_string(), "latest"]),
+        )
+        .await;
+        let text = result.as_str().expect("balance hex");
+        U256::from_str_radix(text.trim_start_matches("0x"), 16).expect("balance value")
     }
 
     async fn mint(&self, token: Address, to: Address, amount: U256) {
@@ -762,8 +819,7 @@ fn assert_transfer_event(
     assert!(found, "expected Transfer event in {receipt}");
 }
 
-fn assert_settled_event(receipt: &Value) {
-    let topic = keccak256(b"Settled()");
+fn assert_completion_event(receipt: &Value, topic: B256) {
     let found = receipt
         .get("logs")
         .and_then(Value::as_array)
@@ -827,6 +883,25 @@ async fn assert_settled_charge(
     payer: Address,
     amount: U256,
 ) -> SettledCharge {
+    assert_charge_with_topic(
+        harness,
+        request,
+        token,
+        payer,
+        amount,
+        keccak256(b"Settled()"),
+    )
+    .await
+}
+
+async fn assert_charge_with_topic(
+    harness: &ChainHarness,
+    request: &PaymentRequest,
+    token: Address,
+    payer: Address,
+    amount: U256,
+    completion: B256,
+) -> SettledCharge {
     let before_payer = balance(&harness.anvil.url, token, payer).await;
     let before_pay_to = balance(&harness.anvil.url, token, PAY_TO).await;
     let response = harness.settle_once(request, 20).await;
@@ -846,7 +921,7 @@ async fn assert_settled_charge(
     let receipt = receipt(&harness.anvil.url, hash).await;
     assert_eq!(receipt.get("status").and_then(Value::as_str), Some("0x1"));
     assert_transfer_event(&receipt, token, payer, PAY_TO, amount);
-    assert_settled_event(&receipt);
+    assert_completion_event(&receipt, completion);
     SettledCharge { response, receipt }
 }
 
@@ -2182,5 +2257,379 @@ fn upto_eip3009_two_account_pool_sends_each_settlement_from_the_committed_accoun
                 "the settlement must be sent from exactly the committed facilitator account"
             );
         }
+    });
+}
+
+// -- eip2612GasSponsoring chain tests --
+
+/// A payer key anvil never funds: zero native gas for the whole test.
+const GASLESS_KEY: [u8; 32] = [88_u8; 32];
+
+fn server_declaration() -> r402_core::wire::Extensions {
+    let mut outer = Object::new();
+    outer.insert(
+        "eip2612GasSponsoring".to_owned(),
+        r402_extensions::eip2612_gas::declaration(),
+    );
+    r402_core::wire::Extensions(outer)
+}
+
+fn request_with_extensions(
+    mut request: PaymentRequest,
+    extensions: r402_core::wire::Extensions,
+) -> PaymentRequest {
+    request.payment_payload.extensions = Some(extensions);
+    request
+}
+
+/// req: SCHEME-UPTO-EVM-060, SCHEME-UPTO-EVM-061, SCHEME-UPTO-EVM-100, CORE-128
+#[test]
+fn upto_permit2_eip2612_gasless_partial_charge_settles_on_chain() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_permit_token().await;
+        let signer = LocalSigner::from_bytes(GASLESS_KEY).unwrap();
+        let payer = signer.address();
+        harness.mint(token, payer, U256::from(MAXIMUM)).await;
+        assert_eq!(harness.native_balance(payer).await, U256::ZERO);
+
+        let requirements = requirements(&harness.network, token, MAXIMUM, DEPLOYER_ACCOUNT);
+        let server = server_declaration();
+        let client = UptoEvmClient::new(signer, FixedEntropy(9))
+            .with_eip2612_gas_sponsoring(harness.fresh_provider());
+        let output = client
+            .create_payload(
+                &requirements,
+                &PayloadContext {
+                    now: harness.clock.now(),
+                    extensions: Some(&server),
+                },
+            )
+            .await
+            .unwrap();
+        let overlay = output
+            .extensions
+            .expect("client produced the permit overlay");
+        let merged = r402_core::extension::merge(&server, &overlay, &[]);
+
+        // Charge half the signed maximum: the permit covers the maximum,
+        // the settlement moves only the actual amount.
+        let actual = MAXIMUM / 2;
+        let request = request_with_extensions(
+            make_settle_request(&requirements, actual, output.payload),
+            merged,
+        );
+        let charge = assert_charge_with_topic(
+            &harness,
+            &request,
+            token,
+            payer,
+            U256::from(actual),
+            keccak256(b"SettledWithPermit()"),
+        )
+        .await;
+        assert_eq!(harness.native_balance(payer).await, U256::ZERO);
+        let hash: B256 = charge.response.transaction.parse().unwrap();
+        assert_eq!(
+            transaction_from(&harness.anvil.url, hash).await,
+            DEPLOYER_ACCOUNT,
+            "settlement sent from the witness-named facilitator account"
+        );
+        // The settlement calldata is the atomic settleWithPermit.
+        let tx = rpc(
+            &harness.anvil.url,
+            "eth_getTransactionByHash",
+            json!([charge.response.transaction]),
+        )
+        .await;
+        let input = tx
+            .get("input")
+            .and_then(Value::as_str)
+            .expect("transaction input")
+            .to_owned();
+        let with_permit = selector(
+            "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),uint256,address,(address,address,uint256),bytes)",
+        );
+        assert!(
+            input.starts_with(&format!("0x{}", alloy_primitives::hex::encode(with_permit))),
+            "settlement calldata is upto settleWithPermit: {input}"
+        );
+    });
+}
+
+/// req: EXT-EIP2612GAS-004
+#[test]
+fn upto_permit2_eip2612_wrong_signer_rejected_despite_allowance() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_permit_token().await;
+        let correct_signer = LocalSigner::from_hex(PAYER_KEY).unwrap();
+        let payer = correct_signer.address();
+        harness.mint(token, payer, U256::from(MAXIMUM)).await;
+        harness.approve_permit2(token, payer).await;
+
+        let requirements = requirements(&harness.network, token, MAXIMUM, DEPLOYER_ACCOUNT);
+        let payload = upto_payload(
+            &correct_signer,
+            payer,
+            &requirements,
+            41,
+            DEPLOYER_ACCOUNT,
+            harness.clock.now(),
+        )
+        .await;
+
+        let now = harness.clock.now();
+        let deadline = now.as_secs() + requirements.max_timeout_seconds;
+        let message = r402_evm::eip712::Eip2612PermitMessage {
+            owner: payer,
+            spender: PERMIT2,
+            value: U256::from(MAXIMUM),
+            nonce: U256::ZERO,
+            deadline: U256::from(deadline),
+        };
+        let typed =
+            TypedData::eip2612_permit("USDC".to_owned(), "2".to_owned(), CHAIN_ID, token, &message);
+        let wrong_signer = LocalSigner::from_bytes(GASLESS_KEY).unwrap();
+        let signature = wrong_signer.sign_typed_data(&typed).await.unwrap();
+        let info = serde_json::json!({
+            "from": payer.to_string(),
+            "asset": token.to_string(),
+            "spender": PERMIT2.to_string(),
+            "amount": MAXIMUM.to_string(),
+            "nonce": "0",
+            "deadline": deadline.to_string(),
+            "signature": format!("0x{}", alloy_primitives::hex::encode(signature)),
+            "version": "1"
+        });
+        let server = server_declaration();
+        let mut overlay = Object::new();
+        overlay.insert(
+            "eip2612GasSponsoring".to_owned(),
+            serde_json::json!({"info": info}),
+        );
+        let merged =
+            r402_core::extension::merge(&server, &r402_core::wire::Extensions(overlay), &[]);
+        let request =
+            request_with_extensions(make_settle_request(&requirements, MAXIMUM, payload), merged);
+        let response = harness.settle_once(&request, 10).await;
+        assert!(!response.success, "unexpected success: {response:?}");
+        assert_eq!(error_code(&response), "invalid_payload", "{response:?}");
+        assert_eq!(
+            response.error_message.as_deref(),
+            Some("eip2612 permit signature does not recover to from"),
+            "{response:?}"
+        );
+        assert_eq!(balance(&harness.anvil.url, token, PAY_TO).await, U256::ZERO);
+    });
+}
+
+/// req: EXT-EIP2612GAS-003
+#[test]
+fn upto_permit2_eip2612_non_permit_asset_rejected() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        // Plain TestUSDC has DOMAIN_SEPARATOR but no nonces(): exactly the
+        // non-IERC20Permit shape the piecewise probe exists to catch.
+        let token = harness.deploy_token().await;
+        let payer = DEPLOYER_ACCOUNT;
+        harness.mint(token, payer, U256::from(MAXIMUM)).await;
+
+        let requirements = requirements(&harness.network, token, MAXIMUM, DEPLOYER_ACCOUNT);
+        let signer = LocalSigner::from_hex(FACILITATOR_KEY).unwrap();
+        let payload = upto_payload(
+            &signer,
+            payer,
+            &requirements,
+            42,
+            DEPLOYER_ACCOUNT,
+            harness.clock.now(),
+        )
+        .await;
+
+        let now = harness.clock.now();
+        let deadline = now.as_secs() + requirements.max_timeout_seconds;
+        let message = r402_evm::eip712::Eip2612PermitMessage {
+            owner: payer,
+            spender: PERMIT2,
+            value: U256::from(MAXIMUM),
+            nonce: U256::ZERO,
+            deadline: U256::from(deadline),
+        };
+        let typed =
+            TypedData::eip2612_permit("USDC".to_owned(), "2".to_owned(), CHAIN_ID, token, &message);
+        let signature = signer.sign_typed_data(&typed).await.unwrap();
+        let info = serde_json::json!({
+            "from": payer.to_string(),
+            "asset": token.to_string(),
+            "spender": PERMIT2.to_string(),
+            "amount": MAXIMUM.to_string(),
+            "nonce": "0",
+            "deadline": deadline.to_string(),
+            "signature": format!("0x{}", alloy_primitives::hex::encode(signature)),
+            "version": "1"
+        });
+        let server = server_declaration();
+        let mut overlay = Object::new();
+        overlay.insert(
+            "eip2612GasSponsoring".to_owned(),
+            serde_json::json!({"info": info}),
+        );
+        let merged =
+            r402_core::extension::merge(&server, &r402_core::wire::Extensions(overlay), &[]);
+        let request =
+            request_with_extensions(make_settle_request(&requirements, MAXIMUM, payload), merged);
+        let response = harness.settle_once(&request, 10).await;
+        assert!(!response.success, "unexpected success: {response:?}");
+        assert_eq!(error_code(&response), "invalid_payload", "{response:?}");
+        assert_eq!(
+            response.error_message.as_deref(),
+            Some("asset does not implement IERC20Permit"),
+            "{response:?}"
+        );
+        assert_eq!(balance(&harness.anvil.url, token, PAY_TO).await, U256::ZERO);
+    });
+}
+
+/// Builds a client-signed permit payload and merged extensions, for the
+/// pure-validation rejection chain tests.
+async fn upto_gasless_parts(
+    harness: &ChainHarness,
+    requirements: &PaymentRequirements,
+) -> (Object, r402_core::wire::Extensions) {
+    let signer = LocalSigner::from_bytes(GASLESS_KEY).unwrap();
+    let server = server_declaration();
+    let client = UptoEvmClient::new(signer, FixedEntropy(9))
+        .with_eip2612_gas_sponsoring(harness.fresh_provider());
+    let output = client
+        .create_payload(
+            requirements,
+            &PayloadContext {
+                now: harness.clock.now(),
+                extensions: Some(&server),
+            },
+        )
+        .await
+        .unwrap();
+    let overlay = output
+        .extensions
+        .expect("client produced the permit overlay");
+    let merged = r402_core::extension::merge(&server, &overlay, &[]);
+    (output.payload, merged)
+}
+
+/// Mutates one string field of the client-built permit info.
+fn upto_mutate_permit_info(
+    extensions: r402_core::wire::Extensions,
+    key: &str,
+    value: String,
+) -> r402_core::wire::Extensions {
+    let mut outer = extensions.0;
+    let entry = outer
+        .get_mut("eip2612GasSponsoring")
+        .and_then(Value::as_object_mut)
+        .expect("extension entry");
+    let info = entry
+        .get_mut("info")
+        .and_then(Value::as_object_mut)
+        .expect("info object");
+    info.insert(key.to_owned(), Value::String(value));
+    r402_core::wire::Extensions(outer)
+}
+
+/// req: EXT-EIP2612GAS-002
+#[test]
+fn upto_permit2_eip2612_amount_mismatch_rejected() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_permit_token().await;
+        let payer = LocalSigner::from_bytes(GASLESS_KEY).unwrap().address();
+        harness.mint(token, payer, U256::from(MAXIMUM)).await;
+        let requirements = requirements(&harness.network, token, MAXIMUM, DEPLOYER_ACCOUNT);
+        let (payload, extensions) = upto_gasless_parts(&harness, &requirements).await;
+        let mutated = upto_mutate_permit_info(extensions, "amount", (MAXIMUM + 1).to_string());
+        let request = request_with_extensions(
+            make_settle_request(&requirements, MAXIMUM, payload),
+            mutated,
+        );
+        let response = harness.settle_once(&request, 10).await;
+        assert!(!response.success, "unexpected success: {response:?}");
+        assert_eq!(
+            error_code(&response),
+            "permit2_2612_amount_mismatch",
+            "{response:?}"
+        );
+        assert_eq!(balance(&harness.anvil.url, token, PAY_TO).await, U256::ZERO);
+    });
+}
+
+/// req: EXT-EIP2612GAS-002
+#[test]
+fn upto_permit2_eip2612_deadline_inside_margin_rejected() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_permit_token().await;
+        let payer = LocalSigner::from_bytes(GASLESS_KEY).unwrap().address();
+        harness.mint(token, payer, U256::from(MAXIMUM)).await;
+        let requirements = requirements(&harness.network, token, MAXIMUM, DEPLOYER_ACCOUNT);
+        let (payload, extensions) = upto_gasless_parts(&harness, &requirements).await;
+        let inside_margin = (harness.clock.now().as_secs() + 2).to_string();
+        let mutated = upto_mutate_permit_info(extensions, "deadline", inside_margin);
+        let request = request_with_extensions(
+            make_settle_request(&requirements, MAXIMUM, payload),
+            mutated,
+        );
+        let response = harness.settle_once(&request, 10).await;
+        assert!(!response.success, "unexpected success: {response:?}");
+        assert_eq!(
+            error_code(&response),
+            "eip2612_deadline_expired",
+            "{response:?}"
+        );
+        assert_eq!(balance(&harness.anvil.url, token, PAY_TO).await, U256::ZERO);
+    });
+}
+
+/// req: EXT-EIP2612GAS-002
+#[test]
+fn upto_permit2_eip2612_spender_not_permit2_rejected() {
+    block_on(async {
+        let Some(harness) = ChainHarness::start().await else {
+            skipped_or_required();
+            return;
+        };
+        let token = harness.deploy_permit_token().await;
+        let payer = LocalSigner::from_bytes(GASLESS_KEY).unwrap().address();
+        harness.mint(token, payer, U256::from(MAXIMUM)).await;
+        let requirements = requirements(&harness.network, token, MAXIMUM, DEPLOYER_ACCOUNT);
+        let (payload, extensions) = upto_gasless_parts(&harness, &requirements).await;
+        let mutated = upto_mutate_permit_info(extensions, "spender", DEPLOYER_ACCOUNT.to_string());
+        let request = request_with_extensions(
+            make_settle_request(&requirements, MAXIMUM, payload),
+            mutated,
+        );
+        let response = harness.settle_once(&request, 10).await;
+        assert!(!response.success, "unexpected success: {response:?}");
+        assert_eq!(
+            error_code(&response),
+            "eip2612_spender_not_permit2",
+            "{response:?}"
+        );
+        assert_eq!(balance(&harness.anvil.url, token, PAY_TO).await, U256::ZERO);
     });
 }

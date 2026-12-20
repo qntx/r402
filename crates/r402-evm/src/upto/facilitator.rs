@@ -40,7 +40,28 @@ struct UptoPrepared {
     tx: SignedTx,
     /// The first instant at which the payment can no longer land.
     valid_until: u64,
-    eip3009: bool,
+    expiry_error: ExpiryError,
+}
+
+/// The deadline whose expiry binds the settlement validity window: the
+/// payment's own deadline, or the extension permit's when earlier.
+#[derive(Clone, Copy, Debug)]
+enum ExpiryError {
+    AuthorizationValidBefore,
+    Permit2DeadlineExpired,
+    Eip2612DeadlineExpired,
+}
+
+impl r402_core::error::AsErrorCode for ExpiryError {
+    fn error_code(&self) -> &'static str {
+        match self {
+            Self::AuthorizationValidBefore => ExactEvmError::AuthorizationValidBefore.as_str(),
+            Self::Permit2DeadlineExpired => ExactEvmError::Permit2DeadlineExpired.as_str(),
+            Self::Eip2612DeadlineExpired => {
+                r402_extensions::eip2612_gas::Eip2612GasError::DeadlineExpired.as_str()
+            }
+        }
+    }
 }
 
 fn unexpected(message: &'static str) -> Rejection {
@@ -88,15 +109,30 @@ fn hex_address(address: Address) -> String {
 /// The first instant at which the payment can no longer land on chain:
 /// `deadline + 1` for the inclusive Permit2 deadline, `validBefore` itself
 /// for the exclusive ERC-3009 bound.
-fn first_invalid_instant(payload: &UptoEvmPayload) -> u64 {
-    match payload {
-        UptoEvmPayload::Permit2(payload) => {
-            crate::permit2::valid_until(payload.permit2_authorization.deadline)
-        }
-        UptoEvmPayload::Eip3009(payload) => {
-            payload.authorization.valid_before.saturating_to::<u64>()
+fn first_invalid_instant(
+    payload: &UptoEvmPayload,
+    eip2612: Option<&r402_extensions::eip2612_gas::Eip2612GasSponsoringInfo>,
+) -> (u64, ExpiryError) {
+    let base = match payload {
+        UptoEvmPayload::Permit2(payload) => (
+            crate::permit2::valid_until(payload.permit2_authorization.deadline),
+            ExpiryError::Permit2DeadlineExpired,
+        ),
+        UptoEvmPayload::Eip3009(payload) => (
+            payload.authorization.valid_before.saturating_to::<u64>(),
+            ExpiryError::AuthorizationValidBefore,
+        ),
+    };
+    // The settlement transaction carries the extension permit: once its
+    // deadline passes the approval no longer applies, so the permit deadline
+    // binds the validity window when earlier than the payment's own.
+    if let (UptoEvmPayload::Permit2(_), Some(info)) = (payload, eip2612) {
+        let permit_until = crate::gas_sponsoring::permit_valid_until(info);
+        if permit_until < base.0 {
+            return (permit_until, ExpiryError::Eip2612DeadlineExpired);
         }
     }
+    base
 }
 
 /// The facilitator account the method binds as settler.
@@ -139,14 +175,6 @@ impl UptoExpectation {
                 eip3009_settlement_proven(receipt, expectation).then_some(expectation.amount)
             }
         }
-    }
-}
-
-fn expiry_rejection(eip3009: bool) -> Rejection {
-    if eip3009 {
-        Rejection::new(&ExactEvmError::AuthorizationValidBefore)
-    } else {
-        Rejection::new(&ExactEvmError::Permit2DeadlineExpired)
     }
 }
 
@@ -224,9 +252,14 @@ impl Settlement for UptoEvmFacilitator {
         request: &PaymentRequest,
     ) -> Result<r402_core::time::UnixTime, Rejection> {
         let (_, payload, _) = payload_parts(request)?;
-        Ok(r402_core::time::UnixTime::from_secs(first_invalid_instant(
-            &payload,
-        )))
+        let eip2612 = request
+            .payment_payload
+            .extensions
+            .as_ref()
+            .and_then(r402_extensions::eip2612_gas::extract);
+        Ok(r402_core::time::UnixTime::from_secs(
+            first_invalid_instant(&payload, eip2612.as_ref()).0,
+        ))
     }
 
     fn prepare<'a>(
@@ -292,8 +325,10 @@ impl Settlement for UptoEvmFacilitator {
                 .await?;
             let reference = TxRef::new(tx.hash().to_string())
                 .map_err(|_| Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference))?;
-            let valid_until = first_invalid_instant(&verification.decoded.payload);
-            let eip3009 = matches!(verification.decoded.payload, UptoEvmPayload::Eip3009(_));
+            let (valid_until, expiry_error) = first_invalid_instant(
+                &verification.decoded.payload,
+                verification.decoded.eip2612.as_ref(),
+            );
             Ok(Ok(Prepare::Transaction(Prepared::new(
                 Broadcast {
                     tx: reference,
@@ -302,7 +337,7 @@ impl Settlement for UptoEvmFacilitator {
                 UptoPrepared {
                     tx,
                     valid_until,
-                    eip3009,
+                    expiry_error,
                 },
             ))))
         })
@@ -318,7 +353,7 @@ impl Settlement for UptoEvmFacilitator {
                 return Ok(Err(unexpected("prepared payload type is not upto EVM")));
             };
             if ctx.now.as_secs() >= payload.valid_until {
-                return Ok(Err(expiry_rejection(payload.eip3009)));
+                return Ok(Err(Rejection::new(&payload.expiry_error)));
             }
             let submitter = Arc::clone(&self.submitter);
             match submitter.send(&payload.tx, ctx).await? {
@@ -437,6 +472,43 @@ mod tests {
             )
         );
         assert_eq!(facilitator.valid_until(&request).unwrap().as_secs(), 201);
+    }
+
+    /// The settlement transaction carries the extension permit, so an
+    /// earlier permit deadline binds the validity window; a later one does
+    /// not. The permit deadline is inclusive on chain, so the first invalid
+    /// instant is one second after it.
+    #[test]
+    fn valid_until_follows_an_earlier_extension_permit_deadline() {
+        let provider = Arc::new(TestProvider::default());
+        let (facilitator, _) = make_facilitator(provider);
+        let extensions = |deadline: u64| {
+            let info = serde_json::json!({
+                "from": PAYER.to_string(),
+                "asset": ASSET.to_string(),
+                "spender": PERMIT2.to_string(),
+                "amount": "10000",
+                "nonce": "0",
+                "deadline": deadline.to_string(),
+                "signature": format!("0x{}", "aa".repeat(65)),
+                "version": "1"
+            });
+            let mut entry = serde_json::Map::new();
+            entry.insert("info".to_owned(), info);
+            let mut outer = serde_json::Map::new();
+            outer.insert("eip2612GasSponsoring".to_owned(), Value::Object(entry));
+            r402_core::wire::Extensions(outer)
+        };
+        let mut earlier = request(payload());
+        earlier.payment_payload.extensions = Some(extensions(150));
+        assert_eq!(
+            facilitator.valid_until(&earlier).unwrap().as_secs(),
+            151,
+            "the inclusive permit deadline 150 first becomes invalid at 151"
+        );
+        let mut later = request(payload());
+        later.payment_payload.extensions = Some(extensions(250));
+        assert_eq!(facilitator.valid_until(&later).unwrap().as_secs(), 201);
     }
 
     /// req: SCHEME-UPTO-EVM-072, SCHEME-UPTO-EVM-097, SCHEME-UPTO-EVM-098
@@ -902,7 +974,10 @@ mod tests {
         let upto = prepared.payload::<UptoPrepared>().unwrap();
         assert_eq!(upto.tx.account(), FACILITATOR);
         assert_eq!(upto.valid_until, 200);
-        assert!(upto.eip3009);
+        assert!(matches!(
+            upto.expiry_error,
+            ExpiryError::AuthorizationValidBefore
+        ));
         let requests = submitter.requests();
         assert_eq!(requests.len(), 1);
         assert_eq!(requests[0].from, Some(FACILITATOR));

@@ -5,7 +5,7 @@
  },
  "source": "x402-research/dossier/requirements.json",
  "generated_by": "crates/r402-conformance/vendor.py",
- "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-* except the transaction-proof section; SCHEME-EXACT-SVM-* (exact on Solana, r402-svm); SCHEME-UPTO-* (generic upto only); SCHEME-UPTO-EVM-* (upto on EVM; eip3009-only behaviour is lane S3-1c)",
+ "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-* except the transaction-proof section; SCHEME-EXACT-SVM-* (exact on Solana, r402-svm); SCHEME-UPTO-* (generic upto only); SCHEME-UPTO-EVM-* (upto on EVM; eip3009-only behaviour is lane S3-1c); EXT-EIP2612GAS-*, EXT-ERC20GAS-* (gas-sponsoring extensions, lane S3-3)",
  "exclusions": [
   {
    "file": "specs/schemes/exact/scheme_exact_evm.md",
@@ -15349,6 +15349,636 @@
    "section": "Scheme: `upto` on `EVM` > Security Considerations",
    "kind": "list",
    "test": "review"
+  },
+  {
+   "id": "EXT-EIP2612GAS-001",
+   "dossier_id": "EXT-EIP2612GAS-001",
+   "area": "EXT-EIP2612GAS",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client"
+   ],
+   "quote": "To utilize this extension, the client must generate a valid EIP-2612 signature and include it in the `eip2612GasSponsoring` under the key `extensions`.",
+   "source": {
+    "file": "specs/extensions/eip2612_gas_sponsoring.md",
+    "lines": [
+     101,
+     101
+    ]
+   },
+   "section": "Extension: `eip2612GasSponsoring` > Usage: `PaymentPayload`",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "EXT-EIP2612GAS-002",
+   "dossier_id": "EXT-EIP2612GAS-002",
+   "area": "EXT-EIP2612GAS",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "When the Facilitator receives a payload containing `eip2612GasSponsoring` data, they must verify the following:",
+   "source": {
+    "file": "specs/extensions/eip2612_gas_sponsoring.md",
+    "lines": [
+     159,
+     159
+    ]
+   },
+   "section": "Extension: `eip2612GasSponsoring` > Verification Logic",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-EIP2612GAS-003",
+   "dossier_id": "EXT-EIP2612GAS-003",
+   "area": "EXT-EIP2612GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** the `asset` address actually implements `IERC20Permit`.",
+   "source": {
+    "file": "specs/extensions/eip2612_gas_sponsoring.md",
+    "lines": [
+     161,
+     161
+    ]
+   },
+   "section": "Extension: `eip2612GasSponsoring` > Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-EIP2612GAS-004",
+   "dossier_id": "EXT-EIP2612GAS-004",
+   "area": "EXT-EIP2612GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Verify** the `signature` was signed for the `spender` and recovers to `from`.",
+   "source": {
+    "file": "specs/extensions/eip2612_gas_sponsoring.md",
+    "lines": [
+     162,
+     162
+    ]
+   },
+   "section": "Extension: `eip2612GasSponsoring` > Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-EIP2612GAS-005",
+   "dossier_id": "EXT-EIP2612GAS-005",
+   "area": "EXT-EIP2612GAS",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Note**: The Facilitator MUST verify that `spender` matches the expected contract (e.g., [Canonical Permit2](../schemes/exact/scheme_exact_evm.md#canonical-permit2)).",
+   "source": {
+    "file": "specs/extensions/eip2612_gas_sponsoring.md",
+    "lines": [
+     163,
+     163
+    ]
+   },
+   "section": "Extension: `eip2612GasSponsoring` > Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-EIP2612GAS-006",
+   "dossier_id": "EXT-EIP2612GAS-006",
+   "area": "EXT-EIP2612GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Simulate** `x402Permit2Proxy.settleWithPermit`",
+   "source": {
+    "file": "specs/extensions/eip2612_gas_sponsoring.md",
+    "lines": [
+     164,
+     164
+    ]
+   },
+   "section": "Extension: `eip2612GasSponsoring` > Verification Logic",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-001",
+   "dossier_id": "EXT-ERC20GAS-001",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client"
+   ],
+   "quote": "The **Client** must sign a normal EVM transaction calling `approve(Permit2, amount)`.",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     9,
+     9
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Summary",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "EXT-ERC20GAS-002",
+   "dossier_id": "EXT-ERC20GAS-002",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "This flow must be executed using an **atomic batch transaction** to mitigate the risk of malicious actors front-running the transaction and intercepting funds between the Facilitator funding step and the final settlement operation.",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     16,
+     16
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Summary",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "EXT-ERC20GAS-003",
+   "dossier_id": "EXT-ERC20GAS-003",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "The **Client constructs** a normal Ethereum transaction calling:",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     104,
+     104
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Usage: PaymentPayload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "EXT-ERC20GAS-004",
+   "dossier_id": "EXT-ERC20GAS-004",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "The Client signs this transaction off-chain.",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     110,
+     110
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Usage: PaymentPayload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "EXT-ERC20GAS-005",
+   "dossier_id": "EXT-ERC20GAS-005",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "The Client inserts the **raw signed transaction hex** under:",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     112,
+     112
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Usage: PaymentPayload",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "EXT-ERC20GAS-006",
+   "dossier_id": "EXT-ERC20GAS-006",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "client"
+   ],
+   "quote": "The Client must ensure:",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     120,
+     120
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Usage: PaymentPayload > Client Implementation Note",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "EXT-ERC20GAS-007",
+   "dossier_id": "EXT-ERC20GAS-007",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`maxFee` & `maxPriorityFee` are aligned with the current network prices.",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     122,
+     122
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Usage: PaymentPayload > Client Implementation Note",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "EXT-ERC20GAS-008",
+   "dossier_id": "EXT-ERC20GAS-008",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`nonce` matches the current on-chain nonce of the Client wallet",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     123,
+     123
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Usage: PaymentPayload > Client Implementation Note",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "EXT-ERC20GAS-009",
+   "dossier_id": "EXT-ERC20GAS-009",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Perform RLP decoding.",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     189,
+     189
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Verification Logic > 1. Decode the raw signed transaction",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-010",
+   "dossier_id": "EXT-ERC20GAS-010",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Signer** matches `from`",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     193,
+     193
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Verification Logic > 2. Validate transaction fields",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-011",
+   "dossier_id": "EXT-ERC20GAS-011",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**`to` address** equals the `asset` contract",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     194,
+     194
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Verification Logic > 2. Validate transaction fields",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-012",
+   "dossier_id": "EXT-ERC20GAS-012",
+   "area": "EXT-ERC20GAS",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Note**: The Facilitator MUST verify that `spender` in the extension data matches the spender in the decoded transaction and matches the expected contract (e.g., [Canonical Permit2](../schemes/exact/scheme_exact_evm.md#canonical-permit2)).",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     201,
+     201
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Verification Logic > 2. Validate transaction fields",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-013",
+   "dossier_id": "EXT-ERC20GAS-013",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**nonce** matches user’s current on-chain nonce",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     203,
+     203
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Verification Logic > 2. Validate transaction fields",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-014",
+   "dossier_id": "EXT-ERC20GAS-014",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**maxFee** and **maxPriorityFee** match the current network prices",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     204,
+     204
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Verification Logic > 2. Validate transaction fields",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-015",
+   "dossier_id": "EXT-ERC20GAS-015",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Check if the user (`from`) has enough native gas tokens to cover the transaction cost.",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     208,
+     208
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Verification Logic > 3. Check User Balance",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-016",
+   "dossier_id": "EXT-ERC20GAS-016",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "If the user has enough balance, the Facilitator skips the funding step.",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     209,
+     209
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Verification Logic > 3. Check User Balance",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-017",
+   "dossier_id": "EXT-ERC20GAS-017",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "If the user lacks balance, the Facilitator calculates the deficit.",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     210,
+     210
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Verification Logic > 3. Check User Balance",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-018",
+   "dossier_id": "EXT-ERC20GAS-018",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": "must",
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The Facilitator must simulate in a single atomic batch transaction:",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     214,
+     214
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Verification Logic > 4. Simulate the full execution sequence",
+   "kind": "para",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-019",
+   "dossier_id": "EXT-ERC20GAS-019",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Funding** → sending native gas token to the user (if needed)",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     216,
+     216
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Verification Logic > 4. Simulate the full execution sequence",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-020",
+   "dossier_id": "EXT-ERC20GAS-020",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Approval Relay** → broadcasting the user’s signed approval",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     217,
+     217
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Verification Logic > 4. Simulate the full execution sequence",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-021",
+   "dossier_id": "EXT-ERC20GAS-021",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Settlement** → calling `x402Permit2Proxy.settle`",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     218,
+     218
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Verification Logic > 4. Simulate the full execution sequence",
+   "kind": "list",
+   "test": "facilitator-api"
+  },
+  {
+   "id": "EXT-ERC20GAS-022",
+   "dossier_id": "EXT-ERC20GAS-022",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "Gas Funding: If the user has insufficient native gas, send enough native gas token to the user (`from`) to pay for gas used by the approval transaction.",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     226,
+     226
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "EXT-ERC20GAS-023",
+   "dossier_id": "EXT-ERC20GAS-023",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Broadcast Approval: Broadcast the Client-provided `signedTransaction` which calls `ERC20.approve(Permit2, amount)`",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     228,
+     228
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "EXT-ERC20GAS-024",
+   "dossier_id": "EXT-ERC20GAS-024",
+   "area": "EXT-ERC20GAS",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "x402PermitProxy Settlement: Call `x402Permit2Proxy.settle()`",
+   "source": {
+    "file": "specs/extensions/erc20_gas_sponsoring.md",
+    "lines": [
+     230,
+     230
+    ]
+   },
+   "section": "Extension: `erc20ApprovalGasSponsoring` > Settlement Logic",
+   "kind": "list",
+   "test": "onchain-simulated"
   }
  ],
  "error_codes": [

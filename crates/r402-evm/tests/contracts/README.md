@@ -26,7 +26,7 @@ The script runs, from `crates/r402-evm/tests/contracts/`:
 jq -r '.bytecode.object' "out/$contract.sol/$contract.json" > "artefacts/$contract.hex"
 ```
 
-for `TestUSDC`, `TestWallet` and `TestWalletFactory`.
+for `TestUSDC`, `TestUSDCPermit`, `TestWallet` and `TestWalletFactory`.
 
 ## Committed fixture creation-bytecode hashes
 
@@ -34,6 +34,7 @@ Hashes are Ethereum keccak-256 of the raw bytes decoded from each complete
 hex artefact.
 
 - `TestUSDC.hex`: `0x51793d95700215e4aa7a63c54108f6e4f69153beb57733016ce8d2247ec552b6`
+- `TestUSDCPermit.hex`: `0x78b635a400415fdcbb8b3a7850e0d6c0e31e9546fb7e2aad76c1eba76855d04f`
 - `TestWallet.hex`: `0x165431c7f02bb00486b013c7ee113f0aed4bd782cd6109bb17a8040f2e8d0194`
 - `TestWalletFactory.hex`: `0x04201120029276882a9dd6d1dfc4f369d5cda0d0c3fcf6449bba2c5014023124`
 
@@ -44,6 +45,12 @@ the caller check of production ERC-3009 tokens such as USDC. Its EIP-712 domain 
 `EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)`
 with constructor-supplied name/version, and ECDSA signatures enforce low-`s`
 and `v` 27/28. Contract signers are accepted through ERC-1271.
+
+`TestUSDCPermit` is `TestUSDC` plus the EIP-2612 surface — a `nonces`
+mapping, `PERMIT_TYPEHASH` and `permit()` with ecrecover, low-`s` and `v`
+27/28 enforcement — and nothing else. It exists as a separate fixture so
+that `TestUSDC` stays byte-identical and serves as the token that does not
+implement `IERC20Permit` in negative gas-sponsoring tests.
 
 ## Canonical contract provenance
 

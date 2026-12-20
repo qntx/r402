@@ -16,6 +16,8 @@ pub use r402_client as client;
 pub use r402_core as core;
 #[cfg(feature = "evm")]
 pub use r402_evm as evm;
+#[cfg(feature = "eip2612-gas")]
+pub use r402_extensions as extensions;
 #[cfg(feature = "facilitator")]
 pub use r402_facilitator as facilitator;
 #[cfg(any(feature = "http-client", feature = "http-server", feature = "runtime"))]

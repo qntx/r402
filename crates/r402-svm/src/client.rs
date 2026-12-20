@@ -387,6 +387,7 @@ impl ClientMechanism for ExactSvmClient {
                     transaction: base64::engine::general_purpose::STANDARD.encode(wire),
                 }
                 .to_object(),
+                extensions: None,
             })
         })
     }

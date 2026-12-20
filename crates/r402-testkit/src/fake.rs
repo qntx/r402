@@ -567,7 +567,10 @@ impl ClientMechanism for FakeClient {
                 "validBefore".to_owned(),
                 Value::from(valid_until.as_secs().to_string()),
             );
-            Ok(SchemePayload { payload })
+            Ok(SchemePayload {
+                payload,
+                extensions: None,
+            })
         }))
     }
 }

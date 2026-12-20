@@ -179,6 +179,61 @@ pub(crate) fn upto_permit2_settlement_call(
     }
 }
 
+pub(crate) const UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE: &str = "settleWithPermit((uint256,uint256,bytes32,bytes32,uint8),((address,uint256),uint256,uint256),uint256,address,(address,address,uint256),bytes)";
+
+/// Builds the upto proxy `settleWithPermit` calldata: the EIP-2612 permit
+/// followed by the plain settle arguments for an actual charge `amount`.
+pub(crate) fn upto_permit2_settle_with_permit(
+    permit: crate::gas_sponsoring::Eip2612Permit,
+    authorization: &UptoPermit2Authorization,
+    amount: U256,
+    signature: Bytes,
+) -> Bytes {
+    crate::settle::call(
+        crate::settle::selector(UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE),
+        &(
+            (
+                permit.value,
+                permit.deadline,
+                permit.r,
+                permit.s,
+                U256::from(permit.v),
+            ),
+            (
+                (
+                    authorization.permitted.token,
+                    authorization.permitted.amount,
+                ),
+                authorization.nonce,
+                authorization.deadline,
+            ),
+            amount,
+            authorization.from,
+            (
+                authorization.witness.to,
+                authorization.witness.facilitator,
+                authorization.witness.valid_after,
+            ),
+            signature,
+        )
+            .abi_encode_params(),
+    )
+}
+
+/// The target and calldata whose successful static call proves the
+/// `settleWithPermit` settlement.
+pub(crate) fn upto_permit2_settle_with_permit_call(
+    permit: crate::gas_sponsoring::Eip2612Permit,
+    authorization: &UptoPermit2Authorization,
+    amount: U256,
+    signature: Bytes,
+) -> SettlementCall {
+    SettlementCall {
+        to: UPTO_PERMIT2_PROXY,
+        data: upto_permit2_settle_with_permit(permit, authorization, amount, signature),
+    }
+}
+
 /// What a mined upto settlement transaction must prove.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct UptoTransferExpectation {
@@ -192,6 +247,9 @@ pub(crate) struct UptoTransferExpectation {
     pub(crate) to: Address,
     /// Requested settlement amount.
     pub(crate) amount: U256,
+    /// The completion event the encoded call emits: `Settled` for a plain
+    /// settle, `SettledWithPermit` for the gas-sponsored path.
+    pub(crate) completion_topic: B256,
 }
 
 /// Decodes the settlement expectation from a transaction known to call the
@@ -203,25 +261,51 @@ pub(crate) fn decode_upto_transfer_expectation(
     if target != UPTO_PERMIT2_PROXY {
         return None;
     }
-    let selector = crate::settle::selector(
+    let settle = crate::settle::selector(
         "settle(((address,uint256),uint256,uint256),uint256,address,(address,address,uint256),bytes)",
     );
-    if input.get(..4) != Some(&selector) {
-        return None;
+    if input.get(..4) == Some(&settle) {
+        let (((token, _), _, _), amount, owner, (to, facilitator, _), _): UptoSettleParams =
+            SolValue::abi_decode_params_with_config(
+                input.get(4..)?,
+                AbiDecoderConfig::new().strict(true),
+            )
+            .ok()?;
+        return Some(UptoTransferExpectation {
+            token,
+            payer: owner,
+            facilitator,
+            to,
+            amount,
+            completion_topic: settled_topic(),
+        });
     }
-    let (((token, _), _, _), amount, owner, (to, facilitator, _), _): UptoSettleParams =
-        SolValue::abi_decode_params_with_config(
-            input.get(4..)?,
-            AbiDecoderConfig::new().strict(true),
-        )
-        .ok()?;
-    Some(UptoTransferExpectation {
-        token,
-        payer: owner,
-        facilitator,
-        to,
-        amount,
-    })
+    let with_permit = crate::settle::selector(UPTO_PERMIT2_SETTLE_WITH_PERMIT_SIGNATURE);
+    if input.get(..4) == Some(&with_permit) {
+        type WithPermitParams = (
+            (U256, U256, B256, B256, U256),
+            ((Address, U256), U256, U256),
+            U256,
+            Address,
+            (Address, Address, U256),
+            Bytes,
+        );
+        let (_, ((token, _), _, _), amount, owner, (to, facilitator, _), _): WithPermitParams =
+            SolValue::abi_decode_params_with_config(
+                input.get(4..)?,
+                AbiDecoderConfig::new().strict(true),
+            )
+            .ok()?;
+        return Some(UptoTransferExpectation {
+            token,
+            payer: owner,
+            facilitator,
+            to,
+            amount,
+            completion_topic: settled_with_permit_topic(),
+        });
+    }
+    None
 }
 
 fn indexed_address(log: &Log, topic: usize) -> Option<Address> {
@@ -265,6 +349,10 @@ fn classify_transfer_log(log: &Log, token: Address) -> TransferLog {
 
 fn settled_topic() -> B256 {
     keccak256(b"Settled()")
+}
+
+fn settled_with_permit_topic() -> B256 {
+    keccak256(b"SettledWithPermit()")
 }
 
 fn eip3009_settled_topic() -> B256 {
@@ -378,7 +466,7 @@ pub(crate) fn proven_settled_amount(
         .filter(|log| {
             log.address == UPTO_PERMIT2_PROXY
                 && log.topics.len() == 1
-                && log.topics.first() == Some(&settled_topic())
+                && log.topics.first() == Some(&expectation.completion_topic)
                 && log.data.is_empty()
         })
         .count();
@@ -400,5 +488,81 @@ pub(crate) fn proven_settled_amount(
     match transfers.as_slice() {
         [value] => Some(*value),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use proptest::prelude::*;
+
+    use super::*;
+
+    proptest! {
+        /// Arbitrary calldata never panics the expectation decoder.
+        #[test]
+        fn decode_never_panics(data in proptest::collection::vec(proptest::num::u8::ANY, 0..600)) {
+            let _ = decode_upto_transfer_expectation(
+                UPTO_PERMIT2_PROXY,
+                &Bytes::from(data),
+            );
+        }
+
+        /// A settleWithPermit encoding round-trips: the expectation carries
+        /// the charged amount, never the signed maximum.
+        #[test]
+        fn settle_with_permit_round_trips(
+            token_byte in proptest::num::u8::ANY,
+            payer_byte in proptest::num::u8::ANY,
+            amount in proptest::num::u64::ANY,
+            maximum in proptest::num::u64::ANY,
+            nonce in proptest::num::u64::ANY,
+        ) {
+            let token = Address::from([token_byte; 20]);
+            let payer = Address::from([payer_byte; 20]);
+            let facilitator = Address::from([7_u8; 20]);
+            let to = Address::from([9_u8; 20]);
+            let authorization = UptoPermit2Authorization {
+                permitted: crate::wire::TokenPermissions {
+                    token,
+                    amount: U256::from(maximum),
+                },
+                from: payer,
+                spender: UPTO_PERMIT2_PROXY,
+                nonce: U256::from(nonce),
+                deadline: U256::from(1000_u64),
+                witness: crate::wire::UptoPermit2Witness {
+                    to,
+                    facilitator,
+                    valid_after: U256::from(10_u64),
+                },
+            };
+            let permit = crate::gas_sponsoring::Eip2612Permit {
+                value: U256::from(maximum),
+                deadline: U256::from(1000_u64),
+                r: B256::from([1_u8; 32]),
+                s: B256::from([2_u8; 32]),
+                v: 27,
+            };
+            let data = upto_permit2_settle_with_permit(
+                permit,
+                &authorization,
+                U256::from(amount),
+                Bytes::from(vec![3_u8; 65]),
+            );
+            let expectation = decode_upto_transfer_expectation(
+                UPTO_PERMIT2_PROXY,
+                &data,
+            )
+            .expect("self-encoded calldata decodes");
+            prop_assert_eq!(expectation.token, token);
+            prop_assert_eq!(expectation.payer, payer);
+            prop_assert_eq!(expectation.amount, U256::from(amount));
+            prop_assert_eq!(expectation.facilitator, facilitator);
+            prop_assert_eq!(expectation.to, to);
+            prop_assert_eq!(
+                expectation.completion_topic,
+                keccak256(b"SettledWithPermit()"),
+            );
+        }
     }
 }

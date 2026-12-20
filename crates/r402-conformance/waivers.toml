@@ -63,43 +63,23 @@ decided = "2026-12-18"
 
 [[waiver]]
 id      = "SCHEME-EXACT-EVM-019"
-reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
-decided = "2026-12-06"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
 
 [[waiver]]
 id      = "SCHEME-EXACT-EVM-020"
-reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "SCHEME-EXACT-EVM-021"
-reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "SCHEME-EXACT-EVM-022"
-reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
-decided = "2026-12-06"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
 
 [[waiver]]
 id      = "SCHEME-EXACT-EVM-034"
-reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "SCHEME-EXACT-EVM-035"
-reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
-decided = "2026-12-06"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
 
 [[waiver]]
 id      = "SCHEME-EXACT-EVM-043"
-reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
-decided = "2026-12-06"
-
-[[waiver]]
-id      = "SCHEME-EXACT-EVM-044"
-reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
-decided = "2026-12-06"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
 
 [[waiver]]
 id      = "SCHEME-EXACT-EVM-049"
@@ -258,8 +238,8 @@ decided = "2026-12-06"
 
 [[waiver]]
 id      = "SCHEME-EXACT-EVM-081"
-reason  = "Gas-sponsoring extension behavior (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)."
-decided = "2026-12-18"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
 
 [[waiver]]
 id      = "SCHEME-EXACT-SVM-094"
@@ -453,58 +433,28 @@ decided = "2026-12-20"
 
 [[waiver]]
 id      = "SCHEME-UPTO-EVM-058"
-reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
-decided = "2026-12-20"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
 
 [[waiver]]
 id      = "SCHEME-UPTO-EVM-059"
-reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
-decided = "2026-12-20"
-
-[[waiver]]
-id      = "SCHEME-UPTO-EVM-060"
-reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
-decided = "2026-12-20"
-
-[[waiver]]
-id      = "SCHEME-UPTO-EVM-061"
-reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
-decided = "2026-12-20"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
 
 [[waiver]]
 id      = "SCHEME-UPTO-EVM-077"
-reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
-decided = "2026-12-20"
-
-[[waiver]]
-id      = "SCHEME-UPTO-EVM-078"
-reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
-decided = "2026-12-20"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
 
 [[waiver]]
 id      = "SCHEME-UPTO-EVM-087"
-reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
-decided = "2026-12-20"
-
-[[waiver]]
-id      = "SCHEME-UPTO-EVM-088"
-reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
-decided = "2026-12-20"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
 
 [[waiver]]
 id      = "SCHEME-UPTO-EVM-099"
-reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
-decided = "2026-12-20"
-
-[[waiver]]
-id      = "SCHEME-UPTO-EVM-100"
-reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
-decided = "2026-12-20"
-
-[[waiver]]
-id      = "SCHEME-UPTO-EVM-113"
-reason  = "gas-sponsoring extension behaviour (erc20ApprovalGasSponsoring or eip2612GasSponsoring) belongs to r402-extensions (stage 3)"
-decided = "2026-12-20"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
 
 [[waiver]]
 id      = "SCHEME-UPTO-EVM-057"
@@ -570,3 +520,147 @@ decided = "2026-12-20"
 id      = "SCHEME-UPTO-EVM-148"
 reason  = "same asset-onboarding screening operation as SCHEME-UPTO-EVM-055, restated in the security notes; r402 facilitators have no asset-onboarding interface, and the chain fixtures enforce the caller check itself (SCHEME-UPTO-EVM-054/147)"
 decided = "2026-12-20"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-001"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-002"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-003"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-004"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-005"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-006"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-007"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-008"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-009"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-010"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-011"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-012"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-013"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-014"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-015"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-016"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-017"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-018"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-019"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-020"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-021"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-022"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-023"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"
+
+
+[[waiver]]
+id      = "EXT-ERC20GAS-024"
+reason  = "the atomic batch erc20ApprovalGasSponsoring mandates is impossible for an EOA-signed approval on standard EVM chains, and both reference implementations execute it non-atomically without the funding step; r402 does not implement or advertise the extension and ignores its payload key (ARCHITECTURE §6)"
+decided = "2026-12-21"

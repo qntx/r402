@@ -299,13 +299,15 @@ impl Client {
             let created = mechanism.create_payload(requirements, &ctx).await;
             match created {
                 Ok(scheme_payload) => {
+                    let extensions =
+                        merged_extensions(required.extensions.as_ref(), scheme_payload.extensions);
                     return Ok(Payment {
                         payload: PaymentPayload {
                             x402_version: X402Version,
                             resource: Some(required.resource.clone()),
                             accepted: requirements.clone(),
                             payload: scheme_payload.payload,
-                            extensions: required.extensions.clone(),
+                            extensions,
                         },
                         requirements: requirements.clone(),
                         reservation: reservation.defuse(),
@@ -549,4 +551,19 @@ impl ClientBuilder {
             }),
         })
     }
+}
+/// Merges a mechanism's extension overlay into the server declarations:
+/// server leaves win, the mechanism may add keys. Without overlay data the
+/// server echo is preserved exactly as before.
+fn merged_extensions(
+    server: Option<&r402_core::wire::Extensions>,
+    overlay: Option<r402_core::wire::Extensions>,
+) -> Option<r402_core::wire::Extensions> {
+    overlay.map_or_else(
+        || server.cloned(),
+        |overlay| {
+            let server = server.cloned().unwrap_or_default();
+            Some(r402_core::extension::merge(&server, &overlay, &[]))
+        },
+    )
 }

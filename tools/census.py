@@ -21,6 +21,7 @@ CRATES = [
     "r402-core",
     "r402-client",
     "r402-evm",
+    "r402-extensions",
     "r402-facilitator",
     "r402-http",
     "r402-ledger-sqlite",

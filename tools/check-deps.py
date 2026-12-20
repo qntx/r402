@@ -32,7 +32,7 @@ ALLOWED = {
     "r402-a2a": {"r402-core", "r402-client", "r402-server", "r402-facilitator"},
     "r402-extensions": {"r402-core"},
     "r402-transport": {"r402-core"},
-    "r402-evm": {"r402-core", "r402-transport"},
+    "r402-evm": {"r402-core", "r402-transport", "r402-extensions"},
     "r402-svm": {"r402-core", "r402-transport"},
     "r402-ledger-sql": {"r402-core"},
     "r402-ledger-sqlite": {"r402-core", "r402-ledger-sql"},

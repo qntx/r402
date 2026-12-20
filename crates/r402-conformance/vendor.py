@@ -398,6 +398,7 @@ def scope_requirements(requirements):
             r["id"].startswith(("CORE-", "HTTP-", "FAC-", "SCHEME-EXACT-EVM-", "SCHEME-EXACT-SVM-"))
             or re.fullmatch(r"SCHEME-UPTO-\d+", r["id"])
             or r["id"].startswith("SCHEME-UPTO-EVM-")
+            or r["id"].startswith(("EXT-EIP2612GAS-", "EXT-ERC20GAS-"))
             or anchor_matches(r, DEDUP_ANCHORS)
             or anchor_matches(r, SVM_SCHEME_EXACT_ANCHORS)
         )
@@ -430,6 +431,7 @@ def scope_description(requirements):
     parts.append("SCHEME-EXACT-SVM-* (exact on Solana, r402-svm)")
     parts.append("SCHEME-UPTO-* (generic upto only)")
     parts.append("SCHEME-UPTO-EVM-* (upto on EVM; eip3009-only behaviour is lane S3-1c)")
+    parts.append("EXT-EIP2612GAS-*, EXT-ERC20GAS-* (gas-sponsoring extensions, lane S3-3)")
     svm = positional_label(requirements, SVM_SCHEME_EXACT_ANCHORS)
     if svm:
         parts.append(f"{svm} (SVM subsection of the exact scheme)")
@@ -793,7 +795,7 @@ def outcome(entry, base, obj, v):
                  or provenance_file == "python/x402/tests/unit/mechanisms/evm/test_facilitator.py")
     if exact_evm and isinstance(code, str) and (code.startswith("eip2612_") or code.startswith("erc20_")):
         return {**entry, "kind": "excluded",
-                "reason": f"gas-sponsoring extension code `{code}`; extensions are replayed by r402-extensions (stage 3)"}
+                "reason": f"gas-sponsoring extension code `{code}`; extension outcomes are covered by the requirement-linked r402-evm extension tests rather than upstream SDK fixtures"}
     upto_evm = ("/mechanisms/evm/upto/" in provenance_file
                 or "/mechanisms/evm/test/unit/upto/" in provenance_file
                 or provenance_file == "python/x402/tests/unit/mechanisms/evm/test_upto_facilitator.py")
