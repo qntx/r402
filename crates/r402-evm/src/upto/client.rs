@@ -19,17 +19,47 @@ use crate::wire::{
 
 /// The upto-EVM client mechanism, supporting the Permit2 and EIP-3009
 /// asset-transfer methods of the authorization flow.
-#[derive(Debug)]
 pub struct UptoEvmClient<S, E> {
     signer: S,
     entropy: E,
+    gas_sponsoring: Option<std::sync::Arc<dyn crate::provider::Provider>>,
+}
+
+impl<S: std::fmt::Debug, E: std::fmt::Debug> std::fmt::Debug for UptoEvmClient<S, E> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("UptoEvmClient")
+            .field("signer", &self.signer)
+            .field("entropy", &self.entropy)
+            .field("gas_sponsoring", &self.gas_sponsoring.is_some())
+            .finish()
+    }
 }
 
 impl<S, E> UptoEvmClient<S, E> {
     /// A client using `signer` and `entropy`.
     #[must_use]
     pub const fn new(signer: S, entropy: E) -> Self {
-        Self { signer, entropy }
+        Self {
+            signer,
+            entropy,
+            gas_sponsoring: None,
+        }
+    }
+}
+
+impl<S: Signer, E: Entropy> UptoEvmClient<S, E> {
+    /// Enables the `eip2612GasSponsoring` extension: when the server
+    /// declares it and the Permit2 allowance is insufficient, the client
+    /// signs an EIP-2612 permit over the signed maximum and adds it under
+    /// the extension key. Without this capability the client behaves
+    /// exactly as before.
+    #[must_use]
+    pub fn with_eip2612_gas_sponsoring(
+        mut self,
+        provider: std::sync::Arc<dyn crate::provider::Provider>,
+    ) -> Self {
+        self.gas_sponsoring = Some(provider);
+        self
     }
 }
 
@@ -122,6 +152,7 @@ impl<S: Signer, E: Entropy> ClientMechanism for UptoEvmClient<S, E> {
             let now = ctx.now.as_secs();
             let valid_after = now.saturating_sub(600);
             let valid_before = now.saturating_add(requirements.max_timeout_seconds);
+            let permit2_method = matches!(extra.method(), UptoMethod::Permit2);
             let payload = match extra.method() {
                 UptoMethod::Permit2 => self
                     .permit2_payload(
@@ -154,9 +185,24 @@ impl<S: Signer, E: Entropy> ClientMechanism for UptoEvmClient<S, E> {
                     return Err(unsupported("upto asset transfer method is unknown"));
                 }
             };
+            let mut extensions = None;
+            if permit2_method && let Some(provider) = self.gas_sponsoring.as_ref() {
+                extensions = crate::client_sponsoring::eip2612_overlay(
+                    &self.signer,
+                    provider.as_ref(),
+                    ctx.extensions,
+                    extra.name.clone(),
+                    extra.version.clone(),
+                    chain_id,
+                    asset,
+                    amount,
+                    U256::from(valid_before),
+                )
+                .await;
+            }
             Ok(SchemePayload {
                 payload,
-                extensions: None,
+                extensions,
             })
         })
     }

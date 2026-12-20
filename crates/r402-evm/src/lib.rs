@@ -82,6 +82,8 @@
 )]
 
 pub mod eip712;
+#[cfg(any(feature = "client", feature = "facilitator"))]
+pub(crate) mod encode;
 pub mod error;
 pub mod networks;
 pub mod provider;
@@ -90,6 +92,8 @@ pub mod wire;
 
 #[cfg(feature = "client")]
 pub mod client;
+#[cfg(feature = "client")]
+pub(crate) mod client_sponsoring;
 #[cfg(feature = "facilitator")]
 mod facilitator;
 #[cfg(feature = "facilitator")]

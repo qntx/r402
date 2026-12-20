@@ -31,17 +31,47 @@ pub trait Signer: Send + Sync {
 }
 
 /// The exact-EVM client mechanism.
-#[derive(Debug)]
 pub struct ExactEvmClient<S, E> {
     signer: S,
     entropy: E,
+    gas_sponsoring: Option<std::sync::Arc<dyn crate::provider::Provider>>,
+}
+
+impl<S: std::fmt::Debug, E: std::fmt::Debug> std::fmt::Debug for ExactEvmClient<S, E> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ExactEvmClient")
+            .field("signer", &self.signer)
+            .field("entropy", &self.entropy)
+            .field("gas_sponsoring", &self.gas_sponsoring.is_some())
+            .finish()
+    }
 }
 
 impl<S, E> ExactEvmClient<S, E> {
     /// A client using `signer` and `entropy`.
     #[must_use]
     pub const fn new(signer: S, entropy: E) -> Self {
-        Self { signer, entropy }
+        Self {
+            signer,
+            entropy,
+            gas_sponsoring: None,
+        }
+    }
+}
+
+impl<S: Signer, E: Entropy> ExactEvmClient<S, E> {
+    /// Enables the `eip2612GasSponsoring` extension: when the server
+    /// declares it and the Permit2 allowance is insufficient, the client
+    /// signs an EIP-2612 permit over the payment amount and adds it under
+    /// the extension key. Without this capability the client behaves
+    /// exactly as before.
+    #[must_use]
+    pub fn with_eip2612_gas_sponsoring(
+        mut self,
+        provider: std::sync::Arc<dyn crate::provider::Provider>,
+    ) -> Self {
+        self.gas_sponsoring = Some(provider);
+        self
     }
 }
 
@@ -180,9 +210,26 @@ impl<S: Signer, E: Entropy> ClientMechanism for ExactEvmClient<S, E> {
                     })
                 }
             };
+            let mut extensions = None;
+            if let (ExactEvmPayload::Permit2(_), Some(provider)) =
+                (&payload, self.gas_sponsoring.as_ref())
+            {
+                extensions = crate::client_sponsoring::eip2612_overlay(
+                    &self.signer,
+                    provider.as_ref(),
+                    ctx.extensions,
+                    extra.name.clone(),
+                    extra.version.clone(),
+                    chain_id,
+                    asset,
+                    amount,
+                    valid_before,
+                )
+                .await;
+            }
             Ok(SchemePayload {
                 payload: payload.to_object(),
-                extensions: None,
+                extensions,
             })
         })
     }

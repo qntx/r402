@@ -54,6 +54,14 @@ mod abi {
             uint256 deadline;
             Witness witness;
         }
+
+        struct Permit {
+            address owner;
+            address spender;
+            uint256 value;
+            uint256 nonce;
+            uint256 deadline;
+        }
     }
 }
 
@@ -113,6 +121,29 @@ pub enum TypedData {
         /// Authorization message.
         message: Eip3009Authorization,
     },
+    /// EIP-2612 `Permit` in the token domain, signed by buyers for the
+    /// `eip2612GasSponsoring` extension.
+    Eip2612Permit {
+        /// Typed-data domain.
+        domain: Eip712Domain,
+        /// Permit message.
+        message: Eip2612PermitMessage,
+    },
+}
+
+/// The EIP-2612 `Permit` message: owner grants spender `value` by `deadline`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Eip2612PermitMessage {
+    /// Token owner.
+    pub owner: Address,
+    /// Approved spender, always the canonical Permit2.
+    pub spender: Address,
+    /// Approval value.
+    pub value: U256,
+    /// Owner's current EIP-2612 nonce.
+    pub nonce: U256,
+    /// Expiry timestamp.
+    pub deadline: U256,
 }
 
 impl TypedData {
@@ -189,6 +220,29 @@ impl TypedData {
         }
     }
 
+    /// Builds EIP-2612 `Permit` typed data in the token domain. The domain
+    /// `name`/`version` come from the requirements `extra`; the verifying
+    /// contract is the asset itself.
+    #[must_use]
+    pub fn eip2612_permit(
+        name: String,
+        version: String,
+        chain_id: u64,
+        asset: Address,
+        message: &Eip2612PermitMessage,
+    ) -> Self {
+        Self::Eip2612Permit {
+            domain: Eip712Domain::new(
+                Some(Cow::Owned(name)),
+                Some(Cow::Owned(version)),
+                Some(U256::from(chain_id)),
+                Some(asset),
+                None,
+            ),
+            message: *message,
+        }
+    }
+
     /// The EIP-712 signing hash.
     #[must_use]
     pub fn signing_hash(&self) -> B256 {
@@ -202,6 +256,9 @@ impl TypedData {
             }
             Self::UptoEip3009 { domain, message } => {
                 receive_struct(message).eip712_signing_hash(domain)
+            }
+            Self::Eip2612Permit { domain, message } => {
+                eip2612_permit_struct(message).eip712_signing_hash(domain)
             }
         }
     }
@@ -350,6 +407,32 @@ impl TypedData {
                     "nonce": format!("{:#x}", message.nonce)
                 }
             }),
+            Self::Eip2612Permit { domain, message } => json!({
+                "types": {
+                    "EIP712Domain": [
+                        {"name":"name","type":"string"},
+                        {"name":"version","type":"string"},
+                        {"name":"chainId","type":"uint256"},
+                        {"name":"verifyingContract","type":"address"}
+                    ],
+                    "Permit": [
+                        {"name":"owner","type":"address"},
+                        {"name":"spender","type":"address"},
+                        {"name":"value","type":"uint256"},
+                        {"name":"nonce","type":"uint256"},
+                        {"name":"deadline","type":"uint256"}
+                    ]
+                },
+                "primaryType": "Permit",
+                "domain": domain_json(domain),
+                "message": {
+                    "owner": message.owner.to_string(),
+                    "spender": message.spender.to_string(),
+                    "value": message.value.to_string(),
+                    "nonce": message.nonce.to_string(),
+                    "deadline": message.deadline.to_string()
+                }
+            }),
         }
     }
 }
@@ -389,6 +472,16 @@ const fn permit_struct(message: &Permit2Authorization) -> abi::PermitWitnessTran
             to: message.witness.to,
             validAfter: message.witness.valid_after,
         },
+    }
+}
+
+const fn eip2612_permit_struct(message: &Eip2612PermitMessage) -> abi::Permit {
+    abi::Permit {
+        owner: message.owner,
+        spender: message.spender,
+        value: message.value,
+        nonce: message.nonce,
+        deadline: message.deadline,
     }
 }
 

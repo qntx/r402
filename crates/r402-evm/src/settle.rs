@@ -10,20 +10,7 @@ use crate::provider::Receipt;
 use crate::signature::EcdsaSignature;
 use crate::wire::{Eip3009Authorization, Permit2Authorization};
 
-pub(crate) fn selector(signature: &str) -> [u8; 4] {
-    let hash = keccak256(signature.as_bytes());
-    hash.as_slice()
-        .first_chunk::<4>()
-        .copied()
-        .unwrap_or([0; 4])
-}
-
-pub(crate) fn call(selector: [u8; 4], params: &[u8]) -> Bytes {
-    let mut data = Vec::with_capacity(4 + params.len());
-    data.extend_from_slice(&selector);
-    data.extend_from_slice(params);
-    Bytes::from(data)
-}
+pub(crate) use crate::encode::{call, selector};
 
 pub(crate) fn balance_of(owner: Address) -> Bytes {
     call(
@@ -32,12 +19,7 @@ pub(crate) fn balance_of(owner: Address) -> Bytes {
     )
 }
 
-pub(crate) fn allowance(owner: Address, spender: Address) -> Bytes {
-    call(
-        selector("allowance(address,address)"),
-        &(owner, spender).abi_encode_params(),
-    )
-}
+pub(crate) use crate::encode::allowance;
 
 pub(crate) fn authorization_state(owner: Address, nonce: B256) -> Bytes {
     call(
@@ -149,9 +131,7 @@ pub(crate) fn domain_separator() -> Bytes {
     call(selector("DOMAIN_SEPARATOR()"), &[])
 }
 
-pub(crate) fn eip2612_nonces(owner: Address) -> Bytes {
-    call(selector("nonces(address)"), &(owner,).abi_encode_params())
-}
+pub(crate) use crate::encode::eip2612_nonces;
 
 pub(crate) fn permit2_settle_with_permit(
     permit: crate::gas_sponsoring::Eip2612Permit,
