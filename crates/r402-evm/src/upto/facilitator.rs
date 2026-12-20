@@ -82,13 +82,6 @@ fn hex_address(address: Address) -> String {
     address.to_string().to_ascii_lowercase()
 }
 
-fn deadline(payload: &UptoPermit2Payload) -> u64 {
-    payload
-        .permit2_authorization
-        .deadline
-        .saturating_to::<u64>()
-}
-
 fn upto_kind_extra(account: Address) -> Object {
     Object::from_iter([
         (
@@ -152,8 +145,9 @@ impl Settlement for UptoEvmFacilitator {
         request: &PaymentRequest,
     ) -> Result<r402_core::time::UnixTime, Rejection> {
         let (_, payload, _) = payload_parts(request)?;
-        Ok(r402_core::time::UnixTime::from_secs(deadline(&payload))
-            .saturating_add(std::time::Duration::from_secs(1)))
+        Ok(r402_core::time::UnixTime::from_secs(
+            crate::permit2::valid_until(payload.permit2_authorization.deadline),
+        ))
     }
 
     fn prepare<'a>(
@@ -221,7 +215,9 @@ impl Settlement for UptoEvmFacilitator {
                 .await?;
             let reference = TxRef::new(tx.hash().to_string())
                 .map_err(|_| Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference))?;
-            let valid_until = deadline(&verification.decoded.payload);
+            let valid_until = crate::permit2::valid_until(
+                verification.decoded.payload.permit2_authorization.deadline,
+            );
             Ok(Ok(Prepare::Transaction(Prepared::new(
                 Broadcast {
                     tx: reference,
@@ -241,7 +237,7 @@ impl Settlement for UptoEvmFacilitator {
             let Some(payload) = prepared.payload::<UptoPrepared>() else {
                 return Ok(Err(unexpected("prepared payload type is not upto EVM")));
             };
-            if ctx.now.as_secs() > payload.valid_until {
+            if ctx.now.as_secs() >= payload.valid_until {
                 return Ok(Err(Rejection::new(&ExactEvmError::Permit2DeadlineExpired)));
             }
             let submitter = Arc::clone(&self.submitter);
@@ -378,7 +374,7 @@ mod tests {
         );
         let upto = prepared.payload::<UptoPrepared>().unwrap();
         assert_eq!(upto.tx.account(), FACILITATOR);
-        assert_eq!(upto.valid_until, 200);
+        assert_eq!(upto.valid_until, 201);
         let requests = submitter.requests();
         assert_eq!(requests.len(), 1);
         assert_eq!(requests[0].from, Some(FACILITATOR));

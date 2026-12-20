@@ -88,17 +88,14 @@ fn hex_address(address: Address) -> String {
     address.to_string().to_ascii_lowercase()
 }
 
-fn valid_before(payload: &ExactEvmPayload) -> (u64, ExactEvmError) {
+fn valid_until(payload: &ExactEvmPayload) -> (u64, ExactEvmError) {
     match payload {
         ExactEvmPayload::Eip3009(payload) => (
             payload.authorization.valid_before.saturating_to::<u64>(),
             ExactEvmError::AuthorizationValidBefore,
         ),
         ExactEvmPayload::Permit2(payload) => (
-            payload
-                .permit2_authorization
-                .deadline
-                .saturating_to::<u64>(),
+            crate::permit2::valid_until(payload.permit2_authorization.deadline),
             ExactEvmError::Permit2DeadlineExpired,
         ),
     }
@@ -162,7 +159,7 @@ impl Settlement for ExactEvmFacilitator {
     ) -> Result<r402_core::time::UnixTime, Rejection> {
         let (_, payload, _) = payload_parts(request)?;
         Ok(r402_core::time::UnixTime::from_secs(
-            valid_before(&payload).0,
+            valid_until(&payload).0,
         ))
     }
 
@@ -229,7 +226,7 @@ impl Settlement for ExactEvmFacilitator {
                 .await?;
             let reference = TxRef::new(tx.hash().to_string())
                 .map_err(|_| Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference))?;
-            let (valid_until, expiry_error) = valid_before(&decoded.payload);
+            let (valid_until, expiry_error) = valid_until(&decoded.payload);
             Ok(Ok(Prepare::Transaction(Prepared::new(
                 Broadcast {
                     tx: reference,
@@ -601,7 +598,7 @@ mod tests {
         )
     }
 
-    fn permit2_request(signature: &str) -> PaymentRequest {
+    fn permit2_request_with_deadline(signature: &str, deadline: U256) -> PaymentRequest {
         request_for(
             ExactEvmPayload::Permit2(Permit2Payload {
                 signature: crate::wire::signature_bytes(signature).unwrap(),
@@ -613,7 +610,7 @@ mod tests {
                     from: PAYER,
                     spender: crate::networks::EXACT_PERMIT2_PROXY,
                     nonce: U256::from(7),
-                    deadline: U256::from(200),
+                    deadline,
                     witness: Permit2Witness {
                         to: PAY_TO,
                         valid_after: U256::from(90),
@@ -622,6 +619,10 @@ mod tests {
             }),
             "permit2",
         )
+    }
+
+    fn permit2_request(signature: &str) -> PaymentRequest {
+        permit2_request_with_deadline(signature, U256::from(200))
     }
 
     fn signed_permit2_request() -> PaymentRequest {
@@ -824,6 +825,30 @@ mod tests {
             .unwrap()
             .unwrap_err();
         assert!(rejection.is(&ErrorCode::UnexpectedSettleError));
+    }
+
+    /// req: SCHEME-EXACT-EVM-040
+    #[test]
+    fn permit2_submit_honours_the_inclusive_deadline() {
+        let provider = Arc::new(TestProvider::default());
+        let facilitator = make_facilitator(Arc::clone(&provider));
+        let prepared = into_prepared(
+            block_on(facilitator.prepare(&signed_permit2_request(), &ctx(100)))
+                .unwrap()
+                .unwrap(),
+        );
+        assert!(
+            block_on(facilitator.submit(&prepared, &ctx(200)))
+                .unwrap()
+                .is_ok(),
+            "the deadline itself is valid"
+        );
+        assert_eq!(provider.state.lock().unwrap().sent, 1);
+        let rejection = block_on(facilitator.submit(&prepared, &ctx(201)))
+            .unwrap()
+            .unwrap_err();
+        assert!(rejection.is(&ExactEvmError::Permit2DeadlineExpired));
+        assert_eq!(provider.state.lock().unwrap().sent, 1);
     }
 
     /// req: CORE-145
@@ -1043,6 +1068,29 @@ mod tests {
     }
 
     #[test]
+    fn valid_until_is_the_first_invalid_instant_for_exact_payloads() {
+        let provider = Arc::new(TestProvider::default());
+        let facilitator = make_facilitator(provider);
+        assert_eq!(
+            facilitator.valid_until(&request()).unwrap(),
+            UnixTime::from_secs(200),
+            "exclusive EIP-3009 validBefore is already the first invalid instant"
+        );
+        for (deadline, expected) in [
+            (U256::from(200), 201),
+            (U256::from(u64::MAX), u64::MAX),
+            (U256::MAX, u64::MAX),
+        ] {
+            let request = permit2_request_with_deadline(SIG, deadline);
+            assert_eq!(
+                facilitator.valid_until(&request).unwrap(),
+                UnixTime::from_secs(expected),
+                "inclusive Permit2 deadline retains the final valid second"
+            );
+        }
+    }
+
+    #[test]
     fn settlement_key_uses_permit2_as_permit2_replay_domain() {
         use crate::wire::{Permit2Authorization, Permit2Payload, Permit2Witness, TokenPermissions};
         let payload = ExactEvmPayload::Permit2(Permit2Payload {
@@ -1085,7 +1133,7 @@ mod tests {
         assert!(key.as_str().ends_with(":permit2"));
         assert_eq!(
             facilitator.valid_until(&request).unwrap(),
-            UnixTime::from_secs(200)
+            UnixTime::from_secs(201)
         );
     }
 }
