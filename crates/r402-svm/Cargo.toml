@@ -44,5 +44,6 @@ reqwest                  = { workspace = true, features = ["default"] }
 r402-transport           = { workspace = true, features = ["reqwest"] }
 r402-testkit.workspace   = true
 proptest.workspace       = true
+serde.workspace          = true
 tokio                    = { workspace = true, features = ["io-util", "macros", "net", "rt", "rt-multi-thread", "time"] }
 solana-keypair.workspace = true
