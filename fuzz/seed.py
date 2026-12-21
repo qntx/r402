@@ -218,6 +218,34 @@ def main():
         add("svm_wire", f"fixed-{i:02d}", value)
     for i, value in enumerate([b"", b"AAAA", b"____", bytes(range(64))]):
         add("svm_transaction", f"fixed-{i:02d}", value)
+    lookup_seeds = [
+        b"",
+        bytes(55),
+        bytes(56),
+        bytes(57),
+        bytes(56) + bytes(range(32)),
+        bytes(56) + bytes(range(64)),
+    ]
+    for i, value in enumerate(lookup_seeds):
+        add("svm_lookup_table", f"fixed-{i:02d}", value)
+    inner_seeds = [
+        b"\x00",
+        b"\x01123",
+        b"\x02other",
+        b"\x03malformed",
+        b"\x01\xff\xff",
+        b"\x04memo",
+    ]
+    for i, value in enumerate(inner_seeds):
+        add("svm_inner_instructions", f"fixed-{i:02d}", value)
+    confirmed_seeds = [
+        b"\x00\x001",
+        b"\x01bad",
+        b"\x02\x001",
+        b"\x03junk",
+    ]
+    for i, value in enumerate(confirmed_seeds):
+        add("svm_confirmed_transaction", f"fixed-{i:02d}", value)
 
     idempotency_seeds = {
         "hex-32": b"0123456789abcdef0123456789abcdef",

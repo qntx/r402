@@ -34,7 +34,8 @@ use r402_svm::error::SvmErrorCode;
 use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
 use r402_svm::networks::SOLANA_DEVNET;
 use r402_svm::provider::{
-    Account, Commitment, LatestBlockhash, Provider, Sent, SignatureStatus, Simulation, Submitter,
+    Account, Commitment, ConfirmedTransactionEvidence, LatestBlockhash, Provider, Sent,
+    SignatureStatus, Simulation, Submitter,
 };
 use r402_svm::wire::{ExactSvmExtra, ExactSvmPayload, KindExtra};
 use r402_testkit::runtime::ManualRuntime;
@@ -536,7 +537,15 @@ impl Provider for FaultProvider {
         &'a self,
         _transaction: &'a [u8],
         _sig_verify: bool,
+        _inner_instructions: bool,
     ) -> r402_core::BoxFuture<'a, Result<Simulation, Fault>> {
+        Box::pin(async { Err(chain_fault()) })
+    }
+
+    fn confirmed_transaction<'a>(
+        &'a self,
+        _signature: &'a solana_signature::Signature,
+    ) -> r402_core::BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>> {
         Box::pin(async { Err(chain_fault()) })
     }
 

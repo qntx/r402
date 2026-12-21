@@ -5,14 +5,16 @@
 //! Path 1 inspection, and the provider/submitter/signer traits. Path 2
 //! smart-wallet verification and version-1 transaction construction are
 //! not in this stage. Legacy and version-0 messages are accepted by
-//! inspection; address lookup tables are rejected because this layer does
-//! not resolve them.
+//! inspection. Version-0 address lookup tables are resolved before inspection
+//! so account references use runtime key order.
 //!
 //! The `rpc` feature reads with bounded endpoint failover. Sends are never
 //! retried on one endpoint, but identical signed transaction bytes are
 //! rebroadcast to later endpoints after uncertain outcomes; the transaction
 //! signature and recent-blockhash deduplication rules make that rebroadcast
 //! safe, while a definitive refusal remains terminal before any uncertainty.
+//! Smart-wallet evidence requires endpoints that serve `getTransaction` with
+//! transaction history.
 #![forbid(unsafe_code)]
 #![cfg_attr(
     test,
@@ -36,6 +38,8 @@ pub mod error;
 pub mod facilitator;
 #[cfg(feature = "facilitator")]
 pub mod inspect;
+#[cfg(feature = "facilitator")]
+mod lookup;
 pub mod networks;
 pub mod programs;
 pub mod provider;

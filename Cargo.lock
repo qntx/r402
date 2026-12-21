@@ -3163,6 +3163,7 @@ name = "r402-svm"
 version = "1.0.0-alpha.0"
 dependencies = [
  "base64",
+ "bs58",
  "proptest",
  "r402-core",
  "r402-testkit",

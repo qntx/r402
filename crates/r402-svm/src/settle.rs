@@ -219,7 +219,7 @@ impl Settlement for ExactSvmSettlement {
                 .ok_or_else(|| Fault::bare(FaultKind::Network))?;
             *first = fee_signature;
             let wire = wincode::serialize(&signed).map_err(|_| Fault::bare(FaultKind::Network))?;
-            let simulation = self.provider.simulate(&wire, true).await?;
+            let simulation = self.provider.simulate(&wire, true, false).await?;
             if let Some(error) = simulation.error {
                 let rejection = simulation_rejection(error, checked.inspection.transfer_index);
                 return Ok(Err(rejection.with_payer(checked.payer.to_string())));

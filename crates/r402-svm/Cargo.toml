@@ -19,13 +19,14 @@ default     = []
 client      = ["r402-core/getrandom"]
 server      = []
 facilitator = []
-rpc         = ["dep:r402-transport", "r402-core/getrandom"]
+rpc         = ["dep:bs58", "dep:r402-transport", "r402-core/getrandom"]
 keypair     = ["dep:solana-keypair", "dep:zeroize"]
 
 [dependencies]
 r402-core.workspace  = true
 r402-transport       = { workspace = true, optional = true }
 base64.workspace     = true
+bs58                 = { workspace = true, optional = true }
 serde_json.workspace = true
 thiserror.workspace  = true
 

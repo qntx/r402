@@ -57,11 +57,89 @@ pub enum ChainError {
     Other,
 }
 
-/// A transaction simulation result.
+/// The semantic fields of a parsed SPL `TransferChecked` instruction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ParsedTransferChecked {
+    /// Raw base-unit amount.
+    pub amount: u64,
+    /// Token mint.
+    pub mint: Address,
+    /// Destination token account.
+    pub destination: Address,
+    /// Transfer authority (the multisig authority for a multisig transfer).
+    pub authority: Address,
+}
+
+/// One normalized inner instruction.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum InnerInstruction {
+    /// Compiled form after base58 decoding at the RPC boundary.
+    Compiled {
+        /// Index of the invoked program in the transaction's full account-key list.
+        program_id_index: u8,
+        /// Account indexes in the transaction's full account-key list.
+        accounts: Vec<u8>,
+        /// Raw instruction data.
+        data: Vec<u8>,
+    },
+    /// jsonParsed form. `accounts` is the deduplicated set of direct
+    /// address-valued fields in `parsed.info`, or the address list of a
+    /// partially decoded entry, used for fee-payer isolation.
+    Parsed {
+        /// Program id parsed from the RPC `programId` field, when present.
+        program_id: Option<Address>,
+        /// Direct `parsed.info` or partially decoded account addresses.
+        accounts: Vec<Address>,
+        /// Semantic transfer fields when the parsed type is `transferChecked`.
+        transfer_checked: Option<ParsedTransferChecked>,
+    },
+}
+
+/// Inner instructions produced by one top-level instruction.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InnerInstructionGroup {
+    /// Top-level instruction index that produced these instructions.
+    pub index: u8,
+    /// CPI instructions in execution order.
+    pub instructions: Vec<InnerInstruction>,
+}
+
+/// A transaction simulation result.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Simulation {
     /// The typed failure, when simulation failed.
     pub error: Option<ChainError>,
+    /// `Some` means the endpoint supplied CPI evidence (possibly empty);
+    /// `None` means the field was unavailable, omitted or null.
+    pub inner_instructions: Option<Vec<InnerInstructionGroup>>,
+}
+
+/// One raw token-balance row from confirmed-transaction metadata.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ConfirmedTokenBalance {
+    /// Index in the transaction's full account-key list.
+    pub account_index: u16,
+    /// Token mint.
+    pub mint: Address,
+    /// Token-account owner when the endpoint reports it.
+    pub owner: Option<Address>,
+    /// Token program when the endpoint reports it.
+    pub program: Option<Address>,
+    /// Raw base-unit amount.
+    pub amount: u64,
+}
+
+/// Normalized evidence extracted from one confirmed transaction.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConfirmedTransactionEvidence {
+    /// Runtime key order: static keys, then loaded writable, then readonly.
+    pub account_keys: Vec<Address>,
+    /// Confirmed inner instructions, or `None` when unavailable.
+    pub inner_instructions: Option<Vec<InnerInstructionGroup>>,
+    /// Pre-transaction token balances, or `None` when unavailable.
+    pub pre_token_balances: Option<Vec<ConfirmedTokenBalance>>,
+    /// Post-transaction token balances, or `None` when unavailable.
+    pub post_token_balances: Option<Vec<ConfirmedTokenBalance>>,
 }
 
 /// The observed status of a transaction signature.
@@ -95,10 +173,14 @@ pub trait Provider: Send + Sync {
     fn block_height(&self, commitment: Commitment) -> BoxFuture<'_, Result<u64, Fault>>;
 
     /// Simulates a wire transaction without replacing its blockhash.
+    ///
+    /// `inner_instructions` requests CPI evidence from the endpoint. The
+    /// answer preserves absence as `None`; an empty array is `Some(vec![])`.
     fn simulate<'a>(
         &'a self,
         transaction: &'a [u8],
         sig_verify: bool,
+        inner_instructions: bool,
     ) -> BoxFuture<'a, Result<Simulation, Fault>>;
 
     /// Fetches a signature status, searching transaction history.
@@ -106,6 +188,17 @@ pub trait Provider: Send + Sync {
         &'a self,
         signature: &'a Signature,
     ) -> BoxFuture<'a, Result<Option<SignatureStatus>, Fault>>;
+
+    /// Fetches normalized execution evidence for a confirmed transaction.
+    ///
+    /// Smart-wallet settlement observation requires endpoints that serve this
+    /// method with transaction history. `Ok(None)` means the transaction or
+    /// its metadata is unavailable from the endpoint (for example because it
+    /// has not been indexed yet).
+    fn confirmed_transaction<'a>(
+        &'a self,
+        signature: &'a Signature,
+    ) -> BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>>;
 
     /// The genesis hash of the chain the endpoint serves.
     fn genesis_hash(&self) -> BoxFuture<'_, Result<Hash, Fault>>;

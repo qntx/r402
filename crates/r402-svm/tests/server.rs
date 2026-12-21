@@ -52,6 +52,7 @@ fn valid_kind_extra() -> Map<String, Value> {
         transaction_versions: TransactionVersions::V0,
         max_splits: 2,
         ata_creation_sponsored: true,
+        smart_wallet_supported: false,
     }
     .to_object()
 }
@@ -247,4 +248,22 @@ fn flows_declare_default_method_authorization_and_upfront() {
         resolve_flow(&draft, server.flows()).unwrap().flow,
         PaymentFlow::Upfront
     );
+}
+
+#[test]
+fn kind_extra_round_trips_the_nested_smart_wallet_feature() {
+    let extra = KindExtra {
+        fee_payer: unique(77),
+        transaction_versions: TransactionVersions::V0,
+        max_splits: 0,
+        ata_creation_sponsored: false,
+        smart_wallet_supported: true,
+    };
+    let object = extra.to_object();
+    assert_eq!(
+        object.get("features"),
+        Some(&json!({"smartWalletSupported": true}))
+    );
+    let parsed = KindExtra::parse(Some(&object)).unwrap();
+    assert!(parsed.smart_wallet_supported);
 }

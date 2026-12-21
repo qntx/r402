@@ -11,16 +11,60 @@ use solana_address::Address;
 
 use crate::error::SvmErrorCode;
 use crate::inspect::{Inspection, InstructionTuple, Terms, inspect};
+use crate::lookup::resolve_account_keys;
 use crate::programs::parse_mint;
 use crate::provider::{ChainError, Provider};
 use crate::transaction::{DecodedTransaction, decode};
 use crate::wire::{ExactSvmExtra, ExactSvmPayload, legs};
 
+/// The implicit static compute-unit ceiling.
+pub const DEFAULT_MAX_COMPUTE_UNITS: u32 = 400_000;
+/// The default Path 2 compute-unit ceiling.
+pub const DEFAULT_SMART_WALLET_MAX_COMPUTE_UNITS: u32 = 400_000;
+/// The default Path 2 priority-fee ceiling in micro-lamports per compute unit.
+pub const DEFAULT_SMART_WALLET_MAX_PRIORITY_FEE_MICRO_LAMPORTS: u64 = 50_000;
+
+/// Simulation-based smart-wallet verification policy.
+///
+/// Path 2 requires RPC endpoints that serve `getTransaction` with
+/// transaction history; without that history settlement observation cannot
+/// obtain the confirmed execution evidence it needs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SmartWalletPolicy {
+    /// Compute-unit ceiling for Path 2.
+    pub max_compute_units: u32,
+    /// Priority-fee ceiling in micro-lamports per compute unit.
+    pub max_priority_fee_micro_lamports: u64,
+    /// Programs allowed to wrap payment execution. The default is the
+    /// seven-program specification allowlist; assigning another vector,
+    /// including an empty one, is an explicit override.
+    pub allowed_programs: Vec<Address>,
+}
+
+impl Default for SmartWalletPolicy {
+    fn default() -> Self {
+        Self {
+            max_compute_units: DEFAULT_SMART_WALLET_MAX_COMPUTE_UNITS,
+            max_priority_fee_micro_lamports: DEFAULT_SMART_WALLET_MAX_PRIORITY_FEE_MICRO_LAMPORTS,
+            allowed_programs: vec![
+                Address::from_str_const("SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf"),
+                Address::from_str_const("SMRTzfY6DfH5ik3TKiyLFfXexV8uSG3d2UksSCYdunG"),
+                Address::from_str_const("SWiGmQedKzMz1tiTqoJCWeGDnGXfNBp2PkXLkpCAtQo"),
+                Address::from_str_const("swigypWHEksbC64pWKwah1WTeh9JXwx8H1rJHLdbQMB"),
+                Address::from_str_const("GovER5Lthms3bLBqWub97yVrMmEogzX7xNjdXpPPCVZw"),
+                Address::from_str_const("CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d"),
+                crate::programs::LIGHTHOUSE_PROGRAM,
+            ],
+        }
+    }
+}
+
 /// Static sponsor policy applied by verification and settlement.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Policy {
-    /// Maximum compute units.
-    pub max_compute_units: u32,
+    /// Maximum compute units. `None` is the implicit default, not an explicit
+    /// hard ceiling for path selection.
+    pub max_compute_units: Option<u32>,
     /// Maximum micro-lamports per compute unit.
     pub max_compute_unit_price: u64,
     /// Maximum required signatures.
@@ -33,18 +77,21 @@ pub struct Policy {
     pub preflight: Vec<InstructionTuple>,
     /// Optional postflight tuples.
     pub postflight: Vec<InstructionTuple>,
+    /// Path 2 smart-wallet verification. `None` disables it.
+    pub smart_wallet: Option<SmartWalletPolicy>,
 }
 
 impl Default for Policy {
     fn default() -> Self {
         Self {
-            max_compute_units: 400_000,
+            max_compute_units: None,
             max_compute_unit_price: crate::MAX_SPONSORED_COMPUTE_UNIT_PRICE,
             max_signers: 2,
             max_splits: 0,
             ata_creation_sponsored: false,
             preflight: Vec::new(),
             postflight: Vec::new(),
+            smart_wallet: None,
         }
     }
 }
@@ -127,7 +174,10 @@ impl Verifier {
             fee_payer,
             signers: self.fee_payers.clone(),
             max_priority_fee_micro_lamports: self.policy.max_compute_unit_price,
-            max_compute_units: self.policy.max_compute_units,
+            max_compute_units: self
+                .policy
+                .max_compute_units
+                .unwrap_or(DEFAULT_MAX_COMPUTE_UNITS),
             max_required_signatures: self.policy.max_signers,
             max_splits: self.policy.max_splits,
             ata_creation_sponsored: self.policy.ata_creation_sponsored,
@@ -176,9 +226,13 @@ impl Verifier {
             Ok(decoded) => decoded,
             Err(rejection) => return Ok(Err(rejection)),
         };
-        let inspection = match inspect(&decoded, &terms) {
-            Ok(inspection) => inspection,
+        let account_keys = match resolve_account_keys(&decoded, &*self.provider).await? {
+            Ok(account_keys) => account_keys,
             Err(rejection) => return Ok(Err(rejection)),
+        };
+        let inspection = match inspect(&decoded, &account_keys, &terms) {
+            Ok(inspection) => inspection,
+            Err(failure) => return Ok(Err(failure.into_rejection())),
         };
         self.chain_check(decoded, inspection, terms.asset).await
     }
@@ -206,7 +260,7 @@ impl Verifier {
                 SvmErrorCode::MintMismatch.rejection().with_message(message),
             )));
         }
-        let simulation = self.provider.simulate(decoded.wire(), false).await?;
+        let simulation = self.provider.simulate(decoded.wire(), false, false).await?;
         if let Some(error) = simulation.error {
             let base = simulation_rejection(error, inspection.transfer_index);
             if base.is(&ErrorCode::InsufficientFunds) {

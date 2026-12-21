@@ -19,10 +19,9 @@ mod common;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use common::FakeProvider;
+use common::{FakeProvider, inspect_static};
 use r402_core::version::X402Version;
 use r402_core::wire::{PaymentPayload, PaymentRequest, PaymentRequirements};
-use r402_svm::inspect::inspect;
 use r402_svm::networks::SOLANA_DEVNET;
 use r402_svm::provider::{Account, LatestBlockhash, Provider};
 use r402_svm::transaction::decode;
@@ -88,7 +87,7 @@ async fn typescript_client_vectors_decode_inspect_and_verify() {
         );
         let extra = r402_svm::wire::ExactSvmExtra::parse(requirements.extra.as_ref()).unwrap();
         let terms = verifier.terms(&requirements, &extra).unwrap();
-        let inspection = inspect(&decoded, &terms).unwrap();
+        let inspection = inspect_static(&decoded, &terms).unwrap();
         assert_eq!(inspection.payer, buyer, "{name}");
 
         let mut mint_data = vec![0_u8; 82];

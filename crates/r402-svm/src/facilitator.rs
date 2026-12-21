@@ -50,6 +50,9 @@ pub enum ConfigError {
     /// The network is not in the Solana namespace.
     #[error("network namespace is not solana")]
     NotSolana,
+    /// A static or smart-wallet compute-unit ceiling is zero.
+    #[error("compute-unit ceilings must be positive")]
+    ZeroComputeUnits,
 }
 
 /// The Solana exact facilitator mechanism.
@@ -61,6 +64,7 @@ pub struct ExactSvmFacilitator {
     settlement: ExactSvmSettlement,
     max_splits: u8,
     ata_creation_sponsored: bool,
+    smart_wallet_supported: bool,
 }
 
 impl ExactSvmFacilitator {
@@ -80,6 +84,15 @@ impl ExactSvmFacilitator {
         }
         if config.policy.max_splits > 8 {
             return Err(ConfigError::MaxSplits);
+        }
+        if config.policy.max_compute_units == Some(0)
+            || config
+                .policy
+                .smart_wallet
+                .as_ref()
+                .is_some_and(|policy| policy.max_compute_units == 0)
+        {
+            return Err(ConfigError::ZeroComputeUnits);
         }
         for tuple in config
             .policy
@@ -103,6 +116,7 @@ impl ExactSvmFacilitator {
         }
         let max_splits = config.policy.max_splits;
         let ata_creation_sponsored = config.policy.ata_creation_sponsored;
+        let smart_wallet_supported = config.policy.smart_wallet.is_some();
         let policy = config.policy;
         let verifier = Arc::new(Verifier::new(
             network.clone(),
@@ -125,6 +139,7 @@ impl ExactSvmFacilitator {
             settlement,
             max_splits,
             ata_creation_sponsored,
+            smart_wallet_supported,
         })
     }
 
@@ -163,6 +178,7 @@ impl FacilitatorMechanism for ExactSvmFacilitator {
                 transaction_versions: TransactionVersions::V0,
                 max_splits: self.max_splits,
                 ata_creation_sponsored: self.ata_creation_sponsored,
+                smart_wallet_supported: self.smart_wallet_supported,
             }
             .to_object(),
         )

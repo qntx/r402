@@ -34,8 +34,8 @@ use r402_svm::programs::{
     MEMO_PROGRAM, TOKEN_PROGRAM, encode_compute_unit_limit, encode_compute_unit_price,
 };
 use r402_svm::provider::{
-    Account, ChainError, Commitment, LatestBlockhash, Provider, Sent, SignatureStatus, Simulation,
-    Submitter,
+    Account, ChainError, Commitment, ConfirmedTransactionEvidence, LatestBlockhash, Provider, Sent,
+    SignatureStatus, Simulation, Submitter,
 };
 use r402_svm::wire::ExactSvmPayload;
 use r402_testkit::differential::{ScriptedChain, Summary, run_clocked, scenarios, schedules};
@@ -168,25 +168,38 @@ impl Provider for ChainProvider {
         &'a self,
         transaction: &'a [u8],
         _sig_verify: bool,
+        _inner_instructions: bool,
     ) -> r402_core::BoxFuture<'a, Result<Simulation, Fault>> {
         let answer = self.payment(transaction).map(|(index, expired, _)| {
             if expired {
                 return Ok(Simulation {
                     error: Some(ChainError::BlockhashNotFound),
+                    inner_instructions: None,
                 });
             }
             match self.script(index).prepare {
-                PrepareStep::Sign => Ok(Simulation { error: None }),
+                PrepareStep::Sign => Ok(Simulation {
+                    error: None,
+                    inner_instructions: None,
+                }),
                 PrepareStep::Reject => Ok(Simulation {
                     error: Some(ChainError::InstructionError {
                         index: 2,
                         custom: Some(1),
                     }),
+                    inner_instructions: None,
                 }),
                 PrepareStep::Fault => Err(fault()),
             }
         });
         Box::pin(async move { answer.unwrap_or_else(|| Err(fault())) })
+    }
+
+    fn confirmed_transaction<'a>(
+        &'a self,
+        _signature: &'a Signature,
+    ) -> r402_core::BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>> {
+        Box::pin(async { Ok(None) })
     }
 
     fn signature_status<'a>(

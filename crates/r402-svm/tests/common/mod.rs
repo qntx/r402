@@ -3,7 +3,7 @@
     reason = "shared harness items are used by different test binaries"
 )]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
 use base64::Engine;
@@ -19,7 +19,8 @@ use r402_svm::programs::{
     encode_compute_unit_limit, encode_compute_unit_price, encode_transfer_checked,
 };
 use r402_svm::provider::{
-    Account, Commitment, LatestBlockhash, Provider, Sent, SignatureStatus, Simulation, Submitter,
+    Account, Commitment, ConfirmedTransactionEvidence, LatestBlockhash, Provider, Sent,
+    SignatureStatus, Simulation, Submitter,
 };
 use r402_svm::transaction::{DecodedTransaction, decode};
 use r402_svm::wire::{ExactSvmExtra, ExactSvmPayload, Leg};
@@ -207,25 +208,33 @@ pub(crate) fn decode_good(ctx: &Ctx, instructions: &[Instruction], v0: bool) -> 
     decode(&encoded(ctx, instructions, v0)).unwrap()
 }
 
+pub(crate) fn inspect_static(
+    tx: &DecodedTransaction,
+    terms: &Terms,
+) -> Result<r402_svm::inspect::Inspection, r402_svm::inspect::InspectionFailure> {
+    inspect(tx, tx.transaction().message.static_account_keys(), terms)
+}
+
 pub(crate) fn run(
     ctx: &Ctx,
     instructions: &[Instruction],
     terms: &Terms,
-) -> Result<r402_svm::inspect::Inspection, r402_core::error::Rejection> {
-    inspect(&decode_good(ctx, instructions, true), terms)
+) -> Result<r402_svm::inspect::Inspection, r402_svm::inspect::InspectionFailure> {
+    inspect_static(&decode_good(ctx, instructions, true), terms)
 }
 
 pub(crate) fn assert_rejection(
-    result: Result<r402_svm::inspect::Inspection, r402_core::error::Rejection>,
+    result: Result<r402_svm::inspect::Inspection, r402_svm::inspect::InspectionFailure>,
     code: r402_svm::error::SvmErrorCode,
 ) {
     let err = result.unwrap_err();
-    assert!(err.is(&code), "got {}", err.code());
+    assert!(err.rejection().is(&code), "got {}", err.rejection().code());
 }
 
 #[derive(Debug)]
 struct ProviderScripts {
     accounts: BTreeMap<Address, Account>,
+    account_faults: BTreeSet<Address>,
     unsigned_simulation: Simulation,
     signed_simulation: Simulation,
     latest: LatestBlockhash,
@@ -248,8 +257,15 @@ impl FakeProvider {
         Self {
             scripts: Mutex::new(ProviderScripts {
                 accounts: BTreeMap::new(),
-                unsigned_simulation: Simulation { error: None },
-                signed_simulation: Simulation { error: None },
+                account_faults: BTreeSet::new(),
+                unsigned_simulation: Simulation {
+                    error: None,
+                    inner_instructions: None,
+                },
+                signed_simulation: Simulation {
+                    error: None,
+                    inner_instructions: None,
+                },
                 latest,
                 heights: BTreeMap::new(),
                 statuses: BTreeMap::new(),
@@ -304,6 +320,11 @@ impl FakeProvider {
                 data: vec![0_u8; 165],
             },
         );
+    }
+
+    /// Makes one account read fail with a transport-style fault.
+    pub(crate) fn fail_account(&self, address: Address) {
+        self.scripts().account_faults.insert(address);
     }
 
     /// Adds or replaces one account.
@@ -373,15 +394,23 @@ impl Provider for FakeProvider {
         address: &'a Address,
     ) -> r402_core::BoxFuture<'a, Result<Option<Account>, Fault>> {
         self.record(format!("account:{address}"));
-        let (account, interleave) = {
+        let (account, fault, interleave) = {
             let scripts = self.scripts();
-            (scripts.accounts.get(address).cloned(), scripts.interleave)
+            (
+                scripts.accounts.get(address).cloned(),
+                scripts.account_faults.contains(address),
+                scripts.interleave,
+            )
         };
         Box::pin(async move {
             if interleave {
                 r402_testkit::runtime::yield_now().await;
             }
-            Ok(account)
+            if fault {
+                Err(Fault::bare(FaultKind::Network))
+            } else {
+                Ok(account)
+            }
         })
     }
 
@@ -414,13 +443,14 @@ impl Provider for FakeProvider {
         &'a self,
         _transaction: &'a [u8],
         sig_verify: bool,
+        inner_instructions: bool,
     ) -> r402_core::BoxFuture<'a, Result<Simulation, Fault>> {
-        self.record(format!("simulate:{sig_verify}"));
+        self.record(format!("simulate:{sig_verify}:{inner_instructions}"));
         let scripts = self.scripts();
         let (simulation, interleave) = if sig_verify {
-            (scripts.signed_simulation, scripts.interleave)
+            (scripts.signed_simulation.clone(), scripts.interleave)
         } else {
-            (scripts.unsigned_simulation, scripts.interleave)
+            (scripts.unsigned_simulation.clone(), scripts.interleave)
         };
         Box::pin(async move {
             if interleave {
@@ -428,6 +458,14 @@ impl Provider for FakeProvider {
             }
             Ok(simulation)
         })
+    }
+
+    fn confirmed_transaction<'a>(
+        &'a self,
+        signature: &'a Signature,
+    ) -> r402_core::BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>> {
+        self.record(format!("evidence:{signature}"));
+        Box::pin(async move { Ok(None) })
     }
 
     fn signature_status<'a>(

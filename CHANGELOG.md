@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Added
 
+- SVM `exact` Path 2 smart-wallet verification foundations: normalized CPI
+  and confirmed-transaction evidence, address lookup-table resolution,
+  smart-wallet policy and the `/supported` capability advertisement. The
+  verification and settlement pipelines are staged separately.
 - `eip2612GasSponsoring` for exact and upto EVM Permit2: buyers holding
   zero native gas can pay in one atomic facilitator transaction. The new
   `r402-extensions` crate (feature `eip2612-gas`) carries the extension's
@@ -27,6 +31,13 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Changed
 
+- **Breaking:** prepare SVM chain access and policy for smart-wallet
+  verification: `Provider::simulate` takes an inner-instruction flag,
+  `Provider` requires `confirmed_transaction`, resolution-aware inspection
+  takes the resolved account keys, and `Policy::max_compute_units` is
+  `Option<u32>` with `None` meaning the implicit 400,000-compute-unit
+  ceiling. Facilitator policy can carry `SmartWalletPolicy` and advertise
+  the smart-wallet feature while the verification pipeline is staged.
 - **Breaking:** centralise randomness injection in
   `r402_core::entropy::{Entropy, OsEntropy}`, with `OsEntropy` behind the
   new `r402-core` `getrandom` feature. This replaces and removes

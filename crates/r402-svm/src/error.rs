@@ -54,6 +54,8 @@ svm_error_codes! {
     true PreflightPostflightTransferNotAllowed = "invalid_exact_svm_preflight_postflight_transfer_not_allowed",
     true SplitsInvalid = "invalid_exact_svm_splits_invalid",
     true SmartWalletAltResolutionNotAvailable = "invalid_exact_svm_smart_wallet_alt_resolution_not_available",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:130.
+    false SmartWalletAltResolutionFailed = "invalid_exact_svm_smart_wallet_alt_resolution_failed",
     true SplitAtaCreationNotAuthorized = "split_ata_creation_not_authorized",
     true SplitCountExceeded = "split_count_exceeded",
     true SplitLegUnmatched = "split_leg_unmatched",
@@ -120,6 +122,6 @@ mod tests {
             assert_eq!(SvmErrorCode::from_str(code.as_str()), Ok(*code));
             assert!(seen.insert(code.as_str()));
         }
-        assert_eq!(SvmErrorCode::ALL.len(), 36);
+        assert_eq!(SvmErrorCode::ALL.len(), 37);
     }
 }

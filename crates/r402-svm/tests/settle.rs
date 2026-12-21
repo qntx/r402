@@ -210,7 +210,7 @@ async fn prepare_signs_and_simulates_but_sends_nothing() {
             .provider
             .calls()
             .iter()
-            .any(|call| call == "simulate:true")
+            .any(|call| call == "simulate:true:false")
     );
     let signature = prepared_signature(&prepared);
     assert_eq!(prepared.broadcast().tx.as_str(), signature.to_string());

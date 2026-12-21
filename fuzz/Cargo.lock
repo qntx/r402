@@ -2292,9 +2292,18 @@ dependencies = [
  "alloy-primitives",
  "alloy-sol-types",
  "r402-core",
+ "r402-extensions",
  "serde",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "r402-extensions"
+version = "1.0.0-alpha.0"
+dependencies = [
+ "r402-core",
+ "serde_json",
 ]
 
 [[package]]
@@ -2325,10 +2334,15 @@ dependencies = [
  "r402-server",
  "r402-svm",
  "r402-testkit",
+ "r402-transport",
  "reqwest",
  "serde_json",
  "solana-address",
+ "solana-message",
+ "solana-signature",
+ "solana-transaction",
  "tower",
+ "wincode",
 ]
 
 [[package]]
@@ -2372,7 +2386,9 @@ name = "r402-svm"
 version = "1.0.0-alpha.0"
 dependencies = [
  "base64",
+ "bs58",
  "r402-core",
+ "r402-transport",
  "serde_json",
  "solana-address",
  "solana-hash",
@@ -3217,6 +3233,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7ea8b3e375e6191ceafca9ca916c395d445caa9c42f13d83d8ee0419944896b0"
 dependencies = [
  "five8",
+ "serde",
  "solana-ed25519 0.2.4",
  "solana-sanitize",
  "wincode",

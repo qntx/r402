@@ -27,9 +27,8 @@ mod common;
 use std::path::PathBuf;
 
 use base64::Engine;
-use common::{Ctx, good_instructions, limit, price, unique};
-use r402_core::error::Rejection;
-use r402_svm::inspect::{Inspection, InstructionIdentity, Terms, inspect};
+use common::{Ctx, good_instructions, inspect_static, limit, price, unique};
+use r402_svm::inspect::{Inspection, InspectionFailure, InstructionIdentity, Terms};
 use r402_svm::programs::{
     ATA_PROGRAM, COMPUTE_BUDGET_PROGRAM, LIGHTHOUSE_PROGRAM, MEMO_PROGRAM, TOKEN_PROGRAM,
     associated_token_address,
@@ -109,11 +108,11 @@ fn capture(ctx: &Ctx, case: &Case) -> SnapshotEntry {
     }
     let wire = base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&tx).unwrap());
     let decoded = decode(&wire).unwrap();
-    let result = inspect(&decoded, &case.terms);
+    let result = inspect_static(&decoded, &case.terms);
     entry(ctx, case.name, result)
 }
 
-fn entry(ctx: &Ctx, name: &str, result: Result<Inspection, Rejection>) -> SnapshotEntry {
+fn entry(ctx: &Ctx, name: &str, result: Result<Inspection, InspectionFailure>) -> SnapshotEntry {
     match result {
         Ok(inspection) => SnapshotEntry {
             name: name.to_owned(),
@@ -126,10 +125,10 @@ fn entry(ctx: &Ctx, name: &str, result: Result<Inspection, Rejection>) -> Snapsh
             transfer_index: Some(inspection.transfer_index),
             created_ata_count: Some(inspection.created_atas.len()),
         },
-        Err(rejection) => SnapshotEntry {
+        Err(failure) => SnapshotEntry {
             name: name.to_owned(),
             outcome: "reject".to_owned(),
-            code: Some(rejection.code().to_owned()),
+            code: Some(failure.rejection().code().to_owned()),
             payer_is_buyer: None,
             recipient_is_merchant_ata: None,
             token_program: None,
@@ -166,7 +165,7 @@ fn lighthouse(data: &[u8]) -> Instruction {
     }
 }
 
-fn system_program_address() -> Address {
+const fn system_program_address() -> Address {
     Address::from_str_const("11111111111111111111111111111111")
 }
 
@@ -220,6 +219,10 @@ fn split_fixture(ctx: &Ctx) -> (Vec<Instruction>, Terms) {
     )
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "the regression corpus is intentionally one flat table"
+)]
 fn cases(ctx: &Ctx) -> Vec<Case> {
     let mut out = Vec::new();
     let terms = ctx.terms();
@@ -421,7 +424,7 @@ fn cases(ctx: &Ctx) -> Vec<Case> {
         program: MEMO_PROGRAM,
         discriminator: b"postflight".to_vec(),
     }]];
-    let mut post_ixs = good.clone();
+    let mut post_ixs = good;
     post_ixs.push(Instruction {
         program_id: MEMO_PROGRAM,
         accounts: vec![],
@@ -429,7 +432,7 @@ fn cases(ctx: &Ctx) -> Vec<Case> {
     });
     out.push(case(ctx, "postflight_tuple_match", post_ixs, &post_terms));
 
-    let mut ata_terms = terms.clone();
+    let mut ata_terms = terms;
     ata_terms.ata_creation_sponsored = true;
     ata_terms.legs[0].ata_creation_required = true;
     out.push(case(
@@ -458,7 +461,7 @@ fn cases(ctx: &Ctx) -> Vec<Case> {
 
     let split_owner = split_terms.legs[1].owner;
     let split_ata = associated_token_address(&split_owner, &ctx.mint, &TOKEN_PROGRAM).unwrap();
-    let mut split_overpaid = split_ixs.clone();
+    let mut split_overpaid = split_ixs;
     split_overpaid[3] = ctx.transfer_to(
         split_ata,
         251,
