@@ -47,6 +47,9 @@ pub(crate) const PAYMENT_RESPONSE: HeaderName = HeaderName::from_static("payment
 /// `Access-Control-Expose-Headers`.
 pub(crate) const EXPOSE: HeaderName = HeaderName::from_static("access-control-expose-headers");
 
+/// The HTTP transport's missing-payment text from the specification example.
+pub(crate) const MISSING_PAYMENT_ERROR: &str = "PAYMENT-SIGNATURE header is required";
+
 /// Headers a product CORS layer must allow for a paid JSON request.
 pub const ALLOW_HEADERS: [HeaderName; 2] = [PAYMENT_SIGNATURE, CONTENT_TYPE];
 /// Headers a product CORS layer should expose from x402 responses.
@@ -274,11 +277,14 @@ where
     };
     let begin = server.begin(&binding.route, presented).await;
     match begin {
-        Begin::Required(required) => Ok(required_response(
-            &required,
-            StatusCode::PAYMENT_REQUIRED,
-            None,
-        )),
+        Begin::Required(mut required) => {
+            required.error = Some(MISSING_PAYMENT_ERROR.to_owned());
+            Ok(required_response(
+                &required,
+                StatusCode::PAYMENT_REQUIRED,
+                None,
+            ))
+        }
         Begin::Malformed(required) => {
             Ok(required_response(&required, StatusCode::BAD_REQUEST, None))
         }

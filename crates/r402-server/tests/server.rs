@@ -54,7 +54,6 @@ use r402_testkit::time::ManualClock;
 use serde_json::{Value, json};
 
 const START: UnixTime = UnixTime::from_secs(1_000);
-const MISSING_TEXT: &str = "PAYMENT-SIGNATURE header is required";
 
 fn network() -> Network {
     NETWORK.parse().unwrap()
@@ -330,6 +329,13 @@ fn matched_payload(fixture: &Fixture, nonce: &str) -> PaymentPayload {
     payload
 }
 
+fn required_offer(begin: Begin) -> PaymentRequired {
+    match begin {
+        Begin::Required(required) => required,
+        other => panic!("unexpected begin {other:?}"),
+    }
+}
+
 fn required_error(begin: Begin) -> (String, PaymentRequired) {
     match begin {
         Begin::Required(required) | Begin::Malformed(required) => {
@@ -508,7 +514,7 @@ fn build_rejects_escrow_and_streaming_is_allowed_when_every_offer_is_upfront() {
 #[test]
 fn requirements_are_built_and_unsupported_offers_are_left_out() {
     let fixture = make_fixture(route(PaymentFlow::Upfront));
-    let (_, required) = required_error(begin(&fixture, Presented::Missing));
+    let required = required_offer(begin(&fixture, Presented::Missing));
     assert_eq!(required.accepts.len(), 1);
     assert_eq!(required.accepts[0].amount.as_str(), "1000");
     assert_eq!(
@@ -517,7 +523,7 @@ fn requirements_are_built_and_unsupported_offers_are_left_out() {
     );
 
     let fixture = make_fixture(route(PaymentFlow::Authorization));
-    let (_, required) = required_error(begin(&fixture, Presented::Missing));
+    let required = required_offer(begin(&fixture, Presented::Missing));
     assert!(
         !required.accepts[0]
             .extra
@@ -535,8 +541,8 @@ fn requirements_are_built_and_unsupported_offers_are_left_out() {
 #[test]
 fn missing_malformed_and_mismatch_ranking_have_the_right_errors() {
     let fixture = make_fixture(route(PaymentFlow::Authorization));
-    let (error, _) = required_error(begin(&fixture, Presented::Missing));
-    assert_eq!(error, MISSING_TEXT);
+    let missing = required_offer(begin(&fixture, Presented::Missing));
+    assert_eq!(missing.error, None);
 
     let (error, _) = required_error(begin(
         &fixture,

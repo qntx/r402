@@ -231,6 +231,9 @@ pub enum Presented {
 #[derive(Debug)]
 pub enum Begin {
     /// Payment is required.
+    ///
+    /// The engine leaves `error` unset; the transport names its own missing
+    /// payment carrier.
     Required(PaymentRequired),
     /// The presented payment was malformed.
     Malformed(PaymentRequired),
@@ -457,9 +460,7 @@ impl ResourceServer {
         };
         let base = built.required.clone();
         match presented {
-            Presented::Missing => {
-                Begin::Required(with_error(base, "PAYMENT-SIGNATURE header is required"))
-            }
+            Presented::Missing => Begin::Required(base),
             Presented::Malformed(code) => Begin::Malformed(with_error(base, code.as_str())),
             Presented::Payload(payload) => self.begin_payload(built, base, payload).await,
         }

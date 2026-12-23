@@ -27,6 +27,10 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Changed
 
+- **Breaking:** `r402-server` leaves `Begin::Required`'s `error` unset for a
+  missing payment; transports now name their own missing payment carrier.
+  `r402-http` keeps the HTTP specification's `PAYMENT-SIGNATURE header is
+  required` text, so its wire output is unchanged.
 - **Breaking:** centralise randomness injection in
   `r402_core::entropy::{Entropy, OsEntropy}`, with `OsEntropy` behind the
   new `r402-core` `getrandom` feature. This replaces and removes

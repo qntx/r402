@@ -1457,6 +1457,29 @@ where
         .unwrap()
 }
 
+#[tokio::test]
+async fn missing_payment_names_the_payment_signature_header() {
+    let port = recording_port().await;
+    let server = server_with_mechanism(
+        port,
+        arc_server_mechanism(FakeServer::new().unwrap()),
+        false,
+    );
+    let mut service = layer_service(server, 250);
+    let response = service
+        .ready()
+        .await
+        .unwrap()
+        .call(layer_request(None))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), axum::http::StatusCode::PAYMENT_REQUIRED);
+    assert_eq!(
+        decode_layer_required(&response).error.as_deref(),
+        Some("PAYMENT-SIGNATURE header is required")
+    );
+}
+
 /// req: SCHEME-UPTO-016, SCHEME-UPTO-019, SCHEME-UPTO-EVM-091, SCHEME-UPTO-EVM-106, SCHEME-UPTO-EVM-115
 #[tokio::test]
 async fn settle_amount_reaches_settlement_and_never_reaches_the_buyer() {
