@@ -260,9 +260,26 @@ call, bounded retries with jitter, and redact URLs in errors. All decode paths a
 Stage-1 scope: EVM `exact` (EIP-3009 with EOA, ERC-1271 and ERC-6492 signatures behind a fail-closed factory
 allowlist; Permit2 via the x402 proxy) and SVM `exact` path 1 (spec §3.1 layout by instruction identity, v0 and legacy
 transactions, sanitize before use, memo taken from the server's requirements, fee-payer isolation, simulate before
-sign, bounded confirmation). Order of later mechanisms: EVM `upto`, SVM path 2 (smart wallets), gas-sponsoring
-extensions (atomic only), then other families in order of upstream reference availability, then `batch-settlement`
-and `auth-capture` written from their specs.
+sign, bounded confirmation). Order of later mechanisms: gas-sponsoring extensions (atomic only), then other families
+in order of upstream reference availability, then `batch-settlement` and `auth-capture` written from their specs.
+
+SVM `exact` Path 2 is implemented alongside Path 1. Path 2 admission is simulation-based smart-wallet
+verification under the configured allowlist and compute/priority-fee caps; version-0 address lookup tables are resolved
+into runtime key order before inspection, normalized CPI evidence is isolated against the sponsor, and one matcher
+requires exactly one distinct transfer for every payment leg. Post-settlement reconciliation is stateless: no ledger
+schema or verification context is persisted. `observe` re-derives the payment path from the request — static inspection
+first for a no-lookup transaction, then confirmed-transaction evidence when lookups are present or static inspection
+fails — and post-verifies a Path 2 candidate whether or not Path 2 is currently enabled for new admissions. Contradictory
+present evidence fails with `post_settlement_transfer_not_confirmed`; unavailable evidence is `NotYet`, never failure, and
+the confirmed transaction's own token-balance rows are the fallback when inner-instruction evidence is unavailable. The
+trust argument for statelessness is that success for a confirmed payment goes only to its claimant (keyless: to the one
+call whose ledger `complete` stored it), and every other caller receives `duplicate_settlement`. A retry that presents
+altered requirements for the same transaction can therefore change only the outcome the same claimant sees for itself;
+it cannot obtain success for another caller's payment and cannot move funds. The residual is that a party holding the
+signed payload can race a keyless reconciliation with mismatching requirements so the stored outcome is a failure; this
+is the same exposure as upstream and is closed by claimant keys. r402's own resource-server settle path always sends one
+(`r402-http` `remote.rs` and `in_process.rs` settle take a non-optional `&ClaimantKey`); third-party callers should do
+the same. Path 2 RPC endpoints must serve `getTransaction` with transaction history.
 
 Of the two gas-sponsoring extensions, `eip2612GasSponsoring` ships for exact and upto Permit2: the EIP-2612
 approval and the settlement land atomically inside a single facilitator-sent `settleWithPermit` proxy transaction,
