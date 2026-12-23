@@ -14,9 +14,9 @@ use r402_core::wire::PaymentRequest;
 use solana_signature::Signature;
 
 use crate::error::SvmErrorCode;
-use crate::provider::{Commitment, Provider, Sent, Submitter};
+use crate::provider::{ChainError, Commitment, Provider, Sent, Submitter};
 use crate::transaction::decode;
-use crate::verify::{Verifier, chain_error_name, simulation_rejection};
+use crate::verify::{VerificationEvidence, Verifier, chain_error_name, simulation_rejection};
 use crate::wire::ExactSvmPayload;
 
 /// Conservative duration in which a currently valid blockhash can land.
@@ -60,6 +60,21 @@ impl ExpiryBook {
     fn remove(&mut self, signature: &Signature) {
         self.bounds.remove(signature);
         self.fifo.retain(|known| known != signature);
+    }
+}
+
+fn smart_wallet_preflight_rejection(error: ChainError) -> Rejection {
+    SvmErrorCode::SmartWalletSimulationFailed
+        .rejection()
+        .with_message(chain_error_name(error))
+}
+
+fn preflight_rejection(error: ChainError, evidence: &VerificationEvidence) -> Rejection {
+    match evidence {
+        VerificationEvidence::Static(inspection) => {
+            simulation_rejection(error, inspection.transfer_index)
+        }
+        VerificationEvidence::SmartWallet(_) => smart_wallet_preflight_rejection(error),
     }
 }
 
@@ -221,13 +236,17 @@ impl Settlement for ExactSvmSettlement {
             let wire = wincode::serialize(&signed).map_err(|_| Fault::bare(FaultKind::Network))?;
             let simulation = self.provider.simulate(&wire, true, false).await?;
             if let Some(error) = simulation.error {
-                let rejection = simulation_rejection(error, checked.inspection.transfer_index);
+                let rejection = preflight_rejection(error, &checked.evidence);
                 return Ok(Err(rejection.with_payer(checked.payer.to_string())));
             }
             let latest = self.provider.latest_blockhash().await?;
-            if !checked.inspection.created_atas.is_empty()
+            let created_atas = match &checked.evidence {
+                VerificationEvidence::Static(inspection) => inspection.created_atas.as_slice(),
+                VerificationEvidence::SmartWallet(inspection) => inspection.created_atas.as_slice(),
+            };
+            if !created_atas.is_empty()
                 && !self
-                    .charge_sponsorship(&checked.payer, checked.inspection.created_atas.len())
+                    .charge_sponsorship(&checked.payer, created_atas.len())
                     .await?
             {
                 return Ok(Err(SvmErrorCode::SplitAtaCreationNotAuthorized
