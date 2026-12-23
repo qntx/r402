@@ -121,6 +121,37 @@ fn recoverable(code: SvmErrorCode) -> InspectionFailure {
     }
 }
 
+/// Scans top-level compute-limit instructions independent of protocol order.
+///
+/// Path selection applies this pre-pass only after a recoverable static-layout
+/// failure, mirroring the reference implementation's rule that a wrapper does
+/// not escape an explicit static compute-unit ceiling merely because an unknown
+/// instruction is classified first.
+pub(crate) fn static_compute_limit_error(
+    tx: &DecodedTransaction,
+    account_keys: &[Address],
+    terms: &Terms,
+) -> Option<InspectionFailure> {
+    for instruction in tx.transaction().message.instructions() {
+        let Some(program) = account_keys.get(usize::from(instruction.program_id_index)) else {
+            continue;
+        };
+        if program != &COMPUTE_BUDGET_PROGRAM
+            || instruction.data.first().copied() != Some(COMPUTE_LIMIT_DISCRIMINATOR)
+        {
+            continue;
+        }
+        match decode_compute_unit_limit(&instruction.data) {
+            None => return Some(recoverable(SvmErrorCode::ComputeLimitInstruction)),
+            Some(units) if units > terms.max_compute_units => {
+                return Some(terminal(SvmErrorCode::ComputeLimitInstructionTooHigh));
+            }
+            Some(_) => {}
+        }
+    }
+    None
+}
+
 struct Ix<'a> {
     original: usize,
     program: &'a Address,
@@ -385,7 +416,11 @@ pub fn inspect(
     let mut tuple_indexes = tuple_positions(&no_guards, &terms.preflight, true);
     tuple_indexes.extend(tuple_positions(&no_guards, &terms.postflight, false));
     for ix in &resolved {
-        if ix.program == &ATA_PROGRAM || tuple_indexes.contains(&ix.original) {
+        let protocol_program = ix.program == &COMPUTE_BUDGET_PROGRAM
+            || ix.program == &MEMO_PROGRAM
+            || ix.program == &LIGHTHOUSE_PROGRAM
+            || is_token_program(ix.program);
+        if ix.program == &ATA_PROGRAM || tuple_indexes.contains(&ix.original) || !protocol_program {
             continue;
         }
         if ix.program == &terms.fee_payer

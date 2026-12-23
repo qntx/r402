@@ -10,9 +10,11 @@ use r402_core::wire::PaymentRequest;
 use solana_address::Address;
 
 use crate::error::SvmErrorCode;
-use crate::inspect::{Inspection, InstructionTuple, Terms, inspect};
+use crate::inspect::{
+    Inspection, InspectionFailure, InstructionTuple, Terms, inspect, static_compute_limit_error,
+};
 use crate::lookup::resolve_account_keys;
-use crate::programs::parse_mint;
+use crate::programs::{ATA_PROGRAM, COMPUTE_BUDGET_PROGRAM, MEMO_PROGRAM, parse_mint};
 use crate::provider::{ChainError, Provider};
 use crate::transaction::{DecodedTransaction, decode};
 use crate::wire::{ExactSvmExtra, ExactSvmPayload, legs};
@@ -96,13 +98,116 @@ impl Default for Policy {
     }
 }
 
+/// The verification path chosen for one transaction.
+pub(crate) enum PathSelection {
+    /// Static Path 1 inspection succeeded.
+    Static(Inspection),
+    /// The transaction may proceed to simulation-based smart-wallet verification.
+    SmartWallet,
+    /// Path 2 is not permitted; carry the payment-visible rejection.
+    Reject(Rejection),
+}
+
+fn top_level_programs(
+    tx: &DecodedTransaction,
+    account_keys: &[Address],
+) -> Result<Vec<Address>, Rejection> {
+    tx.transaction()
+        .message
+        .instructions()
+        .iter()
+        .map(|instruction| {
+            account_keys
+                .get(usize::from(instruction.program_id_index))
+                .copied()
+                .ok_or_else(|| SvmErrorCode::TransactionCouldNotBeDecoded.rejection())
+        })
+        .collect()
+}
+
+fn ata_creation_is_relevant(terms: &Terms) -> bool {
+    terms.legs.len() > 1 || terms.legs.iter().any(|leg| leg.ata_creation_required)
+}
+
+/// Selects the one verification path admitted by static inspection.
+///
+/// Semantic static failures are terminal. Recoverable layout failures can use
+/// Path 2 only when it is enabled and every non-exempt top-level program is on
+/// the operator allowlist. With the implicit static compute ceiling, a static
+/// compute-limit failure can fall through only when at least one non-exempt
+/// allowlisted wallet program is present; an explicit static ceiling is hard.
+pub(crate) fn select_path(
+    tx: &DecodedTransaction,
+    account_keys: &[Address],
+    terms: &Terms,
+    inspection: Result<Inspection, InspectionFailure>,
+    static_compute_units_explicit: bool,
+    smart_wallet: Option<&SmartWalletPolicy>,
+) -> PathSelection {
+    let failure = match inspection {
+        Ok(inspection) => return PathSelection::Static(inspection),
+        Err(failure) => failure,
+    };
+    let Some(smart_wallet) = smart_wallet else {
+        return PathSelection::Reject(failure.into_rejection());
+    };
+
+    let mut failure = failure;
+    if failure.is_recoverable_layout()
+        && let Some(budget_failure) = static_compute_limit_error(tx, account_keys, terms)
+    {
+        failure = budget_failure;
+    }
+    let default_cap_exceeded = failure
+        .rejection()
+        .is(&SvmErrorCode::ComputeLimitInstructionTooHigh)
+        && !static_compute_units_explicit;
+    if !failure.is_recoverable_layout() && !default_cap_exceeded {
+        return PathSelection::Reject(failure.into_rejection());
+    }
+
+    let programs = match top_level_programs(tx, account_keys) {
+        Ok(programs) => programs,
+        Err(rejection) => return PathSelection::Reject(rejection),
+    };
+    let ata_exempt = ata_creation_is_relevant(terms);
+    let non_exempt: Vec<Address> = programs
+        .into_iter()
+        .filter(|program| {
+            if *program == COMPUTE_BUDGET_PROGRAM || *program == MEMO_PROGRAM {
+                return false;
+            }
+            !(ata_exempt && *program == ATA_PROGRAM)
+        })
+        .collect();
+    let has_disallowed = non_exempt
+        .iter()
+        .any(|program| !smart_wallet.allowed_programs.contains(program));
+    if default_cap_exceeded && (has_disallowed || non_exempt.is_empty()) {
+        return PathSelection::Reject(failure.into_rejection());
+    }
+    if has_disallowed {
+        return PathSelection::Reject(SvmErrorCode::SmartWalletProgramNotAllowed.rejection());
+    }
+    PathSelection::SmartWallet
+}
+
+/// Verification evidence produced by the path that accepted the transaction.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum VerificationEvidence {
+    /// Static Path 1 inspection facts.
+    Static(Inspection),
+    /// Smart-wallet simulation and transfer-matching facts.
+    SmartWallet(crate::smart_wallet::SmartWalletInspection),
+}
+
 /// The result of successful read-only verification.
 #[derive(Clone, Debug)]
 pub struct Checked {
     /// Buyer transfer authority.
     pub payer: Address,
-    /// Static inspection facts.
-    pub inspection: Inspection,
+    /// Evidence produced by the accepting verification path.
+    pub evidence: VerificationEvidence,
     /// Canonical decoded transaction.
     pub decoded: DecodedTransaction,
 }
@@ -230,11 +335,64 @@ impl Verifier {
             Ok(account_keys) => account_keys,
             Err(rejection) => return Ok(Err(rejection)),
         };
-        let inspection = match inspect(&decoded, &account_keys, &terms) {
+        let inspection = inspect(&decoded, &account_keys, &terms);
+        match select_path(
+            &decoded,
+            &account_keys,
+            &terms,
+            inspection,
+            self.policy.max_compute_units.is_some(),
+            self.policy.smart_wallet.as_ref(),
+        ) {
+            PathSelection::Static(inspection) => {
+                self.chain_check(decoded, inspection, terms.asset).await
+            }
+            PathSelection::SmartWallet => {
+                let Some(policy) = self.policy.smart_wallet.as_ref() else {
+                    return Ok(Err(
+                        SvmErrorCode::SmartWalletVerificationUnavailable.rejection()
+                    ));
+                };
+                self.smart_check(decoded, &account_keys, &terms, policy)
+                    .await
+            }
+            PathSelection::Reject(rejection) => Ok(Err(rejection)),
+        }
+    }
+
+    async fn smart_check(
+        &self,
+        decoded: DecodedTransaction,
+        account_keys: &[Address],
+        terms: &Terms,
+        policy: &SmartWalletPolicy,
+    ) -> Result<Result<Checked, Rejection>, Fault> {
+        let inspection = match crate::smart_wallet::verify(
+            &*self.provider,
+            &decoded,
+            account_keys,
+            terms,
+            policy,
+        )
+        .await?
+        {
             Ok(inspection) => inspection,
-            Err(failure) => return Ok(Err(failure.into_rejection())),
+            Err(rejection) => return Ok(Err(rejection)),
         };
-        self.chain_check(decoded, inspection, terms.asset).await
+        let Some(payer) = inspection
+            .matched
+            .first()
+            .map(|transfer| transfer.authority)
+        else {
+            return Ok(Err(
+                SvmErrorCode::SmartWalletVerificationUnavailable.rejection()
+            ));
+        };
+        Ok(Ok(Checked {
+            payer,
+            evidence: VerificationEvidence::SmartWallet(inspection),
+            decoded,
+        }))
     }
 
     async fn chain_check(
@@ -276,7 +434,7 @@ impl Verifier {
         }
         Ok(Ok(Checked {
             payer: inspection.payer,
-            inspection,
+            evidence: VerificationEvidence::Static(inspection),
             decoded,
         }))
     }

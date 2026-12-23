@@ -50,6 +50,8 @@ pub mod server;
 #[cfg(feature = "facilitator")]
 pub mod settle;
 pub mod signer;
+#[cfg(feature = "facilitator")]
+pub mod smart_wallet;
 pub mod sponsor;
 pub mod transaction;
 #[cfg(feature = "facilitator")]
