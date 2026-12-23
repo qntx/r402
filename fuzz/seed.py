@@ -218,6 +218,34 @@ def main():
         add("svm_wire", f"fixed-{i:02d}", value)
     for i, value in enumerate([b"", b"AAAA", b"____", bytes(range(64))]):
         add("svm_transaction", f"fixed-{i:02d}", value)
+    lookup_seeds = [
+        b"",
+        bytes(55),
+        bytes(56),
+        bytes(57),
+        bytes(56) + bytes(range(32)),
+        bytes(56) + bytes(range(64)),
+    ]
+    for i, value in enumerate(lookup_seeds):
+        add("svm_lookup_table", f"fixed-{i:02d}", value)
+    inner_seeds = [
+        b"\x00",
+        b"\x01123",
+        b"\x02other",
+        b"\x03malformed",
+        b"\x01\xff\xff",
+        b"\x04memo",
+    ]
+    for i, value in enumerate(inner_seeds):
+        add("svm_inner_instructions", f"fixed-{i:02d}", value)
+    confirmed_seeds = [
+        b"\x00\x001",
+        b"\x01bad",
+        b"\x02\x001",
+        b"\x03junk",
+    ]
+    for i, value in enumerate(confirmed_seeds):
+        add("svm_confirmed_transaction", f"fixed-{i:02d}", value)
 
     idempotency_seeds = {
         "hex-32": b"0123456789abcdef0123456789abcdef",
@@ -242,6 +270,7 @@ def main():
         "reserved": (0, 1, t0, 0, ["golden/reserved", "A"], 1),
         "pending": (2, 3, t0, 1, ["golden/pending", "0xpending", "0xpayer"], 6),
         "confirmed": (4, 5, t0, 2, ["golden/confirmed", "request-1", "0xconfirmed", "0xpayer", confirmed], 15),
+        "finalized": (8, 9, t0, 3, ["golden/finalized", "tx", failed, json.dumps({"binding": [0]*32, "evidence": [1]}, separators=(",", ":"))], 26),
         "failed": (6, 7, t0, 2, ["golden/failed", "0xfailed", failed], 10),
     }
     for seed_id, (holder, reconcile, expires, state, texts, present) in ledger_rows.items():

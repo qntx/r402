@@ -29,9 +29,9 @@ use std::time::{Duration, Instant};
 
 use base64::Engine;
 use chain::{
-    RPC_URL, SKIP_MESSAGE, SystemClock, TestRpc, TestToken, TokioSleeper, Validator, setup_token,
-    setup_token_without_merchant, setup_transfer_fee_token, setup_transfer_hook_token,
-    validator_network,
+    SKIP_MESSAGE, SystemClock, TestRpc, TestToken, TokioSleeper, Validator, create_lookup_table,
+    extend_lookup_table, rpc_url, send_instructions, setup_token, setup_token_without_merchant,
+    setup_transfer_fee_token, setup_transfer_hook_token, validator_network,
 };
 use r402_core::error::ErrorCode;
 use r402_core::ledger::MemoryLedger;
@@ -48,18 +48,22 @@ use r402_core::wire::{
 use r402_svm::client::{ClientConfig, ExactSvmClient};
 use r402_svm::error::SvmErrorCode;
 use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
-use r402_svm::programs::{MEMO_PROGRAM, TOKEN_2022_PROGRAM, TOKEN_PROGRAM};
+use r402_svm::programs::{
+    COMPUTE_BUDGET_PROGRAM, MEMO_PROGRAM, TOKEN_2022_PROGRAM, TOKEN_PROGRAM,
+    encode_compute_unit_price, encode_transfer_checked,
+};
 use r402_svm::provider::{Provider, Submitter};
 use r402_svm::rpc::{RpcClient, RpcConfig, RpcSubmitter};
 use r402_svm::server::ExactSvmServer;
 use r402_svm::signer::{LocalSigner, Signer};
+use r402_svm::verify::SmartWalletPolicy;
 use r402_transport::{Endpoint as RpcEndpoint, ReqwestTransport};
 use serde_json::{Map, Value, json};
 use solana_address::Address;
 use solana_keypair::{Keypair, Signer as _};
-use solana_message::VersionedMessage;
+use solana_message::{AddressLookupTableAccount, VersionedMessage};
 use solana_signature::Signature;
-use solana_transaction::versioned::VersionedTransaction;
+use solana_transaction::{AccountMeta, Instruction, versioned::VersionedTransaction};
 
 fn rpc_config() -> RpcConfig {
     RpcConfig {
@@ -116,7 +120,7 @@ async fn actors_with_config(config: FacilitatorConfig) -> ChainActors {
     let merchant = Keypair::new();
     let fee = Keypair::new();
     let fee_address = fee.pubkey();
-    let test_rpc = TestRpc::new(RPC_URL);
+    let test_rpc = TestRpc::new(rpc_url());
     test_rpc.airdrop(&buyer.pubkey(), 2_000_000_000).await;
     test_rpc.airdrop(&fee.pubkey(), 2_000_000_000).await;
 
@@ -124,7 +128,7 @@ async fn actors_with_config(config: FacilitatorConfig) -> ChainActors {
     let rpc = Arc::new(
         RpcClient::new(
             &network,
-            vec![RpcEndpoint::parse(RPC_URL).unwrap()],
+            vec![RpcEndpoint::parse(rpc_url()).unwrap()],
             Arc::new(ReqwestTransport::new().unwrap()),
             rpc_config(),
         )
@@ -377,10 +381,466 @@ fn object(value: &Value) -> Map<String, Value> {
     value.as_object().unwrap().clone()
 }
 
+fn smart_wallet_chain_config() -> FacilitatorConfig {
+    let mut config = FacilitatorConfig::default();
+    let mut smart_wallet = SmartWalletPolicy {
+        max_compute_units: 403_000,
+        ..SmartWalletPolicy::default()
+    };
+    smart_wallet.allowed_programs.push(TOKEN_PROGRAM);
+    config.policy.smart_wallet = Some(smart_wallet);
+    config
+}
+
+fn path2_payment_transaction(
+    actors: &ChainActors,
+    token: &TestToken,
+    amount: u64,
+    blockhash: solana_hash::Hash,
+    lookup_tables: &[AddressLookupTableAccount],
+) -> VersionedTransaction {
+    let instructions = vec![
+        Instruction {
+            program_id: COMPUTE_BUDGET_PROGRAM,
+            accounts: Vec::new(),
+            data: encode_compute_unit_price(1).to_vec(),
+        },
+        Instruction {
+            program_id: token.program,
+            accounts: vec![
+                AccountMeta::new(token.buyer_ata, false),
+                AccountMeta::new_readonly(token.mint, false),
+                AccountMeta::new(token.merchant_ata, false),
+                AccountMeta::new_readonly(actors.buyer.pubkey(), true),
+            ],
+            data: encode_transfer_checked(amount, 6).to_vec(),
+        },
+        Instruction {
+            program_id: MEMO_PROGRAM,
+            accounts: Vec::new(),
+            data: b"chain-path2-payment".to_vec(),
+        },
+    ];
+    let message = solana_message::v0::Message::try_compile(
+        &actors.fee_address,
+        &instructions,
+        lookup_tables,
+        blockhash,
+    )
+    .unwrap();
+    let message = VersionedMessage::V0(message);
+    let message_bytes = message.serialize();
+    let mut transaction = VersionedTransaction::new_unsigned(message);
+    let buyer_index = transaction
+        .message
+        .static_account_keys()
+        .iter()
+        .position(|key| key == &actors.buyer.pubkey())
+        .unwrap();
+    *transaction.signatures.get_mut(buyer_index).unwrap() =
+        actors.buyer.sign_message(&message_bytes);
+    assert_eq!(transaction.signatures.first(), Some(&Signature::default()));
+    transaction
+}
+
+fn replace_with_path2_payment(
+    request: &mut PaymentRequest,
+    actors: &ChainActors,
+    token: &TestToken,
+    amount: u64,
+    blockhash: solana_hash::Hash,
+) {
+    let transaction = path2_payment_transaction(actors, token, amount, blockhash, &[]);
+    replace_payload_transaction(request, &transaction);
+}
+
+async fn processed_slot(rpc: &TestRpc) -> u64 {
+    rpc.call("getSlot", json!([{"commitment":"processed"}]))
+        .await
+        .unwrap()
+        .as_u64()
+        .unwrap()
+}
+
+async fn account_data(rpc: &TestRpc, address: &Address) -> Option<Vec<u8>> {
+    let value = rpc
+        .call(
+            "getAccountInfo",
+            json!([address.to_string(),{"encoding":"base64","commitment":"confirmed"}]),
+        )
+        .await
+        .unwrap();
+    let encoded = value
+        .get("value")
+        .and_then(|account| account.get("data"))
+        .and_then(Value::as_array)
+        .and_then(|data| data.first())
+        .and_then(Value::as_str)?;
+    Some(
+        base64::engine::general_purpose::STANDARD
+            .decode(encoded)
+            .unwrap(),
+    )
+}
+
+async fn create_active_lookup_table(
+    rpc: &TestRpc,
+    authority: &Keypair,
+    addresses: Vec<Address>,
+) -> (Address, Vec<Address>) {
+    let recent_slot = processed_slot(rpc).await.saturating_sub(1);
+    let authority_address = authority.pubkey();
+    let (create, table) = create_lookup_table(&authority_address, &authority_address, recent_slot);
+    let extend = extend_lookup_table(table, &authority_address, &authority_address, &addresses);
+    send_instructions(rpc, authority, &[], vec![create, extend]).await;
+    for _ in 0..120 {
+        let slot = processed_slot(rpc).await;
+        if let Some(data) = account_data(rpc, &table).await {
+            let last_extended = data
+                .get(12..20)
+                .map(|bytes| u64::from_le_bytes(bytes.try_into().unwrap()));
+            if last_extended.is_some_and(|last_extended| slot > last_extended) {
+                return (table, addresses);
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    panic!("lookup table {table} did not activate");
+}
+
+async fn reject_nonce(
+    rpc: &TestRpc,
+    actors: &ChainActors,
+    token: &TestToken,
+    request: &PaymentRequest,
+    amount: u64,
+) {
+    use r402_svm::programs::SYSTEM_PROGRAM;
+    let nonce = Keypair::new();
+    let rent = rpc.rent_exemption(80).await;
+    let recent = Address::from_str_const("SysvarRecentB1ockHashes11111111111111111111");
+    let initialize = Instruction {
+        program_id: SYSTEM_PROGRAM,
+        accounts: vec![
+            AccountMeta::new(nonce.pubkey(), false),
+            AccountMeta::new_readonly(recent, false),
+            AccountMeta::new_readonly(
+                Address::from_str_const("SysvarRent111111111111111111111111111111111"),
+                false,
+            ),
+        ],
+        data: [&6u32.to_le_bytes()[..], actors.buyer.pubkey().as_ref()].concat(),
+    };
+    send_instructions(
+        rpc,
+        &actors.buyer,
+        &[&nonce],
+        vec![
+            chain::create_account(
+                &actors.buyer.pubkey(),
+                &nonce.pubkey(),
+                rent,
+                80,
+                &SYSTEM_PROGRAM,
+            ),
+            initialize,
+        ],
+    )
+    .await;
+    let state = account_data(rpc, &nonce.pubkey()).await.unwrap();
+    let hash = solana_hash::Hash::new_from_array(state.get(40..72).unwrap().try_into().unwrap());
+    let mut ix = vec![
+        Instruction {
+            program_id: SYSTEM_PROGRAM,
+            accounts: vec![
+                AccountMeta::new(nonce.pubkey(), false),
+                AccountMeta::new_readonly(recent, false),
+                AccountMeta::new_readonly(actors.buyer.pubkey(), true),
+            ],
+            data: 4u32.to_le_bytes().to_vec(),
+        },
+        Instruction {
+            program_id: COMPUTE_BUDGET_PROGRAM,
+            accounts: vec![],
+            data: r402_svm::programs::encode_compute_unit_limit(100_000).to_vec(),
+        },
+        Instruction {
+            program_id: COMPUTE_BUDGET_PROGRAM,
+            accounts: vec![],
+            data: encode_compute_unit_price(1).to_vec(),
+        },
+        Instruction {
+            program_id: token.program,
+            accounts: vec![
+                AccountMeta::new(token.buyer_ata, false),
+                AccountMeta::new_readonly(token.mint, false),
+                AccountMeta::new(token.merchant_ata, false),
+                AccountMeta::new_readonly(actors.buyer.pubkey(), true),
+            ],
+            data: encode_transfer_checked(amount, 6).to_vec(),
+        },
+    ];
+    ix.push(Instruction {
+        program_id: MEMO_PROGRAM,
+        accounts: vec![],
+        data: b"chain-path2-payment".to_vec(),
+    });
+    let message = VersionedMessage::V0(
+        solana_message::v0::Message::try_compile(&actors.fee_address, &ix, &[], hash).unwrap(),
+    );
+    let mut tx = VersionedTransaction::try_new(message, &[&actors.fee, &actors.buyer]).unwrap();
+    assert!(tx.uses_durable_nonce());
+    let simulation = actors
+        .rpc
+        .simulate(&wincode::serialize(&tx).unwrap(), true, false)
+        .await
+        .unwrap();
+    assert_eq!(simulation.error, None);
+    *tx.signatures.first_mut().unwrap() = Signature::default();
+    let mut request = request.clone();
+    replace_payload_transaction(&mut request, &tx);
+    reject_nonce_policies(actors, &request).await;
+}
+
+async fn reject_nonce_policies(actors: &ChainActors, request: &PaymentRequest) {
+    use r402_svm::programs::SYSTEM_PROGRAM;
+    for tuple in [false, true] {
+        let mut config = smart_wallet_chain_config();
+        config
+            .policy
+            .smart_wallet
+            .as_mut()
+            .unwrap()
+            .allowed_programs
+            .push(SYSTEM_PROGRAM);
+        if tuple {
+            config
+                .policy
+                .preflight
+                .push(vec![r402_svm::inspect::InstructionIdentity {
+                    program: SYSTEM_PROGRAM,
+                    discriminator: 4u32.to_le_bytes().to_vec(),
+                }]);
+        }
+        let mechanism = mechanism_for(
+            &actors.rpc,
+            &actors.fee,
+            &actors.clock,
+            config,
+            &actors.network,
+        );
+        assert!(
+            verify_payment(&mechanism, &actors.clock, request)
+                .await
+                .unwrap_err()
+                .is(&SvmErrorCode::UnknownInstruction)
+        );
+        assert!(
+            mechanism
+                .settlement()
+                .valid_until(request)
+                .unwrap_err()
+                .is(&SvmErrorCode::UnknownInstruction)
+        );
+    }
+}
+
+async fn chain_smart_wallet_top_level_payment_verifies_and_settles() {
+    const INITIAL: u64 = 1_000_000;
+    const AMOUNT: u64 = 91_000;
+    let rpc = TestRpc::new(rpc_url());
+    let actors = actors_with_config(smart_wallet_chain_config()).await;
+    let token = setup_token(
+        &rpc,
+        &actors.buyer,
+        &actors.merchant.pubkey(),
+        TOKEN_PROGRAM,
+        INITIAL,
+    )
+    .await;
+    let finished = requirements(&actors, &token, AMOUNT, None);
+    let mut request = request(&actors, finished).await;
+    let blockhash = rpc.latest_blockhash().await;
+    replace_with_path2_payment(&mut request, &actors, &token, AMOUNT, blockhash);
+    reject_nonce(&rpc, &actors, &token, &request, AMOUNT).await;
+    let mut priced =
+        path2_payment_transaction(&actors, &token, AMOUNT, rpc.latest_blockhash().await, &[])
+            .message;
+    let mut fees = Vec::new();
+    for price in [0, 10_000] {
+        let VersionedMessage::V0(v0) = &mut priced else {
+            panic!("v0")
+        };
+        v0.instructions.first_mut().unwrap().data = encode_compute_unit_price(price).to_vec();
+        let encoded = base64::engine::general_purpose::STANDARD.encode(priced.serialize());
+        let result = rpc
+            .call(
+                "getFeeForMessage",
+                json!([encoded,{"commitment":"processed"}]),
+            )
+            .await
+            .unwrap();
+        fees.push(result.get("value").unwrap().as_u64().unwrap());
+    }
+    assert_eq!(fees.last().unwrap() - fees.first().unwrap(), 4030);
+    let merchant_before = rpc.token_balance(&token.merchant_ata).await;
+    let buyer_before = rpc.token_balance(&token.buyer_ata).await;
+    let (payer, transaction) = settle_payment(&actors, &request).await;
+    assert_eq!(payer, actors.buyer.pubkey().to_string());
+    assert_eq!(
+        rpc.token_balance(&token.merchant_ata).await - merchant_before,
+        AMOUNT
+    );
+    assert_eq!(
+        buyer_before - rpc.token_balance(&token.buyer_ata).await,
+        AMOUNT
+    );
+    rpc.confirm(&transaction.parse().unwrap()).await;
+    println!(
+        "scenario chain-smart-wallet-top-level: ok transaction={transaction} merchant +{AMOUNT}"
+    );
+}
+
+async fn chain_smart_wallet_disabled_preserves_static_rejection() {
+    const INITIAL: u64 = 1_000_000;
+    const AMOUNT: u64 = 92_000;
+    let rpc = TestRpc::new(rpc_url());
+    let actors = actors().await;
+    let token = setup_token(
+        &rpc,
+        &actors.buyer,
+        &actors.merchant.pubkey(),
+        TOKEN_PROGRAM,
+        INITIAL,
+    )
+    .await;
+    let finished = requirements(&actors, &token, AMOUNT, None);
+    let mut request = request(&actors, finished).await;
+    let blockhash = rpc.latest_blockhash().await;
+    replace_with_path2_payment(&mut request, &actors, &token, AMOUNT, blockhash);
+    let rejection = verify_payment(&actors.mechanism, &actors.clock, &request)
+        .await
+        .unwrap_err();
+    assert!(
+        rejection.is(&SvmErrorCode::InstructionsOrder),
+        "got {}",
+        rejection.code()
+    );
+    println!(
+        "scenario chain-smart-wallet-disabled: ok rejection={}",
+        rejection.code()
+    );
+}
+
+fn expected_lookup_addresses(
+    transaction: &VersionedTransaction,
+    table: &Address,
+    table_addresses: &[Address],
+    token: &TestToken,
+) -> (Vec<String>, Vec<String>) {
+    let VersionedMessage::V0(message) = &transaction.message else {
+        panic!("path 2 ALT payment is not v0");
+    };
+    assert!(!message.account_keys.contains(&token.merchant_ata));
+    assert!(!message.account_keys.contains(&token.buyer_ata));
+    assert!(!message.account_keys.contains(&token.mint));
+    assert_eq!(message.address_table_lookups.len(), 1);
+    let lookup = message.address_table_lookups.first().unwrap();
+    assert_eq!(&lookup.account_key, table);
+    let addresses = |indexes: &[u8]| {
+        indexes
+            .iter()
+            .map(|index| {
+                table_addresses
+                    .get(usize::from(*index))
+                    .unwrap()
+                    .to_string()
+            })
+            .collect::<Vec<_>>()
+    };
+    let writable = addresses(&lookup.writable_indexes);
+    let readonly = addresses(&lookup.readonly_indexes);
+    assert!(writable.contains(&token.merchant_ata.to_string()));
+    (writable, readonly)
+}
+
+async fn confirmed_loaded_addresses(rpc: &TestRpc, signature: &str) -> (Vec<String>, Vec<String>) {
+    let confirmed = rpc
+        .call(
+            "getTransaction",
+            json!([signature,{"encoding":"json","commitment":"confirmed","maxSupportedTransactionVersion":0}]),
+        )
+        .await
+        .unwrap();
+    let loaded = confirmed
+        .get("meta")
+        .and_then(|meta| meta.get("loadedAddresses"))
+        .unwrap();
+    let addresses = |key| {
+        loaded
+            .get(key)
+            .and_then(Value::as_array)
+            .unwrap()
+            .iter()
+            .map(|address| address.as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    (addresses("writable"), addresses("readonly"))
+}
+
+async fn chain_v0_alt_resolution_is_visible() {
+    const INITIAL: u64 = 1_000_000;
+    const AMOUNT: u64 = 93_000;
+    let rpc = TestRpc::new(rpc_url());
+    let actors = actors_with_config(smart_wallet_chain_config()).await;
+    let token = setup_token(
+        &rpc,
+        &actors.buyer,
+        &actors.merchant.pubkey(),
+        TOKEN_PROGRAM,
+        INITIAL,
+    )
+    .await;
+    let table_addresses = vec![token.buyer_ata, token.merchant_ata, token.mint];
+    let (table, table_addresses) =
+        create_active_lookup_table(&rpc, &actors.buyer, table_addresses).await;
+    let lookup_table = AddressLookupTableAccount {
+        key: table,
+        addresses: table_addresses.clone(),
+    };
+    let finished = requirements(&actors, &token, AMOUNT, None);
+    let mut request = request(&actors, finished).await;
+    let blockhash = rpc.latest_blockhash().await;
+    let transaction =
+        path2_payment_transaction(&actors, &token, AMOUNT, blockhash, &[lookup_table]);
+    replace_payload_transaction(&mut request, &transaction);
+    let merchant_before = rpc.token_balance(&token.merchant_ata).await;
+    let buyer_before = rpc.token_balance(&token.buyer_ata).await;
+    let (payer, signature) = settle_payment(&actors, &request).await;
+    assert_eq!(payer, actors.buyer.pubkey().to_string());
+    assert_eq!(
+        rpc.token_balance(&token.merchant_ata).await - merchant_before,
+        AMOUNT
+    );
+    assert_eq!(
+        buyer_before - rpc.token_balance(&token.buyer_ata).await,
+        AMOUNT
+    );
+
+    let (expected_writable, expected_readonly) =
+        expected_lookup_addresses(&transaction, &table, &table_addresses, &token);
+    let (loaded_writable, loaded_readonly) = confirmed_loaded_addresses(&rpc, &signature).await;
+    assert_eq!(loaded_writable, expected_writable);
+    assert_eq!(loaded_readonly, expected_readonly);
+    println!(
+        "scenario chain-v0-alt-resolution: ok transaction={signature} writable={loaded_writable:?} readonly={loaded_readonly:?}"
+    );
+}
+
 async fn spl_token_happy_path() {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 123_456;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let actors = actors().await;
     let token = setup_token(
         &rpc,
@@ -407,7 +867,7 @@ async fn spl_token_happy_path() {
 async fn token_2022_happy_path() {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 222_222;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let actors = actors().await;
     let token = setup_token(
         &rpc,
@@ -433,11 +893,15 @@ async fn token_2022_happy_path() {
     );
 }
 
-async fn ata_creation_sponsored() {
+async fn ata_creation_sponsored(wallet: bool) {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 75_000;
-    let rpc = TestRpc::new(RPC_URL);
-    let mut config = FacilitatorConfig::default();
+    let rpc = TestRpc::new(rpc_url());
+    let mut config = if wallet {
+        smart_wallet_chain_config()
+    } else {
+        FacilitatorConfig::default()
+    };
     config.policy.ata_creation_sponsored = true;
     let actors = actors_with_config(config).await;
     let token = setup_token_without_merchant(
@@ -452,7 +916,13 @@ async fn ata_creation_sponsored() {
     let fee_before = rpc.lamports(&actors.fee_address).await;
     let extra = Some(object(&json!({"ataCreationRequired": true})));
     let finished = requirements(&actors, &token, AMOUNT, extra);
-    let request = request(&actors, finished).await;
+    let mut request = request(&actors, finished).await;
+    if wallet {
+        // Price before limit is executable but requires the simulation path.
+        edit_v0_message(&mut request, &actors.buyer, |message| {
+            message.instructions.swap(0, 1);
+        });
+    }
     let (_payer, transaction) = settle_payment(&actors, &request).await;
     let merchant_after = rpc.token_balance(&token.merchant_ata).await;
     let fee_after = rpc.lamports(&actors.fee_address).await;
@@ -461,7 +931,7 @@ async fn ata_creation_sponsored() {
     assert!(fee_delta > rent, "fee delta {fee_delta}, rent {rent}");
     rpc.confirm(&transaction.parse().unwrap()).await;
     println!(
-        "scenario ata-creation-sponsored: ok transaction={transaction} ata_rent={rent} fee_delta={fee_delta}"
+        "scenario ata-creation-sponsored wallet={wallet}: ok transaction={transaction} ata_rent={rent} fee_delta={fee_delta}"
     );
 }
 
@@ -506,14 +976,14 @@ async fn ata_sponsorship_budget() {
         let merchant = Keypair::new();
         let fee = Keypair::new();
         let fee_address = fee.pubkey();
-        let test_rpc = TestRpc::new(RPC_URL);
+        let test_rpc = TestRpc::new(rpc_url());
         test_rpc.airdrop(&buyer.pubkey(), INITIAL_AIRDROP).await;
         test_rpc.airdrop(&fee.pubkey(), INITIAL_AIRDROP).await;
         let network = validator_network(&test_rpc).await;
         let rpc = Arc::new(
             RpcClient::new(
                 &network,
-                vec![RpcEndpoint::parse(RPC_URL).unwrap()],
+                vec![RpcEndpoint::parse(rpc_url()).unwrap()],
                 Arc::new(ReqwestTransport::new().unwrap()),
                 rpc_config(),
             )
@@ -557,7 +1027,7 @@ async fn ata_sponsorship_budget() {
 
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 75_000;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
 
     // Granting: the ATA is created on chain and the observer saw Granted.
     let sightings = Arc::new(Sightings::default());
@@ -641,7 +1111,7 @@ async fn ata_sponsorship_budget() {
 async fn recipient_ata_missing_unmarked() {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 75_000;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let actors = actors().await;
     let token = setup_token_without_merchant(
         &rpc,
@@ -671,7 +1141,7 @@ async fn memo_cases() {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 64_000;
     const MEMO: &str = "chain-required-memo";
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let actors = actors().await;
     let token = setup_token(
         &rpc,
@@ -727,7 +1197,7 @@ async fn memo_cases() {
 async fn replayed_transaction() {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 81_000;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let actors = actors().await;
     let token = setup_token(
         &rpc,
@@ -771,7 +1241,7 @@ async fn replayed_transaction() {
 
 async fn insufficient_funds() {
     const AMOUNT: u64 = 99_999;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let actors = actors().await;
     let token = setup_token(
         &rpc,
@@ -800,7 +1270,7 @@ async fn insufficient_funds() {
 async fn deadline_pending_then_reconciled() {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 71_000;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let actors = actors().await;
     let token = setup_token(
         &rpc,
@@ -844,7 +1314,7 @@ async fn deadline_pending_then_reconciled() {
 async fn concurrent_spawn_settles() {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 69_000;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let actors = actors().await;
     let token = setup_token(
         &rpc,
@@ -930,7 +1400,7 @@ async fn wait_finalized_above(rpc: &TestRpc, target: u64) -> (u64, u64) {
 async fn crash_record_before_submit_expiry() {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 67_000;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let actors = actors().await;
     let token = setup_token(
         &rpc,
@@ -990,38 +1460,29 @@ async fn crash_record_before_submit_expiry() {
     let conservative_bound = prepare_last_valid.saturating_add(150);
     let (expiry_height, wait_secs) = wait_finalized_above(&rpc, conservative_bound).await;
 
-    let expired = settle_on_ledger(&actors.mechanism, &actors.clock, &request, &ledger).await;
+    let expired = settle_on_ledger_with_deadline(
+        &actors.mechanism,
+        &actors.clock,
+        &request,
+        &ledger,
+        actors.clock.now().saturating_add(Duration::from_secs(1)),
+    )
+    .await;
     assert!(!expired.success, "{expired:?}");
     assert_eq!(
         expired.error_reason.as_deref(),
-        Some(SvmErrorCode::TransactionFailed.as_str())
+        Some(ErrorCode::SettlementPending.as_str())
     );
 
     let fresh = fresh_mechanism(&actors);
     let fresh_settlement = fresh.settlement();
     let fresh_key = fresh_settlement.key(&request).unwrap();
     assert_eq!(fresh_key, key);
-    let fresh_valid_until = fresh_settlement.valid_until(&request).unwrap();
-    let fresh_ttl = fresh_valid_until.saturating_since(actors.clock.now());
-    let fresh_clock_trait: Arc<dyn Clock> = Arc::<SystemClock>::clone(&actors.clock);
-    let fresh_ledger = Arc::new(MemoryLedger::new(8, fresh_clock_trait));
-    let fresh_ledger_trait: Arc<dyn SettlementLedger> = Arc::<MemoryLedger>::clone(&fresh_ledger);
-    let Reservation::Acquired(fresh_lease) = fresh_ledger_trait
-        .reserve(&fresh_key, None, fresh_ttl)
-        .await
-        .unwrap()
-    else {
-        panic!("fresh reconcile ledger was not acquired");
-    };
-    fresh_ledger_trait
-        .record_broadcast(&fresh_lease, &broadcast)
-        .await
-        .unwrap();
     let restart = settle_on_ledger_with_deadline(
         &fresh,
         &actors.clock,
         &request,
-        &fresh_ledger,
+        &ledger,
         actors.clock.now().saturating_add(Duration::from_secs(1)),
     )
     .await;
@@ -1053,7 +1514,7 @@ async fn token_2022_transfer_fee() {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 100_000;
     const BASIS_POINTS: u64 = 100;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let actors = actors().await;
     let token = setup_transfer_fee_token(
         &rpc,
@@ -1086,7 +1547,7 @@ async fn token_2022_transfer_fee() {
 async fn token_2022_transfer_hook() {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 50_000;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let actors = actors().await;
     let token = setup_transfer_hook_token(
         &rpc,
@@ -1132,11 +1593,15 @@ async fn validator_chain_scenarios() {
         println!("{SKIP_MESSAGE}");
         return;
     };
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     validator.wait_ready(&rpc).await;
     spl_token_happy_path().await;
+    chain_smart_wallet_top_level_payment_verifies_and_settles().await;
+    chain_smart_wallet_disabled_preserves_static_rejection().await;
+    chain_v0_alt_resolution_is_visible().await;
     token_2022_happy_path().await;
-    ata_creation_sponsored().await;
+    ata_creation_sponsored(false).await;
+    ata_creation_sponsored(true).await;
     ata_sponsorship_budget().await;
     endpoint_failover_and_identity().await;
     wrong_chain_reference_fails_closed().await;
@@ -1170,7 +1635,7 @@ async fn budget_actors(
     let merchant = Keypair::new();
     let fee = Keypair::new();
     let fee_address = fee.pubkey();
-    let test_rpc = TestRpc::new(RPC_URL);
+    let test_rpc = TestRpc::new(rpc_url());
     test_rpc.airdrop(&buyer.pubkey(), 2_000_000_000).await;
     test_rpc.airdrop(&fee.pubkey(), 2_000_000_000).await;
     let endpoints = endpoint_urls
@@ -1229,11 +1694,20 @@ async fn budget_actors(
 async fn endpoint_failover_and_identity() {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 75_000;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let network = validator_network(&rpc).await;
     let actors = budget_actors(
         network,
-        &["http://127.0.0.1:18701", RPC_URL],
+        &[
+            &format!(
+                "http://{}",
+                std::net::TcpListener::bind(("127.0.0.1", 0))
+                    .unwrap()
+                    .local_addr()
+                    .unwrap()
+            ),
+            rpc_url(),
+        ],
         FacilitatorConfig::default(),
         None,
         None,
@@ -1281,7 +1755,7 @@ async fn endpoint_failover_and_identity() {
 async fn wrong_chain_reference_fails_closed() {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 75_000;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let wrong: r402_core::network::Network =
         "solana:AtWTRABZaYq6iMfeYKouRu166VU2xqa1".parse().unwrap();
     // correct actors build the payment; only the mechanism's rpc client is
@@ -1302,7 +1776,7 @@ async fn wrong_chain_reference_fails_closed() {
     let wrong_rpc = Arc::new(
         RpcClient::new(
             &wrong,
-            vec![RpcEndpoint::parse(RPC_URL).unwrap()],
+            vec![RpcEndpoint::parse(rpc_url()).unwrap()],
             Arc::new(ReqwestTransport::new().unwrap()),
             rpc_config(),
         )
@@ -1441,7 +1915,7 @@ async fn settle_direct(
 /// the reservation: a retry on the same ledger then succeeds and charges
 /// again.
 async fn sponsorship_budget_fault_then_retry() {
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let network = validator_network(&rpc).await;
     let budget = Arc::new(CountingBudget {
         charges: std::sync::Mutex::new(0),
@@ -1449,7 +1923,7 @@ async fn sponsorship_budget_fault_then_retry() {
     });
     let actors = budget_actors(
         network,
-        &[RPC_URL],
+        &[rpc_url()],
         sponsored_config(),
         Some(Arc::clone(&budget)),
         None,
@@ -1482,7 +1956,7 @@ async fn sponsorship_budget_fault_then_retry() {
 async fn sponsorship_no_creation_replay_and_concurrency() {
     const INITIAL: u64 = 1_000_000;
     const AMOUNT: u64 = 75_000;
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     let network = validator_network(&rpc).await;
 
     // no creation: the merchant ata exists, the budget is never called
@@ -1492,7 +1966,7 @@ async fn sponsorship_no_creation_replay_and_concurrency() {
     });
     let actors = budget_actors(
         network.clone(),
-        &[RPC_URL],
+        &[rpc_url()],
         sponsored_config(),
         Some(Arc::clone(&budget)),
         None,
@@ -1525,7 +1999,7 @@ async fn sponsorship_no_creation_replay_and_concurrency() {
     });
     let replay_actors = budget_actors(
         network,
-        &[RPC_URL],
+        &[rpc_url()],
         sponsored_config(),
         Some(Arc::clone(&replay_budget)),
         None,
@@ -1560,7 +2034,7 @@ async fn sponsorship_no_creation_replay_and_concurrency() {
     });
     let concurrent_actors = budget_actors(
         validator_network(&rpc).await,
-        &[RPC_URL],
+        &[rpc_url()],
         sponsored_config(),
         Some(Arc::clone(&concurrent_budget)),
         None,

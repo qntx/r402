@@ -149,6 +149,11 @@ pub async fn settle(
             outcome,
             claimant: stored,
         } => {
+            if let SettledOutcome::Confirmed { broadcast, .. } = &outcome
+                && !settlement.matches_request(request, broadcast)?
+            {
+                return Ok(duplicate_response(network, broadcast));
+            }
             return Ok(settled_response(
                 network,
                 &outcome,
@@ -163,7 +168,12 @@ pub async fn settle(
             lease,
             broadcast,
             claimant: stored,
-        } => (lease, broadcast, claim_of(stored.as_ref(), claimant)),
+        } => {
+            if !settlement.matches_request(request, &broadcast)? {
+                return Ok(duplicate_response(network, &broadcast));
+            }
+            (lease, broadcast, claim_of(stored.as_ref(), claimant))
+        }
         Reservation::Acquired(lease) => {
             let claim = acquired_claim(claimant);
             match acquire_broadcast(request, settlement, ledger, &lease, clock, deadline).await? {
@@ -172,19 +182,29 @@ pub async fn settle(
             }
         }
     };
-    let Some(observation) =
-        observe_until(settlement, &broadcast.tx, clock, sleeper, deadline, backoff).await
+    let Some(observation) = observe_until(
+        settlement, &broadcast, request, clock, sleeper, deadline, backoff,
+    )
+    .await
     else {
         return Ok(unknown_response(network, &broadcast, claim));
     };
     let outcome = match observation {
         Final::Confirmed(amount) => SettledOutcome::Confirmed { broadcast, amount },
-        Final::Failed(rejection) => SettledOutcome::Failed {
+        Final::Failed(rejection, finalized) => SettledOutcome::Failed {
+            finalized,
             broadcast,
             rejection,
         },
     };
-    let completion = ledger.complete(&lease, &outcome).await.map_err(|error| {
+    let completion = ledger.complete(&lease, &outcome).await;
+    if matches!(
+        completion,
+        Err(crate::settlement::LedgerError::Conflict | crate::settlement::LedgerError::LeaseLost)
+    ) {
+        return Ok(unknown_response(network, outcome.broadcast(), claim));
+    }
+    let completion = completion.map_err(|error| {
         tracing::error!(
             key = lease.key().as_str(),
             transaction = transaction_of(&outcome).as_str(),
@@ -277,12 +297,13 @@ async fn release(ledger: &dyn SettlementLedger, lease: &Lease, transaction: Opti
 
 enum Final {
     Confirmed(Option<crate::amount::Amount>),
-    Failed(Rejection),
+    Failed(Rejection, bool),
 }
 
 async fn observe_until(
     settlement: &dyn Settlement,
-    tx: &TxRef,
+    broadcast: &Broadcast,
+    request: &PaymentRequest,
     clock: &dyn Clock,
     sleeper: &dyn Sleeper,
     deadline: UnixTime,
@@ -296,13 +317,21 @@ async fn observe_until(
             return None;
         }
         let ctx = SettleContext { now, deadline };
-        match first(settlement.observe(tx, &ctx), sleeper.sleep(remaining)).await {
+        match first(
+            settlement.observe(broadcast, request, &ctx),
+            sleeper.sleep(remaining),
+        )
+        .await
+        {
             Either::Right(()) => return None,
             Either::Left(Ok(Observation::Confirmed { amount })) => {
                 return Some(Final::Confirmed(amount));
             }
             Either::Left(Ok(Observation::Failed(rejection))) => {
-                return Some(Final::Failed(rejection));
+                return Some(Final::Failed(rejection, false));
+            }
+            Either::Left(Ok(Observation::FinalizedFailure(rejection))) => {
+                return Some(Final::Failed(rejection, true));
             }
             Either::Left(Ok(Observation::NotYet) | Err(_)) => {}
         }
@@ -386,6 +415,7 @@ fn outcome_response(network: &Network, outcome: &SettledOutcome) -> SettleRespon
         SettledOutcome::Failed {
             broadcast,
             rejection,
+            ..
         } => {
             let mut response =
                 SettleResponse::failure(network.clone(), rejection, Some(broadcast.tx.as_str()));

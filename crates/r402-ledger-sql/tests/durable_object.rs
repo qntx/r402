@@ -507,7 +507,7 @@ fn durable_object_driver_passes_the_ledger_suite() {
         make(&dir.path().join(format!("case-{n}.db")), clock)
     };
     block_on(r402_testkit::ledger_suite::ledger_suite(make, 8)).unwrap();
-    assert_eq!(files.load(Ordering::SeqCst), 14, "one file per suite case");
+    assert_eq!(files.load(Ordering::SeqCst), 15, "one file per suite case");
 }
 
 fn equivalence_cases() -> u32 {
@@ -714,6 +714,7 @@ fn native_and_durable_object_files_store_identical_rows() {
         Ledger::open(DoConnection::open(&dir.path().join("object.db")), 8, clock).unwrap();
     let key = SettlementKey::new("eip155:8453/key/same");
     let broadcast = Broadcast {
+        context: None,
         tx: TxRef::new("0xtx").unwrap(),
         payer: Some("0xpayer".to_owned()),
     };
@@ -733,12 +734,12 @@ fn native_and_durable_object_files_store_identical_rows() {
         let conn = rusqlite::Connection::open(path).unwrap();
         let settlements: Vec<String> = conn
             .prepare(
-                "SELECT quote(key), quote(holder), quote(reconcile), quote(claimant), quote(state), quote(tx), quote(payer), quote(outcome), quote(expires), quote(since), typeof(expires), typeof(since) FROM settlements ORDER BY key",
+                "SELECT quote(key), quote(holder), quote(reconcile), quote(claimant), quote(state), quote(tx), quote(payer), quote(context), quote(outcome), quote(expires), quote(since), typeof(expires), typeof(since) FROM settlements ORDER BY key",
             )
             .unwrap()
             .query_map([], |row| {
                 let mut parts = Vec::new();
-                for index in 0..12 { parts.push(row.get::<_, String>(index)?); }
+                for index in 0..row.as_ref().column_count() { parts.push(row.get::<_, String>(index)?); }
                 Ok(parts.join(","))
             })
             .unwrap()

@@ -53,9 +53,29 @@ chain_up() {
     [ -x "$tool" ] || { echo "missing tool: $tool" >&2; exit 1; }
   done
 
-  RPC_PORT=18500
-  FAUCET_PORT=18502
-  GOSSIP_PORT=18503
+  RPC_PORT="$(python3 -c '
+import socket
+from contextlib import ExitStack
+for _ in range(64):
+    with ExitStack() as stack:
+        seed = stack.enter_context(socket.socket())
+        seed.bind(("127.0.0.1", 0))
+        base = seed.getsockname()[1]
+        if base > 65505:
+            continue
+        try:
+            for port in range(base + 1, base + 31):
+                for proto in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+                    stack.enter_context(socket.socket(type=proto)).bind(("127.0.0.1", port))
+        except OSError:
+            continue
+        print(base)
+        break
+else:
+    raise SystemExit("no free validator port range")
+')"
+  FAUCET_PORT=$((RPC_PORT+2))
+  GOSSIP_PORT=$((RPC_PORT+3))
   RPC_URL="http://127.0.0.1:$RPC_PORT"
   LEDGER="$LOG_DIR/ledger"
   mkdir -p "$LEDGER"
@@ -67,7 +87,7 @@ chain_up() {
     --rpc-port "$RPC_PORT" \
     --faucet-port "$FAUCET_PORT" \
     --gossip-port "$GOSSIP_PORT" \
-    --dynamic-port-range 18504-18530 \
+    --dynamic-port-range "$((RPC_PORT+4))-$((RPC_PORT+30))" \
     --ticks-per-slot 32 \
     >"$LOG_DIR/validator.log" 2>&1 &
   CHAIN_PID=$!

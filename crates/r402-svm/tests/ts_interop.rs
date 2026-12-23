@@ -31,7 +31,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use chain::{
-    RPC_URL, SystemClock, TestRpc, TokioSleeper, Validator, setup_token, validator_network,
+    SystemClock, TestRpc, TokioSleeper, Validator, rpc_url, setup_token, validator_network,
 };
 use r402_core::ledger::MemoryLedger;
 use r402_core::mechanism::{
@@ -84,7 +84,7 @@ async fn actors() -> Actors {
     let buyer = Keypair::new();
     let merchant = Keypair::new();
     let fee = Keypair::new();
-    let test_rpc = TestRpc::new(RPC_URL);
+    let test_rpc = TestRpc::new(rpc_url());
     test_rpc.airdrop(&buyer.pubkey(), 2_000_000_000).await;
     test_rpc.airdrop(&fee.pubkey(), 2_000_000_000).await;
 
@@ -92,7 +92,7 @@ async fn actors() -> Actors {
     let rpc = Arc::new(
         RpcClient::new(
             &network,
-            vec![RpcEndpoint::parse(RPC_URL).unwrap()],
+            vec![RpcEndpoint::parse(rpc_url()).unwrap()],
             Arc::new(ReqwestTransport::new().unwrap()),
             rpc_config(),
         )
@@ -299,7 +299,7 @@ async fn typescript_exact_svm_interop() {
             "solana-test-validator not found while R402_TS_INTEROP_DIR is set; set R402_SOLANA_TEST_VALIDATOR to the pinned Agave v4.4.2 binary"
         );
     };
-    let rpc = TestRpc::new(RPC_URL);
+    let rpc = TestRpc::new(rpc_url());
     validator.wait_ready(&rpc).await;
 
     let actors = actors().await;
@@ -345,7 +345,7 @@ async fn typescript_exact_svm_interop() {
         &workspace,
         &json!({
             "mode":"client",
-            "rpcUrl":RPC_URL,
+            "rpcUrl":rpc_url(),
             "buyerKeypair":keypair_bytes(&actors.buyer),
             "requirements":requirements_json,
         }),
@@ -424,7 +424,7 @@ async fn typescript_exact_svm_interop() {
         &workspace,
         &json!({
             "mode":"verify",
-            "rpcUrl":RPC_URL,
+            "rpcUrl":rpc_url(),
             "feePayerKeypair":keypair_bytes(&actors.fee),
             "cases":rust_verify_cases,
         }),

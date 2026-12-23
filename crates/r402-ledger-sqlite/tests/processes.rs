@@ -230,6 +230,7 @@ fn claimant(key: &str) -> ClaimantKey {
 
 fn broadcast(tx: &str, payer: Option<&String>) -> Broadcast {
     Broadcast {
+        context: None,
         tx: TxRef::new(tx).unwrap(),
         payer: payer.cloned(),
     }
@@ -252,6 +253,7 @@ fn to_outcome(wire: &WireOutcome) -> SettledOutcome {
                 rejection = rejection.with_message(message.clone());
             }
             SettledOutcome::Failed {
+                finalized: false,
                 broadcast: broadcast(tx, payer.as_ref()),
                 rejection,
             }
@@ -269,6 +271,7 @@ fn from_outcome(outcome: &SettledOutcome) -> WireOutcome {
         SettledOutcome::Failed {
             broadcast,
             rejection,
+            ..
         } => WireOutcome::Failed {
             tx: broadcast.tx.as_str().to_owned(),
             payer: broadcast.payer.clone(),

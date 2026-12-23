@@ -42,5 +42,5 @@ fuzz_target!(|data: &[u8]| {
         preflight: Vec::new(),
         postflight: Vec::new(),
     };
-    let _ = inspect(&tx, &terms);
+    let _ = inspect(&tx, tx.transaction().message.static_account_keys(), &terms);
 });

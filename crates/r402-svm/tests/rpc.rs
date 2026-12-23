@@ -17,6 +17,8 @@
     reason = "test assertions and builders"
 )]
 
+mod common;
+
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -25,7 +27,7 @@ use r402_core::entropy::Entropy;
 use r402_core::error::{Fault, FaultKind};
 use r402_core::time::Sleeper;
 use r402_svm::networks::SOLANA_DEVNET;
-use r402_svm::provider::{ChainError, Commitment, Provider};
+use r402_svm::provider::{ChainError, Commitment, InnerInstruction, Provider};
 use r402_svm::rpc::{RpcClient, RpcConfig};
 use r402_transport::{Endpoint as RpcEndpoint, ReqwestTransport};
 use serde_json::{Value, json};
@@ -226,6 +228,10 @@ async fn write_response(socket: &mut tokio::net::TcpStream, status: u16, body: &
 }
 
 fn client(server: &Server) -> RpcClient {
+    client_with_response_cap(server, 1_024)
+}
+
+fn client_with_response_cap(server: &Server, max_response_bytes: usize) -> RpcClient {
     RpcClient::new(
         &SOLANA_DEVNET.parse().unwrap(),
         vec![RpcEndpoint::parse(&server.url).unwrap()],
@@ -233,7 +239,7 @@ fn client(server: &Server) -> RpcClient {
         RpcConfig {
             timeout: Duration::from_millis(150),
             read_retries: 2,
-            max_response_bytes: 1_024,
+            max_response_bytes,
             sleeper: Arc::new(TokioSleeper),
             entropy: Arc::new(r402_core::entropy::OsEntropy),
         },
@@ -259,8 +265,8 @@ async fn provider_methods_parse_json_rpc_results() {
             "getAccountInfo" => Reply::Json(json!({"value":{"owner":owner.to_string(),"lamports":7,"data":[base64::engine::general_purpose::STANDARD.encode([9,8]),"base64"]}})),
             "getLatestBlockhash" => Reply::Json(json!({"value":{"blockhash":hash.to_string(),"lastValidBlockHeight":44}})),
             "getBlockHeight" => Reply::Json(json!(55)),
-            "simulateTransaction" => Reply::Json(json!({"value":{"err":{"InstructionError":[2,{"Custom":1}]}}})),
-            "getSignatureStatuses" => Reply::Json(json!({"value":[{"confirmationStatus":"finalized","err":null}]})),
+            "simulateTransaction" => Reply::Json(json!({"value":{"unitsConsumed":1,"err":{"InstructionError":[2,{"Custom":1}]}}})),
+            "getSignatureStatuses" => Reply::Json(json!({"value":[{"slot":7,"confirmationStatus":"finalized","err":null}]})),
             _ => Reply::Status(500),
         }
     })
@@ -280,7 +286,7 @@ async fn provider_methods_parse_json_rpc_results() {
         55
     );
     assert_eq!(
-        client.simulate(b"tx", false).await.unwrap().error,
+        client.simulate(b"tx", false, false).await.unwrap().error,
         Some(ChainError::InstructionError {
             index: 2,
             custom: Some(1)
@@ -302,9 +308,12 @@ async fn provider_methods_parse_json_rpc_results() {
 }
 
 async fn simulation_error(err: Value) -> ChainError {
-    let server = server(result_handler(json!({"value":{"err":err}}))).await;
+    let server = server(result_handler(
+        json!({"value":{"unitsConsumed":1,"err":err}}),
+    ))
+    .await;
     client(&server)
-        .simulate(b"tx", false)
+        .simulate(b"tx", false, false)
         .await
         .unwrap()
         .error
@@ -329,6 +338,509 @@ async fn transaction_error_json_maps_to_chain_error() {
         simulation_error(json!({"Unknown":[]})).await,
         ChainError::Other
     );
+}
+
+/// req: SCHEME-EXACT-SVM-146
+#[tokio::test]
+async fn simulate_with_inner_instructions_sends_exact_request() {
+    let captured = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::clone(&captured);
+    let server = server(move |_, request| {
+        seen.lock().unwrap().push(request);
+        Reply::Json(json!({"value":{"unitsConsumed":1,"err":null,"innerInstructions":[]}}))
+    })
+    .await;
+    let simulation = client(&server).simulate(b"tx", false, true).await.unwrap();
+    assert_eq!(simulation.inner_instructions, Some(Vec::new()));
+    let requests = captured.lock().unwrap().clone();
+    let simulate = requests
+        .iter()
+        .find(|request| {
+            request.get("method").and_then(Value::as_str) == Some("simulateTransaction")
+        })
+        .unwrap();
+    assert_eq!(
+        simulate.get("params").unwrap(),
+        &json!([
+            base64::engine::general_purpose::STANDARD.encode(b"tx"),
+            {
+                "encoding":"base64",
+                "sigVerify":false,
+                "replaceRecentBlockhash":false,
+                "commitment":"processed",
+                "innerInstructions":true
+            }
+        ])
+    );
+}
+
+/// req: SCHEME-EXACT-SVM-147
+#[tokio::test]
+async fn compiled_inner_instructions_normalize() {
+    let data = [12, 7, 0, 0, 0, 0, 0, 0, 0, 6];
+    let encoded_data = bs58::encode(data).into_string();
+    let server = server(result_handler(json!({
+        "value":{
+            "unitsConsumed":1,"err":null,
+            "innerInstructions":[{
+                "index":3,
+                "instructions":[{
+                    "programIdIndex":9,
+                    "accounts":[0,1,2,3],
+                    "data":encoded_data,
+                    "stackHeight":2
+                }]
+            }]
+        }
+    })))
+    .await;
+    let simulation = client(&server).simulate(b"tx", false, true).await.unwrap();
+    let groups = simulation.inner_instructions.unwrap();
+    assert_eq!(groups.len(), 1);
+    assert_eq!(groups[0].index, 3);
+    assert_eq!(
+        groups[0].instructions[0],
+        InnerInstruction::Compiled {
+            program_id_index: 9,
+            accounts: vec![0, 1, 2, 3],
+            data: data.to_vec(),
+        }
+    );
+}
+
+/// req: SCHEME-EXACT-SVM-147
+#[tokio::test]
+async fn json_parsed_transfer_checked_normalizes() {
+    let mint = solana_address::Address::new_from_array([21; 32]);
+    let destination = solana_address::Address::new_from_array([22; 32]);
+    let authority = solana_address::Address::new_from_array([23; 32]);
+    let source = solana_address::Address::new_from_array([24; 32]);
+    let server = server(result_handler(json!({
+        "value":{
+            "unitsConsumed":1,"err":null,
+            "innerInstructions":[{
+                "index":1,
+                "instructions":[{
+                    "program":"spl-token",
+                    "programId":r402_svm::programs::TOKEN_PROGRAM.to_string(),
+                    "parsed":{
+                        "type":"transferChecked",
+                        "info":{
+                            "source":source.to_string(),
+                            "mint":mint.to_string(),
+                            "destination":destination.to_string(),
+                            "authority":authority.to_string(),
+                            "tokenAmount":{"amount":"12345","decimals":6}
+                        }
+                    },
+                    "stackHeight":2
+                }]
+            }]
+        }
+    })))
+    .await;
+    let simulation = client(&server).simulate(b"tx", false, true).await.unwrap();
+    let groups = simulation.inner_instructions.unwrap();
+    let InnerInstruction::Parsed {
+        program_id,
+        accounts,
+        transfer_checked,
+    } = &groups[0].instructions[0]
+    else {
+        panic!("expected parsed instruction");
+    };
+    assert_eq!(*program_id, Some(r402_svm::programs::TOKEN_PROGRAM));
+    let transfer = transfer_checked.unwrap();
+    assert_eq!(transfer.amount, 12_345);
+    assert_eq!(transfer.mint, mint);
+    assert_eq!(transfer.destination, destination);
+    assert_eq!(transfer.authority, authority);
+    for address in [source, mint, destination, authority] {
+        assert!(accounts.contains(&address));
+    }
+}
+
+#[tokio::test]
+async fn json_parsed_multisig_transfer_checked_normalizes() {
+    let mint = solana_address::Address::new_from_array([21; 32]);
+    let destination = solana_address::Address::new_from_array([22; 32]);
+    let multisig = solana_address::Address::new_from_array([23; 32]);
+    let signer = solana_address::Address::new_from_array([24; 32]);
+    let server = server(result_handler(json!({
+        "value":{
+            "unitsConsumed":1,"err":null,
+            "innerInstructions":[{
+                "index":1,
+                "instructions":[{
+                    "program":"spl-token",
+                    "programId":r402_svm::programs::TOKEN_PROGRAM.to_string(),
+                    "parsed":{
+                        "type":"transferChecked",
+                        "info":{
+                            "source":solana_address::Address::new_from_array([25; 32]).to_string(),
+                            "mint":mint.to_string(),
+                            "destination":destination.to_string(),
+                            "multisigAuthority":multisig.to_string(),
+                            "signers":[signer.to_string()],
+                            "tokenAmount":{"amount":"12345","decimals":6}
+                        }
+                    },
+                    "stackHeight":2
+                }]
+            }]
+        }
+    })))
+    .await;
+    let simulation = client(&server).simulate(b"tx", false, true).await.unwrap();
+    let groups = simulation.inner_instructions.unwrap();
+    let InnerInstruction::Parsed {
+        accounts,
+        transfer_checked,
+        ..
+    } = &groups[0].instructions[0]
+    else {
+        panic!("expected parsed instruction");
+    };
+    assert_eq!(transfer_checked.unwrap().authority, multisig);
+    assert!(accounts.contains(&multisig));
+    assert!(accounts.contains(&signer));
+}
+
+#[tokio::test]
+async fn parsed_instruction_without_program_id_is_malformed() {
+    let server = server(result_handler(json!({
+        "value":{
+            "unitsConsumed":1,"err":null,
+            "innerInstructions":[{
+                "index":1,
+                "instructions":[{
+                    "program":"spl-token",
+                    "parsed":{"type":"other","info":{"wallet":solana_address::Address::new_from_array([25; 32]).to_string()}},
+                    "stackHeight":2
+                }]
+            }]
+        }
+    })))
+    .await;
+    assert!(client(&server).simulate(b"tx", false, true).await.is_err());
+}
+
+#[tokio::test]
+async fn scalar_and_partially_decoded_json_parsed_entries_normalize() {
+    let wrapper = solana_address::Address::new_from_array([26; 32]);
+    let first_account = solana_address::Address::new_from_array([27; 32]);
+    let second_account = solana_address::Address::new_from_array([28; 32]);
+    let server = server(result_handler(json!({
+        "value":{
+            "unitsConsumed":1,"err":null,
+            "innerInstructions":[{
+                "index":1,
+                "instructions":[
+                    {
+                        "program":"spl-memo",
+                        "programId":r402_svm::programs::MEMO_PROGRAM.to_string(),
+                        "parsed":"invoice-1",
+                        "stackHeight":2
+                    },
+                    {
+                        "programId":wrapper.to_string(),
+                        "accounts":[first_account.to_string(),first_account.to_string(),second_account.to_string()],
+                        "data":bs58::encode([9,8]).into_string(),
+                        "stackHeight":2
+                    }
+                ]
+            }]
+        }
+    })))
+    .await;
+    let simulation = client(&server).simulate(b"tx", false, true).await.unwrap();
+    let groups = simulation.inner_instructions.unwrap();
+    assert_eq!(
+        groups[0].instructions[0],
+        InnerInstruction::Parsed {
+            program_id: Some(r402_svm::programs::MEMO_PROGRAM),
+            accounts: Vec::new(),
+            transfer_checked: None,
+        }
+    );
+    assert_eq!(
+        groups[0].instructions[1],
+        InnerInstruction::Resolved {
+            program_id: wrapper,
+            accounts: vec![first_account, first_account, second_account],
+            data: vec![9, 8],
+        }
+    );
+}
+
+#[tokio::test]
+async fn absent_or_null_inner_instructions_stay_unavailable() {
+    let server = server(move |count, _| {
+        if count == 1 {
+            Reply::Json(json!({"value":{"unitsConsumed":1,"err":null}}))
+        } else {
+            Reply::Json(json!({"value":{"unitsConsumed":1,"err":null,"innerInstructions":null}}))
+        }
+    })
+    .await;
+    for _ in 0..2 {
+        let simulation = client(&server).simulate(b"tx", false, true).await.unwrap();
+        assert_eq!(simulation.inner_instructions, None);
+    }
+}
+
+#[tokio::test]
+async fn malformed_inner_instruction_shapes_are_faults() {
+    for inner in [
+        json!({}),
+        json!([{"index":-1,"instructions":[]}]),
+        json!([{"index":256,"instructions":[]}]),
+        json!([{"index":0,"instructions":[]},{"index":0,"instructions":[]}]),
+        json!([{"index":0,"instructions":[{"programIdIndex":0,"accounts":[],"data":"not base58!"}]}]),
+        json!([{"index":0,"instructions":[{"programIdIndex":-1,"accounts":[],"data":""}]}]),
+        json!([{"index":0,"instructions":[{"programIdIndex":256,"accounts":[],"data":""}]}]),
+        json!([{"index":0,"instructions":[{"programIdIndex":0,"accounts":[-1],"data":""}]}]),
+        json!([{"index":0,"instructions":[{"programIdIndex":0,"accounts":[256],"data":""}]}]),
+        json!([{"index":0,"instructions":[{"programIdIndex":0,"data":""}]}]),
+        json!([{"index":0,"instructions":[{"programIdIndex":0,"accounts":[]}]}]),
+        json!([{"index":0,"instructions":[{"programId":7,"parsed":{"type":"other","info":{}}}]}]),
+        json!([{"index":0,"instructions":[{"programId":"not an address","parsed":{"type":"other","info":{}}}]}]),
+        json!([{"index":0,"instructions":[{"programId":"11111111111111111111111111111111","parsed":{}}]}]),
+        json!([{"index":0,"instructions":[{"programId":"11111111111111111111111111111111","parsed":{"type":7,"info":{}}}]}]),
+        json!([{"index":0,"instructions":[{"programId":"11111111111111111111111111111111","parsed":{"type":"other"}}]}]),
+        json!([{"index":0,"instructions":[{"programId":"11111111111111111111111111111111","parsed":{"type":"other","info":[]}}]}]),
+        json!([{"index":0,"instructions":[{"programId":"11111111111111111111111111111111","programIdIndex":0,"parsed":{"type":"other","info":{}}}]}]),
+        json!([{"index":0,"instructions":[{"programId":"11111111111111111111111111111111","parsed":"memo","accounts":[]}]}]),
+        json!([{"index":0,"instructions":[{"programId":"11111111111111111111111111111111","programIdIndex":0,"accounts":[],"data":""}]}]),
+        json!([{"index":0,"instructions":[{"programId":"11111111111111111111111111111111","accounts":["not an address"],"data":""}]}]),
+        json!([{"index":0,"instructions":[{"programId":"11111111111111111111111111111111","accounts":[],"data":"not base58!"}]}]),
+        json!([{"index":0,"instructions":[{"programId":"11111111111111111111111111111111","parsed":{"type":"transferChecked","info":{"mint":"11111111111111111111111111111111"}}}]}]),
+        json!([{"index":0,"instructions":[{"programId":"11111111111111111111111111111111","parsed":{"type":"transferChecked","info":{"mint":"11111111111111111111111111111111","destination":"11111111111111111111111111111111","owner":"11111111111111111111111111111111","tokenAmount":{"amount":"1"}}}}]}]),
+        json!([{"index":0,"instructions":[{"programId":"11111111111111111111111111111111","parsed":{"type":"transferChecked","info":{"mint":"11111111111111111111111111111111","destination":"11111111111111111111111111111111","authority":"11111111111111111111111111111111","multisigAuthority":"11111111111111111111111111111111","tokenAmount":{"amount":"1"}}}}]}]),
+    ] {
+        let server = server(result_handler(
+            json!({"value":{"unitsConsumed":1,"err":null,"innerInstructions":inner}}),
+        ))
+        .await;
+        assert!(client(&server).simulate(b"tx", false, true).await.is_err());
+    }
+}
+
+fn confirmed_result(encoded: &str, meta: &Value) -> Value {
+    json!({
+        "slot":7,
+        "transaction":[encoded,"base64"],
+        "meta":meta,
+        "blockTime":1
+    })
+}
+
+#[tokio::test]
+async fn confirmed_transaction_normalizes_evidence_and_request() {
+    let ctx = common::Ctx::new();
+    let writable = solana_address::Address::new_from_array([31; 32]);
+    let readonly = solana_address::Address::new_from_array([32; 32]);
+    let memo = solana_transaction::Instruction {
+        program_id: r402_svm::programs::MEMO_PROGRAM,
+        accounts: vec![
+            solana_transaction::AccountMeta::new(writable, false),
+            solana_transaction::AccountMeta::new_readonly(readonly, false),
+        ],
+        data: b"memo".to_vec(),
+    };
+    let lookup = solana_message::AddressLookupTableAccount {
+        key: solana_address::Address::new_from_array([30; 32]),
+        addresses: vec![writable, readonly],
+    };
+    let message = solana_message::v0::Message::try_compile(
+        &ctx.fee_address(),
+        &[ctx.transfer(ctx.amount, ctx.decimals), memo],
+        &[lookup],
+        ctx.hash.clone(),
+    )
+    .unwrap();
+    let lookups = message.address_table_lookups.as_slice();
+    assert_eq!(lookups[0].writable_indexes.len(), 1);
+    assert_eq!(lookups[0].readonly_indexes.len(), 1);
+    let transaction = solana_transaction::versioned::VersionedTransaction::try_new(
+        solana_message::VersionedMessage::V0(message),
+        &[&ctx.fee, &ctx.payer],
+    )
+    .unwrap();
+    let encoded =
+        base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&transaction).unwrap());
+    let captured = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::clone(&captured);
+    let result = confirmed_result(
+        &encoded,
+        &json!({
+            "unitsConsumed":1,"err":null,
+            "loadedAddresses":{"writable":[writable.to_string()],"readonly":[readonly.to_string()]},
+            "innerInstructions":[],
+            "preTokenBalances":[{
+                "accountIndex":0,
+                "mint":ctx.mint.to_string(),
+                "owner":ctx.payer_address().to_string(),
+                "programId":r402_svm::programs::TOKEN_PROGRAM.to_string(),
+                "uiTokenAmount":{"amount":"99","decimals":6}
+            }],
+            "postTokenBalances":[]
+        }),
+    );
+    let server = server(move |_, request| {
+        seen.lock().unwrap().push(request);
+        Reply::Json(result.clone())
+    })
+    .await;
+    let signature = transaction.signatures[0];
+    let evidence = client_with_response_cap(&server, 16_384)
+        .confirmed_transaction(&signature, Commitment::Confirmed)
+        .await
+        .unwrap()
+        .unwrap();
+    let mut expected_keys = transaction.message.static_account_keys().to_vec();
+    expected_keys.extend([writable, readonly]);
+    assert_eq!(evidence.account_keys, expected_keys);
+    assert_eq!(evidence.inner_instructions, Some(Vec::new()));
+    let pre = evidence.pre_token_balances.unwrap();
+    assert_eq!(pre.len(), 1);
+    assert_eq!(pre[0].account_index, 0);
+    assert_eq!(pre[0].mint, ctx.mint);
+    assert_eq!(pre[0].owner, Some(ctx.payer_address()));
+    assert_eq!(pre[0].program, Some(r402_svm::programs::TOKEN_PROGRAM));
+    assert_eq!(pre[0].amount, 99);
+    assert_eq!(evidence.post_token_balances, Some(Vec::new()));
+
+    let requests = captured.lock().unwrap().clone();
+    let get_transaction = requests
+        .iter()
+        .find(|request| request.get("method").and_then(Value::as_str) == Some("getTransaction"))
+        .unwrap();
+    assert_eq!(
+        get_transaction.get("params").unwrap(),
+        &json!([
+            signature.to_string(),
+            {
+                "encoding":"base64",
+                "commitment":"confirmed",
+                "maxSupportedTransactionVersion":0
+            }
+        ])
+    );
+}
+
+#[tokio::test]
+async fn unavailable_confirmed_transaction_or_metadata_is_none() {
+    for result in [Value::Null, json!({"meta":null})] {
+        let server = server(result_handler(result)).await;
+        assert_eq!(
+            client_with_response_cap(&server, 16_384)
+                .confirmed_transaction(&Signature::from([8; 64]), Commitment::Confirmed)
+                .await
+                .unwrap(),
+            None
+        );
+    }
+}
+
+#[tokio::test]
+async fn absent_confirmed_evidence_fields_stay_unavailable() {
+    let ctx = common::Ctx::new();
+    let transaction = common::assemble(&ctx, &[ctx.transfer(ctx.amount, ctx.decimals)], true);
+    let encoded =
+        base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&transaction).unwrap());
+    for meta in [
+        json!({"err":null}),
+        json!({"err":null,"innerInstructions":null,"preTokenBalances":null,"postTokenBalances":null}),
+    ] {
+        let server = server(result_handler(confirmed_result(&encoded, &meta))).await;
+        let evidence = client_with_response_cap(&server, 16_384)
+            .confirmed_transaction(&transaction.signatures[0], Commitment::Confirmed)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(evidence.inner_instructions, None);
+        assert_eq!(evidence.pre_token_balances, None);
+        assert_eq!(evidence.post_token_balances, None);
+        assert_eq!(
+            evidence.account_keys,
+            transaction.message.static_account_keys()
+        );
+    }
+}
+
+#[tokio::test]
+async fn malformed_confirmed_transaction_shapes_are_faults() {
+    let ctx = common::Ctx::new();
+    let transaction = common::assemble(&ctx, &[ctx.transfer(ctx.amount, ctx.decimals)], true);
+    let encoded =
+        base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&transaction).unwrap());
+    let mut unsanitized = transaction.clone();
+    let solana_message::VersionedMessage::V0(message) = &mut unsanitized.message else {
+        panic!("fixture must be v0");
+    };
+    message
+        .instructions
+        .push(solana_message::compiled_instruction::CompiledInstruction {
+            program_id_index: 200,
+            accounts: Vec::new(),
+            data: Vec::new(),
+        });
+    let unsanitized_encoded =
+        base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&unsanitized).unwrap());
+    for mut result in [
+        json!({"meta":{}}),
+        json!({"transaction":[null,"base64"],"meta":{}}),
+        json!({"transaction":["not base64!","base64"],"meta":{}}),
+        json!({"transaction":["AAAA","json"],"meta":{}}),
+        confirmed_result(&unsanitized_encoded, &json!({})),
+        confirmed_result(&encoded, &json!("bad")),
+        confirmed_result(&encoded, &json!({"loadedAddresses":{"writable":"wrong"}})),
+        confirmed_result(&encoded, &json!({"loadedAddresses":{"writable":[]}})),
+        confirmed_result(
+            &encoded,
+            &json!({"loadedAddresses":{"writable":[ctx.mint.to_string()],"readonly":[]}}),
+        ),
+        confirmed_result(
+            &encoded,
+            &json!({"innerInstructions":[{"index":0,"instructions":[{"programIdIndex":255,"accounts":[],"data":""}]}]}),
+        ),
+        confirmed_result(
+            &encoded,
+            &json!({"innerInstructions":[{"index":99,"instructions":[]}]}),
+        ),
+        confirmed_result(
+            &encoded,
+            &json!({"preTokenBalances":[{"accountIndex":999,"mint":ctx.mint.to_string(),"uiTokenAmount":{"amount":"1"}}]}),
+        ),
+        confirmed_result(
+            &encoded,
+            &json!({"preTokenBalances":[{"accountIndex":0,"mint":ctx.mint.to_string(),"owner":7,"uiTokenAmount":{"amount":"1"}}]}),
+        ),
+        confirmed_result(
+            &encoded,
+            &json!({"preTokenBalances":[{"accountIndex":0,"mint":ctx.mint.to_string(),"programId":7,"uiTokenAmount":{"amount":"1"}}]}),
+        ),
+        confirmed_result(
+            &encoded,
+            &json!({"preTokenBalances":[{"accountIndex":0,"mint":ctx.mint.to_string(),"uiTokenAmount":{"amount":1}}]}),
+        ),
+        confirmed_result(
+            &encoded,
+            &json!({"postTokenBalances":[{"accountIndex":0,"mint":ctx.mint.to_string(),"uiTokenAmount":{"amount":"18446744073709551616"}}]}),
+        ),
+    ] {
+        if let Some(meta) = result["meta"].as_object_mut() {
+            meta.insert("err".into(), Value::Null);
+        }
+        let server = server(result_handler(result)).await;
+        assert!(
+            client_with_response_cap(&server, 16_384)
+                .confirmed_transaction(&transaction.signatures[0], Commitment::Confirmed)
+                .await
+                .is_err()
+        );
+    }
 }
 
 #[tokio::test]
@@ -660,10 +1172,14 @@ async fn simulate_uses_the_processed_commitment() {
             let config = &request["params"][1];
             assert_eq!(config["commitment"], json!("processed"));
         }
-        Reply::Json(json!({"value":{"err":null}}))
+        Reply::Json(json!({"value":{"unitsConsumed":1,"err":null}}))
     })
     .await;
-    let error = client(&server).simulate(b"tx", false).await.unwrap().error;
+    let error = client(&server)
+        .simulate(b"tx", false, false)
+        .await
+        .unwrap()
+        .error;
     assert_eq!(error, None);
 }
 
@@ -776,13 +1292,11 @@ fn failover_client(endpoints: Vec<RpcEndpoint>) -> RpcClient {
     .unwrap()
 }
 
-const REFUSED_PORT_URL: &str = "http://127.0.0.1:18701";
-
 #[tokio::test]
 async fn reads_and_sends_fail_over_a_refused_port() {
     let good = server(result_handler(json!(55))).await;
     let client = failover_client(vec![
-        RpcEndpoint::parse(REFUSED_PORT_URL).unwrap(),
+        RpcEndpoint::parse(&common::closed_url()).unwrap(),
         RpcEndpoint::parse(&good.url).unwrap(),
     ]);
     assert_eq!(
@@ -792,7 +1306,7 @@ async fn reads_and_sends_fail_over_a_refused_port() {
     let signature = Signature::from([5; 64]);
     let sending = server(result_handler(json!(Signature::from([5; 64]).to_string()))).await;
     let client = failover_client(vec![
-        RpcEndpoint::parse(REFUSED_PORT_URL).unwrap(),
+        RpcEndpoint::parse(&common::closed_url()).unwrap(),
         RpcEndpoint::parse(&sending.url).unwrap(),
     ]);
     assert_eq!(
@@ -1039,4 +1553,65 @@ async fn loopback_requests_bypass_configured_proxies() {
         *accepted.lock().unwrap() >= 1,
         "the control client must have reached the black-hole proxy"
     );
+}
+
+#[tokio::test]
+async fn confirmed_identity_and_explicit_execution_success_are_required() {
+    let ctx = common::Ctx::new();
+    let mut tx = common::assemble(&ctx, &[ctx.transfer(ctx.amount, ctx.decimals)], true);
+    let signature = tx.signatures[0];
+    let encoded =
+        base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&tx).unwrap());
+    tx.message
+        .set_recent_blockhash(Hash::new_from_array([93; 32]));
+    let altered =
+        base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&tx).unwrap());
+    for (sig, wire, meta) in [
+        (Signature::from([35; 64]), &encoded, json!({"err":null})),
+        (signature, &encoded, json!({})),
+        (signature, &encoded, json!({"err":"BlockhashNotFound"})),
+        (signature, &altered, json!({"err":null})),
+    ] {
+        let server = server(result_handler(confirmed_result(wire, &meta))).await;
+        assert!(
+            client_with_response_cap(&server, 16_384)
+                .confirmed_transaction(&sig, Commitment::Confirmed)
+                .await
+                .is_err()
+        );
+    }
+}
+
+#[tokio::test]
+async fn malformed_status_or_duplicate_processing_cannot_prove_failed_execution() {
+    for err in [
+        json!(false),
+        json!({}),
+        json!("AlreadyProcessed"),
+        json!("BlockhashNotFound"),
+        json!({"InstructionError":[]}),
+    ] {
+        let server = server(result_handler(
+            json!({"value":[{"slot":7,"confirmationStatus":"finalized","err":err}]}),
+        ))
+        .await;
+        assert!(
+            client(&server)
+                .signature_status(&Signature::default())
+                .await
+                .is_err()
+        );
+    }
+}
+
+#[tokio::test]
+async fn successful_simulation_requires_explicit_units_and_error_fields() {
+    for value in [
+        json!({"err":null}),
+        json!({"unitsConsumed":1}),
+        json!({"unitsConsumed":1.5,"err":null}),
+    ] {
+        let server = server(result_handler(json!({"value":value}))).await;
+        assert!(client(&server).simulate(b"tx", false, true).await.is_err());
+    }
 }

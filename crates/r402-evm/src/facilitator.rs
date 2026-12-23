@@ -270,6 +270,7 @@ impl Settlement for ExactEvmFacilitator {
                 valid_until(&decoded.payload, decoded.eip2612.as_ref());
             Ok(Ok(Prepare::Transaction(Prepared::new(
                 Broadcast {
+                    context: None,
                     tx: reference,
                     payer: Some(payer.to_string()),
                 },
@@ -307,14 +308,15 @@ impl Settlement for ExactEvmFacilitator {
 
     fn observe<'a>(
         &'a self,
-        tx: &'a TxRef,
+        tx: &'a Broadcast,
+        _request: &'a PaymentRequest,
         _ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Observation, Fault>> {
         Box::pin(async move {
-            let hash: B256 = tx
-                .as_str()
-                .parse()
-                .map_err(|_| Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference))?;
+            let hash: B256 =
+                tx.tx.as_str().parse().map_err(|_| {
+                    Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference)
+                })?;
             let chain = &self.chain;
             let provider = Arc::clone(&chain.provider);
             let Some(receipt) = provider.receipt(hash).await? else {
@@ -952,7 +954,16 @@ mod tests {
         let facilitator = make_facilitator(Arc::clone(&provider));
         let tx = TxRef::new(B256::ZERO.to_string()).unwrap();
         (
-            block_on(facilitator.observe(&tx, &ctx(100))).unwrap(),
+            block_on(facilitator.observe(
+                &Broadcast {
+                    tx: tx.clone(),
+                    context: None,
+                    payer: None,
+                },
+                &request(),
+                &ctx(100),
+            ))
+            .unwrap(),
             provider,
         )
     }
@@ -1030,12 +1041,30 @@ mod tests {
         let facilitator = make_facilitator(Arc::clone(&provider));
         let tx = TxRef::new(B256::ZERO.to_string()).unwrap();
         assert!(matches!(
-            block_on(facilitator.observe(&tx, &ctx(100))).unwrap(),
+            block_on(facilitator.observe(
+                &Broadcast {
+                    tx: tx.clone(),
+                    context: None,
+                    payer: None
+                },
+                &request(),
+                &ctx(100)
+            ))
+            .unwrap(),
             Observation::Failed(_)
         ));
         provider.state.lock().unwrap().receipt = None;
         assert_eq!(
-            block_on(facilitator.observe(&tx, &ctx(100))).unwrap(),
+            block_on(facilitator.observe(
+                &Broadcast {
+                    tx: tx.clone(),
+                    context: None,
+                    payer: None
+                },
+                &request(),
+                &ctx(100)
+            ))
+            .unwrap(),
             Observation::NotYet
         );
     }

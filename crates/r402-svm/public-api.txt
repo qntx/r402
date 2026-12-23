@@ -19,6 +19,10 @@ method facilitator::ExactSvmFacilitator::sponsor_observer — Configures the obs
 struct facilitator::FacilitatorConfig — Facilitator policy and chain-observation configuration.
 module inspect — Static Path 1 inspection of decoded standard-wallet transactions.
 struct inspect::Inspection — The facts learned by successful static inspection.
+struct inspect::InspectionFailure — A static-inspection rejection with structural path-selection metadata.
+method inspect::InspectionFailure::into_rejection — Consumes the failure into its payment rejection.
+method inspect::InspectionFailure::is_recoverable_layout — Whether the failure describes layout rather than payment semantics.
+method inspect::InspectionFailure::rejection — The payment rejection.
 struct inspect::InstructionIdentity — One instruction identity in a preflight or postflight tuple.
 type alias inspect::InstructionTuple — One ordered tuple of instruction identities.
 struct inspect::Terms — Static facilitation terms against which a transaction is inspected.
@@ -37,6 +41,7 @@ constant programs::COMPUTE_LIMIT_DISCRIMINATOR — `SetComputeUnitLimit` discrim
 constant programs::COMPUTE_PRICE_DISCRIMINATOR — `SetComputeUnitPrice` discriminator.
 constant programs::CREATE_IDEMPOTENT_DISCRIMINATOR — ATA `CreateIdempotent` discriminator.
 constant programs::LIGHTHOUSE_PROGRAM — Lighthouse assertion program.
+constant programs::LOOKUP_TABLE_PROGRAM — Address lookup table program.
 constant programs::MEMO_PROGRAM — SPL Memo program.
 struct programs::Mint — The parsed base fields of an SPL Token or Token-2022 mint account.
 constant programs::SYSTEM_PROGRAM — System program.
@@ -51,18 +56,26 @@ function programs::decode_transfer_checked — Decodes a `TransferChecked` instr
 function programs::encode_compute_unit_limit — Encodes a `SetComputeUnitLimit` instruction body.
 function programs::encode_compute_unit_price — Encodes a `SetComputeUnitPrice` instruction body.
 function programs::encode_transfer_checked — Encodes a `TransferChecked` instruction body.
+function programs::parse_lookup_table — Parses the packed address section of an address lookup table account.
 function programs::parse_mint — Parses the shared 82-byte base layout of SPL Token and Token-2022 mints.
 module provider — Chain provider and transaction submitter traits.
 struct provider::Account — A chain account relevant to verification.
 enum provider::ChainError — A typed chain failure, with upstream text deliberately removed.
 enum provider::Commitment — Commitment level of a chain answer.
+struct provider::ConfirmedTokenBalance — One raw token-balance row from confirmed-transaction metadata.
+struct provider::ConfirmedTransactionEvidence — Normalized evidence extracted from one confirmed transaction.
+enum provider::InnerInstruction — One normalized inner instruction.
+struct provider::InnerInstructionGroup — Inner instructions produced by one top-level instruction.
 struct provider::LatestBlockhash — A recent blockhash and its last valid block height.
+struct provider::ParsedTransferChecked — The semantic fields of a parsed SPL `TransferChecked` instruction.
 trait provider::Provider — Read-only chain access used by verification and settlement.
 trait method provider::Provider::account — Fetches one account.
 trait method provider::Provider::balance — Account balance in lamports at the confirmed commitment.
 trait method provider::Provider::block_height — Fetches the block height at `commitment`.
+trait method provider::Provider::confirmed_transaction — Fetches normalized execution evidence for a confirmed transaction.
 trait method provider::Provider::genesis_hash — The genesis hash of the chain the endpoint serves.
 trait method provider::Provider::latest_blockhash — Fetches the latest blockhash at processed commitment.
+trait method provider::Provider::minimum_balance — Minimum balance for a rent-exempt account of the given size.
 trait method provider::Provider::signature_status — Fetches a signature status, searching transaction history.
 trait method provider::Provider::simulate — Simulates a wire transaction without replacing its blockhash.
 enum provider::Sent — The result of submitting a transaction.
@@ -87,7 +100,6 @@ method server::ExactSvmServer::new — Creates the server mechanism.
 module settle — The chain-specific settlement steps for Solana `exact`.
 struct settle::ExactSvmSettlement — Solana exact settlement steps driven by core's settlement machine.
 method settle::ExactSvmSettlement::new — Creates settlement steps from a verifier and chain authority.
-constant settle::LANDING_WINDOW — Conservative duration in which a currently valid blockhash can land.
 struct settle::SignedTx — A fully signed transaction carried from prepare to submit.
 module signer — Signing abstraction used by clients and facilitator submitters.
 struct signer::LocalSigner — A local Ed25519 keypair signer.
@@ -99,6 +111,10 @@ trait method signer::Signer::sign_message — Signs the exact raw message bytes.
 struct signer::SignerError — A signing failure that never carries key material.
 method signer::SignerError::message — The diagnostic text.
 method signer::SignerError::new — Creates an error from safe diagnostic text.
+module smart_wallet — Simulation-based smart-wallet verification.
+struct smart_wallet::ObservedTransfer — A `TransferChecked` observed at the top level or in the CPI trace.
+struct smart_wallet::SmartWalletInspection — The facts learned by successful simulation-based verification.
+function smart_wallet::match_transfers — Matches observed transfers to payment legs.
 module sponsor — Per-payer sponsorship allowances for associated-token-account creation.
 trait sponsor::SponsorBudget — A per-payer allowance of sponsored associated-token-account creations.
 trait method sponsor::SponsorBudget::charge — Charges `accounts` sponsored creations to `payer` on `network` if the
@@ -116,7 +132,12 @@ enum transaction::MessageVersion — The message format version of a decoded tra
 function transaction::decode — Decodes standard-alphabet base64 into a sanitised canonical transaction.
 module verify — Read-only payment verification.
 struct verify::Checked — The result of successful read-only verification.
+constant verify::DEFAULT_MAX_COMPUTE_UNITS — The implicit static compute-unit ceiling.
+constant verify::DEFAULT_SMART_WALLET_MAX_COMPUTE_UNITS — The default Path 2 compute-unit ceiling.
+constant verify::DEFAULT_SMART_WALLET_MAX_PRIORITY_FEE_MICRO_LAMPORTS — The default Path 2 priority-fee ceiling in micro-lamports per compute unit.
 struct verify::Policy — Static sponsor policy applied by verification and settlement.
+struct verify::SmartWalletPolicy — Simulation-based smart-wallet verification policy.
+enum verify::VerificationEvidence — Verification evidence produced by the path that accepted the transaction.
 struct verify::Verifier — Read-only verifier. It has no signing or sending object by construction.
 method verify::Verifier::check — Verifies one payment without signing, sending or writing state.
 method verify::Verifier::new — Creates a verifier.

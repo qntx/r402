@@ -2024,6 +2024,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
+name = "pbkdf2"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "83a0692ec44e4cf1ef28ca317f14f8f07da2d95ec3fa01f86e4467b725e60917"
+dependencies = [
+ "digest 0.10.7",
+]
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2292,9 +2301,18 @@ dependencies = [
  "alloy-primitives",
  "alloy-sol-types",
  "r402-core",
+ "r402-extensions",
  "serde",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "r402-extensions"
+version = "1.0.0-alpha.0"
+dependencies = [
+ "r402-core",
+ "serde_json",
 ]
 
 [[package]]
@@ -2325,10 +2343,16 @@ dependencies = [
  "r402-server",
  "r402-svm",
  "r402-testkit",
+ "r402-transport",
  "reqwest",
  "serde_json",
  "solana-address",
+ "solana-keypair",
+ "solana-message",
+ "solana-signature",
+ "solana-transaction",
  "tower",
+ "wincode",
 ]
 
 [[package]]
@@ -2372,7 +2396,10 @@ name = "r402-svm"
 version = "1.0.0-alpha.0"
 dependencies = [
  "base64",
+ "bs58",
  "r402-core",
+ "r402-transport",
+ "serde",
  "serde_json",
  "solana-address",
  "solana-hash",
@@ -2892,6 +2919,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde-big-array"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "11fc7cc2c76d73e0f27ee52abbd64eec84d46f370c88371120433196934e4b7f"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "serde_core"
 version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3056,6 +3092,7 @@ dependencies = [
  "five8",
  "five8_const",
  "serde",
+ "serde_derive",
  "sha2-const-stable",
  "solana-define-syscall 5.4.0",
  "solana-ed25519 0.3.0",
@@ -3120,6 +3157,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c7507df0d2c6350053d125e3df200976fdc68d2a942637d11ac657fe7220949a"
 dependencies = [
  "five8",
+ "serde",
+ "serde_derive",
  "solana-sanitize",
  "wincode",
 ]
@@ -3140,7 +3179,26 @@ version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "eeeac4481edb1cbb17aa417bc0945687ac959e3ca26f4541f0ee085a1831b5a1"
 dependencies = [
+ "serde",
+ "serde_derive",
  "solana-program-error",
+]
+
+[[package]]
+name = "solana-keypair"
+version = "4.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cba175d4f857e38263dfc5b14e7fff8046531ea9f92a1d92c776144cb5cae6c9"
+dependencies = [
+ "five8",
+ "five8_core",
+ "rand 0.9.5",
+ "solana-address",
+ "solana-ed25519 0.2.4",
+ "solana-seed-phrase",
+ "solana-signature",
+ "solana-signer",
+ "zeroize",
 ]
 
 [[package]]
@@ -3150,6 +3208,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e850dc12128011de32eaee7628faf59d94d6366ffa25a986714d8449eed65ac5"
 dependencies = [
  "blake3",
+ "serde",
+ "serde_derive",
  "solana-address",
  "solana-hash",
  "solana-instruction",
@@ -3191,6 +3251,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "solana-seed-phrase"
+version = "3.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6390511a5544e743d94e8244c936c82383df7159507f67f297ef0bca8bd5394b"
+dependencies = [
+ "hmac",
+ "pbkdf2",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "solana-sha256-hasher"
 version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3207,6 +3278,7 @@ version = "3.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c75782529cc4521114c1ecd71c7e2cdebd41a6fe9844b5d088fd36ef08c57c36"
 dependencies = [
+ "serde_core",
  "wincode",
 ]
 
@@ -3217,6 +3289,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7ea8b3e375e6191ceafca9ca916c395d445caa9c42f13d83d8ee0419944896b0"
 dependencies = [
  "five8",
+ "serde",
+ "serde-big-array",
+ "serde_derive",
  "solana-ed25519 0.2.4",
  "solana-sanitize",
  "wincode",
@@ -3239,6 +3314,8 @@ version = "6.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "374eb9cc515ba9928405a6e409dc3c7b2d88030f2ed1bd3226bc9b86b9357369"
 dependencies = [
+ "serde",
+ "serde_derive",
  "solana-address",
  "solana-hash",
  "solana-instruction",
@@ -3259,6 +3336,8 @@ version = "4.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c60ac567002dcffafed3230769fa41bc57bd8aaa9d61f81a5eb7f83b0f25d94c"
 dependencies = [
+ "serde",
+ "serde_derive",
  "solana-instruction-error",
  "solana-sanitize",
 ]

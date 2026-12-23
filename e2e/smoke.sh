@@ -38,24 +38,10 @@ pick_ports() {
   python3 - <<'PY'
 import socket
 
-ports = []
-sockets = []
-for port in range(18531, 18550):
-    sock = socket.socket()
-    try:
-        sock.bind(("127.0.0.1", port))
-    except OSError:
-        sock.close()
-        continue
-    ports.append(port)
-    sockets.append(sock)
-    if len(ports) == 3:
-        break
-if len(ports) != 3:
-    raise SystemExit("need three loopback ports free in 18531-18549")
-print(*ports)
+sockets = [socket.socket() for _ in range(3)]
 for sock in sockets:
-    sock.close()
+    sock.bind(("127.0.0.1", 0))
+print(*(sock.getsockname()[1] for sock in sockets))
 PY
 }
 
