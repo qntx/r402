@@ -137,6 +137,43 @@ fn smart_wallet_feature_is_advertised_only_when_enabled() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-100
+#[test]
+fn smart_wallet_capability_is_compile_time_and_config_is_validated() {
+    let (_end, disabled) = make_facilitator(FacilitatorConfig::default());
+    assert!(
+        !disabled
+            .kind_extra(&devnet())
+            .unwrap()
+            .contains_key("features")
+    );
+
+    let mut config = FacilitatorConfig::default();
+    config.policy.smart_wallet = Some(SmartWalletPolicy::default());
+    let (_end, enabled) = make_facilitator(config);
+    assert_eq!(
+        enabled.kind_extra(&devnet()).unwrap().get("features"),
+        Some(&json!({"smartWalletSupported": true}))
+    );
+
+    let mut config = FacilitatorConfig::default();
+    config.policy.max_compute_units = Some(0);
+    assert_eq!(
+        facilitator_error(config, "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"),
+        ConfigError::ZeroComputeUnits
+    );
+
+    let mut config = FacilitatorConfig::default();
+    config.policy.smart_wallet = Some(SmartWalletPolicy {
+        max_compute_units: 0,
+        ..SmartWalletPolicy::default()
+    });
+    assert_eq!(
+        facilitator_error(config, "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"),
+        ConfigError::ZeroComputeUnits
+    );
+}
+
 #[test]
 fn smart_wallet_policy_defaults_to_the_specification_allowlist() {
     let policy = SmartWalletPolicy::default();

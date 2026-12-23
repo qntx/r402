@@ -15,12 +15,13 @@ use r402_core::wire::{PaymentPayload, PaymentRequest, PaymentRequirements};
 use r402_svm::inspect::{Terms, inspect};
 use r402_svm::networks::SOLANA_DEVNET;
 use r402_svm::programs::{
-    COMPUTE_BUDGET_PROGRAM, MEMO_PROGRAM, TOKEN_PROGRAM, associated_token_address,
+    ATA_PROGRAM, COMPUTE_BUDGET_PROGRAM, CREATE_IDEMPOTENT_DISCRIMINATOR, LOOKUP_TABLE_PROGRAM,
+    MEMO_PROGRAM, SYSTEM_PROGRAM, TOKEN_PROGRAM, associated_token_address,
     encode_compute_unit_limit, encode_compute_unit_price, encode_transfer_checked,
 };
 use r402_svm::provider::{
-    Account, Commitment, ConfirmedTransactionEvidence, LatestBlockhash, Provider, Sent,
-    SignatureStatus, Simulation, Submitter,
+    Account, Commitment, ConfirmedTransactionEvidence, InnerInstruction, InnerInstructionGroup,
+    LatestBlockhash, ParsedTransferChecked, Provider, Sent, SignatureStatus, Simulation, Submitter,
 };
 use r402_svm::transaction::{DecodedTransaction, decode};
 use r402_svm::wire::{ExactSvmExtra, ExactSvmPayload, Leg};
@@ -158,6 +159,98 @@ pub(crate) fn price(price: u64) -> Instruction {
     }
 }
 
+/// An opaque wallet-wrapper instruction carrying the accounts a CPI payment
+/// would need in a real compiled transaction.
+pub(crate) fn wrapper_instruction(ctx: &Ctx, program: Address) -> Instruction {
+    Instruction {
+        program_id: program,
+        accounts: vec![
+            AccountMeta::new_readonly(ctx.payer_address(), true),
+            AccountMeta::new(ctx.payer_ata(), false),
+            AccountMeta::new_readonly(ctx.mint, false),
+            AccountMeta::new(ctx.merchant_ata(), false),
+            AccountMeta::new_readonly(TOKEN_PROGRAM, false),
+        ],
+        data: vec![2],
+    }
+}
+
+/// The exact six-account `CreateIdempotent` shape.
+pub(crate) fn create_idempotent(
+    funding: Address,
+    owner: Address,
+    mint: Address,
+    token_program: Address,
+) -> Instruction {
+    let ata = associated_token_address(&owner, &mint, &token_program).unwrap();
+    Instruction {
+        program_id: ATA_PROGRAM,
+        accounts: vec![
+            AccountMeta::new(funding, true),
+            AccountMeta::new(ata, false),
+            AccountMeta::new_readonly(owner, false),
+            AccountMeta::new_readonly(mint, false),
+            AccountMeta::new_readonly(SYSTEM_PROGRAM, false),
+            AccountMeta::new_readonly(token_program, false),
+        ],
+        data: vec![CREATE_IDEMPOTENT_DISCRIMINATOR],
+    }
+}
+
+/// A normalized parsed `TransferChecked` CPI instruction.
+pub(crate) fn parsed_transfer(
+    program: Address,
+    source: Address,
+    mint: Address,
+    destination: Address,
+    authority: Address,
+    amount: u64,
+) -> InnerInstruction {
+    InnerInstruction::Parsed {
+        program_id: Some(program),
+        accounts: vec![source, mint, destination, authority],
+        transfer_checked: Some(ParsedTransferChecked {
+            amount,
+            mint,
+            destination,
+            authority,
+        }),
+    }
+}
+
+/// A one-instruction CPI group containing a parsed `TransferChecked`.
+pub(crate) fn parsed_transfer_group(
+    index: u8,
+    program: Address,
+    source: Address,
+    mint: Address,
+    destination: Address,
+    authority: Address,
+    amount: u64,
+) -> InnerInstructionGroup {
+    InnerInstructionGroup {
+        index,
+        instructions: vec![parsed_transfer(
+            program,
+            source,
+            mint,
+            destination,
+            authority,
+            amount,
+        )],
+    }
+}
+
+/// A successful simulation with the supplied CPI evidence.
+pub(crate) const fn successful_simulation(
+    inner_instructions: Vec<InnerInstructionGroup>,
+) -> Simulation {
+    Simulation {
+        error: None,
+        inner_instructions: Some(inner_instructions),
+    }
+}
+
 pub(crate) fn good_instructions(ctx: &Ctx) -> Vec<Instruction> {
     vec![
         limit(100_000),
@@ -202,6 +295,16 @@ pub(crate) fn assemble_with(
 pub(crate) fn encoded(ctx: &Ctx, instructions: &[Instruction], v0: bool) -> String {
     base64::engine::general_purpose::STANDARD
         .encode(wincode::serialize(&assemble(ctx, instructions, v0)).unwrap())
+}
+
+/// Packed address lookup-table account data: the 56-byte runtime header
+/// followed by 32-byte addresses.
+pub(crate) fn lookup_account_data(addresses: &[Address]) -> Vec<u8> {
+    let mut data = vec![0_u8; 56];
+    for address in addresses {
+        data.extend_from_slice(address.as_ref());
+    }
+    data
 }
 
 pub(crate) fn decode_good(ctx: &Ctx, instructions: &[Instruction], v0: bool) -> DecodedTransaction {
@@ -402,6 +505,12 @@ impl Provider for FakeProvider {
                 scripts.interleave,
             )
         };
+        if account
+            .as_ref()
+            .is_some_and(|account| account.owner == LOOKUP_TABLE_PROGRAM)
+        {
+            self.record(format!("lookup:{address}"));
+        }
         Box::pin(async move {
             if interleave {
                 r402_testkit::runtime::yield_now().await;

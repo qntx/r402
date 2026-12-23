@@ -337,6 +337,7 @@ async fn transaction_error_json_maps_to_chain_error() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-146
 #[tokio::test]
 async fn simulate_with_inner_instructions_sends_exact_request() {
     let captured = Arc::new(Mutex::new(Vec::new()));
@@ -370,6 +371,7 @@ async fn simulate_with_inner_instructions_sends_exact_request() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-147
 #[tokio::test]
 async fn compiled_inner_instructions_normalize() {
     let data = [12, 7, 0, 0, 0, 0, 0, 0, 0, 6];
@@ -403,6 +405,7 @@ async fn compiled_inner_instructions_normalize() {
     );
 }
 
+/// req: SCHEME-EXACT-SVM-147
 #[tokio::test]
 async fn json_parsed_transfer_checked_normalizes() {
     let mint = solana_address::Address::new_from_array([21; 32]);
