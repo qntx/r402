@@ -46,12 +46,11 @@ fn svm_error_table_matches_the_specification() {
     let spec: BTreeSet<String> = entries
         .iter()
         .filter_map(|entry| entry["code"].as_str())
-        .filter(|code| *code != "smart_wallet_program_not_allowed")
         .map(|code| {
-            if code == "smart_wallet_alt_resolution_not_available" {
-                // The specification writes the TypeScript spelling in §3.1;
-                // every SDK prefixes it as an invalid_exact_svm code.
-                "invalid_exact_svm_smart_wallet_alt_resolution_not_available".to_owned()
+            if code.starts_with("smart_wallet_") {
+                // The specification writes the TypeScript spellings in §3.1;
+                // every SDK prefixes them as invalid_exact_svm codes.
+                format!("invalid_exact_svm_{code}")
             } else {
                 code.to_owned()
             }
