@@ -274,26 +274,34 @@
  {
   "id": "GO-0028",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "Path 2 post-settlement verification (scheme_exact_svm.md §3.4), stage 3"
+  "kind": "svm_code",
+  "upstream": false,
+  "upstream_code": "post_settlement_transfer_not_confirmed",
+  "svm_code": "post_settlement_transfer_not_confirmed"
  },
  {
   "id": "GO-0029",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "Path 2 post-settlement verification (scheme_exact_svm.md §3.4), stage 3"
+  "kind": "svm_code",
+  "upstream": false,
+  "upstream_code": "post_settlement_transfer_not_confirmed",
+  "svm_code": "post_settlement_transfer_not_confirmed"
  },
  {
   "id": "GO-0030",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "Path 2 post-settlement verification (scheme_exact_svm.md §3.4), stage 3"
+  "kind": "svm_code",
+  "upstream": false,
+  "upstream_code": "post_settlement_transfer_not_confirmed",
+  "svm_code": "post_settlement_transfer_not_confirmed"
  },
  {
   "id": "GO-0031",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "Path 2 post-settlement verification (scheme_exact_svm.md §3.4), stage 3"
+  "kind": "svm_code",
+  "upstream": false,
+  "upstream_code": "post_settlement_transfer_not_confirmed",
+  "svm_code": "post_settlement_transfer_not_confirmed"
  },
  {
   "id": "GO-0032",

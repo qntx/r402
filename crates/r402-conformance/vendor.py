@@ -186,17 +186,14 @@ SVM_CODE_ALIAS = {
     "invalid_exact_svm_unsupported_scheme": ("unsupported_scheme", "core check_accepted answers unsupported_scheme (Q3)"),
     "invalid_exact_svm_network_mismatch": ("invalid_payment_requirements", "core check_accepted answers invalid_payment_requirements for an accepted/requirements network mismatch (Q5)"),
     "invalid_exact_svm_payload_unknown_optional_instruction": ("invalid_exact_svm_payload_unknown_instruction", "deprecated positional TypeScript code (errors.ts: no longer returned); identity classification answers unknown_instruction"),
-    "invalid_exact_svm_smart_wallet_fee_payer_not_isolated": ("invalid_exact_svm_payload_transaction_fee_payer_transferring_funds", "Python's static split path emits the Path 2 code; r402 Path 1 uses the Path 1 isolation code"),
     "transaction_simulation_failed": ("invalid_exact_svm_transaction_simulation_failed", "Python spelling"),
     "transaction_failed": ("invalid_exact_svm_transaction_failed", "Python spelling"),
 }
-SVM_STAGE3 = {"post_settlement_transfer_not_confirmed": "Path 2 post-settlement verification (scheme_exact_svm.md §3.4), stage 3"}
+PY0047_FEE_PAYER_ALIAS = ("invalid_exact_svm_payload_transaction_fee_payer_transferring_funds", "Python's static split path emits the Path 2 code; r402 Path 1 uses the Path 1 isolation code")
 
 
 def svm_code(code):
-    """(r402 code, reason or None) for an SDK code; None when stage 3."""
-    if code in SVM_STAGE3:
-        return None
+    """(r402 code, reason or None) for an SDK code."""
     if code in SVM_CODE_ALIAS:
         return SVM_CODE_ALIAS[code]
     old, new, why = SVM_PREFIX_ALIAS
@@ -225,9 +222,10 @@ def classify_svm(v, origin, core):
         return {**entry, "kind": "svm_kind_extra", "expect": "accept", "upstream": v["valid"]}
     code = v.get("expected_error")
     if code and core["kind"] in ("code", "decode", "excluded") and base in ("VerifyResponse", "SettleResponse"):
-        mapped = svm_code(code)
-        if mapped is None:
-            return {**entry, "kind": "excluded", "reason": SVM_STAGE3[code]}
+        if vid == "PY-0047" and code == "invalid_exact_svm_smart_wallet_fee_payer_not_isolated":
+            mapped = PY0047_FEE_PAYER_ALIAS
+        else:
+            mapped = svm_code(code)
         r402, why = mapped
         if core["kind"] == "excluded":
             # an assertion fragment: replay its code against the r402 table

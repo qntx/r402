@@ -72,6 +72,35 @@ fn svm_error_table_matches_the_specification() {
 }
 
 #[test]
+fn no_vector_is_excluded_for_path2_post_settlement() {
+    let path = format!("{}/vectors/verdicts.json", env!("CARGO_MANIFEST_DIR"));
+    let verdicts: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let entries = verdicts.as_array().unwrap();
+    for id in [
+        "GO-0028", "GO-0029", "GO-0030", "GO-0031", "GO-0045", "PY-0047",
+    ] {
+        let entry = entries
+            .iter()
+            .find(|entry| entry["id"].as_str() == Some(id))
+            .unwrap();
+        assert_ne!(
+            entry["kind"].as_str().unwrap(),
+            "excluded",
+            "{id} is a Path 2 replay vector, not an exclusion"
+        );
+    }
+    assert!(
+        !entries.iter().any(|entry| {
+            entry["kind"].as_str() == Some("excluded")
+                && entry["reason"]
+                    .as_str()
+                    .is_some_and(|reason| reason.contains("Path 2 post-settlement"))
+        }),
+        "a vector is still excluded solely for Path 2 post-settlement verification"
+    );
+}
+
+#[test]
 fn solana_network_constants_match_the_specification() {
     let scope = in_scope();
     let requirements = scope.get("requirements").and_then(Value::as_array).unwrap();
