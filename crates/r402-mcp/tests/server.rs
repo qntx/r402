@@ -309,6 +309,7 @@ fn failed_settlement_fixture() -> Fixture {
     )
 }
 
+/// req: MCP-002, MCP-023
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn server_missing_payment_returns_payment_required_result() {
     let fixture = fixture(
@@ -381,6 +382,7 @@ async fn server_mismatched_payment_refused() {
     assert_eq!(fixture.chain.prepared("client-0"), 0);
 }
 
+/// req: MCP-024
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn server_verify_failure_returns_reason() {
     let fixture = fixture(
@@ -433,6 +435,7 @@ fn ordering_fixture(flow: PaymentFlow) -> (Fixture, Arc<Mutex<Vec<u32>>>) {
     (fixture, count_at_execute)
 }
 
+/// req: MCP-005
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn server_paid_call_verifies_executes_settles() {
     let (fixture, count_at_execute) = ordering_fixture(PaymentFlow::Authorization);
@@ -448,6 +451,7 @@ async fn server_paid_call_verifies_executes_settles() {
     assert!(receipt_of(&result).success);
 }
 
+/// req: MCP-005
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn server_upfront_settles_before_execution() {
     let (fixture, count_at_execute) = ordering_fixture(PaymentFlow::Upfront);
@@ -461,6 +465,7 @@ async fn server_upfront_settles_before_execution() {
     assert!(receipt_of(&result).success);
 }
 
+/// req: MCP-006
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn server_successful_settlement_attaches_receipt() {
     let fixture = fixture(
@@ -478,6 +483,7 @@ async fn server_successful_settlement_attaches_receipt() {
     assert_eq!(result_text(&result), TOOL_CONTENT);
 }
 
+/// req: MCP-020
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn server_settlement_failure_is_error_result() {
     let fixture = failed_settlement_fixture();
@@ -492,6 +498,7 @@ async fn server_settlement_failure_is_error_result() {
     ));
 }
 
+/// req: MCP-021
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn server_settlement_failure_shape_matches_payment_required() {
     let fixture = failed_settlement_fixture();
@@ -509,6 +516,7 @@ async fn server_settlement_failure_shape_matches_payment_required() {
     );
 }
 
+/// req: MCP-022
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn server_settlement_failure_withholds_tool_content() {
     let fixture = failed_settlement_fixture();
@@ -524,6 +532,7 @@ async fn server_settlement_failure_withholds_tool_content() {
     );
 }
 
+/// req: MCP-025
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn server_settlement_failure_carries_failure_details() {
     let fixture = failed_settlement_fixture();

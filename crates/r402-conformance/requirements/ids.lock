@@ -3213,6 +3213,331 @@
    }
   },
   {
+   "id": "MCP-001",
+   "quote_sha256": "95ed00337c52aded72dcdcf2e06eb075ba9e10a9eeea0d4b0653a93435263b8d",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-001",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     9,
+     9
+    ]
+   }
+  },
+  {
+   "id": "MCP-002",
+   "quote_sha256": "6dcd8c9c618413f99f129d9a24492220c94c670237c8245f44360a4d17991443",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-002",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     10,
+     10
+    ]
+   }
+  },
+  {
+   "id": "MCP-003",
+   "quote_sha256": "a5a2368c8ec86f3822ecd01c5c863d55e6c3b5d2e8aee110caf21f5f01dd9c08",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-003",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     11,
+     11
+    ]
+   }
+  },
+  {
+   "id": "MCP-004",
+   "quote_sha256": "6899cf7f730ce55e514860c6961a9ce5d5a60c72cd4ecb9f07c46778df26a411",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-004",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     12,
+     12
+    ]
+   }
+  },
+  {
+   "id": "MCP-005",
+   "quote_sha256": "99966ad0db383664630e8284159252cc8a27a3dd6b422c6f280de57e88ecbc79",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-005",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     13,
+     13
+    ]
+   }
+  },
+  {
+   "id": "MCP-006",
+   "quote_sha256": "228bed15f04dd3e600192c4621ed9a939e5dee69b87ee2cb308049aabb00c7a7",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-006",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     14,
+     14
+    ]
+   }
+  },
+  {
+   "id": "MCP-007",
+   "quote_sha256": "2e4e50ae7772585544efee99da06319fe8e9c16c6dbdc0b6cc17234bd36b06f6",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-007",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     18,
+     18
+    ]
+   }
+  },
+  {
+   "id": "MCP-008",
+   "quote_sha256": "74cb0fc1b9e6fff9d326b5fad935edb2df624bf12dae572ef23a570006f4f9af",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-008",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "MCP-009",
+   "quote_sha256": "ac5815ec415f0ce58702363cfdd3e2abaf87dfa7a1eb56787e467c89c0b763ea",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-009",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     25,
+     25
+    ]
+   }
+  },
+  {
+   "id": "MCP-010",
+   "quote_sha256": "ab9e06bebdc4b2c608733e4295de7aef2744b399a38810dde1dffd94a9a6bdbe",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-010",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     27,
+     27
+    ]
+   }
+  },
+  {
+   "id": "MCP-011",
+   "quote_sha256": "ef704c7ca636bb561329bbf25e118a02782a1f2fc7d15894f4a5cf430f6f0556",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-011",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     28,
+     28
+    ]
+   }
+  },
+  {
+   "id": "MCP-012",
+   "quote_sha256": "5f4b42c1c250c55bb989f3f66910560a1f5b4b2237f62aad256d48d81418b977",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-012",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     30,
+     30
+    ]
+   }
+  },
+  {
+   "id": "MCP-013",
+   "quote_sha256": "730da6555e4e0b8e91b1497026ed012d18417b8975da913b4368aff70e9eab80",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-013",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     75,
+     75
+    ]
+   }
+  },
+  {
+   "id": "MCP-014",
+   "quote_sha256": "7c09da6926a75a0d9256b8807a23103c79aafcfe2ffb71f0bf6abef58f7d89ea",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-014",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     77,
+     77
+    ]
+   }
+  },
+  {
+   "id": "MCP-015",
+   "quote_sha256": "d4cc98023cb14afa9921dadb63440215296a426a3268cd3f9b409ddde1466ead",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-015",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     78,
+     78
+    ]
+   }
+  },
+  {
+   "id": "MCP-016",
+   "quote_sha256": "a5b15a320b9ccb0a96c06277039fe67b3ae4382256215235fc3a30b2f8f7b9ca",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-016",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     82,
+     82
+    ]
+   }
+  },
+  {
+   "id": "MCP-017",
+   "quote_sha256": "67d606d1975617b2b17aaa41113b2ea0ea4241be719ec0f192805693213e6724",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-017",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     84,
+     85
+    ]
+   }
+  },
+  {
+   "id": "MCP-018",
+   "quote_sha256": "0b56a0f410e9231537f24fb2230bde6160e2fbef7b4dd51c5000bc3d68cdbf46",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-018",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     139,
+     139
+    ]
+   }
+  },
+  {
+   "id": "MCP-019",
+   "quote_sha256": "be8e9924023d68ee6fa5789d40a58fc2d64b7805cb15ded1429eab0a44d0a1f7",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-019",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     141,
+     142
+    ]
+   }
+  },
+  {
+   "id": "MCP-020",
+   "quote_sha256": "e94db18614388bbb6d0fb6480ae9db2ea4fe90504a86c3adf79ab195a36f4486",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-020",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     171,
+     171
+    ]
+   }
+  },
+  {
+   "id": "MCP-021",
+   "quote_sha256": "28ad557c6a1278ba7b9737094a8f562d9f57a3f95fb33a4ae5c0a2514b2e5546",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-021",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     171,
+     171
+    ]
+   }
+  },
+  {
+   "id": "MCP-022",
+   "quote_sha256": "1f8523e1c9cc0c377fbb2d57a6cd2b00cbfa644447de46cbdfbe06f8df66f03a",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-022",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     171,
+     171
+    ]
+   }
+  },
+  {
+   "id": "MCP-023",
+   "quote_sha256": "eaf6b83003af0bb3e32ef24f249e654782dc2e522628153dae1b30d842ac503b",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-023",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     216,
+     216
+    ]
+   }
+  },
+  {
+   "id": "MCP-024",
+   "quote_sha256": "9b2384598e250d94428379e0cd576c430b1b8f5989af1ab2707e5576f777dab5",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-024",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     217,
+     217
+    ]
+   }
+  },
+  {
+   "id": "MCP-025",
+   "quote_sha256": "80e5a26e34ee0b7c31cc0045e67c4bb40d568ba115161b36d7d1e84a1872646c",
+   "since": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+   "dossier_id": "MCP-025",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     218,
+     218
+    ]
+   }
+  },
+  {
    "id": "SCHEME-EXACT-023",
    "quote_sha256": "7320ba29f5c2e8cc5ddc1d1508e2765f562cc1e200664068f6703686a8efb12b",
    "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",

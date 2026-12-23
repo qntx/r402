@@ -16,6 +16,7 @@
 
 use r402_core::amount::Amount;
 use r402_core::error::ErrorCode;
+#[cfg(feature = "server")]
 use r402_core::limits::MAX_JSON_BYTES;
 use r402_core::network::Network;
 use r402_core::scheme::Scheme;
@@ -109,6 +110,7 @@ fn strict_required(value: &Value) -> PaymentRequired {
     PaymentRequired::from_json(value.to_string().as_bytes()).unwrap()
 }
 
+/// req: MCP-007, MCP-008, MCP-009, MCP-010, MCP-011
 #[test]
 fn payment_required_result_shape() {
     let required = required();
@@ -124,6 +126,7 @@ fn payment_required_result_shape() {
     assert!(serde_json::from_str::<Value>(text).unwrap().is_object());
 }
 
+/// req: MCP-012
 #[test]
 fn payment_required_text_matches_structured_content() {
     let result = payment_required_result(&required()).unwrap();
@@ -135,6 +138,7 @@ fn payment_required_text_matches_structured_content() {
     assert!(!text.contains(":null"));
 }
 
+/// req: MCP-013
 #[test]
 fn extract_prefers_structured_content() {
     let text_required = required();
@@ -149,6 +153,7 @@ fn extract_prefers_structured_content() {
     }
 }
 
+/// req: MCP-014
 #[test]
 fn extract_detects_payment_required_shape() {
     let mut unrelated = CallToolResult::error(vec![]);
@@ -171,6 +176,7 @@ fn extract_detects_payment_required_shape() {
     ));
 }
 
+/// req: MCP-015
 #[test]
 fn extract_falls_back_to_text_content() {
     let required = required();
@@ -185,6 +191,7 @@ fn extract_falls_back_to_text_content() {
     assert!(matches!(payment_required(&non_json), RequiredProbe::Absent));
 }
 
+/// req: MCP-016
 #[test]
 fn attach_payment_uses_exact_meta_key() {
     let mut params = CallToolRequestParams::new("paid-tool");
@@ -200,6 +207,7 @@ fn attach_payment_uses_exact_meta_key() {
     assert_eq!(meta.len(), 2);
 }
 
+/// req: MCP-017
 #[cfg(feature = "server")]
 #[test]
 fn payment_meta_round_trip() {
@@ -216,6 +224,7 @@ fn payment_meta_round_trip() {
     }
 }
 
+/// req: MCP-018
 #[test]
 fn settlement_attach_uses_exact_meta_key() {
     let mut result = CallToolResult::success(vec![]);
@@ -231,6 +240,7 @@ fn settlement_attach_uses_exact_meta_key() {
     assert_eq!(meta.len(), 2);
 }
 
+/// req: MCP-019
 #[test]
 fn settlement_meta_round_trip() {
     let receipt = receipt();

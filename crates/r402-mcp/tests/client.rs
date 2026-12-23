@@ -251,6 +251,7 @@ fn call_count(server: &WireServer) -> usize {
     server.calls.lock().unwrap().len()
 }
 
+/// req: MCP-001
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn client_probe_sends_no_payment() {
     let (_service, paying, server, _buyer) = connect(vec![Step::Reply(success_result("free"))]);
@@ -263,6 +264,7 @@ async fn client_probe_sends_no_payment() {
     assert!(payment_meta(&calls[0]).is_none());
 }
 
+/// req: MCP-003
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn client_pays_valid_offer_and_retries() {
     let (_service, paying, server, _buyer) = connect(vec![
@@ -282,6 +284,7 @@ async fn client_pays_valid_offer_and_retries() {
     assert!(payload.payload.contains_key("nonce"));
 }
 
+/// req: MCP-004
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn client_retry_carries_payment_in_meta() {
     let (_service, paying, server, _buyer) = connect(vec![

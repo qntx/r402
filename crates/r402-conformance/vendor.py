@@ -395,15 +395,13 @@ def excluded_by_section(requirement, exclusion):
     return start <= excluded_end and excluded_start <= end
 
 
-# MCP-* deliberately stays out of scope in CP1; the scope flip lands in CP2
-# with the transport behavior tests.
 def scope_requirements(requirements):
     return [
         r
         for r in requirements
         if not excluded_by_section(r, TRANSACTION_PROOF_EXCLUSION)
         and (
-            r["id"].startswith(("CORE-", "HTTP-", "FAC-", "SCHEME-EXACT-EVM-", "SCHEME-EXACT-SVM-"))
+            r["id"].startswith(("CORE-", "HTTP-", "FAC-", "MCP-", "SCHEME-EXACT-EVM-", "SCHEME-EXACT-SVM-"))
             or re.fullmatch(r"SCHEME-UPTO-\d+", r["id"])
             or r["id"].startswith("SCHEME-UPTO-EVM-")
             or r["id"].startswith(("EXT-EIP2612GAS-", "EXT-ERC20GAS-"))
@@ -428,7 +426,7 @@ def positional_label(requirements, anchors):
 
 
 def scope_description(requirements):
-    parts = ["CORE-*", "HTTP-*", "FAC-*"]
+    parts = ["CORE-*", "HTTP-*", "FAC-*", "MCP-*"]
     dedup = positional_label(requirements, DEDUP_ANCHORS)
     if dedup:
         parts.append(f"{dedup} (settlement de-duplication)")

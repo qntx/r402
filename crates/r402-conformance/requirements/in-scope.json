@@ -5,7 +5,7 @@
  },
  "source": "x402-research/dossier/requirements.json",
  "generated_by": "crates/r402-conformance/vendor.py",
- "scope": "CORE-*; HTTP-*; FAC-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-* except the transaction-proof section; SCHEME-EXACT-SVM-* (exact on Solana, r402-svm); SCHEME-UPTO-* (generic upto only); SCHEME-UPTO-EVM-* (upto on EVM; eip3009-only behaviour is lane S3-1c); EXT-EIP2612GAS-*, EXT-ERC20GAS-* (gas-sponsoring extensions, lane S3-3)",
+ "scope": "CORE-*; HTTP-*; FAC-*; MCP-*; SCHEME-EXACT-023..025 (settlement de-duplication); SCHEME-EXACT-EVM-* except the transaction-proof section; SCHEME-EXACT-SVM-* (exact on Solana, r402-svm); SCHEME-UPTO-* (generic upto only); SCHEME-UPTO-EVM-* (upto on EVM; eip3009-only behaviour is lane S3-1c); EXT-EIP2612GAS-*, EXT-ERC20GAS-* (gas-sponsoring extensions, lane S3-3)",
  "exclusions": [
   {
    "file": "specs/schemes/exact/scheme_exact_evm.md",
@@ -4886,6 +4886,537 @@
     ]
    },
    "section": "Transport: HTTP > Error Handling",
+   "kind": "table",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "MCP-001",
+   "dossier_id": "MCP-001",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Client calls a paid tool without payment",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     9,
+     9
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Flow Overview",
+   "kind": "list",
+   "test": "e2e"
+  },
+  {
+   "id": "MCP-002",
+   "dossier_id": "MCP-002",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Server returns a tool result with `isError: true` and `PaymentRequired` data",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     10,
+     10
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Flow Overview",
+   "kind": "list",
+   "test": "e2e"
+  },
+  {
+   "id": "MCP-003",
+   "dossier_id": "MCP-003",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Client extracts payment requirements and creates a `PaymentPayload`",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     11,
+     11
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Flow Overview",
+   "kind": "list",
+   "test": "e2e"
+  },
+  {
+   "id": "MCP-004",
+   "dossier_id": "MCP-004",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Client retries the tool call with payment in `_meta[\"x402/payment\"]`",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     12,
+     12
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Flow Overview",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "MCP-005",
+   "dossier_id": "MCP-005",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Server verifies payment, executes tool, settles payment",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     13,
+     13
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Flow Overview",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "MCP-006",
+   "dossier_id": "MCP-006",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Server returns tool result with settlement info in `_meta[\"x402/payment-response\"]`",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     14,
+     14
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Flow Overview",
+   "kind": "list",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "MCP-007",
+   "dossier_id": "MCP-007",
+   "area": "MCP",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "When a tool requires payment, servers MUST return a tool result with `isError: true` containing the `PaymentRequired` data.",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     18,
+     18
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Required Signaling",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "MCP-008",
+   "dossier_id": "MCP-008",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Mechanism**: Tool result with `isError: true`, `structuredContent`, and `content` fields **Data Format**: `PaymentRequired` schema",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     20,
+     21
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Required Signaling",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "MCP-009",
+   "dossier_id": "MCP-009",
+   "area": "MCP",
+   "level": "MUST",
+   "keyword_as_written": "MUST",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Servers MUST provide the `PaymentRequired` in both formats:",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     25,
+     25
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Required Signaling > Server Requirements",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "MCP-010",
+   "dossier_id": "MCP-010",
+   "area": "MCP",
+   "level": "REQUIRED",
+   "keyword_as_written": "REQUIRED",
+   "roles": [
+    "client"
+   ],
+   "quote": "**`structuredContent`** (REQUIRED): Direct `PaymentRequired` object",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     27,
+     27
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Required Signaling > Server Requirements",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "MCP-011",
+   "dossier_id": "MCP-011",
+   "area": "MCP",
+   "level": "REQUIRED",
+   "keyword_as_written": "REQUIRED",
+   "roles": [
+    "client"
+   ],
+   "quote": "**`content[0].text`** (REQUIRED): JSON-encoded string of the same `PaymentRequired` object",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     28,
+     28
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Required Signaling > Server Requirements",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "MCP-012",
+   "dossier_id": "MCP-012",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": "cannot",
+   "roles": [
+    "client"
+   ],
+   "quote": "Both fields contain identical data - `content[0].text` is simply `JSON.stringify(structuredContent)` for clients that cannot access structured content.",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     30,
+     30
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Required Signaling > Server Requirements",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "MCP-013",
+   "dossier_id": "MCP-013",
+   "area": "MCP",
+   "level": "SHOULD",
+   "keyword_as_written": "SHOULD",
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients SHOULD prefer `structuredContent` when available, falling back to parsing `content[0].text`:",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     75,
+     75
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Required Signaling > Client Requirements",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "MCP-014",
+   "dossier_id": "MCP-014",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Check if `result.structuredContent` exists and contains `x402Version` and `accepts` fields",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     77,
+     77
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Required Signaling > Client Requirements",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "MCP-015",
+   "dossier_id": "MCP-015",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "If not, parse `result.content[0].text` as JSON and check for the same fields",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     78,
+     78
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Required Signaling > Client Requirements",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "MCP-016",
+   "dossier_id": "MCP-016",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Clients send payment data using the MCP `_meta` field with key `x402/payment`.",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     82,
+     82
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Payload Transmission",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "MCP-017",
+   "dossier_id": "MCP-017",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**Mechanism**: `_meta[\"x402/payment\"]` field in request parameters **Data Format**: `PaymentPayload` schema",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     84,
+     85
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Payment Payload Transmission",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "MCP-018",
+   "dossier_id": "MCP-018",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Servers communicate payment settlement results using the `_meta[\"x402/payment-response\"]` field.",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     139,
+     139
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Settlement Response Delivery",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "MCP-019",
+   "dossier_id": "MCP-019",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "**Mechanism**: `_meta[\"x402/payment-response\"]` field in response result **Data Format**: `SettlementResponse` schema",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     141,
+     142
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Settlement Response Delivery",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "MCP-020",
+   "dossier_id": "MCP-020",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "When payment settlement fails, servers return a tool result with `isError: true`.",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     171,
+     171
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Settlement Response Delivery > Settlement Failure",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "MCP-021",
+   "dossier_id": "MCP-021",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "facilitator"
+   ],
+   "quote": "The response follows the same format as Payment Required Signaling.",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     171,
+     171
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Settlement Response Delivery > Settlement Failure",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "MCP-022",
+   "dossier_id": "MCP-022",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": "should not",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "If settlement fails after the tool has already executed, the server should not return the tool's content - only the payment error.",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     171,
+     171
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Settlement Response Delivery > Settlement Failure",
+   "kind": "para",
+   "test": "onchain-simulated"
+  },
+  {
+   "id": "MCP-023",
+   "dossier_id": "MCP-023",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| Payment Required | Tool result with `isError: true` | No payment provided, returns `PaymentRequired` |",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     216,
+     216
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Error Handling",
+   "kind": "table",
+   "test": "unit-vector"
+  },
+  {
+   "id": "MCP-024",
+   "dossier_id": "MCP-024",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| Payment Invalid | Tool result with `isError: true` | Payment verification failed, returns `PaymentRequired` with reason |",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     217,
+     217
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Error Handling",
+   "kind": "table",
+   "test": "unit-vector"
+  },
+  {
+   "id": "MCP-025",
+   "dossier_id": "MCP-025",
+   "area": "MCP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client",
+    "resource_server",
+    "facilitator"
+   ],
+   "quote": "| Settlement Failed | Tool result with `isError: true` | Settlement failed after execution, returns failure details |",
+   "source": {
+    "file": "specs/transports-v2/mcp.md",
+    "lines": [
+     218,
+     218
+    ]
+   },
+   "section": "Transport: MCP (Model Context Protocol) > Error Handling",
    "kind": "table",
    "test": "onchain-simulated"
   },
