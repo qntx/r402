@@ -18,7 +18,7 @@
 
 mod common;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use common::{
@@ -40,6 +40,7 @@ use r402_svm::provider::{
     Provider, SignatureStatus, Submitter,
 };
 use r402_svm::settle::{ExactSvmSettlement, LANDING_WINDOW, SignedTx};
+use r402_svm::sponsor::SponsorBudget;
 use r402_svm::verify::{Policy, SmartWalletPolicy, Verifier};
 use r402_svm::wire::Split;
 use r402_testkit::time::ManualClock;
@@ -55,6 +56,23 @@ struct Fixture {
     settlement: Arc<ExactSvmSettlement>,
     clock: Arc<ManualClock>,
     request: r402_core::wire::PaymentRequest,
+}
+
+#[derive(Default)]
+struct RecordingBudget {
+    charges: Mutex<Vec<(Address, usize)>>,
+}
+
+impl SponsorBudget for RecordingBudget {
+    fn charge<'a>(
+        &'a self,
+        _network: &'a r402_core::network::Network,
+        payer: &'a Address,
+        accounts: usize,
+    ) -> r402_core::BoxFuture<'a, Result<bool, r402_core::error::Fault>> {
+        self.charges.lock().unwrap().push((*payer, accounts));
+        Box::pin(async move { Ok(true) })
+    }
 }
 
 const START: u64 = 1_000;
@@ -336,6 +354,45 @@ fn assert_post_settlement_failure(observation: Observation) {
         rejection.is(&SvmErrorCode::PostSettlementTransferNotConfirmed),
         "got {}",
         rejection.code()
+    );
+}
+
+#[tokio::test]
+async fn smart_prepare_charges_validated_created_atas() {
+    let fixture = smart_creation_fixture();
+    let budget = Arc::new(RecordingBudget::default());
+    let budget_trait: Arc<dyn SponsorBudget> = budget.clone();
+    let provider: Arc<dyn Provider> = Arc::<FakeProvider>::clone(&fixture.provider);
+    let submitter: Arc<dyn Submitter> = Arc::<FakeSubmitter>::clone(&fixture.submitter);
+    let clock: Arc<dyn Clock> = Arc::<ManualClock>::clone(&fixture.clock);
+    let policy = Policy {
+        ata_creation_sponsored: true,
+        smart_wallet: Some(SmartWalletPolicy::default()),
+        ..Policy::default()
+    };
+    let facilitator = ExactSvmFacilitator::new(
+        devnet(),
+        provider,
+        submitter,
+        clock,
+        FacilitatorConfig {
+            policy,
+            commitment: Commitment::Confirmed,
+        },
+    )
+    .unwrap()
+    .sponsor_budget(budget_trait);
+
+    let prepare = facilitator
+        .settlement()
+        .prepare(&fixture.request, &context(START))
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(matches!(prepare, Prepare::Transaction(_)));
+    assert_eq!(
+        budget.charges.lock().unwrap().as_slice(),
+        &[(fixture.ctx.payer_address(), 1)]
     );
 }
 

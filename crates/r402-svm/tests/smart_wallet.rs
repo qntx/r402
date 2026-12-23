@@ -1977,3 +1977,145 @@ async fn smart_inner_evidence_is_mandatory_and_fail_closed() {
     )
     .await;
 }
+
+/// A fee payer may be the recipient owner of a sponsor-funded ATA: the
+/// isolation rule bars the fee payer as funder-visible program/account
+/// positions, not as the payment recipient whose transfer another key signs.
+#[tokio::test]
+async fn smart_create_idempotent_may_have_fee_payer_as_recipient_owner() {
+    let ctx = Ctx::new();
+    let wallet = wallet_program();
+    let owner = ctx.fee_address();
+    let owner_ata = associated_token_address(&owner, &ctx.mint, &TOKEN_PROGRAM).unwrap();
+    let create = create_idempotent(ctx.fee_address(), owner, ctx.mint, TOKEN_PROGRAM);
+    let wrapper = Instruction {
+        program_id: wallet,
+        accounts: vec![
+            AccountMeta::new_readonly(ctx.payer_address(), true),
+            AccountMeta::new(ctx.payer_ata(), false),
+            AccountMeta::new_readonly(ctx.mint, false),
+            AccountMeta::new(owner_ata, false),
+            AccountMeta::new_readonly(TOKEN_PROGRAM, false),
+        ],
+        data: vec![2],
+    };
+    let instructions = vec![limit(100_000), price(1), create, wrapper, ctx.memo()];
+    let simulation = successful_simulation(vec![parsed_transfer_group(
+        3,
+        TOKEN_PROGRAM,
+        ctx.payer_ata(),
+        ctx.mint,
+        owner_ata,
+        ctx.payer_address(),
+        ctx.amount,
+    )]);
+    let mut fixture = fixture_with(ctx, &instructions, simulation);
+    fixture.request = mutate_requirements(fixture.request.clone(), |requirements| {
+        requirements.pay_to = owner.to_string();
+    });
+    fixture.request = mutate_extra(fixture.request.clone(), |extra| {
+        extra.ata_creation_required = true;
+    });
+    let mut policy = smart_enabled_policy();
+    policy.ata_creation_sponsored = true;
+
+    let checked = verifier_with_policy(&fixture, policy)
+        .check(&fixture.request)
+        .await
+        .unwrap()
+        .unwrap();
+    let VerificationEvidence::SmartWallet(inspection) = checked.evidence else {
+        panic!("expected smart-wallet evidence");
+    };
+    assert_eq!(inspection.created_atas, vec![owner_ata]);
+}
+
+#[tokio::test]
+async fn smart_priority_fee_ceiling_override_is_enforced() {
+    let ctx = Ctx::new();
+    let wallet = wallet_program();
+    let instructions = vec![
+        limit(100_000),
+        price(55_000),
+        wrapper_instruction(&ctx, wallet),
+        ctx.memo(),
+    ];
+    let simulation = correct_simulation(&ctx);
+    let fixture = fixture_with(ctx, &instructions, simulation);
+
+    let rejection = rejection_with(&fixture, SmartWalletPolicy::default()).await;
+    assert!(rejection.is(&SvmErrorCode::SmartWalletPriorityFeeTooHigh));
+
+    let mut custom = SmartWalletPolicy::default();
+    custom.max_priority_fee_micro_lamports = 60_000;
+    assert!(
+        checked_with(&fixture, custom).await.payer == fixture.ctx.payer_address(),
+        "the custom smart priority-fee ceiling admits 55k and rejects only above itself"
+    );
+}
+
+#[tokio::test]
+async fn no_transfer_instruction_is_an_explicit_recoverable_layout_fallback() {
+    let ctx = Ctx::new();
+    let mut transfer = ctx.transfer(ctx.amount, ctx.decimals);
+    transfer.data.truncate(5);
+    let instructions = vec![limit(100_000), price(1), transfer, ctx.memo()];
+    let simulation = correct_simulation(&ctx);
+    let fixture = fixture_with(ctx, &instructions, simulation);
+
+    let rejection = verifier_with_policy(&fixture, Policy::default())
+        .check(&fixture.request)
+        .await
+        .unwrap()
+        .unwrap_err();
+    assert!(rejection.is(&SvmErrorCode::NoTransferInstruction));
+
+    let checked = checked_with(&fixture, token_allowing_policy()).await;
+    assert_eq!(checked.payer, fixture.ctx.payer_address());
+    assert_eq!(smart_simulation_calls(&fixture), 1);
+}
+
+#[tokio::test]
+async fn wrapper_fee_payer_isolation_error_precedence_follows_path_selection() {
+    let ctx = Ctx::new();
+    let wallet = wallet_program();
+    let mut wrapper = wrapper_instruction(&ctx, wallet);
+    wrapper
+        .accounts
+        .push(AccountMeta::new_readonly(ctx.fee_address(), false));
+    let instructions = vec![limit(100_000), price(1), wrapper, ctx.memo()];
+    let fixture = good_fixture(ctx, &instructions);
+
+    let enabled = rejection_with(&fixture, SmartWalletPolicy::default()).await;
+    assert!(enabled.is(&SvmErrorCode::SmartWalletFeePayerNotIsolated));
+    let disabled = verifier_with_policy(&fixture, Policy::default())
+        .check(&fixture.request)
+        .await
+        .unwrap()
+        .unwrap_err();
+    assert!(disabled.is(&SvmErrorCode::UnknownInstruction));
+    assert!(!disabled.is(&SvmErrorCode::FeePayerTransferringFunds));
+
+    let ctx = Ctx::new();
+    let mut memo = ctx.memo();
+    memo.accounts
+        .push(AccountMeta::new_readonly(ctx.fee_address(), false));
+    let instructions = vec![
+        limit(100_000),
+        price(1),
+        ctx.transfer(ctx.amount, ctx.decimals),
+        memo,
+    ];
+    let fixture = fixture_with(ctx, &instructions, successful_simulation(Vec::new()));
+    for policy in [Policy::default(), smart_enabled_policy()] {
+        let rejection = verifier_with_policy(&fixture, policy)
+            .check(&fixture.request)
+            .await
+            .unwrap()
+            .unwrap_err();
+        assert!(
+            rejection.is(&SvmErrorCode::FeePayerTransferringFunds),
+            "protocol instructions keep the static isolation baseline"
+        );
+    }
+}
