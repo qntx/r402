@@ -27,6 +27,31 @@ reason  = "informative rationale (diagnosability of CORS failures / why refusing
 decided = "2026-12-06"
 
 [[waiver]]
+id      = "HTTP-044"
+reason  = "Explains why a client parser can fail before the application sees the 402. The two limits introduce no additional seller action."
+decided = "2026-12-23"
+
+[[waiver]]
+id      = "HTTP-045"
+reason  = "The 8,190-byte rejection threshold describes Python aiohttp. A seller response test measures the encoded value but cannot certify aiohttp parser behaviour."
+decided = "2026-12-23"
+
+[[waiver]]
+id      = "HTTP-046"
+reason  = "UND_ERR_HEADERS_OVERFLOW at 16,384 aggregate bytes is a Node.js fetch (undici) parser outcome outside the Rust transport."
+decided = "2026-12-23"
+
+[[waiver]]
+id      = "HTTP-047"
+reason  = "Explains how Cache-Control, CORS headers and cookies consume the aggregate budget. Middleware can add headers after the seller builds the 402, so the application owns the final total."
+decided = "2026-12-23"
+
+[[waiver]]
+id      = "HTTP-049"
+reason  = "Route authors choose a representative Bazaar item. Only they can judge which example conveys their resource, and the seller preserves the supplied examples."
+decided = "2026-12-23"
+
+[[waiver]]
 id      = "FAC-014"
 reason  = "obligation on scheme specification documents that define more than one settle; no stage-1 mechanism defines multiple settles (escrow flows arrive with upto SVM in stage 3)"
 decided = "2026-12-06"

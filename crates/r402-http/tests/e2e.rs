@@ -70,8 +70,8 @@ use r402_core::settle::Spawn;
 use r402_core::settlement::ClaimantKey;
 use r402_core::time::Clock;
 use r402_core::wire::{
-    Object, PaymentRequest, PaymentRequired, ResourceInfo, SettleResponse, SupportedResponse,
-    VerifyResponse,
+    Extensions, Object, PaymentRequest, PaymentRequired, ResourceInfo, SettleResponse,
+    SupportedResponse, VerifyResponse,
 };
 use r402_facilitator::{Facilitator, FacilitatorBuilder, RouterConfig, Runtime};
 use r402_http::runtime::{SystemClock, TokioRuntime};
@@ -2609,10 +2609,38 @@ async fn buyer_paid_retry_adds_exactly_payment_signature() {
     assert!(removed.is_empty(), "{removed:?}");
 }
 
+/// req: HTTP-043
+/// req: HTTP-048
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn offers_unsupported_by_the_facilitator_are_left_out_over_http() {
+async fn seller_402_filters_unsupported_offers_and_preserves_bazaar_within_budget() {
     let (port, _) = inprocess_port().await;
     let mut resource = route(None, false, "http://example.test/paid".to_owned());
+    let mut extensions = Extensions::default();
+    extensions.0.insert(
+        "bazaar".to_owned(),
+        serde_json::json!({
+            "info": {
+                "input": {"type": "http", "method": "GET"},
+                "output": {"type": "text", "example": BODY}
+            },
+            "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "required": ["input"],
+                "properties": {
+                    "input": {
+                        "type": "object",
+                        "required": ["type", "method"],
+                        "properties": {
+                            "type": {"const": "http"},
+                            "method": {"enum": ["GET", "HEAD", "DELETE"]}
+                        }
+                    }
+                }
+            }
+        }),
+    );
+    resource.extensions = Some(extensions.clone());
     let mut unsupported = offer(None);
     unsupported.network = "fake:2".parse().unwrap();
     resource.offers.push(unsupported);
@@ -2643,9 +2671,22 @@ async fn offers_unsupported_by_the_facilitator_are_left_out_over_http() {
         .await
         .unwrap();
     assert_eq!(response.status(), reqwest::StatusCode::PAYMENT_REQUIRED);
-    let required = decode_required(&response);
+    let encoded_len = response.headers()["payment-required"].as_bytes().len();
+    assert!(
+        encoded_len <= 8_190,
+        "PAYMENT-REQUIRED used {encoded_len} bytes"
+    );
+    let total: usize = response
+        .headers()
+        .iter()
+        .map(|(name, value)| name.as_str().len() + value.as_bytes().len())
+        .sum();
+    assert!(total < 16_384, "response headers used {total} bytes");
+    let mut required = decode_required(&response);
     assert_eq!(required.accepts.len(), 1);
     assert_eq!(required.accepts[0].network.as_str(), NETWORK);
+    assert_eq!(required.extensions.take(), Some(extensions));
+    assert!(header::encode(&required).unwrap().len() < encoded_len);
 }
 
 /// req: FAC-002

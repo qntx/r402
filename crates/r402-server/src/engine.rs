@@ -68,7 +68,10 @@ pub struct Route {
     pub resource: ResourceInfo,
     /// Acceptable payment offers.
     pub offers: Vec<Offer>,
-    /// Extension declarations.
+    /// Extension declarations. Over HTTP, both `info` and `schema` add
+    /// bytes to the base64-encoded `PAYMENT-REQUIRED` header. For Bazaar,
+    /// keep `info.output.example` to one representative item such as
+    /// `{"city":"Paris","temperatureC":18}` for a forecast list.
     pub extensions: Option<Extensions>,
     /// Whether the resource response streams.
     pub streaming: bool,

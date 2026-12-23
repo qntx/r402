@@ -2709,6 +2709,513 @@
    "id": "HTTP-004",
    "quote_sha256": "85969cea69edef6dd943201a554b9367e9ffb48a4778bee6540ab70a7eac90ee",
    "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-011",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     66,
+     66
+    ]
+   }
+  },
+  {
+   "id": "HTTP-005",
+   "quote_sha256": "b851f60daa75c19064e9c46b7920e597e5d952a35008530c51ce1f9cbf3b03a7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-012",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     68,
+     69
+    ]
+   }
+  },
+  {
+   "id": "HTTP-006",
+   "quote_sha256": "4d3a2af9db080042b8626b1f6195f5c7e05a48151839cb808a5693a0c7c79e70",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-013",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     122,
+     122
+    ]
+   }
+  },
+  {
+   "id": "HTTP-007",
+   "quote_sha256": "4de61e0fae772d71de5c5548fdf2e0920fb7128eb717f78753236fc3b41837ef",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-014",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     124,
+     125
+    ]
+   }
+  },
+  {
+   "id": "HTTP-008",
+   "quote_sha256": "d7177a0b6ce7dbaef715dcbd17b8dfad0528e254c4879c3118229ec8649f1065",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-015",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     177,
+     177
+    ]
+   }
+  },
+  {
+   "id": "HTTP-009",
+   "quote_sha256": "236f91cabd7990dadc805d19228102d3b2f0e7374c183eba3cd94470f7f1a3d3",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-016",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     178,
+     178
+    ]
+   }
+  },
+  {
+   "id": "HTTP-010",
+   "quote_sha256": "2f5ab838efc60977a575245cd04c9067da9992e61e844bb974ab0254409f187b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-017",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     179,
+     179
+    ]
+   }
+  },
+  {
+   "id": "HTTP-011",
+   "quote_sha256": "3368061d9adad9adcc11af6b77cf523a8a8584274b0acc82f30441813b703135",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-018",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     183,
+     183
+    ]
+   }
+  },
+  {
+   "id": "HTTP-012",
+   "quote_sha256": "097064474ec9f42a4f57e25c9d4dc72aaac120d718e0c6713a74d0c506fd78d5",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-019",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     183,
+     186
+    ]
+   }
+  },
+  {
+   "id": "HTTP-013",
+   "quote_sha256": "e08aa7700cfa19409b7b421ca96fc635f971c2b7dae1c7e9c3d0c08bbb9859da",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-020",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     188,
+     188
+    ]
+   }
+  },
+  {
+   "id": "HTTP-014",
+   "quote_sha256": "30aca8d7f5de2272defbe0fb771cb2bc7294e409ca70e9f144e759fdb470bd40",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-021",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     190,
+     191
+    ]
+   }
+  },
+  {
+   "id": "HTTP-015",
+   "quote_sha256": "66cb494626b568d2b37ae0fc8ebdc97b184d6a07b548d49204bf307930daaf33",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-022",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     191,
+     192
+    ]
+   }
+  },
+  {
+   "id": "HTTP-016",
+   "quote_sha256": "86ccad2b472116af2aaa2eeb022f21fa6daae27be950e7df18a5ebbeee69fb2e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-023",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     193,
+     195
+    ]
+   }
+  },
+  {
+   "id": "HTTP-017",
+   "quote_sha256": "395c573f4e561634a3a88ef1304727d439e378c715216d14ba3e13942bbefe4e",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-024",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     195,
+     196
+    ]
+   }
+  },
+  {
+   "id": "HTTP-018",
+   "quote_sha256": "74b3241a7ca2fce1b7eb6fda12ea632612adf8f2143068b0a795f0e295b1be19",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-025",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     197,
+     198
+    ]
+   }
+  },
+  {
+   "id": "HTTP-019",
+   "quote_sha256": "f6a1862f4c669933c8165734a002b8cec4fe80046497314488103f1e1559390a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-026",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     198,
+     200
+    ]
+   }
+  },
+  {
+   "id": "HTTP-020",
+   "quote_sha256": "7f79d6f4181b6f8f01249e17d5e41a6211eb7e93fc0be7fcf12cdbfe7a2a1631",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-027",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     200,
+     203
+    ]
+   }
+  },
+  {
+   "id": "HTTP-021",
+   "quote_sha256": "4bd00b4fcdbd90ff3f3b5a98775fca03cdd4bd95056d09122d96b6fbf9ad36a0",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-028",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     204,
+     208
+    ]
+   }
+  },
+  {
+   "id": "HTTP-022",
+   "quote_sha256": "d761ce4a990c9054ff96690895ca3075bda10f98b74c8b4d745b61a678708571",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-029",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     208,
+     210
+    ]
+   }
+  },
+  {
+   "id": "HTTP-023",
+   "quote_sha256": "f60004ce9d2c76df1e3d98cffe10ab27a84c55b42bba00ca8cc8a6f31e4a7d2b",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-030",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     211,
+     212
+    ]
+   }
+  },
+  {
+   "id": "HTTP-024",
+   "quote_sha256": "2957a43ee338dfe88318bb2560ac4827da10ca9bab3cc67d2c392760cc9f6da7",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-031",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     212,
+     213
+    ]
+   }
+  },
+  {
+   "id": "HTTP-025",
+   "quote_sha256": "f947f0569dd0c67f4249aa9180cf1768e1143acd21bee6b7549ae49e58ca3bb9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-032",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     214,
+     215
+    ]
+   }
+  },
+  {
+   "id": "HTTP-026",
+   "quote_sha256": "51b86a1a812237152a40f62b674327ac50df2a2185d31d63c39d7e59722ce1ed",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-033",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     217,
+     219
+    ]
+   }
+  },
+  {
+   "id": "HTTP-027",
+   "quote_sha256": "12394bdd01080eba2c26c4d9486bc296307b126b3150527cb1e56ea52ca9eba9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-034",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     219,
+     221
+    ]
+   }
+  },
+  {
+   "id": "HTTP-028",
+   "quote_sha256": "24fd99ee28ecd945416c61d982f2c5a3aeec5dc1c95844611a0ee5b47d05e06d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-035",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     221,
+     223
+    ]
+   }
+  },
+  {
+   "id": "HTTP-029",
+   "quote_sha256": "021b7f7adfbdd3ecfaf65469982f5351d78989ad686412d4745e2f908209b0bb",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-036",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     225,
+     226
+    ]
+   }
+  },
+  {
+   "id": "HTTP-030",
+   "quote_sha256": "7f673271b4cb44acd56df3e17f010b0c7247a4525d8c571b5446417a2c210308",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-037",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     226,
+     232
+    ]
+   }
+  },
+  {
+   "id": "HTTP-031",
+   "quote_sha256": "d15ce3ddb1156493ecce3a0b23b91bc938375c777140cc4f230d41192741dd1a",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-038",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     232,
+     233
+    ]
+   }
+  },
+  {
+   "id": "HTTP-032",
+   "quote_sha256": "374491ed79053172952aefaf9a4ca2094195a39ea318ec683265115c1285f441",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-039",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     235,
+     235
+    ]
+   }
+  },
+  {
+   "id": "HTTP-033",
+   "quote_sha256": "df5c7e4c2871b10880c8278adda9ccf81d895fda637e890386aad91db8100776",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-040",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     235,
+     238
+    ]
+   }
+  },
+  {
+   "id": "HTTP-034",
+   "quote_sha256": "4b4117d4fe62059d9904b8123bd32959a836bbd0bb3fc19183c3d7db417ab8b6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-041",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     238,
+     240
+    ]
+   }
+  },
+  {
+   "id": "HTTP-035",
+   "quote_sha256": "1d775a9fbf413790efd30a425a13b1e8adafdd36dc88e4923f7b0fa5b378b7d6",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-042",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     244,
+     244
+    ]
+   }
+  },
+  {
+   "id": "HTTP-036",
+   "quote_sha256": "70c147945c2616ae2f805081d74c9e65c93cd15796768311dcc643b3b608cfe9",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-043",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     244,
+     244
+    ]
+   }
+  },
+  {
+   "id": "HTTP-037",
+   "quote_sha256": "842f715832554a2580f7d9a2684c460da690bd4eceb3668cfa11e81756cf6b7d",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-044",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     248,
+     248
+    ]
+   }
+  },
+  {
+   "id": "HTTP-038",
+   "quote_sha256": "f4220e90b71030411b5222723743db5b26ddee2edd94bd6ae25acc7600509730",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-045",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     252,
+     252
+    ]
+   }
+  },
+  {
+   "id": "HTTP-039",
+   "quote_sha256": "bccb65c3026622365dac47f91c0cf00106960ad1797dbaf397828d44228ea648",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-046",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     253,
+     253
+    ]
+   }
+  },
+  {
+   "id": "HTTP-040",
+   "quote_sha256": "4df1d29b1c3e8b4aa36e29514c3e88d0e104a9912892a286b745622129a4efce",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-047",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     254,
+     254
+    ]
+   }
+  },
+  {
+   "id": "HTTP-041",
+   "quote_sha256": "b95db6d4916e60cc4921a3beab9d17244e510401b435ace3b6239e855b9095b1",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-048",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     255,
+     255
+    ]
+   }
+  },
+  {
+   "id": "HTTP-042",
+   "quote_sha256": "443f855f10f2aa2a62cedc770c48834c74617c4ee37e0b0d407d9e1e7ed611a2",
+   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "dossier_id": "HTTP-049",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     256,
+     256
+    ]
+   }
+  },
+  {
+   "id": "HTTP-043",
+   "quote_sha256": "c868eb9912d3c85d22200e57a718aad363dda56db625efdfd827c0e8ab8c251d",
+   "since": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f",
    "dossier_id": "HTTP-004",
    "source": {
     "file": "specs/transports-v2/http.md",
@@ -2719,496 +3226,80 @@
    }
   },
   {
-   "id": "HTTP-005",
-   "quote_sha256": "b851f60daa75c19064e9c46b7920e597e5d952a35008530c51ce1f9cbf3b03a7",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "id": "HTTP-044",
+   "quote_sha256": "510ac44213e0257b5f108e95a23327dfd4ad934e040bb2248308dcd4931d2093",
+   "since": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f",
    "dossier_id": "HTTP-005",
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
+     57,
+     57
+    ]
+   }
+  },
+  {
+   "id": "HTTP-045",
+   "quote_sha256": "da6f68badf9ddeed6429780c6e0887e028858d3ed904d479ddd10e126023e3ee",
+   "since": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f",
+   "dossier_id": "HTTP-006",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
      59,
+     59
+    ]
+   }
+  },
+  {
+   "id": "HTTP-046",
+   "quote_sha256": "daa856861348d3ba1196077d98ffe2f32af64481986e9ec3a2988111db4b7668",
+   "since": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f",
+   "dossier_id": "HTTP-007",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     60,
      60
     ]
    }
   },
   {
-   "id": "HTTP-006",
-   "quote_sha256": "4d3a2af9db080042b8626b1f6195f5c7e05a48151839cb808a5693a0c7c79e70",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-006",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     113,
-     113
-    ]
-   }
-  },
-  {
-   "id": "HTTP-007",
-   "quote_sha256": "4de61e0fae772d71de5c5548fdf2e0920fb7128eb717f78753236fc3b41837ef",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-007",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     115,
-     116
-    ]
-   }
-  },
-  {
-   "id": "HTTP-008",
-   "quote_sha256": "d7177a0b6ce7dbaef715dcbd17b8dfad0528e254c4879c3118229ec8649f1065",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "id": "HTTP-047",
+   "quote_sha256": "47405b9b418b9fba989810a4b8c51cc3a4e1622aeb9186cda62f52d452edf2e6",
+   "since": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f",
    "dossier_id": "HTTP-008",
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     168,
-     168
+     60,
+     60
     ]
    }
   },
   {
-   "id": "HTTP-009",
-   "quote_sha256": "236f91cabd7990dadc805d19228102d3b2f0e7374c183eba3cd94470f7f1a3d3",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "id": "HTTP-048",
+   "quote_sha256": "86f09686283eeb6b11ae891d6bb395c87d5dce617710262c1a960c211f08c102",
+   "since": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f",
    "dossier_id": "HTTP-009",
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     169,
-     169
+     62,
+     62
     ]
    }
   },
   {
-   "id": "HTTP-010",
-   "quote_sha256": "2f5ab838efc60977a575245cd04c9067da9992e61e844bb974ab0254409f187b",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
+   "id": "HTTP-049",
+   "quote_sha256": "13c8bb98385aca3515d303950eb451a978dcee707d0c2f8a6a030b4157b4bd59",
+   "since": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f",
    "dossier_id": "HTTP-010",
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     170,
-     170
-    ]
-   }
-  },
-  {
-   "id": "HTTP-011",
-   "quote_sha256": "3368061d9adad9adcc11af6b77cf523a8a8584274b0acc82f30441813b703135",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-011",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     174,
-     174
-    ]
-   }
-  },
-  {
-   "id": "HTTP-012",
-   "quote_sha256": "097064474ec9f42a4f57e25c9d4dc72aaac120d718e0c6713a74d0c506fd78d5",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-012",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     174,
-     177
-    ]
-   }
-  },
-  {
-   "id": "HTTP-013",
-   "quote_sha256": "e08aa7700cfa19409b7b421ca96fc635f971c2b7dae1c7e9c3d0c08bbb9859da",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-013",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     179,
-     179
-    ]
-   }
-  },
-  {
-   "id": "HTTP-014",
-   "quote_sha256": "30aca8d7f5de2272defbe0fb771cb2bc7294e409ca70e9f144e759fdb470bd40",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-014",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     181,
-     182
-    ]
-   }
-  },
-  {
-   "id": "HTTP-015",
-   "quote_sha256": "66cb494626b568d2b37ae0fc8ebdc97b184d6a07b548d49204bf307930daaf33",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-015",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     182,
-     183
-    ]
-   }
-  },
-  {
-   "id": "HTTP-016",
-   "quote_sha256": "86ccad2b472116af2aaa2eeb022f21fa6daae27be950e7df18a5ebbeee69fb2e",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-016",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     184,
-     186
-    ]
-   }
-  },
-  {
-   "id": "HTTP-017",
-   "quote_sha256": "395c573f4e561634a3a88ef1304727d439e378c715216d14ba3e13942bbefe4e",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-017",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     186,
-     187
-    ]
-   }
-  },
-  {
-   "id": "HTTP-018",
-   "quote_sha256": "74b3241a7ca2fce1b7eb6fda12ea632612adf8f2143068b0a795f0e295b1be19",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-018",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     188,
-     189
-    ]
-   }
-  },
-  {
-   "id": "HTTP-019",
-   "quote_sha256": "f6a1862f4c669933c8165734a002b8cec4fe80046497314488103f1e1559390a",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-019",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     189,
-     191
-    ]
-   }
-  },
-  {
-   "id": "HTTP-020",
-   "quote_sha256": "7f79d6f4181b6f8f01249e17d5e41a6211eb7e93fc0be7fcf12cdbfe7a2a1631",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-020",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     191,
-     194
-    ]
-   }
-  },
-  {
-   "id": "HTTP-021",
-   "quote_sha256": "4bd00b4fcdbd90ff3f3b5a98775fca03cdd4bd95056d09122d96b6fbf9ad36a0",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-021",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     195,
-     199
-    ]
-   }
-  },
-  {
-   "id": "HTTP-022",
-   "quote_sha256": "d761ce4a990c9054ff96690895ca3075bda10f98b74c8b4d745b61a678708571",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-022",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     199,
-     201
-    ]
-   }
-  },
-  {
-   "id": "HTTP-023",
-   "quote_sha256": "f60004ce9d2c76df1e3d98cffe10ab27a84c55b42bba00ca8cc8a6f31e4a7d2b",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-023",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     202,
-     203
-    ]
-   }
-  },
-  {
-   "id": "HTTP-024",
-   "quote_sha256": "2957a43ee338dfe88318bb2560ac4827da10ca9bab3cc67d2c392760cc9f6da7",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-024",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     203,
-     204
-    ]
-   }
-  },
-  {
-   "id": "HTTP-025",
-   "quote_sha256": "f947f0569dd0c67f4249aa9180cf1768e1143acd21bee6b7549ae49e58ca3bb9",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-025",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     205,
-     206
-    ]
-   }
-  },
-  {
-   "id": "HTTP-026",
-   "quote_sha256": "51b86a1a812237152a40f62b674327ac50df2a2185d31d63c39d7e59722ce1ed",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-026",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     208,
-     210
-    ]
-   }
-  },
-  {
-   "id": "HTTP-027",
-   "quote_sha256": "12394bdd01080eba2c26c4d9486bc296307b126b3150527cb1e56ea52ca9eba9",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-027",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     210,
-     212
-    ]
-   }
-  },
-  {
-   "id": "HTTP-028",
-   "quote_sha256": "24fd99ee28ecd945416c61d982f2c5a3aeec5dc1c95844611a0ee5b47d05e06d",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-028",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     212,
-     214
-    ]
-   }
-  },
-  {
-   "id": "HTTP-029",
-   "quote_sha256": "021b7f7adfbdd3ecfaf65469982f5351d78989ad686412d4745e2f908209b0bb",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-029",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     216,
-     217
-    ]
-   }
-  },
-  {
-   "id": "HTTP-030",
-   "quote_sha256": "7f673271b4cb44acd56df3e17f010b0c7247a4525d8c571b5446417a2c210308",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-030",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     217,
-     223
-    ]
-   }
-  },
-  {
-   "id": "HTTP-031",
-   "quote_sha256": "d15ce3ddb1156493ecce3a0b23b91bc938375c777140cc4f230d41192741dd1a",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-031",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     223,
-     224
-    ]
-   }
-  },
-  {
-   "id": "HTTP-032",
-   "quote_sha256": "374491ed79053172952aefaf9a4ca2094195a39ea318ec683265115c1285f441",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-032",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     226,
-     226
-    ]
-   }
-  },
-  {
-   "id": "HTTP-033",
-   "quote_sha256": "df5c7e4c2871b10880c8278adda9ccf81d895fda637e890386aad91db8100776",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-033",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     226,
-     229
-    ]
-   }
-  },
-  {
-   "id": "HTTP-034",
-   "quote_sha256": "4b4117d4fe62059d9904b8123bd32959a836bbd0bb3fc19183c3d7db417ab8b6",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-034",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     229,
-     231
-    ]
-   }
-  },
-  {
-   "id": "HTTP-035",
-   "quote_sha256": "1d775a9fbf413790efd30a425a13b1e8adafdd36dc88e4923f7b0fa5b378b7d6",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-035",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     235,
-     235
-    ]
-   }
-  },
-  {
-   "id": "HTTP-036",
-   "quote_sha256": "70c147945c2616ae2f805081d74c9e65c93cd15796768311dcc643b3b608cfe9",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-036",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     235,
-     235
-    ]
-   }
-  },
-  {
-   "id": "HTTP-037",
-   "quote_sha256": "842f715832554a2580f7d9a2684c460da690bd4eceb3668cfa11e81756cf6b7d",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-037",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     239,
-     239
-    ]
-   }
-  },
-  {
-   "id": "HTTP-038",
-   "quote_sha256": "f4220e90b71030411b5222723743db5b26ddee2edd94bd6ae25acc7600509730",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-038",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     243,
-     243
-    ]
-   }
-  },
-  {
-   "id": "HTTP-039",
-   "quote_sha256": "bccb65c3026622365dac47f91c0cf00106960ad1797dbaf397828d44228ea648",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-039",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     244,
-     244
-    ]
-   }
-  },
-  {
-   "id": "HTTP-040",
-   "quote_sha256": "4df1d29b1c3e8b4aa36e29514c3e88d0e104a9912892a286b745622129a4efce",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-040",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     245,
-     245
-    ]
-   }
-  },
-  {
-   "id": "HTTP-041",
-   "quote_sha256": "b95db6d4916e60cc4921a3beab9d17244e510401b435ace3b6239e855b9095b1",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-041",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     246,
-     246
-    ]
-   }
-  },
-  {
-   "id": "HTTP-042",
-   "quote_sha256": "443f855f10f2aa2a62cedc770c48834c74617c4ee37e0b0d407d9e1e7ed611a2",
-   "since": "ab40a491a32de8378f86017e680190c52ebb6bfb",
-   "dossier_id": "HTTP-042",
-   "source": {
-    "file": "specs/transports-v2/http.md",
-    "lines": [
-     247,
-     247
+     62,
+     62
     ]
    }
   },
