@@ -1,3 +1,7 @@
+enum PayError — Why a paid tool call failed.
+struct PayingClient — An MCP peer wrapper that pays payment-required tool results and retries once.
+method PayingClient::call_tool — Calls a tool, paying exactly once when the answer is a valid
+method PayingClient::new — Creates the wrapper.
 module meta — MCP metadata and tool-result wire shapes for x402 payment messages.
 constant meta::PAYMENT_META_KEY — Request-params meta key carrying the [`PaymentPayload`].
 constant meta::PAYMENT_RESPONSE_META_KEY — Result meta key carrying the [`SettleResponse`].
@@ -9,3 +13,4 @@ function meta::payment_required — Extracts a payment-required offer from a too
 function meta::payment_required_result — Builds the payment-required tool result.
 function meta::presented_payment — Reads `_meta["x402/payment"]` out of request meta for the server engine.
 function meta::settlement — Reads the settlement receipt out of a tool result's meta.
+function receipt — Decodes the settlement receipt of a paid tool result.

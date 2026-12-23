@@ -14,7 +14,7 @@ categories.workspace   = true
 [features]
 default = []
 client  = ["dep:r402-client", "rmcp/client"]
-server  = ["dep:r402-server", "rmcp/server"]
+server  = ["dep:r402-server", "rmcp/server", "dep:tracing"]
 
 [dependencies]
 r402-core.workspace  = true
@@ -22,6 +22,19 @@ rmcp.workspace       = true
 serde_json.workspace = true
 r402-client          = { workspace = true, optional = true }
 r402-server          = { workspace = true, optional = true }
+tracing              = { workspace = true, optional = true }
+
+[dev-dependencies]
+axum                   = { workspace = true, features = ["http1", "tokio"] }
+r402-client.workspace  = true
+r402-facilitator       = { workspace = true, features = ["axum"] }
+r402-http              = { workspace = true, features = ["in-process", "server", "tokio"] }
+r402-testkit.workspace = true
+r402-transport         = { workspace = true, features = ["reqwest"] }
+reqwest.workspace      = true
+rmcp                   = { workspace = true, features = ["client", "transport-async-rw"] }
+serde_json.workspace   = true
+tokio                  = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }
 
 [lints]
 workspace = true
