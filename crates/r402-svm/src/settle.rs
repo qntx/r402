@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
+use r402_core::flow::check_accepted;
 use r402_core::settlement::{
     Broadcast, Observation, Prepare, Prepared, Settlement, SettlementKey, TxRef,
 };
@@ -14,10 +15,11 @@ use r402_core::wire::PaymentRequest;
 use solana_signature::Signature;
 
 use crate::error::SvmErrorCode;
-use crate::provider::{ChainError, Commitment, Provider, Sent, Submitter};
+use crate::inspect::{Terms, inspect};
+use crate::provider::{ChainError, Commitment, Provider, Sent, SignatureStatus, Submitter};
 use crate::transaction::decode;
 use crate::verify::{VerificationEvidence, Verifier, chain_error_name, simulation_rejection};
-use crate::wire::ExactSvmPayload;
+use crate::wire::{ExactSvmExtra, ExactSvmPayload};
 
 /// Conservative duration in which a currently valid blockhash can land.
 ///
@@ -173,11 +175,7 @@ impl ExactSvmSettlement {
         }
     }
 
-    fn status_observation(
-        &self,
-        signature: &Signature,
-        status: crate::provider::SignatureStatus,
-    ) -> Observation {
+    fn status_observation(&self, signature: &Signature, status: SignatureStatus) -> Observation {
         if status.commitment < self.commitment {
             return Observation::NotYet;
         }
@@ -187,6 +185,78 @@ impl ExactSvmSettlement {
             .map_or(Observation::Confirmed { amount: None }, |error| {
                 Observation::Failed(Self::failed(chain_error_name(error)))
             })
+    }
+
+    fn post_settlement_failure() -> Rejection {
+        SvmErrorCode::PostSettlementTransferNotConfirmed.rejection()
+    }
+
+    fn observation_context(
+        &self,
+        request: &PaymentRequest,
+    ) -> Option<(crate::transaction::DecodedTransaction, Terms)> {
+        let payload = &request.payment_payload;
+        let requirements = &request.payment_requirements;
+        if check_accepted(&payload.accepted, requirements).is_err()
+            || requirements.network != self.verifier.network
+            || requirements.scheme.as_str() != "exact"
+        {
+            return None;
+        }
+        let extra = ExactSvmExtra::parse(requirements.extra.as_ref()).ok()?;
+        if !self
+            .verifier
+            .fee_payers
+            .iter()
+            .any(|fee_payer| fee_payer.to_string() == extra.fee_payer)
+        {
+            return None;
+        }
+        let terms = self.verifier.terms(requirements, &extra).ok()?;
+        let decoded = Self::decoded(request).ok()?;
+        Some((decoded, terms))
+    }
+
+    fn post_settlement_observation(rejection: Result<(), Rejection>) -> Observation {
+        rejection.map_or_else(
+            |rejection| Observation::Failed(rejection),
+            |()| Observation::Confirmed { amount: None },
+        )
+    }
+
+    async fn confirmed_observation(
+        &self,
+        signature: &Signature,
+        request: &PaymentRequest,
+    ) -> Result<Observation, Fault> {
+        let Some((decoded, terms)) = self.observation_context(request) else {
+            return Ok(Observation::Failed(Self::post_settlement_failure()));
+        };
+        if decoded
+            .transaction()
+            .message
+            .address_table_lookups()
+            .is_none_or(|lookups| lookups.is_empty())
+        {
+            let static_keys = decoded.transaction().message.static_account_keys().to_vec();
+            if inspect(&decoded, &static_keys, &terms).is_ok() {
+                return Ok(Observation::Confirmed { amount: None });
+            }
+        }
+        let Some(evidence) = self.provider.confirmed_transaction(signature).await? else {
+            return Ok(Observation::NotYet);
+        };
+        if inspect(&decoded, &evidence.account_keys, &terms).is_ok() {
+            return Ok(Observation::Confirmed { amount: None });
+        }
+        if evidence.inner_instructions.is_none()
+            && (evidence.pre_token_balances.is_none() || evidence.post_token_balances.is_none())
+        {
+            return Ok(Observation::NotYet);
+        }
+        Ok(Self::post_settlement_observation(
+            crate::smart_wallet::verify_post_settlement(&decoded, &evidence, &terms),
+        ))
     }
 }
 
@@ -291,7 +361,7 @@ impl Settlement for ExactSvmSettlement {
     fn observe<'a>(
         &'a self,
         tx: &'a TxRef,
-        _request: &'a PaymentRequest,
+        request: &'a PaymentRequest,
         _ctx: &'a r402_core::settlement::SettleContext,
     ) -> r402_core::BoxFuture<'a, Result<Observation, Fault>> {
         Box::pin(async move {
@@ -310,7 +380,12 @@ impl Settlement for ExactSvmSettlement {
             };
             let status = self.provider.signature_status(&signature).await?;
             if let Some(status) = status {
-                return Ok(self.status_observation(&signature, status));
+                return match self.status_observation(&signature, status) {
+                    Observation::Confirmed { .. } => {
+                        self.confirmed_observation(&signature, request).await
+                    }
+                    observation => Ok(observation),
+                };
             }
             if let (Some(bound), Some(height)) = (bound, height)
                 && height > bound

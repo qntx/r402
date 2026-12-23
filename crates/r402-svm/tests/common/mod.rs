@@ -20,8 +20,9 @@ use r402_svm::programs::{
     encode_compute_unit_limit, encode_compute_unit_price, encode_transfer_checked,
 };
 use r402_svm::provider::{
-    Account, Commitment, ConfirmedTransactionEvidence, InnerInstruction, InnerInstructionGroup,
-    LatestBlockhash, ParsedTransferChecked, Provider, Sent, SignatureStatus, Simulation, Submitter,
+    Account, Commitment, ConfirmedTokenBalance, ConfirmedTransactionEvidence, InnerInstruction,
+    InnerInstructionGroup, LatestBlockhash, ParsedTransferChecked, Provider, Sent, SignatureStatus,
+    Simulation, Submitter,
 };
 use r402_svm::transaction::{DecodedTransaction, decode};
 use r402_svm::wire::{ExactSvmExtra, ExactSvmPayload, Leg};
@@ -344,6 +345,8 @@ struct ProviderScripts {
     heights: BTreeMap<Commitment, u64>,
     statuses: BTreeMap<Signature, Option<SignatureStatus>>,
     default_status: Option<SignatureStatus>,
+    confirmed: BTreeMap<Signature, Option<ConfirmedTransactionEvidence>>,
+    default_confirmed: Option<ConfirmedTransactionEvidence>,
     hang_status: bool,
     interleave: bool,
 }
@@ -373,6 +376,8 @@ impl FakeProvider {
                 heights: BTreeMap::new(),
                 statuses: BTreeMap::new(),
                 default_status: None,
+                confirmed: BTreeMap::new(),
+                default_confirmed: None,
                 hang_status: false,
                 interleave: false,
             }),
@@ -477,6 +482,20 @@ impl FakeProvider {
         self.scripts().default_status = status;
     }
 
+    /// Sets confirmed-transaction evidence for one signature.
+    pub(crate) fn set_confirmed(
+        &self,
+        signature: Signature,
+        evidence: Option<ConfirmedTransactionEvidence>,
+    ) {
+        self.scripts().confirmed.insert(signature, evidence);
+    }
+
+    /// Sets confirmed-transaction evidence for a signature with no specific entry.
+    pub(crate) fn set_default_confirmed(&self, evidence: Option<ConfirmedTransactionEvidence>) {
+        self.scripts().default_confirmed = evidence;
+    }
+
     /// Adds one scheduling point to every provider answer.
     pub(crate) fn set_interleave(&self, interleave: bool) {
         self.scripts().interleave = interleave;
@@ -574,7 +593,16 @@ impl Provider for FakeProvider {
         signature: &'a Signature,
     ) -> r402_core::BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>> {
         self.record(format!("evidence:{signature}"));
-        Box::pin(async move { Ok(None) })
+        let evidence = {
+            let scripts = self.scripts();
+            scripts
+                .confirmed
+                .get(signature)
+                .cloned()
+                .flatten()
+                .or_else(|| scripts.default_confirmed.clone())
+        };
+        Box::pin(async move { Ok(evidence) })
     }
 
     fn signature_status<'a>(
@@ -743,4 +771,64 @@ pub(crate) fn payment_request(ctx: &Ctx, transaction: String) -> PaymentRequest 
 /// The canonical happy payment request for `ctx`.
 pub(crate) fn good_payment_request(ctx: &Ctx) -> PaymentRequest {
     payment_request(ctx, encoded(ctx, &good_instructions(ctx), true))
+}
+
+/// Mutates the exact-SVM extra object in both copies of the requirements.
+pub(crate) fn mutate_extra(
+    mut request: PaymentRequest,
+    mutate: impl FnOnce(&mut ExactSvmExtra),
+) -> PaymentRequest {
+    let mut extra = ExactSvmExtra::parse(request.payment_requirements.extra.as_ref()).unwrap();
+    mutate(&mut extra);
+    request.payment_requirements.extra = Some(extra.to_object());
+    request.payment_payload.accepted = request.payment_requirements.clone();
+    request
+}
+
+/// Decodes the transaction carried by a payment request.
+pub(crate) fn request_transaction(request: &PaymentRequest) -> DecodedTransaction {
+    let payload = ExactSvmPayload::from_object(&request.payment_payload.payload).unwrap();
+    decode(&payload.transaction).unwrap()
+}
+
+/// Confirmed-transaction evidence for a transaction without lookup tables.
+pub(crate) fn no_lookup_evidence(
+    decoded: &DecodedTransaction,
+    inner_instructions: Option<Vec<InnerInstructionGroup>>,
+) -> ConfirmedTransactionEvidence {
+    ConfirmedTransactionEvidence {
+        account_keys: decoded.transaction().message.static_account_keys().to_vec(),
+        inner_instructions,
+        pre_token_balances: None,
+        post_token_balances: None,
+    }
+}
+
+/// One confirmed-token-balance row.
+pub(crate) const fn token_balance(
+    account_index: u16,
+    mint: Address,
+    owner: Option<Address>,
+    program: Option<Address>,
+    amount: u64,
+) -> ConfirmedTokenBalance {
+    ConfirmedTokenBalance {
+        account_index,
+        mint,
+        owner,
+        program,
+        amount,
+    }
+}
+
+/// The runtime account index of an address in confirmed evidence.
+pub(crate) fn evidence_index(evidence: &ConfirmedTransactionEvidence, address: Address) -> u16 {
+    u16::try_from(
+        evidence
+            .account_keys
+            .iter()
+            .position(|key| *key == address)
+            .unwrap(),
+    )
+    .unwrap()
 }

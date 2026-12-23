@@ -17,7 +17,10 @@ use crate::programs::{
     SYSTEM_PROGRAM, TOKEN_2022_PROGRAM, TOKEN_PROGRAM, TRANSFER_CHECKED_DISCRIMINATOR,
     associated_token_address, decode_compute_unit_limit, decode_compute_unit_price,
 };
-use crate::provider::{InnerInstruction, InnerInstructionGroup, Provider};
+use crate::provider::{
+    ConfirmedTokenBalance, ConfirmedTransactionEvidence, InnerInstruction, InnerInstructionGroup,
+    Provider,
+};
 use crate::transaction::DecodedTransaction;
 use crate::verify::{SmartWalletPolicy, chain_error_name};
 use crate::wire::Leg;
@@ -604,25 +607,167 @@ fn reject_self_spend(transfers: &[ObservedTransfer], terms: &Terms) -> Result<()
     Ok(())
 }
 
-fn validate_creation_consistency(
+fn validate_creation_match_consistency(
     creations: &[AtaCreation],
     legs: &[Leg],
-    matched: &[ObservedTransfer],
+    matched: &[(Address, Address)],
     asset: &Address,
 ) -> Result<(), Rejection> {
     for creation in creations {
         let Some(leg_index) = legs.iter().position(|leg| leg.owner == creation.owner) else {
             return Err(invalid_creation());
         };
-        let Some(transfer) = matched.get(leg_index) else {
+        let Some((program, destination)) = matched.get(leg_index).copied() else {
             return Err(invalid_creation());
         };
-        let expected = associated_token_address(&creation.owner, asset, &transfer.program);
-        if creation.token_program != transfer.program || expected != Some(transfer.destination) {
+        let expected = associated_token_address(&creation.owner, asset, &program);
+        if creation.token_program != program || expected != Some(destination) {
             return Err(invalid_creation());
         }
     }
     Ok(())
+}
+
+fn validate_creation_consistency(
+    creations: &[AtaCreation],
+    legs: &[Leg],
+    matched: &[ObservedTransfer],
+    asset: &Address,
+) -> Result<(), Rejection> {
+    let matches: Vec<(Address, Address)> = matched
+        .iter()
+        .map(|transfer| (transfer.program, transfer.destination))
+        .collect();
+    validate_creation_match_consistency(creations, legs, &matches, asset)
+}
+
+fn validated_creations(
+    instructions: &[TopLevelInstruction<'_>],
+    terms: &Terms,
+) -> Vec<AtaCreation> {
+    let mut created_owners = BTreeSet::new();
+    let mut creations = Vec::new();
+    for instruction in instructions {
+        if instruction.program != ATA_PROGRAM {
+            continue;
+        }
+        if let Ok(creation) = validate_ata_creation(instruction, terms, &mut created_owners) {
+            creations.push(creation);
+        }
+    }
+    creations
+}
+
+fn post_settlement_failure() -> Rejection {
+    rejection(SvmErrorCode::PostSettlementTransferNotConfirmed)
+}
+
+fn balance_amount(
+    rows: &[ConfirmedTokenBalance],
+    account_index: u16,
+    mint: &Address,
+    owner: &Address,
+    program: &Address,
+) -> Result<u64, ()> {
+    let mut amount = None;
+    for row in rows.iter().filter(|row| {
+        row.account_index == account_index
+            && row.mint == *mint
+            && row.owner.is_none_or(|row_owner| row_owner == *owner)
+            && row
+                .program
+                .is_none_or(|row_program| row_program == *program)
+    }) {
+        if amount.replace(row.amount).is_some() {
+            return Err(());
+        }
+    }
+    Ok(amount.unwrap_or(0))
+}
+
+fn verify_balance_fallback(
+    evidence: &ConfirmedTransactionEvidence,
+    terms: &Terms,
+    creations: &[AtaCreation],
+) -> Result<(), Rejection> {
+    let failure = post_settlement_failure();
+    let (Some(pre_rows), Some(post_rows)) = (
+        evidence.pre_token_balances.as_deref(),
+        evidence.post_token_balances.as_deref(),
+    ) else {
+        return Err(failure);
+    };
+    let destinations = leg_destinations(&terms.legs, &terms.asset).map_err(|_| failure.clone())?;
+    let mut matched = Vec::with_capacity(destinations.len());
+    for (leg, candidates) in destinations {
+        let mut present = Vec::new();
+        for (program, ata) in candidates {
+            if let Some(index) = evidence.account_keys.iter().position(|key| *key == ata) {
+                let Ok(account_index) = u16::try_from(index) else {
+                    return Err(failure);
+                };
+                present.push((program, ata, account_index));
+            }
+        }
+        if present.len() != 1 {
+            return Err(failure);
+        }
+        let Some((program, destination, account_index)) = present.first().copied() else {
+            return Err(failure);
+        };
+        let pre = balance_amount(pre_rows, account_index, &terms.asset, &leg.owner, &program)
+            .map_err(|()| failure.clone())?;
+        let post = balance_amount(post_rows, account_index, &terms.asset, &leg.owner, &program)
+            .map_err(|()| failure.clone())?;
+        let delta = i128::from(post) - i128::from(pre);
+        let required = i128::from(leg.amount);
+        let leg_passed = if leg.primary {
+            delta >= required
+        } else {
+            delta == required
+        };
+        if !leg_passed {
+            return Err(failure);
+        }
+        matched.push((program, destination));
+    }
+    validate_creation_match_consistency(creations, &terms.legs, &matched, &terms.asset)
+        .map_err(|_| failure)
+}
+
+/// Verifies that confirmed execution evidence paid every payment leg.
+///
+/// Top-level and inner `TransferChecked` instructions share the same matcher
+/// as verification. Inner evidence is authoritative when present, including
+/// an empty vector. Balance metadata is used only when inner evidence is
+/// unavailable; callers treat unavailable balance lists as [`Observation::NotYet`]
+/// before invoking this terminal check.
+///
+/// [`Observation::NotYet`]: r402_core::settlement::Observation::NotYet
+pub(crate) fn verify_post_settlement(
+    tx: &DecodedTransaction,
+    evidence: &ConfirmedTransactionEvidence,
+    terms: &Terms,
+) -> Result<(), Rejection> {
+    let failure = post_settlement_failure();
+    let instructions =
+        top_level_instructions(tx, &evidence.account_keys).map_err(|_| failure.clone())?;
+    let creations = validated_creations(&instructions, terms);
+    let Some(groups) = evidence.inner_instructions.as_deref() else {
+        return verify_balance_fallback(evidence, terms, &creations);
+    };
+    if validate_inner_group_shape(groups, instructions.len()).is_err() {
+        return Err(failure);
+    }
+    let transfers = extract_transfers(&instructions, groups, &evidence.account_keys)
+        .map_err(|_| failure.clone())?;
+    if reject_self_spend(&transfers, terms).is_err() {
+        return Err(failure);
+    }
+    let matched =
+        match_transfers(&transfers, &terms.legs, &terms.asset).map_err(|_| failure.clone())?;
+    validate_creation_consistency(&creations, &terms.legs, &matched, &terms.asset)
+        .map_err(|_| failure)
 }
 
 fn validate_inner_evidence(
