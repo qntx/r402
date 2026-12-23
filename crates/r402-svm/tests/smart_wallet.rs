@@ -1483,7 +1483,7 @@ async fn fee_payer_in_wrapper_or_inner_cpi_rejects() {
     let instructions = vec![limit(100_000), price(1), wrapper, ctx.memo()];
     let fixture = good_fixture(ctx, &instructions);
     let rejection = rejection_with(&fixture, SmartWalletPolicy::default()).await;
-    assert!(rejection.is(&SvmErrorCode::FeePayerTransferringFunds));
+    assert!(rejection.is(&SvmErrorCode::SmartWalletFeePayerNotIsolated));
     assert_eq!(smart_simulation_calls(&fixture), 0);
 
     let fixture = basic_fixture();
@@ -1518,7 +1518,7 @@ async fn fee_payer_in_wrapper_or_inner_cpi_rejects() {
         .unwrap()
         .unwrap_err();
     assert!(
-        rejection.is(&SvmErrorCode::FeePayerTransferringFunds),
+        rejection.is(&SvmErrorCode::SmartWalletFeePayerNotIsolated),
         "got {}",
         rejection.code()
     );
@@ -1662,7 +1662,7 @@ async fn alt_hidden_fee_payer_in_wrapper_rejects_after_resolution() {
         .unwrap()
         .unwrap_err();
     assert!(
-        rejection.is(&SvmErrorCode::FeePayerTransferringFunds),
+        rejection.is(&SvmErrorCode::SmartWalletFeePayerNotIsolated),
         "got {}",
         rejection.code()
     );
