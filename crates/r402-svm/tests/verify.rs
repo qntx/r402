@@ -536,6 +536,17 @@ async fn valid_alt_transaction_verifies_after_resolution() {
 /// req: SCHEME-EXACT-SVM-083
 #[tokio::test]
 async fn missing_malformed_wrong_owner_and_out_of_range_alts_fail_closed() {
+    use std::time::Duration;
+
+    use r402_core::ledger::MemoryLedger;
+    use r402_core::mechanism::{FacilitatorMechanism, VerifyContext};
+    use r402_core::settle::{Backoff, settle};
+    use r402_core::time::UnixTime;
+    use r402_core::wire::VerifyResponse;
+    use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
+    use r402_testkit::time::ManualClock;
+
+    const CODE: &str = "smart_wallet_alt_resolution_not_available";
     for account in [
         None,
         Some(Account {
@@ -560,15 +571,46 @@ async fn missing_malformed_wrong_owner_and_out_of_range_alts_fail_closed() {
             fixture.provider.set_account(table, account);
         }
         let request = request_with_transaction(&fixture, lookup_transaction(&fixture.ctx, table));
-        let rejection = verifier(&fixture)
-            .check(&request)
+        let now = UnixTime::from_secs(1_000);
+        let clock = Arc::new(ManualClock::new(now));
+        let submitter = Arc::new(fixture.submitter);
+        let mechanism = ExactSvmFacilitator::new(
+            network(),
+            fixture.provider,
+            Arc::<FakeSubmitter>::clone(&submitter),
+            Arc::<ManualClock>::clone(&clock),
+            FacilitatorConfig::default(),
+        )
+        .unwrap();
+        let rejection = mechanism
+            .verify(&request, &VerifyContext { now })
             .await
             .unwrap()
             .unwrap_err();
-        assert_eq!(
-            rejection.code(),
-            "smart_wallet_alt_resolution_not_available"
-        );
+        let verified = serde_json::to_value(VerifyResponse::invalid(&rejection)).unwrap();
+        assert_eq!(verified["invalidReason"], CODE);
+
+        let ledger = MemoryLedger::new(1, Arc::<ManualClock>::clone(&clock));
+        let response = settle(
+            &request,
+            None,
+            mechanism.settlement(),
+            &ledger,
+            clock.as_ref(),
+            clock.as_ref(),
+            UnixTime::from_secs(1_060),
+            Backoff {
+                initial: Duration::from_secs(1),
+                max: Duration::from_secs(2),
+            },
+        )
+        .await
+        .unwrap();
+        assert!(!response.success);
+        assert_eq!(response.transaction, "");
+        assert_eq!(serde_json::to_value(response).unwrap()["errorReason"], CODE);
+        assert_eq!(submitter.sign_calls(), 0);
+        assert_eq!(submitter.send_calls(), 0);
     }
 }
 
