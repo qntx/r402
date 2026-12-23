@@ -207,7 +207,7 @@ fn observe_fallback(case: FallbackCase) -> r402_core::settlement::Observation {
     })
 }
 
-fn amount_row(
+const fn amount_row(
     index: u16,
     mint: Address,
     owner: Address,

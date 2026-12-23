@@ -203,7 +203,7 @@ async fn observe(fixture: &Fixture, tx: &TxRef) -> Observation {
         .unwrap()
 }
 
-fn confirmed_status() -> SignatureStatus {
+const fn confirmed_status() -> SignatureStatus {
     SignatureStatus {
         commitment: Commitment::Confirmed,
         error: None,
@@ -361,7 +361,7 @@ fn assert_post_settlement_failure(observation: Observation) {
 async fn smart_prepare_charges_validated_created_atas() {
     let fixture = smart_creation_fixture();
     let budget = Arc::new(RecordingBudget::default());
-    let budget_trait: Arc<dyn SponsorBudget> = budget.clone();
+    let budget_trait: Arc<dyn SponsorBudget> = Arc::<RecordingBudget>::clone(&budget);
     let provider: Arc<dyn Provider> = Arc::<FakeProvider>::clone(&fixture.provider);
     let submitter: Arc<dyn Submitter> = Arc::<FakeSubmitter>::clone(&fixture.submitter);
     let clock: Arc<dyn Clock> = Arc::<ManualClock>::clone(&fixture.clock);
@@ -409,11 +409,13 @@ async fn observe_tuple_path1_payment_rederives_static_success_without_evidence_f
     let mut instructions = vec![hook];
     instructions.extend(good_instructions(&ctx));
     let transaction = encoded(&ctx, &instructions, true);
-    let mut policy = Policy::default();
-    policy.preflight = vec![vec![InstructionIdentity {
-        program: hook_program,
-        discriminator: b"hook".to_vec(),
-    }]];
+    let policy = Policy {
+        preflight: vec![vec![InstructionIdentity {
+            program: hook_program,
+            discriminator: b"hook".to_vec(),
+        }]],
+        ..Policy::default()
+    };
     let request = payment_request(&ctx, transaction);
     let fixture = fixture_parts(ctx, request, SendAnswer::Accepted, policy);
     let prepared = prepared(&fixture).await;

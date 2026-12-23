@@ -2046,8 +2046,10 @@ async fn smart_priority_fee_ceiling_override_is_enforced() {
     let rejection = rejection_with(&fixture, SmartWalletPolicy::default()).await;
     assert!(rejection.is(&SvmErrorCode::SmartWalletPriorityFeeTooHigh));
 
-    let mut custom = SmartWalletPolicy::default();
-    custom.max_priority_fee_micro_lamports = 60_000;
+    let custom = SmartWalletPolicy {
+        max_priority_fee_micro_lamports: 60_000,
+        ..SmartWalletPolicy::default()
+    };
     assert!(
         checked_with(&fixture, custom).await.payer == fixture.ctx.payer_address(),
         "the custom smart priority-fee ceiling admits 55k and rejects only above itself"
