@@ -507,7 +507,7 @@ fn durable_object_driver_passes_the_ledger_suite() {
         make(&dir.path().join(format!("case-{n}.db")), clock)
     };
     block_on(r402_testkit::ledger_suite::ledger_suite(make, 8)).unwrap();
-    assert_eq!(files.load(Ordering::SeqCst), 14, "one file per suite case");
+    assert_eq!(files.load(Ordering::SeqCst), 15, "one file per suite case");
 }
 
 fn equivalence_cases() -> u32 {
@@ -739,7 +739,7 @@ fn native_and_durable_object_files_store_identical_rows() {
             .unwrap()
             .query_map([], |row| {
                 let mut parts = Vec::new();
-                for index in 0..12 { parts.push(row.get::<_, String>(index)?); }
+                for index in 0..row.as_ref().column_count() { parts.push(row.get::<_, String>(index)?); }
                 Ok(parts.join(","))
             })
             .unwrap()
