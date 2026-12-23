@@ -20,7 +20,7 @@ use base64::Engine;
 use r402_core::settle::Spawn;
 use r402_core::time::{Clock, Sleeper, UnixTime};
 use r402_svm::programs::{
-    ATA_PROGRAM, SYSTEM_PROGRAM, TOKEN_2022_PROGRAM, associated_token_address,
+    ATA_PROGRAM, LOOKUP_TABLE_PROGRAM, SYSTEM_PROGRAM, TOKEN_2022_PROGRAM, associated_token_address,
 };
 use serde_json::{Value, json};
 use solana_address::Address;
@@ -337,6 +337,59 @@ pub(crate) fn create_account(
         accounts: vec![
             AccountMeta::new(*payer, true),
             AccountMeta::new(*account, true),
+        ],
+        data,
+    }
+}
+
+pub(crate) fn create_lookup_table(
+    authority: &Address,
+    payer: &Address,
+    recent_slot: u64,
+) -> (Instruction, Address) {
+    let (table, bump) = Address::find_program_address(
+        &[authority.as_ref(), &recent_slot.to_le_bytes()],
+        &LOOKUP_TABLE_PROGRAM,
+    );
+    let mut data = Vec::with_capacity(13);
+    data.extend_from_slice(&0_u32.to_le_bytes());
+    data.extend_from_slice(&recent_slot.to_le_bytes());
+    data.push(bump);
+    (
+        Instruction {
+            program_id: LOOKUP_TABLE_PROGRAM,
+            accounts: vec![
+                AccountMeta::new(table, false),
+                AccountMeta::new_readonly(*authority, false),
+                AccountMeta::new(*payer, true),
+                AccountMeta::new_readonly(SYSTEM_PROGRAM, false),
+            ],
+            data,
+        },
+        table,
+    )
+}
+
+pub(crate) fn extend_lookup_table(
+    table: Address,
+    authority: &Address,
+    payer: &Address,
+    addresses: &[Address],
+) -> Instruction {
+    let address_count = u64::try_from(addresses.len()).expect("lookup-table address count");
+    let mut data = Vec::with_capacity(12 + 32 * addresses.len());
+    data.extend_from_slice(&2_u32.to_le_bytes());
+    data.extend_from_slice(&address_count.to_le_bytes());
+    for address in addresses {
+        data.extend_from_slice(address.as_ref());
+    }
+    Instruction {
+        program_id: LOOKUP_TABLE_PROGRAM,
+        accounts: vec![
+            AccountMeta::new(table, false),
+            AccountMeta::new_readonly(*authority, true),
+            AccountMeta::new(*payer, true),
+            AccountMeta::new_readonly(SYSTEM_PROGRAM, false),
         ],
         data,
     }

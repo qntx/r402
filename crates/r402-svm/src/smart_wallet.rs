@@ -685,6 +685,23 @@ fn balance_amount(
     Ok(amount.unwrap_or(0))
 }
 
+fn present_ata_indexes(
+    account_keys: &[Address],
+    candidates: &[(Address, Address)],
+) -> Result<Vec<(Address, Address, u16)>, ()> {
+    let mut present = Vec::new();
+    for (program, ata) in candidates {
+        let Some(index) = account_keys.iter().position(|key| key == ata) else {
+            continue;
+        };
+        let Ok(account_index) = u16::try_from(index) else {
+            return Err(());
+        };
+        present.push((*program, *ata, account_index));
+    }
+    Ok(present)
+}
+
 fn verify_balance_fallback(
     evidence: &ConfirmedTransactionEvidence,
     terms: &Terms,
@@ -700,15 +717,8 @@ fn verify_balance_fallback(
     let destinations = leg_destinations(&terms.legs, &terms.asset).map_err(|_| failure.clone())?;
     let mut matched = Vec::with_capacity(destinations.len());
     for (leg, candidates) in destinations {
-        let mut present = Vec::new();
-        for (program, ata) in candidates {
-            if let Some(index) = evidence.account_keys.iter().position(|key| *key == ata) {
-                let Ok(account_index) = u16::try_from(index) else {
-                    return Err(failure);
-                };
-                present.push((program, ata, account_index));
-            }
-        }
+        let present = present_ata_indexes(&evidence.account_keys, &candidates)
+            .map_err(|()| failure.clone())?;
         if present.len() != 1 {
             return Err(failure);
         }

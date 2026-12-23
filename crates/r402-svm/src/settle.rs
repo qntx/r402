@@ -187,6 +187,18 @@ impl ExactSvmSettlement {
             })
     }
 
+    async fn status_or_confirmed_observation(
+        &self,
+        signature: &Signature,
+        status: SignatureStatus,
+        request: &PaymentRequest,
+    ) -> Result<Observation, Fault> {
+        match self.status_observation(signature, status) {
+            Observation::Confirmed { .. } => self.confirmed_observation(signature, request).await,
+            observation => Ok(observation),
+        }
+    }
+
     fn post_settlement_failure() -> Rejection {
         SvmErrorCode::PostSettlementTransferNotConfirmed.rejection()
     }
@@ -218,10 +230,9 @@ impl ExactSvmSettlement {
     }
 
     fn post_settlement_observation(rejection: Result<(), Rejection>) -> Observation {
-        rejection.map_or_else(
-            |rejection| Observation::Failed(rejection),
-            |()| Observation::Confirmed { amount: None },
-        )
+        rejection.map_or_else(Observation::Failed, |()| Observation::Confirmed {
+            amount: None,
+        })
     }
 
     async fn confirmed_observation(
@@ -236,7 +247,7 @@ impl ExactSvmSettlement {
             .transaction()
             .message
             .address_table_lookups()
-            .is_none_or(|lookups| lookups.is_empty())
+            .is_none_or(<[solana_message::v0::MessageAddressTableLookup]>::is_empty)
         {
             let static_keys = decoded.transaction().message.static_account_keys().to_vec();
             if inspect(&decoded, &static_keys, &terms).is_ok() {
@@ -380,12 +391,9 @@ impl Settlement for ExactSvmSettlement {
             };
             let status = self.provider.signature_status(&signature).await?;
             if let Some(status) = status {
-                return match self.status_observation(&signature, status) {
-                    Observation::Confirmed { .. } => {
-                        self.confirmed_observation(&signature, request).await
-                    }
-                    observation => Ok(observation),
-                };
+                return self
+                    .status_or_confirmed_observation(&signature, status, request)
+                    .await;
             }
             if let (Some(bound), Some(height)) = (bound, height)
                 && height > bound
