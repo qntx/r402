@@ -34,6 +34,8 @@ example inconsistent) or that this implementation judges differently:
 <!-- disputed:start -->
 | Vector | Upstream flag | Verdict chosen | Why |
 |---|---|---|---|
+| `GO-0011` | valid | reject (`invalid_payload`) | accepted carries only scheme+network; r402 wire decode requires complete PaymentRequirements |
+| `GO-0012` | valid | reject (`invalid_payload`) | no resource and incomplete accepts entries; r402 wire decode requires a complete PaymentRequired |
 | `GO-0014` | invalid | evm_outcome | reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch |
 | `GO-0015` | invalid | evm_outcome | reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch |
 | `GO-0017` | invalid | evm_outcome | TypeScript reference spelling; r402-evm emits the spec spelling invalid_exact_evm_payload_signature |
@@ -51,6 +53,7 @@ example inconsistent) or that this implementation judges differently:
 | `GO-0047` | invalid | evm_outcome | reference-only code; r402-evm uses the core unsupported_scheme rejection |
 | `GO-0048` | invalid | evm_outcome | reference-only code; r402-evm uses the core invalid_network rejection |
 | `PY-0006` | invalid | evm_outcome | reference-only code; r402-evm uses the spec spelling invalid_exact_evm_payload_authorization_value_mismatch |
+| `PY-0010` | valid | reject (`invalid_payload`) | no resource; r402 wire decode requires a complete PaymentRequired |
 | `PY-0016` | invalid | evm_outcome | reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code |
 | `PY-0017` | invalid | evm_outcome | reference-only simulation diagnostic; r402-evm detects the wrong EIP-712 domain through signature verification or the generic simulation-failure code |
 | `PY-0022` | invalid | evm_outcome | reference-only simulation diagnostic; r402-evm uses the core insufficient_funds rejection |
@@ -131,6 +134,7 @@ example inconsistent) or that this implementation judges differently:
 | `SPEC-SCHEME-EXACT-XRPL-004` | inconsistent | reject (`invalid_payload`) | dossier: contains elided placeholder values ("0x..."/"..."); structural vector only; accepted: amount '10.5' is not a decimal atomic-unit string |
 | `SPEC-SCHEME-UPTO-EVM-004` | valid | reject | the spec example violates the spec's own Permit2 wire format: permit2Authorization.nonce is a 0x-hex string while uint256 fields are decimal strings, and witness.facilitator `0xFacilitatorAddress1234567890123456789012` is not a hex address; the reference TypeScript validator rejects it for the same reasons |
 | `SPEC-SCHEME-UPTO-SVM-003` | inconsistent | reject (`invalid_payment_requirements`) | dossier: paymentRequirements: missing core-required field `maxTimeoutSeconds` (core v2 5.1.2); paymentPayload.accepted differs from paymentRequirements in \`'amount', 'asset', 'payTo'\` |
+| `SPEC-MCP-004` | valid | accept | spec example elides accepts inside content\`0\`.text; the two representations cannot be identical as printed |
 <!-- disputed:end -->
 
 ## License

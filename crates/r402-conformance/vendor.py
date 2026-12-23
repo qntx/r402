@@ -117,10 +117,16 @@ EXCLUDED_TYPES = {
     "Unparseable": "not JSON: a documentation block with elisions or comments, not a wire message",
     "SchemePayload": "scheme-specific fragment; replayed by the mechanism crate of its scheme (stage 1 and later)",
     "Other": "scheme-specific or extension-specific object outside the core types; replayed by its owning crate (stage 1 and later)",
-    "MCPEnvelope": "MCP transport envelope; replayed by r402-mcp (stage 3)",
     "A2AEnvelope": "A2A transport envelope; replayed by r402-a2a (stage 3)",
     "DiscoveryResponse": "discovery API (DISC-*), outside the stage-0 scope",
     "ExtensionPayload": "extension-specific payload; replayed by r402-extensions (stage 3)",
+}
+
+# MCP envelope fragments that carry no replayable wire value.
+MCP_EXCLUDED = {
+    "PY-0011": "runtime-generated placeholder `<dynamic: json.dumps ...>` in content[0].text; not a wire value",
+    "PY-0013": "upstream-inconsistent settlement-failure fragment: embeds x402/payment-response inside the PaymentRequired object, which neither the spec nor the TypeScript implementation produces, and the error string is a `<dynamic: ...>` placeholder",
+    "TS-0065": "same upstream-inconsistent settlement-failure fragment as PY-0013, with a `<dynamic: ...>` placeholder error string",
 }
 
 # Verdicts chosen against the dossier's flag, each with its reason.
@@ -389,6 +395,8 @@ def excluded_by_section(requirement, exclusion):
     return start <= excluded_end and excluded_start <= end
 
 
+# MCP-* deliberately stays out of scope in CP1; the scope flip lands in CP2
+# with the transport behavior tests.
 def scope_requirements(requirements):
     return [
         r
@@ -656,6 +664,76 @@ def looks_like_requirements(r):
             and isinstance(r.get("maxTimeoutSeconds"), int) and r["maxTimeoutSeconds"] >= 1)
 
 
+# MCP envelope verdicts keyed by vector id. kind is auto-detected from the
+# carried object; expect/differs are curated here because they encode r402's
+# strict-wire-decode divergences from the lenient upstream SDK struct types.
+#   (expect, code-or-None, differs-or-None, text_elided)
+MCP_VERDICTS = {
+    "SPEC-MCP-001": ("accept", None, None, False),
+    "SPEC-MCP-002": ("accept", None, None, False),
+    "SPEC-MCP-003": ("accept", None, None, False),
+    # content[0].text contains a literal `[...]` elision: the replay asserts
+    # the strict structuredContent decode but cannot assert identity.
+    "SPEC-MCP-004": ("accept", None,
+                     "spec example elides accepts inside content[0].text; the two representations cannot be identical as printed",
+                     True),
+    # Upstream SDK types are lenient structs; r402 wire decode requires a
+    # complete PaymentRequirements echo / PaymentRequired.
+    "GO-0011":      ("reject", "invalid_payload",
+                     "accepted carries only scheme+network; r402 wire decode requires complete PaymentRequirements",
+                     False),
+    "GO-0012":      ("reject", "invalid_payload",
+                     "no resource and incomplete accepts entries; r402 wire decode requires a complete PaymentRequired",
+                     False),
+    "GO-0013":      ("accept", None, None, False),
+    "PY-0009":      ("accept", None, None, False),
+    "PY-0010":      ("reject", "invalid_payload",
+                     "no resource; r402 wire decode requires a complete PaymentRequired",
+                     False),
+    "PY-0012":      ("accept", None, None, False),
+    "TS-0062":      ("accept", None, None, False),
+    # The dynamic validBefore sits inside the opaque scheme payload object;
+    # transport-level strict decode is unaffected by it.
+    "TS-0063":      ("accept", None, None, False),
+    "TS-0064":      ("accept", None, None, False),
+}
+
+
+def classify_mcp(v, entry):
+    """Verdict for one MCP envelope vector (r402-mcp, stage 3)."""
+    vid = v["id"]
+    if vid in MCP_EXCLUDED:
+        return {**entry, "kind": "excluded", "reason": MCP_EXCLUDED[vid]}
+    if vid not in MCP_VERDICTS:
+        # A re-pin bringing new MCP vectors stops here: classify deliberately.
+        return {**entry, "kind": "excluded",
+                "reason": "unclassified MCP envelope vector at this pin; add a curated verdict to MCP_VERDICTS"}
+    expect, code, differs, text_elided = MCP_VERDICTS[vid]
+    obj = v.get("json") or {}
+    result = obj.get("result", obj)          # spec vectors are full envelopes; sdk vectors are bare results
+    params = obj.get("params", obj)
+    meta = (params.get("_meta") or {}) if isinstance(params, dict) else {}
+    result_meta = (result.get("_meta") or {}) if isinstance(result, dict) else {}
+    structured = result.get("structuredContent") if isinstance(result, dict) else None
+    if isinstance(meta.get("x402/payment"), dict):
+        kind = "mcp_payment"
+    elif isinstance(structured, dict) and "accepts" in structured:
+        kind = "mcp_required"
+    elif isinstance(result_meta.get("x402/payment-response"), dict):
+        kind = "mcp_settlement"
+    else:
+        return {**entry, "kind": "excluded",
+                "reason": "MCP envelope fragment carries no payment payload, payment-required or settlement object to replay"}
+    out = {**entry, "kind": kind, "expect": expect, "upstream": v["valid"]}
+    if code:
+        out["code"] = code
+    if differs:
+        out["differs"] = differs
+    if text_elided:
+        out["text_elided"] = True
+    return out
+
+
 def classify(v, origin):
     core = classify_core(v, origin)
     return classify_svm(v, origin, core) if exact_svm(v) else core
@@ -678,6 +756,12 @@ def classify_core(v, origin):
                 "reason": "ERC-7710 exact-EVM example; ERC-7710 is not shipped in the reference facilitator (dossier Q20) and the payload contains elided placeholder values"}
     notes = v.get("notes")
     notes = "; ".join(notes) if isinstance(notes, list) else (notes or "")
+    if vid.startswith("SPEC-A2A-"):
+        # The dossier extraction types four of the six A2A spec examples as
+        # MCPEnvelope*; they are A2A messages regardless of that label.
+        return {**entry, "kind": "excluded", "reason": "A2A transport envelope; replayed by r402-a2a (stage 3)"}
+    if base.startswith("MCPEnvelope"):
+        return classify_mcp(v, entry)
     if base in EXCLUDED_TYPES:
         return {**entry, "kind": "excluded", "reason": EXCLUDED_TYPES[base]}
     if base == "HTTPHeader":

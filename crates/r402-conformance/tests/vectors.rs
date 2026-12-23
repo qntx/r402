@@ -30,6 +30,11 @@ use r402_core::wire::{
 };
 use r402_evm::error::{ExactEvmError, UptoEvmError};
 use r402_evm::wire::{AssetTransferMethod, ExactEvmPayload, UptoPermit2Payload};
+use r402_mcp::meta::{
+    PAYMENT_META_KEY, PAYMENT_RESPONSE_META_KEY, RequiredProbe, SettlementProbe, attach_payment,
+    attach_settlement, payment_required, presented_payment, settlement,
+};
+use r402_server::Presented;
 use r402_svm::error::SvmErrorCode;
 use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
 use r402_svm::networks::SOLANA_DEVNET;
@@ -39,6 +44,7 @@ use r402_svm::provider::{
 use r402_svm::wire::{ExactSvmExtra, ExactSvmPayload, KindExtra};
 use r402_testkit::runtime::ManualRuntime;
 use r402_testkit::time::ManualClock;
+use rmcp::model::{CallToolRequestParams, CallToolResult, ContentBlock, RequestMetaObject};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -68,6 +74,7 @@ struct Verdict {
     reason: Option<String>,
     disputed: Option<String>,
     differs: Option<String>,
+    text_elided: Option<bool>,
     svm: Option<String>,
     svm_code: Option<String>,
     upstream_code: Option<String>,
@@ -632,6 +639,161 @@ fn check_svm_reject(verdict: &Verdict, vector: &Value) {
     );
 }
 
+fn mcp_result(verdict: &Verdict, vector: &Value) -> CallToolResult {
+    let value = vector["json"]
+        .get("result")
+        .unwrap_or_else(|| &vector["json"]);
+    serde_json::from_value(value.clone()).unwrap_or_else(|e| {
+        panic!(
+            "{}: MCP result does not decode as CallToolResult: {e}",
+            verdict.id
+        )
+    })
+}
+
+fn mcp_meta(verdict: &Verdict, vector: &Value) -> RequestMetaObject {
+    let params = vector["json"]
+        .get("params")
+        .unwrap_or_else(|| &vector["json"]);
+    let meta = params
+        .get("_meta")
+        .unwrap_or_else(|| panic!("{}: MCP vector has no params _meta", verdict.id));
+    serde_json::from_value(meta.clone())
+        .unwrap_or_else(|e| panic!("{}: MCP meta does not decode: {e}", verdict.id))
+}
+
+fn first_mcp_text(result: &CallToolResult) -> Option<&str> {
+    match result.content.first() {
+        Some(ContentBlock::Text(text)) => Some(text.text.as_str()),
+        _ => None,
+    }
+}
+
+fn replay_mcp_payment(verdict: &Verdict, vector: &Value) {
+    let meta = mcp_meta(verdict, vector);
+    let carried = meta
+        .get(PAYMENT_META_KEY)
+        .unwrap_or_else(|| panic!("{}: missing payment meta", verdict.id));
+    match (verdict.expect.as_deref().unwrap(), presented_payment(&meta)) {
+        ("accept", Presented::Payload(payload)) => {
+            roundtrip(&payload);
+            assert_eq!(
+                serde_json::to_value(&payload).unwrap(),
+                *carried,
+                "{}: payment payload canonical value",
+                verdict.id
+            );
+            let mut params = CallToolRequestParams::new("replay");
+            attach_payment(&mut params, &payload).unwrap();
+            assert_eq!(
+                params.meta.as_ref().unwrap().get(PAYMENT_META_KEY),
+                Some(carried),
+                "{}: payment re-attach",
+                verdict.id
+            );
+        }
+        ("accept", other) => panic!("{}: expected payment payload, got {other:?}", verdict.id),
+        ("reject", Presented::Malformed(code)) => assert_eq!(
+            code.as_str(),
+            verdict.code.as_deref().unwrap(),
+            "{}: wrong payment rejection",
+            verdict.id
+        ),
+        ("reject", other) => panic!("{}: expected malformed payment, got {other:?}", verdict.id),
+        (other, _) => panic!("{}: bad MCP payment expectation {other}", verdict.id),
+    }
+}
+
+fn replay_mcp_required(verdict: &Verdict, vector: &Value) {
+    let result = mcp_result(verdict, vector);
+    let structured = result
+        .structured_content
+        .as_ref()
+        .unwrap_or_else(|| panic!("{}: missing structuredContent", verdict.id));
+    match (
+        verdict.expect.as_deref().unwrap(),
+        payment_required(&result),
+    ) {
+        ("accept", RequiredProbe::Required(required)) => {
+            roundtrip(&required);
+            assert_eq!(
+                serde_json::to_value(&required).unwrap(),
+                *structured,
+                "{}: payment-required canonical value",
+                verdict.id
+            );
+            let text = first_mcp_text(&result);
+            if verdict.text_elided == Some(true) {
+                assert!(
+                    text.is_some_and(|text| text.contains("[...]")),
+                    "{}: elided text marker",
+                    verdict.id
+                );
+            } else if let Some(text) = text {
+                assert_eq!(
+                    serde_json::from_str::<Value>(text).unwrap(),
+                    *structured,
+                    "{}: structured/text identity",
+                    verdict.id
+                );
+            }
+        }
+        ("accept", other) => panic!(
+            "{}: expected payment-required offer, got {other:?}",
+            verdict.id
+        ),
+        ("reject", RequiredProbe::Malformed(error)) => assert_eq!(
+            error.code().as_str(),
+            verdict.code.as_deref().unwrap(),
+            "{}: wrong payment-required rejection",
+            verdict.id
+        ),
+        ("reject", other) => panic!("{}: expected malformed offer, got {other:?}", verdict.id),
+        (other, _) => panic!("{}: bad MCP required expectation {other}", verdict.id),
+    }
+}
+
+fn replay_mcp_settlement(verdict: &Verdict, vector: &Value) {
+    let result = mcp_result(verdict, vector);
+    let carried = result
+        .meta
+        .as_ref()
+        .and_then(|meta| meta.get(PAYMENT_RESPONSE_META_KEY))
+        .unwrap_or_else(|| panic!("{}: missing settlement meta", verdict.id));
+    match (verdict.expect.as_deref().unwrap(), settlement(&result)) {
+        ("accept", SettlementProbe::Receipt(receipt)) => {
+            roundtrip(&receipt);
+            assert_eq!(
+                serde_json::to_value(&receipt).unwrap(),
+                *carried,
+                "{}: settlement canonical value",
+                verdict.id
+            );
+            let mut attached = result.clone();
+            attached.meta = None;
+            attach_settlement(&mut attached, &receipt).unwrap();
+            assert_eq!(
+                attached
+                    .meta
+                    .as_ref()
+                    .and_then(|meta| meta.get(PAYMENT_RESPONSE_META_KEY)),
+                Some(carried),
+                "{}: settlement re-attach",
+                verdict.id
+            );
+        }
+        ("accept", other) => panic!("{}: expected settlement receipt, got {other:?}", verdict.id),
+        ("reject", SettlementProbe::Malformed(error)) => assert_eq!(
+            error.code().as_str(),
+            verdict.code.as_deref().unwrap(),
+            "{}: wrong settlement rejection",
+            verdict.id
+        ),
+        ("reject", other) => panic!("{}: expected malformed receipt, got {other:?}", verdict.id),
+        (other, _) => panic!("{}: bad MCP settlement expectation {other}", verdict.id),
+    }
+}
+
 fn replay(verdict: &Verdict, vector: &Value) {
     match verdict.kind.as_str() {
         "excluded" => assert!(
@@ -671,6 +833,9 @@ fn replay(verdict: &Verdict, vector: &Value) {
             check_outcome(verdict, &vector["json"]);
             assert_svm_wire_code(verdict);
         }
+        "mcp_payment" => replay_mcp_payment(verdict, vector),
+        "mcp_required" => replay_mcp_required(verdict, vector),
+        "mcp_settlement" => replay_mcp_settlement(verdict, vector),
         "evm_payload" => replay_exact_evm_payload(verdict, vector),
         "upto_payload" => replay_upto_permit2_payload(verdict, vector),
         "evm_outcome" => replay_exact_evm_outcome(verdict, vector),

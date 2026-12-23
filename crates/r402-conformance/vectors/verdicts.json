@@ -101,20 +101,27 @@
  {
   "id": "GO-0011",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "kind": "mcp_payment",
+  "expect": "reject",
+  "upstream": true,
+  "code": "invalid_payload",
+  "differs": "accepted carries only scheme+network; r402 wire decode requires complete PaymentRequirements"
  },
  {
   "id": "GO-0012",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "kind": "mcp_required",
+  "expect": "reject",
+  "upstream": true,
+  "code": "invalid_payload",
+  "differs": "no resource and incomplete accepts entries; r402 wire decode requires a complete PaymentRequired"
  },
  {
   "id": "GO-0013",
   "file": "sdk-tests-go.json",
-  "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "kind": "mcp_settlement",
+  "expect": "accept",
+  "upstream": true
  },
  {
   "id": "GO-0014",
@@ -639,32 +646,37 @@
  {
   "id": "PY-0009",
   "file": "sdk-tests-py.json",
-  "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "kind": "mcp_payment",
+  "expect": "accept",
+  "upstream": true
  },
  {
   "id": "PY-0010",
   "file": "sdk-tests-py.json",
-  "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "kind": "mcp_required",
+  "expect": "reject",
+  "upstream": true,
+  "code": "invalid_payload",
+  "differs": "no resource; r402 wire decode requires a complete PaymentRequired"
  },
  {
   "id": "PY-0011",
   "file": "sdk-tests-py.json",
   "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "reason": "runtime-generated placeholder `<dynamic: json.dumps ...>` in content[0].text; not a wire value"
  },
  {
   "id": "PY-0012",
   "file": "sdk-tests-py.json",
-  "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "kind": "mcp_settlement",
+  "expect": "accept",
+  "upstream": true
  },
  {
   "id": "PY-0013",
   "file": "sdk-tests-py.json",
   "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "reason": "upstream-inconsistent settlement-failure fragment: embeds x402/payment-response inside the PaymentRequired object, which neither the spec nor the TypeScript implementation produces, and the error string is a `<dynamic: ...>` placeholder"
  },
  {
   "id": "PY-0014",
@@ -1723,26 +1735,29 @@
  {
   "id": "TS-0062",
   "file": "sdk-tests-ts.json",
-  "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "kind": "mcp_required",
+  "expect": "accept",
+  "upstream": true
  },
  {
   "id": "TS-0063",
   "file": "sdk-tests-ts.json",
-  "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "kind": "mcp_payment",
+  "expect": "accept",
+  "upstream": true
  },
  {
   "id": "TS-0064",
   "file": "sdk-tests-ts.json",
-  "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "kind": "mcp_settlement",
+  "expect": "accept",
+  "upstream": true
  },
  {
   "id": "TS-0065",
   "file": "sdk-tests-ts.json",
   "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "reason": "same upstream-inconsistent settlement-failure fragment as PY-0013, with a `<dynamic: ...>` placeholder error string"
  },
  {
   "id": "TS-0066",
@@ -4179,25 +4194,25 @@
   "id": "SPEC-A2A-001",
   "file": "spec-examples.json",
   "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "reason": "A2A transport envelope; replayed by r402-a2a (stage 3)"
  },
  {
   "id": "SPEC-A2A-002",
   "file": "spec-examples.json",
   "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "reason": "A2A transport envelope; replayed by r402-a2a (stage 3)"
  },
  {
   "id": "SPEC-A2A-003",
   "file": "spec-examples.json",
   "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "reason": "A2A transport envelope; replayed by r402-a2a (stage 3)"
  },
  {
   "id": "SPEC-A2A-004",
   "file": "spec-examples.json",
   "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "reason": "A2A transport envelope; replayed by r402-a2a (stage 3)"
  },
  {
   "id": "SPEC-A2A-005",
@@ -4209,7 +4224,7 @@
   "id": "SPEC-A2A-006",
   "file": "spec-examples.json",
   "kind": "excluded",
-  "reason": "extension-specific payload; replayed by r402-extensions (stage 3)"
+  "reason": "A2A transport envelope; replayed by r402-a2a (stage 3)"
  },
  {
   "id": "SPEC-HTTP-001",
@@ -4282,25 +4297,31 @@
  {
   "id": "SPEC-MCP-001",
   "file": "spec-examples.json",
-  "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "kind": "mcp_required",
+  "expect": "accept",
+  "upstream": true
  },
  {
   "id": "SPEC-MCP-002",
   "file": "spec-examples.json",
-  "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "kind": "mcp_payment",
+  "expect": "accept",
+  "upstream": true
  },
  {
   "id": "SPEC-MCP-003",
   "file": "spec-examples.json",
-  "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "kind": "mcp_settlement",
+  "expect": "accept",
+  "upstream": true
  },
  {
   "id": "SPEC-MCP-004",
   "file": "spec-examples.json",
-  "kind": "excluded",
-  "reason": "MCP transport envelope; replayed by r402-mcp (stage 3)"
+  "kind": "mcp_required",
+  "expect": "accept",
+  "upstream": true,
+  "differs": "spec example elides accepts inside content[0].text; the two representations cannot be identical as printed",
+  "text_elided": true
  }
 ]

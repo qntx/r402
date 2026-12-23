@@ -26,6 +26,8 @@ r402-transport             = { workspace = true, features = ["reqwest"] }
 r402-client.workspace      = true
 r402-facilitator           = { workspace = true, features = ["axum"] }
 r402-http                  = { workspace = true, features = ["server", "client", "tokio"] }
+r402-mcp                   = { workspace = true, features = ["server"] }
+rmcp.workspace             = true
 r402-server.workspace      = true
 r402-svm                   = { workspace = true, features = ["facilitator", "client", "server", "rpc", "keypair"] }
 solana-address.workspace   = true
