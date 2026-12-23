@@ -416,11 +416,7 @@ pub fn inspect(
     let mut tuple_indexes = tuple_positions(&no_guards, &terms.preflight, true);
     tuple_indexes.extend(tuple_positions(&no_guards, &terms.postflight, false));
     for ix in &resolved {
-        let protocol_program = ix.program == &COMPUTE_BUDGET_PROGRAM
-            || ix.program == &MEMO_PROGRAM
-            || ix.program == &LIGHTHOUSE_PROGRAM
-            || is_token_program(ix.program);
-        if ix.program == &ATA_PROGRAM || tuple_indexes.contains(&ix.original) || !protocol_program {
+        if ix.program == &ATA_PROGRAM || tuple_indexes.contains(&ix.original) {
             continue;
         }
         if ix.program == &terms.fee_payer
