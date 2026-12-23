@@ -111,6 +111,10 @@ trait method signer::Signer::sign_message — Signs the exact raw message bytes.
 struct signer::SignerError — A signing failure that never carries key material.
 method signer::SignerError::message — The diagnostic text.
 method signer::SignerError::new — Creates an error from safe diagnostic text.
+module smart_wallet — Simulation-based smart-wallet verification.
+struct smart_wallet::ObservedTransfer — A `TransferChecked` observed at the top level or in the CPI trace.
+struct smart_wallet::SmartWalletInspection — The facts learned by successful simulation-based verification.
+function smart_wallet::match_transfers — Matches observed transfers to payment legs.
 module sponsor — Per-payer sponsorship allowances for associated-token-account creation.
 trait sponsor::SponsorBudget — A per-payer allowance of sponsored associated-token-account creations.
 trait method sponsor::SponsorBudget::charge — Charges `accounts` sponsored creations to `payer` on `network` if the
@@ -133,6 +137,7 @@ constant verify::DEFAULT_SMART_WALLET_MAX_COMPUTE_UNITS — The default Path 2 c
 constant verify::DEFAULT_SMART_WALLET_MAX_PRIORITY_FEE_MICRO_LAMPORTS — The default Path 2 priority-fee ceiling in micro-lamports per compute unit.
 struct verify::Policy — Static sponsor policy applied by verification and settlement.
 struct verify::SmartWalletPolicy — Simulation-based smart-wallet verification policy.
+enum verify::VerificationEvidence — Verification evidence produced by the path that accepted the transaction.
 struct verify::Verifier — Read-only verifier. It has no signing or sending object by construction.
 method verify::Verifier::check — Verifies one payment without signing, sending or writing state.
 method verify::Verifier::new — Creates a verifier.
