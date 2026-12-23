@@ -263,23 +263,30 @@ transactions, sanitize before use, memo taken from the server's requirements, fe
 sign, bounded confirmation). Order of later mechanisms: gas-sponsoring extensions (atomic only), then other families
 in order of upstream reference availability, then `batch-settlement` and `auth-capture` written from their specs.
 
-SVM `exact` Path 2 is implemented alongside Path 1. Path 2 admission is simulation-based smart-wallet
-verification under the configured allowlist and compute/priority-fee caps; version-0 address lookup tables are resolved
-into runtime key order before inspection, normalized CPI evidence is isolated against the sponsor, and one matcher
-requires exactly one distinct transfer for every payment leg. Post-settlement reconciliation is stateless: no ledger
-schema or verification context is persisted. `observe` re-derives the payment path from the request — static inspection
-first for a no-lookup transaction, then confirmed-transaction evidence when lookups are present or static inspection
-fails — and post-verifies a Path 2 candidate whether or not Path 2 is currently enabled for new admissions. Contradictory
-present evidence fails with `post_settlement_transfer_not_confirmed`; unavailable evidence is `NotYet`, never failure, and
-the confirmed transaction's own token-balance rows are the fallback when inner-instruction evidence is unavailable. The
-trust argument for statelessness is that success for a confirmed payment goes only to its claimant (keyless: to the one
-call whose ledger `complete` stored it), and every other caller receives `duplicate_settlement`. A retry that presents
-altered requirements for the same transaction can therefore change only the outcome the same claimant sees for itself;
-it cannot obtain success for another caller's payment and cannot move funds. The residual is that a party holding the
-signed payload can race a keyless reconciliation with mismatching requirements so the stored outcome is a failure; this
-is the same exposure as upstream and is closed by claimant keys. r402's own resource-server settle path always sends one
-(`r402-http` `remote.rs` and `in_process.rs` settle take a non-optional `&ClaimantKey`); third-party callers should do
-the same. Path 2 RPC endpoints must serve `getTransaction` with transaction history.
+SVM `exact` checks local signatures, version, size and durable-nonce exclusion before resolving lookup tables.
+Path 2 verifies allowlisted wallet programs, compute and price limits, sponsor isolation and payment legs using simulation.
+For Agave 4.4.2 a missing limit costs at most 3,000 CU per Compute Budget instruction and 200,000 per other
+instruction, capped at 1,400,000. Price and unit ceilings independently bound the priority fee, rounded up to a
+lamport. Consumption in both simulations must also fit the admitted units.
+
+The first successful prepare binds both sets of terms and the canonical buyer transaction to the single message key.
+The broadcast stores their digest, the original tuple-filtered static layout or wallet path, commitment, ordered key digest
+and managed key positions. Schema 3 persists these facts atomically. Retry checks precede observation and success
+replay. Changed terms return `duplicate_settlement` with the original transaction. A matching foreign claimant can
+finish reconciliation. Only the original claimant or the one keyless call storing the result can receive success.
+
+Static payments without lookups need only signature status. Static ALT and Path 2 require trusted same-chain RPC
+history with the matching signature, verified message, slot, ordered keys and successful metadata. Missing history
+leaves the payment pending. Present inner instructions, even an empty list, take priority over balance deltas.
+Balance evidence alone cannot establish transfer count, authority or every unrelated outflow.
+An unknown wrapper carrying the sponsor yields UnknownInstruction with Path 2 disabled and fails sponsor isolation
+when allowed on Path 2. An unavailable address lookup table yields `smart_wallet_alt_resolution_not_available`.
+
+The payment timeout and request deadline set the earliest expiry. Wall time, absent history and an expired
+blockhash cannot prove non-execution. Recorded SVM payments stay pinned across cleanup and restart unless a
+finalized execution failure is recorded and the deadline has passed. Plan ledger capacity accordingly. A full
+ledger rejects new reservations. Opening an older schema fails. Operators must reconcile outstanding payments
+before retiring an old store.
 
 Of the two gas-sponsoring extensions, `eip2612GasSponsoring` ships for exact and upto Permit2: the EIP-2612
 approval and the settlement land atomically inside a single facilitator-sent `settleWithPermit` proxy transaction,

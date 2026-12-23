@@ -223,6 +223,7 @@ async fn mint_mismatch_when_decimals_differ() {
 async fn simulation_failure(error: ChainError) -> Rejection {
     let fixture = make_fixture();
     fixture.provider.set_unsigned_simulation(Simulation {
+        units_consumed: 1,
         error: Some(error),
         inner_instructions: None,
     });
@@ -251,6 +252,7 @@ async fn transfer_custom_error_one_is_core_insufficient_funds() {
 async fn recipient_ata_missing_is_diagnosed_after_simulation_failure() {
     let fixture = make_fixture();
     fixture.provider.set_unsigned_simulation(Simulation {
+        units_consumed: 1,
         error: Some(ChainError::Other),
         inner_instructions: None,
     });
@@ -266,6 +268,7 @@ async fn recipient_ata_missing_is_diagnosed_after_simulation_failure() {
 async fn recipient_ata_wrong_program_owner_is_diagnosed_after_simulation_failure() {
     let fixture = make_fixture();
     fixture.provider.set_unsigned_simulation(Simulation {
+        units_consumed: 1,
         error: Some(ChainError::Other),
         inner_instructions: None,
     });
@@ -562,7 +565,10 @@ async fn missing_malformed_wrong_owner_and_out_of_range_alts_fail_closed() {
             .await
             .unwrap()
             .unwrap_err();
-        assert!(rejection.is(&SvmErrorCode::SmartWalletAltResolutionFailed));
+        assert_eq!(
+            rejection.code(),
+            "smart_wallet_alt_resolution_not_available"
+        );
     }
 }
 
@@ -574,4 +580,28 @@ async fn alt_lookup_transport_failure_is_a_fault_not_open_verification() {
     fixture.provider.fail_account(table);
     let request = request_with_transaction(&fixture, lookup_transaction(&fixture.ctx, table));
     assert!(verifier(&fixture).check(&request).await.is_err());
+}
+
+#[tokio::test]
+async fn invalid_buyer_signature_precedes_an_unavailable_lookup_table() {
+    use base64::Engine as _;
+    let fixture = make_fixture();
+    let table = unique(44);
+    fixture.provider.fail_account(table);
+    let mut tx = r402_svm::transaction::decode(&lookup_transaction(&fixture.ctx, table))
+        .unwrap()
+        .transaction()
+        .clone();
+    *tx.signatures.last_mut().unwrap() = solana_signature::Signature::default();
+    let request = request_with_transaction(
+        &fixture,
+        base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&tx).unwrap()),
+    );
+    let error = verifier(&fixture)
+        .check(&request)
+        .await
+        .unwrap()
+        .unwrap_err();
+    assert!(error.is(&SvmErrorCode::SignatureInvalid));
+    assert_eq!(fixture.provider.calls(), Vec::<String>::new());
 }

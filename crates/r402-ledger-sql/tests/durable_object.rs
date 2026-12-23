@@ -714,6 +714,7 @@ fn native_and_durable_object_files_store_identical_rows() {
         Ledger::open(DoConnection::open(&dir.path().join("object.db")), 8, clock).unwrap();
     let key = SettlementKey::new("eip155:8453/key/same");
     let broadcast = Broadcast {
+        context: None,
         tx: TxRef::new("0xtx").unwrap(),
         payer: Some("0xpayer".to_owned()),
     };
@@ -733,7 +734,7 @@ fn native_and_durable_object_files_store_identical_rows() {
         let conn = rusqlite::Connection::open(path).unwrap();
         let settlements: Vec<String> = conn
             .prepare(
-                "SELECT quote(key), quote(holder), quote(reconcile), quote(claimant), quote(state), quote(tx), quote(payer), quote(outcome), quote(expires), quote(since), typeof(expires), typeof(since) FROM settlements ORDER BY key",
+                "SELECT quote(key), quote(holder), quote(reconcile), quote(claimant), quote(state), quote(tx), quote(payer), quote(context), quote(outcome), quote(expires), quote(since), typeof(expires), typeof(since) FROM settlements ORDER BY key",
             )
             .unwrap()
             .query_map([], |row| {

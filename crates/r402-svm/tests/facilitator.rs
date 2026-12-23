@@ -326,6 +326,7 @@ fn no_fee_payers_is_a_config_error() {
 async fn end_to_end_client_server_verify_and_settle_succeeds() {
     let (end, mechanism) = make_facilitator(FacilitatorConfig::default());
     end.provider.set_default_status(Some(SignatureStatus {
+        slot: 7,
         commitment: Commitment::Confirmed,
         error: None,
     }));

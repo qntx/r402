@@ -53,9 +53,7 @@ svm_error_codes! {
     true PreflightPostflightFeePayerNotIsolated = "invalid_exact_svm_preflight_postflight_fee_payer_not_isolated",
     true PreflightPostflightTransferNotAllowed = "invalid_exact_svm_preflight_postflight_transfer_not_allowed",
     true SplitsInvalid = "invalid_exact_svm_splits_invalid",
-    true SmartWalletAltResolutionNotAvailable = "invalid_exact_svm_smart_wallet_alt_resolution_not_available",
-    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:130.
-    false SmartWalletAltResolutionFailed = "invalid_exact_svm_smart_wallet_alt_resolution_failed",
+    true SmartWalletAltResolutionNotAvailable = "smart_wallet_alt_resolution_not_available",
     // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:113.
     false SmartWalletFeePayerNotIsolated = "invalid_exact_svm_smart_wallet_fee_payer_not_isolated",
     // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:115.
@@ -152,6 +150,6 @@ mod tests {
             assert_eq!(SvmErrorCode::from_str(code.as_str()), Ok(*code));
             assert!(seen.insert(code.as_str()));
         }
-        assert_eq!(SvmErrorCode::ALL.len(), 52);
+        assert_eq!(SvmErrorCode::ALL.len(), 51);
     }
 }

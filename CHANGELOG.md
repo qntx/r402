@@ -54,9 +54,18 @@ The format is based on [Keep a Changelog]; this project follows
 - **Breaking:** `Settlement::prepare` returns `Prepare`, so mechanism
   implementations distinguish a signed transaction from a validated
   zero-charge settlement (`Prepare::NoCharge`).
-- **Breaking:** `Settlement::observe` takes the payment request so mechanisms
-  can re-derive the accepted verification path and validate confirmed
-  settlement evidence without persisted verification context.
+- **Breaking:** `Settlement::observe` takes the recorded `Broadcast` and bound
+  request. `Broadcast.context` carries first-admission facts. SQL ledger
+  schema 3 rejects older files. SVM broadcasts stay reserved through
+  expiry unless a finalized chain failure proves they cannot succeed.
+- **Breaking:** SVM `Checked.inspection` becomes `evidence` with resolved
+  `account_keys`. Inspection results expose compute units. `Simulation`
+  loses `Copy` and requires `units_consumed` and `inner_instructions`.
+  Update `KindExtra` literals with the wallet capability. Providers must
+  report status slots, support rent quotes and supply verified history
+  at the original commitment for static ALT and smart-wallet payments.
+  SVM-083 returns `smart_wallet_alt_resolution_not_available`. Unknown
+  wrappers containing the sponsor return UnknownInstruction when disabled.
 - **Breaking:** `Authorized::settle` takes an optional settle amount for
   upto mechanisms instead of settling with no argument.
 - **Breaking:** add the required synchronous `ClientMechanism::supports`

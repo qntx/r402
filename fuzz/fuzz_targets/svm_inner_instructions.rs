@@ -58,7 +58,9 @@ fuzz_target!(|data: &[u8]| {
     let inner_instructions =
         json!([{"index": data.first().copied().unwrap_or(0), "instructions": [instruction]}]);
     rpc_common::drive_svm_rpc(
-        rpc_body(json!({"value":{"err":null,"innerInstructions":inner_instructions}})),
+        rpc_body(
+            json!({"value":{"err":null,"unitsConsumed":1,"innerInstructions":inner_instructions}}),
+        ),
         false,
     );
 });

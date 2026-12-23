@@ -50,6 +50,7 @@ fn acquired(token: u64) -> Event {
 
 fn broadcast() -> Broadcast {
     Broadcast {
+        context: None,
         tx: TxRef::new("tx").unwrap(),
         payer: None,
     }

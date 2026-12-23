@@ -165,6 +165,7 @@ impl Provider for StaticProvider {
     fn confirmed_transaction<'a>(
         &'a self,
         _signature: &'a Signature,
+        _commitment: Commitment,
     ) -> BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>> {
         Box::pin(async { Err(Fault::bare(FaultKind::Network)) })
     }
@@ -176,6 +177,9 @@ impl Provider for StaticProvider {
         Box::pin(async { Err(Fault::bare(FaultKind::Network)) })
     }
 
+    fn minimum_balance(&self, _space: u64) -> BoxFuture<'_, Result<u64, Fault>> {
+        Box::pin(async { Err(Fault::bare(FaultKind::Network)) })
+    }
     fn genesis_hash(&self) -> BoxFuture<'_, Result<Hash, Fault>> {
         Box::pin(async { Err(Fault::bare(FaultKind::Network)) })
     }

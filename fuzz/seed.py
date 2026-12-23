@@ -270,6 +270,7 @@ def main():
         "reserved": (0, 1, t0, 0, ["golden/reserved", "A"], 1),
         "pending": (2, 3, t0, 1, ["golden/pending", "0xpending", "0xpayer"], 6),
         "confirmed": (4, 5, t0, 2, ["golden/confirmed", "request-1", "0xconfirmed", "0xpayer", confirmed], 15),
+        "finalized": (8, 9, t0, 3, ["golden/finalized", "tx", failed, json.dumps({"binding": [0]*32, "evidence": [1]}, separators=(",", ":"))], 26),
         "failed": (6, 7, t0, 2, ["golden/failed", "0xfailed", failed], 10),
     }
     for seed_id, (holder, reconcile, expires, state, texts, present) in ledger_rows.items():

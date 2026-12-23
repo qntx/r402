@@ -29,7 +29,27 @@ use solana_keypair::{Keypair, Signer as _};
 use solana_signature::Signature;
 use solana_transaction::{AccountMeta, Instruction};
 
-pub(crate) const RPC_URL: &str = "http://127.0.0.1:18500";
+static BASE: std::sync::LazyLock<u16> = std::sync::LazyLock::new(|| {
+    for _ in 0..64 {
+        let socket = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let base = socket.local_addr().unwrap().port();
+        if base <= u16::MAX - 30
+            && (base + 1..=base + 30).all(|port| {
+                std::net::TcpListener::bind(("127.0.0.1", port)).is_ok()
+                    && std::net::UdpSocket::bind(("127.0.0.1", port)).is_ok()
+            })
+        {
+            return base;
+        }
+    }
+    panic!("no free validator port range");
+});
+
+pub(crate) fn rpc_url() -> &'static str {
+    static URL: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| format!("http://127.0.0.1:{}", *BASE));
+    &URL
+}
 
 /// The validator's network: `solana:` plus the first 32 characters of its
 /// genesis hash, the CAIP-2 reference the client gate checks.
@@ -264,13 +284,13 @@ impl Validator {
             .arg("--bind-address")
             .arg("127.0.0.1")
             .arg("--rpc-port")
-            .arg("18500")
+            .arg(BASE.to_string())
             .arg("--faucet-port")
-            .arg("18502")
+            .arg((*BASE + 2).to_string())
             .arg("--gossip-port")
-            .arg("18503")
+            .arg((*BASE + 3).to_string())
             .arg("--dynamic-port-range")
-            .arg("18504-18530")
+            .arg(format!("{}-{}", *BASE + 4, *BASE + 30))
             .arg("--ticks-per-slot")
             .arg("32")
             .stdin(Stdio::null())

@@ -9,7 +9,7 @@ use crate::provider::Provider;
 use crate::transaction::DecodedTransaction;
 
 fn resolution_failed() -> Rejection {
-    SvmErrorCode::SmartWalletAltResolutionFailed.rejection()
+    SvmErrorCode::SmartWalletAltResolutionNotAvailable.rejection()
 }
 
 /// Resolves the runtime account-key order of a transaction.
@@ -19,7 +19,7 @@ fn resolution_failed() -> Rejection {
 ///
 /// # Errors
 /// The outer error is a chain/provider fault. The inner rejection is the
-/// payment-visible `smart_wallet_alt_resolution_failed` result.
+/// payment-visible `smart_wallet_alt_resolution_not_available` result.
 pub(crate) async fn resolve_account_keys(
     decoded: &DecodedTransaction,
     provider: &dyn Provider,
@@ -123,10 +123,14 @@ mod tests {
         fn confirmed_transaction<'a>(
             &'a self,
             _signature: &'a Signature,
+            _commitment: Commitment,
         ) -> BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>> {
             Box::pin(async { Err(Fault::bare(FaultKind::Network)) })
         }
 
+        fn minimum_balance(&self, _space: u64) -> BoxFuture<'_, Result<u64, Fault>> {
+            Box::pin(async { Err(Fault::bare(FaultKind::Network)) })
+        }
         fn genesis_hash(&self) -> BoxFuture<'_, Result<Hash, Fault>> {
             Box::pin(async { Err(Fault::bare(FaultKind::Network)) })
         }
@@ -265,7 +269,7 @@ mod tests {
                 .await
                 .unwrap()
                 .unwrap_err();
-            assert!(rejection.is(&SvmErrorCode::SmartWalletAltResolutionFailed));
+            assert!(rejection.is(&SvmErrorCode::SmartWalletAltResolutionNotAvailable));
         }
     }
 }

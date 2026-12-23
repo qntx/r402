@@ -7,7 +7,9 @@ use solana_hash::Hash;
 use solana_signature::Signature;
 
 /// Commitment level of a chain answer.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub enum Commitment {
     /// Processed by the node.
     Processed,
@@ -60,6 +62,8 @@ pub enum ChainError {
 /// The semantic fields of a parsed SPL `TransferChecked` instruction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParsedTransferChecked {
+    /// Source token account.
+    pub source: Address,
     /// Raw base-unit amount.
     pub amount: u64,
     /// Token mint.
@@ -82,9 +86,16 @@ pub enum InnerInstruction {
         /// Raw instruction data.
         data: Vec<u8>,
     },
-    /// jsonParsed form. `accounts` is the deduplicated set of direct
-    /// address-valued fields in `parsed.info`, or the address list of a
-    /// partially decoded entry, used for fee-payer isolation.
+    /// Partially decoded or normalized instruction with ordered accounts.
+    Resolved {
+        /// Invoked program.
+        program_id: Address,
+        /// Positional account references, including repetitions.
+        accounts: Vec<Address>,
+        /// Instruction bytes.
+        data: Vec<u8>,
+    },
+    /// jsonParsed form. Accounts retain addresses used for isolation.
     Parsed {
         /// Program id parsed from the RPC `programId` field, when present.
         program_id: Option<Address>,
@@ -107,6 +118,8 @@ pub struct InnerInstructionGroup {
 /// A transaction simulation result.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Simulation {
+    /// Units actually consumed during simulation.
+    pub units_consumed: u64,
     /// The typed failure, when simulation failed.
     pub error: Option<ChainError>,
     /// `Some` means the endpoint supplied CPI evidence (possibly empty);
@@ -132,6 +145,12 @@ pub struct ConfirmedTokenBalance {
 /// Normalized evidence extracted from one confirmed transaction.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConfirmedTransactionEvidence {
+    /// Slot of the successful transaction.
+    pub slot: u64,
+    /// Hash of the verified transaction message.
+    pub message_hash: Hash,
+    /// Native balances before execution, in account-key order.
+    pub pre_balances: Option<Vec<u64>>,
     /// Runtime key order: static keys, then loaded writable, then readonly.
     pub account_keys: Vec<Address>,
     /// Confirmed inner instructions, or `None` when unavailable.
@@ -145,6 +164,8 @@ pub struct ConfirmedTransactionEvidence {
 /// The observed status of a transaction signature.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SignatureStatus {
+    /// Slot that recorded the signature.
+    pub slot: u64,
     /// Commitment currently reached.
     pub commitment: Commitment,
     /// The typed execution failure, when present.
@@ -198,7 +219,11 @@ pub trait Provider: Send + Sync {
     fn confirmed_transaction<'a>(
         &'a self,
         signature: &'a Signature,
+        commitment: Commitment,
     ) -> BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>>;
+
+    /// Minimum balance for a rent-exempt account of the given size.
+    fn minimum_balance(&self, space: u64) -> BoxFuture<'_, Result<u64, Fault>>;
 
     /// The genesis hash of the chain the endpoint serves.
     fn genesis_hash(&self) -> BoxFuture<'_, Result<Hash, Fault>>;

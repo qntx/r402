@@ -15,7 +15,7 @@ use r402_svm::rpc::{RpcClient, RpcConfig};
 use r402_testkit::runtime::ManualRuntime;
 use r402_testkit::time::ManualClock;
 use r402_transport::{Endpoint, HttpTransport, Request, Response, TransportError};
-use solana_signature::Signature;
+use solana_keypair::{Keypair, Signer as _};
 
 struct ZeroEntropy;
 
@@ -85,8 +85,11 @@ fn drive_rpc(body: Vec<u8>, confirmed_transaction: bool) {
             return;
         };
         if confirmed_transaction {
-            let signature = Signature::from([7; 64]);
-            let _ = client.confirmed_transaction(&signature).await;
+            let signature =
+                Keypair::new_from_array([7; 32]).sign_message(&fixture_message().serialize());
+            let _ = client
+                .confirmed_transaction(&signature, r402_svm::provider::Commitment::Confirmed)
+                .await;
         } else {
             let _ = client.simulate(b"transaction", false, true).await;
         }
@@ -97,4 +100,13 @@ fn drive_rpc(body: Vec<u8>, confirmed_transaction: bool) {
 /// the response returned after the chain-identity gate.
 pub fn drive_svm_rpc(body: Vec<u8>, confirmed_transaction: bool) {
     drive_rpc(body, confirmed_transaction);
+}
+
+pub fn fixture_message() -> solana_message::VersionedMessage {
+    let mut message = solana_message::Message::default();
+    message.header.num_required_signatures = 1;
+    message
+        .account_keys
+        .push(Keypair::new_from_array([7; 32]).pubkey());
+    solana_message::VersionedMessage::Legacy(message)
 }

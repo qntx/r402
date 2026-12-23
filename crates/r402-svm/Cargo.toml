@@ -19,7 +19,7 @@ default     = []
 client      = ["r402-core/getrandom"]
 server      = []
 facilitator = []
-rpc         = ["dep:bs58", "dep:r402-transport", "r402-core/getrandom"]
+rpc         = ["dep:bs58", "dep:r402-transport", "r402-core/getrandom", "solana-transaction/serde"]
 keypair     = ["dep:solana-keypair", "dep:zeroize"]
 
 [dependencies]
@@ -27,6 +27,7 @@ r402-core.workspace  = true
 r402-transport       = { workspace = true, optional = true }
 base64.workspace     = true
 bs58                 = { workspace = true, optional = true }
+serde.workspace      = true
 serde_json.workspace = true
 thiserror.workspace  = true
 
@@ -45,6 +46,9 @@ reqwest                  = { workspace = true, features = ["default"] }
 r402-transport           = { workspace = true, features = ["reqwest"] }
 r402-testkit.workspace   = true
 proptest.workspace       = true
-serde.workspace          = true
 tokio                    = { workspace = true, features = ["io-util", "macros", "net", "rt", "rt-multi-thread", "time"] }
 solana-keypair.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+r402-ledger-sqlite.workspace = true
+tempfile.workspace           = true

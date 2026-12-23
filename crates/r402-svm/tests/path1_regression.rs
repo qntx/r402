@@ -5,7 +5,7 @@
 //! Path 1 behavior change:
 //!
 //! ```text
-//! R402_UPDATE_PATH1_SNAPSHOT=1 cargo test -p r402-svm --test path1_regression
+//! R402_UPDATE_PATH1_SNAPSHOT=1 cargo test -p r402-svm --features facilitator --test path1_regression
 //! ```
 
 #![allow(

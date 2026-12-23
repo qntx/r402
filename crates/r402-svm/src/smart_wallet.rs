@@ -8,6 +8,7 @@
 use std::collections::BTreeSet;
 
 use r402_core::error::{Fault, Rejection};
+use r402_core::settlement::Observation;
 use solana_address::Address;
 
 use crate::error::SvmErrorCode;
@@ -46,6 +47,8 @@ pub struct ObservedTransfer {
 /// The facts learned by successful simulation-based verification.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SmartWalletInspection {
+    /// Upper bound on the requested compute budget.
+    pub compute_units: u32,
     /// Matched transfers in payment-leg order.
     pub matched: Vec<ObservedTransfer>,
     /// Recipient ATAs whose validated creation is sponsor-funded.
@@ -116,7 +119,7 @@ fn invalid_creation() -> Rejection {
 
 fn validate_ata_creation(
     instruction: &TopLevelInstruction<'_>,
-    terms: &Terms,
+    terms: &crate::verify::Payment,
     created_owners: &mut BTreeSet<Address>,
 ) -> Result<AtaCreation, Rejection> {
     if instruction.data != [CREATE_IDEMPOTENT_DISCRIMINATOR] || instruction.accounts.len() != 6 {
@@ -137,8 +140,7 @@ fn validate_ata_creation(
     let positions_isolated = [*ata, *mint, *system, *token_program]
         .iter()
         .all(|account| *account != terms.fee_payer);
-    if !terms.ata_creation_sponsored
-        || *funding != terms.fee_payer
+    if *funding != terms.fee_payer
         || *mint != terms.asset
         || *system != SYSTEM_PROGRAM
         || !valid_token_program
@@ -158,7 +160,7 @@ fn validate_ata_creation(
 
 fn validate_top_level_isolation(
     instructions: &[TopLevelInstruction<'_>],
-    terms: &Terms,
+    terms: &crate::verify::Payment,
 ) -> Result<Vec<AtaCreation>, Rejection> {
     let mut created_owners = BTreeSet::new();
     let mut creations = Vec::new();
@@ -182,7 +184,9 @@ fn validate_top_level_isolation(
 fn validate_compute_budget(
     instructions: &[TopLevelInstruction<'_>],
     policy: &SmartWalletPolicy,
-) -> Result<(), Rejection> {
+) -> Result<u32, Rejection> {
+    let mut limit = None;
+    let mut unit_price = None;
     for instruction in instructions
         .iter()
         .filter(|instruction| instruction.program == COMPUTE_BUDGET_PROGRAM)
@@ -195,6 +199,9 @@ fn validate_compute_budget(
                 let Some(units) = decode_compute_unit_limit(instruction.data) else {
                     return Err(rejection(SvmErrorCode::SmartWalletMalformedComputeLimit));
                 };
+                if limit.replace(units).is_some() {
+                    return Err(rejection(SvmErrorCode::SmartWalletMalformedComputeLimit));
+                }
                 if units > policy.max_compute_units {
                     return Err(rejection(SvmErrorCode::SmartWalletComputeUnitsTooHigh));
                 }
@@ -203,6 +210,9 @@ fn validate_compute_budget(
                 let Some(price) = decode_compute_unit_price(instruction.data) else {
                     return Err(rejection(SvmErrorCode::SmartWalletMalformedComputePrice));
                 };
+                if unit_price.replace(price).is_some() {
+                    return Err(rejection(SvmErrorCode::SmartWalletMalformedComputePrice));
+                }
                 if price > policy.max_priority_fee_micro_lamports {
                     return Err(rejection(SvmErrorCode::SmartWalletPriorityFeeTooHigh));
                 }
@@ -214,7 +224,25 @@ fn validate_compute_budget(
             }
         }
     }
-    Ok(())
+    // Agave 4.4.2 compute_budget_instruction_details: count the budget
+    // builtin at 3k, conservatively charge every other program as non-builtin.
+    let units = limit.unwrap_or_else(|| {
+        instructions
+            .iter()
+            .map(|ix| {
+                if ix.program == COMPUTE_BUDGET_PROGRAM {
+                    3_000
+                } else {
+                    200_000
+                }
+            })
+            .sum::<u32>()
+            .min(1_400_000)
+    });
+    if units > policy.max_compute_units {
+        return Err(rejection(SvmErrorCode::SmartWalletComputeUnitsTooHigh));
+    }
+    Ok(units)
 }
 
 fn validate_memo(instructions: &[TopLevelInstruction<'_>], terms: &Terms) -> Result<(), Rejection> {
@@ -242,12 +270,12 @@ fn static_checks<'a>(
     account_keys: &[Address],
     terms: &Terms,
     policy: &SmartWalletPolicy,
-) -> Result<(Vec<TopLevelInstruction<'a>>, Vec<AtaCreation>), Rejection> {
+) -> Result<(Vec<TopLevelInstruction<'a>>, Vec<AtaCreation>, u32), Rejection> {
     let instructions = top_level_instructions(tx, account_keys)?;
-    let creations = validate_top_level_isolation(&instructions, terms)?;
-    validate_compute_budget(&instructions, policy)?;
+    let creations = validate_top_level_isolation(&instructions, &terms.into())?;
+    let units = validate_compute_budget(&instructions, policy)?;
     validate_memo(&instructions, terms)?;
-    Ok((instructions, creations))
+    Ok((instructions, creations, units))
 }
 
 fn validate_inner_group_shape(
@@ -270,174 +298,283 @@ fn compiled_key(account_keys: &[Address], index: u8) -> Result<Address, Rejectio
         .ok_or_else(verification_unavailable)
 }
 
-fn compiled_inner_uses_fee_payer(
-    account_keys: &[Address],
-    program_id_index: u8,
-    accounts: &[u8],
-    fee_payer: &Address,
-) -> Result<bool, Rejection> {
-    if compiled_key(account_keys, program_id_index)? == *fee_payer {
-        return Ok(true);
-    }
-    for account_index in accounts {
-        if compiled_key(account_keys, *account_index)? == *fee_payer {
-            return Ok(true);
-        }
-    }
-    Ok(false)
+struct Rent {
+    ata: Address,
+    lamports: u64,
+    space: u64,
+    create: bool,
 }
 
-fn parsed_inner_uses_fee_payer(
-    program_id: Option<Address>,
+fn isolated() -> Rejection {
+    rejection(SvmErrorCode::SmartWalletFeePayerNotIsolated)
+}
+
+fn word(data: &[u8], offset: usize) -> Result<u64, Rejection> {
+    Ok(u64::from_le_bytes(
+        data.get(offset..offset + 8)
+            .and_then(|v| v.try_into().ok())
+            .ok_or_else(isolated)?,
+    ))
+}
+
+fn rent_payment(
+    creation: &AtaCreation,
     accounts: &[Address],
-    fee_payer: &Address,
-) -> bool {
-    program_id == Some(*fee_payer) || accounts.contains(fee_payer)
+    data: &[u8],
+    fee: Address,
+) -> Result<Rent, Rejection> {
+    if accounts != [fee, creation.ata] {
+        return Err(isolated());
+    }
+    let (space, create) = match data {
+        [0, 0, 0, 0, ..]
+            if data.len() == 52 && data.get(20..) == Some(creation.token_program.as_ref()) =>
+        {
+            (word(data, 12)?, true)
+        }
+        [2, 0, 0, 0, ..] if data.len() == 12 => (0, false),
+        _ => return Err(isolated()),
+    };
+    Ok(Rent {
+        ata: creation.ata,
+        lamports: word(data, 4)?,
+        space,
+        create,
+    })
 }
 
-fn validate_inner_isolation(
-    groups: &[InnerInstructionGroup],
-    account_keys: &[Address],
-    creations: &[AtaCreation],
-    terms: &Terms,
+fn check_allocation(
+    data: &[u8],
+    creation: &AtaCreation,
+    allocated: &mut Option<u64>,
+    assigned: &mut bool,
 ) -> Result<(), Rejection> {
-    let creation_indexes: BTreeSet<usize> =
-        creations.iter().map(|creation| creation.index).collect();
-    for group in groups {
-        if creation_indexes.contains(&usize::from(group.index)) {
-            continue;
+    match data {
+        [8, 0, 0, 0, ..] if data.len() == 12 => *allocated = Some(word(data, 4)?),
+        [1, 0, 0, 0, ..] if data.get(4..) == Some(creation.token_program.as_ref()) => {
+            *assigned = true;
         }
-        for instruction in &group.instructions {
-            let uses_fee_payer = match instruction {
-                InnerInstruction::Compiled {
-                    program_id_index,
-                    accounts,
-                    ..
-                } => compiled_inner_uses_fee_payer(
-                    account_keys,
-                    *program_id_index,
-                    accounts,
-                    &terms.fee_payer,
-                )?,
-                InnerInstruction::Parsed {
-                    program_id,
-                    accounts,
-                    ..
-                } => parsed_inner_uses_fee_payer(*program_id, accounts, &terms.fee_payer),
-            };
-            if uses_fee_payer {
-                return Err(rejection(SvmErrorCode::SmartWalletFeePayerNotIsolated));
-            }
-        }
+        _ => return Err(isolated()),
     }
     Ok(())
 }
 
-fn transfer_amount(data: &[u8]) -> Option<u64> {
-    if data.first().copied() != Some(TRANSFER_CHECKED_DISCRIMINATOR) || data.len() < 9 {
-        return None;
-    }
-    data.get(1..9)
-        .and_then(|bytes| <[u8; 8]>::try_from(bytes).ok())
-        .map(u64::from_le_bytes)
+#[derive(Default)]
+struct Trace {
+    transfers: Vec<ObservedTransfer>,
+    mints: Vec<(Address, Address)>,
+    unchecked: Vec<(Address, Address)>,
+    rents: Vec<Rent>,
 }
 
-fn transfer_from_parts(
-    program: Address,
-    accounts: &[Address],
-    data: &[u8],
-) -> Option<ObservedTransfer> {
-    if !is_token_program(program) || accounts.len() < 4 {
-        return None;
+impl Trace {
+    fn checked(&mut self, source: Address, transfer: ObservedTransfer) {
+        self.mints.extend([
+            (source, transfer.mint),
+            (transfer.destination, transfer.mint),
+        ]);
+        self.transfers.push(transfer);
     }
-    Some(ObservedTransfer {
-        program,
-        amount: transfer_amount(data)?,
-        mint: accounts.get(1).copied()?,
-        destination: accounts.get(2).copied()?,
-        authority: accounts.get(3).copied()?,
-    })
-}
 
-fn extract_top_level(instructions: &[TopLevelInstruction<'_>]) -> Vec<ObservedTransfer> {
-    instructions
-        .iter()
-        .filter_map(|instruction| {
-            transfer_from_parts(instruction.program, &instruction.accounts, instruction.data)
-        })
-        .collect()
-}
-
-fn extract_compiled_inner(
-    program_id_index: u8,
-    account_indexes: &[u8],
-    data: &[u8],
-    account_keys: &[Address],
-) -> Result<Option<ObservedTransfer>, Rejection> {
-    let program = compiled_key(account_keys, program_id_index)?;
-    if !is_token_program(program) || account_indexes.len() < 4 {
-        return Ok(None);
-    }
-    let mut accounts = Vec::with_capacity(account_indexes.len());
-    for index in account_indexes {
-        accounts.push(compiled_key(account_keys, *index)?);
-    }
-    Ok(transfer_from_parts(program, &accounts, data))
-}
-
-fn extract_inner(
-    groups: &[InnerInstructionGroup],
-    account_keys: &[Address],
-) -> Result<Vec<ObservedTransfer>, Rejection> {
-    let mut out = Vec::new();
-    for instruction in groups.iter().flat_map(|group| group.instructions.iter()) {
-        match instruction {
-            InnerInstruction::Compiled {
-                program_id_index,
-                accounts,
-                data,
-            } => {
-                if let Some(transfer) =
-                    extract_compiled_inner(*program_id_index, accounts, data, account_keys)?
-                {
-                    out.push(transfer);
-                }
-            }
-            InnerInstruction::Parsed {
-                program_id,
-                transfer_checked: Some(transfer),
-                ..
-            } => {
-                let Some(program) = program_id else {
+    fn token(
+        &mut self,
+        program: Address,
+        accounts: &[Address],
+        data: &[u8],
+    ) -> Result<(), Rejection> {
+        if !is_token_program(program) {
+            return Ok(());
+        }
+        match data.first() {
+            Some(&TRANSFER_CHECKED_DISCRIMINATOR) => {
+                let [source, mint, destination, authority, ..] = accounts else {
                     return Err(verification_unavailable());
                 };
-                if is_token_program(*program) {
-                    out.push(ObservedTransfer {
-                        program: *program,
-                        amount: transfer.amount,
-                        mint: transfer.mint,
-                        destination: transfer.destination,
-                        authority: transfer.authority,
-                    });
-                }
+                let checked = crate::programs::decode_transfer_checked(data)
+                    .ok_or_else(verification_unavailable)?;
+                self.checked(
+                    *source,
+                    ObservedTransfer {
+                        program,
+                        amount: checked.amount,
+                        mint: *mint,
+                        destination: *destination,
+                        authority: *authority,
+                    },
+                );
             }
-            InnerInstruction::Parsed {
-                transfer_checked: None,
-                ..
-            } => {}
+            Some(3) => {
+                let [source, destination, _, ..] = accounts else {
+                    return Err(verification_unavailable());
+                };
+                if data.len() != 9 {
+                    return Err(verification_unavailable());
+                }
+                self.unchecked.push((*source, *destination));
+            }
+            Some(26) if program == TOKEN_2022_PROGRAM && data.get(1) == Some(&1) => {
+                let [source, mint, destination, _, ..] = accounts else {
+                    return Err(verification_unavailable());
+                };
+                self.mints.push((*source, *mint));
+                self.unchecked.push((*source, *destination));
+            }
+            _ => {}
         }
+        Ok(())
     }
-    Ok(out)
+
+    fn check_extra(&self, terms: &crate::verify::Payment) -> Result<(), Rejection> {
+        if terms.legs.len() <= 1 {
+            return Ok(());
+        }
+        for (source, destination) in &self.unchecked {
+            let mut matching = self
+                .mints
+                .iter()
+                .filter(|(key, _)| key == source || key == destination)
+                .peekable();
+            if matching.peek().is_none() {
+                return Err(verification_unavailable());
+            }
+            if matching.any(|(_, mint)| *mint == terms.asset) {
+                return Err(rejection(SvmErrorCode::SplitUnexpectedTransfer));
+            }
+        }
+        Ok(())
+    }
+
+    fn inner(
+        &mut self,
+        group: &InnerInstructionGroup,
+        keys: &[Address],
+        creation: Option<&AtaCreation>,
+        fee: Address,
+    ) -> Result<(), Rejection> {
+        let mut rent = None;
+        let mut allocated = None;
+        let mut assigned = false;
+        for ix in &group.instructions {
+            let resolved;
+            let (program, accounts, data, checked) = match ix {
+                InnerInstruction::Compiled {
+                    program_id_index,
+                    accounts,
+                    data,
+                } => {
+                    resolved = accounts
+                        .iter()
+                        .map(|i| compiled_key(keys, *i))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    (
+                        compiled_key(keys, *program_id_index)?,
+                        &resolved,
+                        data.as_slice(),
+                        None,
+                    )
+                }
+                InnerInstruction::Resolved {
+                    program_id,
+                    accounts,
+                    data,
+                } => (*program_id, accounts, data.as_slice(), None),
+                InnerInstruction::Parsed {
+                    program_id,
+                    accounts,
+                    transfer_checked,
+                } => (
+                    program_id.ok_or_else(verification_unavailable)?,
+                    accounts,
+                    &[][..],
+                    *transfer_checked,
+                ),
+            };
+            if program == fee {
+                return Err(isolated());
+            }
+            if program == ATA_PROGRAM && matches!(data, [] | [0 | 1]) {
+                return Err(invalid_creation());
+            }
+            if accounts.contains(&fee) {
+                let c = creation
+                    .filter(|_| program == SYSTEM_PROGRAM && rent.is_none())
+                    .ok_or_else(isolated)?;
+                rent = Some(rent_payment(c, accounts, data, fee)?);
+                continue;
+            }
+            if let Some(c) = creation
+                && program == SYSTEM_PROGRAM
+                && accounts.as_slice() == [c.ata]
+            {
+                check_allocation(data, c, &mut allocated, &mut assigned)?;
+                continue;
+            }
+            if let Some(t) = checked
+                && is_token_program(program)
+            {
+                self.checked(
+                    t.source,
+                    ObservedTransfer {
+                        program,
+                        amount: t.amount,
+                        mint: t.mint,
+                        destination: t.destination,
+                        authority: t.authority,
+                    },
+                );
+            } else {
+                self.token(program, accounts, data)?;
+            }
+        }
+        if let Some(mut payment) = rent {
+            if !payment.create {
+                payment.space = allocated.filter(|_| assigned).ok_or_else(isolated)?;
+            }
+            if creation.is_some_and(|c| c.token_program == TOKEN_PROGRAM) && payment.space != 165 {
+                return Err(isolated());
+            }
+            self.rents.push(payment);
+        }
+        Ok(())
+    }
 }
 
-fn extract_transfers(
+async fn valid_rent(provider: &dyn Provider, rent: &Rent) -> Result<bool, Fault> {
+    let existing = provider.account(&rent.ata).await?;
+    let balance = match existing {
+        Some(account) if account.owner == SYSTEM_PROGRAM && account.data.is_empty() => {
+            account.lamports
+        }
+        Some(_) => return Ok(false),
+        None => 0,
+    };
+    if rent.create != (balance == 0) || rent.space < 165 || rent.lamports == 0 {
+        return Ok(false);
+    }
+    let minimum = provider.minimum_balance(rent.space).await?;
+    Ok(minimum.checked_sub(balance) == Some(rent.lamports))
+}
+
+fn trace(
     instructions: &[TopLevelInstruction<'_>],
     groups: &[InnerInstructionGroup],
-    account_keys: &[Address],
-) -> Result<Vec<ObservedTransfer>, Rejection> {
-    let mut out = extract_top_level(instructions);
-    out.extend(extract_inner(groups, account_keys)?);
-    Ok(out)
+    keys: &[Address],
+    creations: &[AtaCreation],
+    terms: &crate::verify::Payment,
+) -> Result<Trace, Rejection> {
+    validate_inner_group_shape(groups, instructions.len())?;
+    let mut trace = Trace::default();
+    for ix in instructions {
+        trace.token(ix.program, &ix.accounts, ix.data)?;
+    }
+    for group in groups {
+        let creation = creations
+            .iter()
+            .find(|c| c.index == usize::from(group.index));
+        trace.inner(group, keys, creation, terms.fee_payer)?;
+    }
+    reject_self_spend(&trace.transfers, terms)?;
+    Ok(trace)
 }
 
 fn leg_destinations(legs: &[Leg], asset: &Address) -> Result<LegDestinations, Rejection> {
@@ -597,7 +734,10 @@ pub fn match_transfers(
     match_split_transfers(transfers, &destinations, asset)
 }
 
-fn reject_self_spend(transfers: &[ObservedTransfer], terms: &Terms) -> Result<(), Rejection> {
+fn reject_self_spend(
+    transfers: &[ObservedTransfer],
+    terms: &crate::verify::Payment,
+) -> Result<(), Rejection> {
     if transfers
         .iter()
         .any(|transfer| terms.signers.contains(&transfer.authority))
@@ -641,23 +781,6 @@ fn validate_creation_consistency(
     validate_creation_match_consistency(creations, legs, &matches, asset)
 }
 
-fn validated_creations(
-    instructions: &[TopLevelInstruction<'_>],
-    terms: &Terms,
-) -> Vec<AtaCreation> {
-    let mut created_owners = BTreeSet::new();
-    let mut creations = Vec::new();
-    for instruction in instructions {
-        if instruction.program != ATA_PROGRAM {
-            continue;
-        }
-        if let Ok(creation) = validate_ata_creation(instruction, terms, &mut created_owners) {
-            creations.push(creation);
-        }
-    }
-    creations
-}
-
 fn post_settlement_failure() -> Rejection {
     rejection(SvmErrorCode::PostSettlementTransferNotConfirmed)
 }
@@ -668,21 +791,19 @@ fn balance_amount(
     mint: &Address,
     owner: &Address,
     program: &Address,
-) -> Result<u64, ()> {
-    let mut amount = None;
-    for row in rows.iter().filter(|row| {
-        row.account_index == account_index
-            && row.mint == *mint
-            && row.owner.is_none_or(|row_owner| row_owner == *owner)
-            && row
-                .program
-                .is_none_or(|row_program| row_program == *program)
-    }) {
-        if amount.replace(row.amount).is_some() {
-            return Err(());
-        }
+) -> Result<Option<u64>, Rejection> {
+    let mut matching = rows.iter().filter(|row| row.account_index == account_index);
+    let Some(row) = matching.next() else {
+        return Ok(None);
+    };
+    if matching.next().is_some()
+        || row.mint != *mint
+        || row.owner.is_some_and(|actual| actual != *owner)
+        || row.program.is_some_and(|actual| actual != *program)
+    {
+        return Err(post_settlement_failure());
     }
-    Ok(amount.unwrap_or(0))
+    Ok(Some(row.amount))
 }
 
 fn present_ata_indexes(
@@ -704,9 +825,9 @@ fn present_ata_indexes(
 
 fn verify_balance_fallback(
     evidence: &ConfirmedTransactionEvidence,
-    terms: &Terms,
+    terms: &crate::verify::Payment,
     creations: &[AtaCreation],
-) -> Result<(), Rejection> {
+) -> Result<Observation, Rejection> {
     let failure = post_settlement_failure();
     let (Some(pre_rows), Some(post_rows)) = (
         evidence.pre_token_balances.as_deref(),
@@ -719,16 +840,44 @@ fn verify_balance_fallback(
     for (leg, candidates) in destinations {
         let present = present_ata_indexes(&evidence.account_keys, &candidates)
             .map_err(|()| failure.clone())?;
-        if present.len() != 1 {
-            return Err(failure);
+        let mut paid = None;
+        for (program, destination, index) in present {
+            let pre = balance_amount(pre_rows, index, &terms.asset, &leg.owner, &program)?;
+            let post = balance_amount(post_rows, index, &terms.asset, &leg.owner, &program)?;
+            if pre.is_none() && post.is_none() {
+                continue;
+            }
+            let Some(post) = post else {
+                return Err(failure);
+            };
+            let pre = match pre {
+                Some(amount) => amount,
+                None if creations
+                    .iter()
+                    .any(|c| c.ata == destination && c.token_program == program)
+                    && evidence
+                        .pre_balances
+                        .as_ref()
+                        .and_then(|v| v.get(usize::from(index)))
+                        == Some(&0) =>
+                {
+                    0
+                }
+                None => return Ok(Observation::NotYet),
+            };
+            if paid.replace((program, destination, pre, post)).is_some() {
+                return Err(failure);
+            }
         }
-        let Some((program, destination, account_index)) = present.first().copied() else {
+        let Some((program, destination, pre, post)) = paid else {
             return Err(failure);
         };
-        let pre = balance_amount(pre_rows, account_index, &terms.asset, &leg.owner, &program)
-            .map_err(|()| failure.clone())?;
-        let post = balance_amount(post_rows, account_index, &terms.asset, &leg.owner, &program)
-            .map_err(|()| failure.clone())?;
+        if matched
+            .iter()
+            .any(|(p, ata)| *p != program || *ata == destination)
+        {
+            return Err(failure);
+        }
         let delta = i128::from(post) - i128::from(pre);
         let required = i128::from(leg.amount);
         let leg_passed = if leg.primary {
@@ -742,7 +891,8 @@ fn verify_balance_fallback(
         matched.push((program, destination));
     }
     validate_creation_match_consistency(creations, &terms.legs, &matched, &terms.asset)
-        .map_err(|_| failure)
+        .map_err(|_| failure)?;
+    Ok(Observation::Confirmed { amount: None })
 }
 
 /// Verifies that confirmed execution evidence paid every payment leg.
@@ -757,38 +907,56 @@ fn verify_balance_fallback(
 pub(crate) fn verify_post_settlement(
     tx: &DecodedTransaction,
     evidence: &ConfirmedTransactionEvidence,
-    terms: &Terms,
-) -> Result<(), Rejection> {
+    terms: &crate::verify::Payment,
+    payer: &str,
+) -> Result<Observation, Rejection> {
     let failure = post_settlement_failure();
     let instructions =
         top_level_instructions(tx, &evidence.account_keys).map_err(|_| failure.clone())?;
-    let creations = validated_creations(&instructions, terms);
-    let Some(groups) = evidence.inner_instructions.as_deref() else {
+    let creations =
+        validate_top_level_isolation(&instructions, terms).map_err(|_| failure.clone())?;
+    let groups = evidence.inner_instructions.as_deref();
+    let mut trace = trace(
+        &instructions,
+        groups.unwrap_or_default(),
+        &evidence.account_keys,
+        &creations,
+        terms,
+    )
+    .map_err(|_| failure.clone())?;
+    for row in evidence
+        .pre_token_balances
+        .iter()
+        .chain(&evidence.post_token_balances)
+        .flatten()
+    {
+        let key = evidence
+            .account_keys
+            .get(usize::from(row.account_index))
+            .ok_or_else(|| failure.clone())?;
+        trace.mints.push((*key, row.mint));
+    }
+    if let Err(error) = trace.check_extra(terms) {
+        if error.is(&SvmErrorCode::SmartWalletVerificationUnavailable) {
+            return Ok(Observation::NotYet);
+        }
+        return Err(failure);
+    }
+    if groups.is_none() {
         return verify_balance_fallback(evidence, terms, &creations);
-    };
-    if validate_inner_group_shape(groups, instructions.len()).is_err() {
-        return Err(failure);
     }
-    let transfers = extract_transfers(&instructions, groups, &evidence.account_keys)
-        .map_err(|_| failure.clone())?;
-    if reject_self_spend(&transfers, terms).is_err() {
-        return Err(failure);
-    }
+    let transfers = trace.transfers;
     let matched =
         match_transfers(&transfers, &terms.legs, &terms.asset).map_err(|_| failure.clone())?;
+    if matched
+        .first()
+        .is_none_or(|m| m.authority.to_string() != payer)
+    {
+        return Err(failure);
+    }
     validate_creation_consistency(&creations, &terms.legs, &matched, &terms.asset)
-        .map_err(|_| failure)
-}
-
-fn validate_inner_evidence(
-    groups: &[InnerInstructionGroup],
-    account_keys: &[Address],
-    instruction_count: usize,
-    creations: &[AtaCreation],
-    terms: &Terms,
-) -> Result<(), Rejection> {
-    validate_inner_group_shape(groups, instruction_count)?;
-    validate_inner_isolation(groups, account_keys, creations, terms)
+        .map_err(|_| failure)?;
+    Ok(Observation::Confirmed { amount: None })
 }
 
 /// Verifies one transaction through the simulation-based smart-wallet path.
@@ -802,31 +970,36 @@ pub(crate) async fn verify(
     terms: &Terms,
     policy: &SmartWalletPolicy,
 ) -> Result<Result<SmartWalletInspection, Rejection>, Fault> {
-    let (instructions, creations) = match static_checks(tx, account_keys, terms, policy) {
+    let (instructions, creations, units) = match static_checks(tx, account_keys, terms, policy) {
         Ok(checked) => checked,
         Err(rejection) => return Ok(Err(rejection)),
     };
 
+    let terms = &crate::verify::Payment::from(terms);
     let simulation = provider.simulate(tx.wire(), false, true).await?;
     if let Some(error) = simulation.error {
         return Ok(Err(rejection(SvmErrorCode::SmartWalletSimulationFailed)
             .with_message(chain_error_name(error))));
     }
+    if simulation.units_consumed > u64::from(units) {
+        return Ok(Err(rejection(SvmErrorCode::SmartWalletComputeUnitsTooHigh)));
+    }
     let Some(groups) = simulation.inner_instructions else {
         return Ok(Err(verification_unavailable()));
     };
-    if let Err(rejection) =
-        validate_inner_evidence(&groups, account_keys, instructions.len(), &creations, terms)
-    {
-        return Ok(Err(rejection));
-    }
-    let transfers = match extract_transfers(&instructions, &groups, account_keys) {
-        Ok(transfers) => transfers,
-        Err(rejection) => return Ok(Err(rejection)),
+    let trace = match trace(&instructions, &groups, account_keys, &creations, terms) {
+        Ok(trace) => trace,
+        Err(error) => return Ok(Err(error)),
     };
-    if let Err(rejection) = reject_self_spend(&transfers, terms) {
-        return Ok(Err(rejection));
+    if let Err(error) = trace.check_extra(terms) {
+        return Ok(Err(error));
     }
+    for rent in &trace.rents {
+        if !valid_rent(provider, rent).await? {
+            return Ok(Err(isolated()));
+        }
+    }
+    let transfers = trace.transfers;
     let matched = match match_transfers(&transfers, &terms.legs, &terms.asset) {
         Ok(matched) => matched,
         Err(rejection) => return Ok(Err(rejection)),
@@ -837,6 +1010,7 @@ pub(crate) async fn verify(
         return Ok(Err(rejection));
     }
     Ok(Ok(SmartWalletInspection {
+        compute_units: units,
         matched,
         created_atas: creations.iter().map(|creation| creation.ata).collect(),
         blockhash: tx.transaction().message.recent_blockhash().clone(),

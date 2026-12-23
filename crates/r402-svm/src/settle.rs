@@ -1,34 +1,24 @@
 //! The chain-specific settlement steps for Solana `exact`.
 
-use std::collections::{BTreeMap, VecDeque};
 use std::str::FromStr;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 use r402_core::error::{ErrorCode, Fault, FaultKind, Rejection};
-use r402_core::flow::check_accepted;
+use r402_core::settlement::Reconciliation;
 use r402_core::settlement::{
     Broadcast, Observation, Prepare, Prepared, Settlement, SettlementKey, TxRef,
 };
 use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::PaymentRequest;
+use solana_address::Address;
 use solana_signature::Signature;
 
 use crate::error::SvmErrorCode;
-use crate::inspect::{Terms, inspect};
-use crate::provider::{ChainError, Commitment, Provider, Sent, SignatureStatus, Submitter};
+use crate::provider::{ChainError, Commitment, Provider, Sent, Submitter};
 use crate::transaction::decode;
 use crate::verify::{VerificationEvidence, Verifier, chain_error_name, simulation_rejection};
 use crate::wire::{ExactSvmExtra, ExactSvmPayload};
-
-/// Conservative duration in which a currently valid blockhash can land.
-///
-/// A blockhash is valid for at most 151 blocks including its own. At four
-/// seconds per block this window is ten times Solana's slot target and
-/// covers skip rates up to 90%. Durable nonces are rejected by inspection,
-/// so the blockhash is always the transaction lifetime.
-pub const LANDING_WINDOW: Duration = Duration::from_secs(604);
-const EXPIRY_CAPACITY: usize = 16_384;
 
 /// A fully signed transaction carried from prepare to submit.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,32 +27,38 @@ pub struct SignedTx {
     pub wire: Vec<u8>,
 }
 
-#[derive(Debug)]
-struct ExpiryBook {
-    bounds: BTreeMap<Signature, u64>,
-    fifo: VecDeque<Signature>,
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Admission {
+    keys: [u8; 32],
+    managed: Vec<u8>,
+    static_layout: Option<Vec<u8>>,
+    commitment: Commitment,
 }
 
-impl ExpiryBook {
-    fn insert(&mut self, signature: Signature, bound: u64) {
-        if self.bounds.insert(signature, bound).is_none() {
-            self.fifo.push_back(signature);
-        }
-        while self.fifo.len() > EXPIRY_CAPACITY {
-            if let Some(evicted) = self.fifo.pop_front() {
-                self.bounds.remove(&evicted);
-            }
-        }
-    }
+const fn ledger_fault() -> Fault {
+    Fault::bare(FaultKind::Ledger)
+}
 
-    fn bound(&self, signature: &Signature) -> Option<u64> {
-        self.bounds.get(signature).copied()
-    }
+fn digest(bytes: &[u8]) -> [u8; 32] {
+    solana_message::VersionedMessage::hash_raw_message(bytes).to_bytes()
+}
 
-    fn remove(&mut self, signature: &Signature) {
-        self.bounds.remove(signature);
-        self.fifo.retain(|known| known != signature);
-    }
+fn keys_digest(keys: &[Address]) -> [u8; 32] {
+    digest(&keys.iter().flat_map(Address::to_bytes).collect::<Vec<_>>())
+}
+
+fn binding(request: &PaymentRequest, wire: &[u8]) -> Result<[u8; 32], Fault> {
+    let mut data = serde_json::to_value((
+        "r402/svm/exact/v1",
+        &request.payment_requirements,
+        &request.payment_payload.accepted,
+    ))
+    .map_err(|_| ledger_fault())?;
+    data.sort_all_objects();
+    let mut bytes = serde_json::to_vec(&data).map_err(|_| ledger_fault())?;
+    bytes.extend_from_slice(wire);
+    Ok(digest(&bytes))
 }
 
 fn smart_wallet_preflight_rejection(error: ChainError) -> Rejection {
@@ -87,7 +83,6 @@ pub struct ExactSvmSettlement {
     submitter: Arc<dyn Submitter>,
     clock: Arc<dyn Clock>,
     commitment: Commitment,
-    expiries: Mutex<ExpiryBook>,
     sponsor_budget: Option<Arc<dyn crate::sponsor::SponsorBudget>>,
     sponsor_observer: Option<Arc<dyn crate::sponsor::SponsorObserver>>,
 }
@@ -108,10 +103,6 @@ impl ExactSvmSettlement {
             submitter,
             clock,
             commitment,
-            expiries: Mutex::new(ExpiryBook {
-                bounds: BTreeMap::new(),
-                fifo: VecDeque::new(),
-            }),
             sponsor_budget: None,
             sponsor_observer: None,
         }
@@ -131,11 +122,7 @@ impl ExactSvmSettlement {
     /// Charges the sponsored creations to the payer when a budget is
     /// configured and reports the decision to the observer. Answers whether
     /// the sponsorship is granted.
-    async fn charge_sponsorship(
-        &self,
-        payer: &solana_address::Address,
-        accounts: usize,
-    ) -> Result<bool, Fault> {
+    async fn charge_sponsorship(&self, payer: &Address, accounts: usize) -> Result<bool, Fault> {
         let network = &self.verifier.network;
         let granted = match &self.sponsor_budget {
             Some(budget) => budget.charge(network, payer, accounts).await?,
@@ -169,105 +156,68 @@ impl ExactSvmSettlement {
             .with_message(message)
     }
 
-    fn remove_expiry(&self, signature: &Signature) {
-        if let Ok(mut expiries) = self.expiries.lock() {
-            expiries.remove(signature);
-        }
-    }
-
-    fn status_observation(&self, signature: &Signature, status: SignatureStatus) -> Observation {
-        if status.commitment < self.commitment {
-            return Observation::NotYet;
-        }
-        self.remove_expiry(signature);
-        status
-            .error
-            .map_or(Observation::Confirmed { amount: None }, |error| {
-                Observation::Failed(Self::failed(chain_error_name(error)))
-            })
-    }
-
-    async fn status_or_confirmed_observation(
-        &self,
-        signature: &Signature,
-        status: SignatureStatus,
-        request: &PaymentRequest,
-    ) -> Result<Observation, Fault> {
-        match self.status_observation(signature, status) {
-            Observation::Confirmed { .. } => self.confirmed_observation(signature, request).await,
-            observation => Ok(observation),
-        }
-    }
-
-    fn post_settlement_failure() -> Rejection {
-        SvmErrorCode::PostSettlementTransferNotConfirmed.rejection()
-    }
-
-    fn observation_context(
-        &self,
-        request: &PaymentRequest,
-    ) -> Option<(crate::transaction::DecodedTransaction, Terms)> {
-        let payload = &request.payment_payload;
-        let requirements = &request.payment_requirements;
-        if check_accepted(&payload.accepted, requirements).is_err()
-            || requirements.network != self.verifier.network
-            || requirements.scheme.as_str() != "exact"
-        {
-            return None;
-        }
-        let extra = ExactSvmExtra::parse(requirements.extra.as_ref()).ok()?;
-        if !self
-            .verifier
-            .fee_payers
-            .iter()
-            .any(|fee_payer| fee_payer.to_string() == extra.fee_payer)
-        {
-            return None;
-        }
-        let terms = self.verifier.terms(requirements, &extra).ok()?;
-        let decoded = Self::decoded(request).ok()?;
-        Some((decoded, terms))
-    }
-
-    fn post_settlement_observation(rejection: Result<(), Rejection>) -> Observation {
-        rejection.map_or_else(Observation::Failed, |()| Observation::Confirmed {
-            amount: None,
-        })
-    }
-
     async fn confirmed_observation(
         &self,
         signature: &Signature,
         request: &PaymentRequest,
+        admission: &Admission,
+        broadcast: &Broadcast,
+        slot: u64,
     ) -> Result<Observation, Fault> {
-        let Some((decoded, terms)) = self.observation_context(request) else {
-            return Ok(Observation::Failed(Self::post_settlement_failure()));
-        };
-        if decoded
-            .transaction()
-            .message
-            .address_table_lookups()
-            .is_none_or(<[solana_message::v0::MessageAddressTableLookup]>::is_empty)
+        let decoded = Self::decoded(request).map_err(|_| ledger_fault())?;
+        let message = &decoded.transaction().message;
+        let success = Observation::Confirmed { amount: None };
+        if let Some(layout) = &admission.static_layout
+            && message.address_table_lookups().is_none_or(<[_]>::is_empty)
         {
-            let static_keys = decoded.transaction().message.static_account_keys().to_vec();
-            if inspect(&decoded, &static_keys, &terms).is_ok() {
-                return Ok(Observation::Confirmed { amount: None });
-            }
+            crate::inspect::replay_static(&decoded, message.static_account_keys(), layout)
+                .map_err(|_| ledger_fault())?;
+            return Ok(success);
         }
-        let Some(evidence) = self.provider.confirmed_transaction(signature).await? else {
+        let Some(evidence) = self
+            .provider
+            .confirmed_transaction(signature, admission.commitment)
+            .await?
+        else {
             return Ok(Observation::NotYet);
         };
-        if inspect(&decoded, &evidence.account_keys, &terms).is_ok() {
-            return Ok(Observation::Confirmed { amount: None });
+        if evidence.slot != slot
+            || evidence.message_hash != decoded.message_hash()
+            || keys_digest(&evidence.account_keys) != admission.keys
+        {
+            return Err(Fault::bare(FaultKind::Network));
+        }
+        if let Some(layout) = &admission.static_layout {
+            crate::inspect::replay_static(&decoded, &evidence.account_keys, layout)
+                .map_err(|_| ledger_fault())?;
+            return Ok(success);
         }
         if evidence.inner_instructions.is_none()
             && (evidence.pre_token_balances.is_none() || evidence.post_token_balances.is_none())
         {
             return Ok(Observation::NotYet);
         }
-        Ok(Self::post_settlement_observation(
-            crate::smart_wallet::verify_post_settlement(&decoded, &evidence, &terms),
-        ))
+        let signers = admission
+            .managed
+            .iter()
+            .map(|i| {
+                evidence
+                    .account_keys
+                    .get(usize::from(*i))
+                    .copied()
+                    .ok_or_else(ledger_fault)
+            })
+            .collect::<Result<_, _>>()?;
+        let requirements = &request.payment_requirements;
+        let extra =
+            ExactSvmExtra::parse(requirements.extra.as_ref()).map_err(|_| ledger_fault())?;
+        let payment = crate::verify::Payment::parse(requirements, &extra, signers)
+            .map_err(|_| ledger_fault())?;
+        let payer = broadcast.payer.as_deref().ok_or_else(ledger_fault)?;
+        Ok(
+            crate::smart_wallet::verify_post_settlement(&decoded, &evidence, &payment, payer)
+                .unwrap_or_else(Observation::Failed),
+        )
     }
 }
 
@@ -282,8 +232,24 @@ impl Settlement for ExactSvmSettlement {
     }
 
     fn valid_until(&self, request: &PaymentRequest) -> Result<UnixTime, Rejection> {
-        let _decoded = Self::decoded(request)?;
-        Ok(self.clock.now().saturating_add(LANDING_WINDOW))
+        if Self::decoded(request)?.transaction().uses_durable_nonce() {
+            return Err(SvmErrorCode::UnknownInstruction.rejection());
+        }
+        Ok(self.clock.now().saturating_add(Duration::from_secs(
+            request.payment_requirements.max_timeout_seconds,
+        )))
+    }
+
+    fn matches_request(
+        &self,
+        request: &PaymentRequest,
+        broadcast: &Broadcast,
+    ) -> Result<bool, Fault> {
+        let context = broadcast.context.as_ref().ok_or_else(ledger_fault)?;
+        let Ok(decoded) = Self::decoded(request) else {
+            return Ok(false);
+        };
+        Ok(context.binding == binding(request, decoded.wire())?)
     }
 
     fn prepare<'a>(
@@ -320,7 +286,19 @@ impl Settlement for ExactSvmSettlement {
                 let rejection = preflight_rejection(error, &checked.evidence);
                 return Ok(Err(rejection.with_payer(checked.payer.to_string())));
             }
-            let latest = self.provider.latest_blockhash().await?;
+            let (units, code) = match &checked.evidence {
+                VerificationEvidence::Static(i) => (
+                    i.compute_units,
+                    SvmErrorCode::ComputeLimitInstructionTooHigh,
+                ),
+                VerificationEvidence::SmartWallet(i) => (
+                    i.compute_units,
+                    SvmErrorCode::SmartWalletComputeUnitsTooHigh,
+                ),
+            };
+            if simulation.units_consumed > u64::from(units) {
+                return Ok(Err(code.rejection().with_payer(checked.payer.to_string())));
+            }
             let created_atas = match &checked.evidence {
                 VerificationEvidence::Static(inspection) => inspection.created_atas.as_slice(),
                 VerificationEvidence::SmartWallet(inspection) => inspection.created_atas.as_slice(),
@@ -335,13 +313,29 @@ impl Settlement for ExactSvmSettlement {
                     .with_message("ata sponsorship allowance exhausted")
                     .with_payer(checked.payer.to_string())));
             }
-            let bound = latest.last_valid_block_height.saturating_add(150);
-            if let Ok(mut expiries) = self.expiries.lock() {
-                expiries.insert(fee_signature, bound);
-            }
+            let admission = Admission {
+                keys: keys_digest(&checked.account_keys),
+                managed: checked
+                    .account_keys
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, key)| self.verifier.fee_payers.contains(key))
+                    .map(|(i, _)| u8::try_from(i).map_err(|_| ledger_fault()))
+                    .collect::<Result<_, _>>()?,
+                static_layout: match checked.evidence {
+                    VerificationEvidence::Static(i) => Some(i.layout),
+                    VerificationEvidence::SmartWallet(_) => None,
+                },
+                commitment: self.commitment,
+            };
+            let context = Reconciliation {
+                binding: binding(request, checked.decoded.wire())?,
+                evidence: serde_json::to_vec(&admission).map_err(|_| ledger_fault())?,
+            };
             let tx = Self::tx_ref(fee_signature.to_string())?;
             let prepared = Prepared::new(
                 Broadcast {
+                    context: Some(Box::new(context)),
                     tx,
                     payer: Some(checked.payer.to_string()),
                 },
@@ -371,39 +365,32 @@ impl Settlement for ExactSvmSettlement {
 
     fn observe<'a>(
         &'a self,
-        tx: &'a TxRef,
+        broadcast: &'a Broadcast,
         request: &'a PaymentRequest,
         _ctx: &'a r402_core::settlement::SettleContext,
     ) -> r402_core::BoxFuture<'a, Result<Observation, Fault>> {
         Box::pin(async move {
-            let Ok(signature) = Signature::from_str(tx.as_str()) else {
+            let Ok(signature) = Signature::from_str(broadcast.tx.as_str()) else {
                 return Ok(Observation::NotYet);
             };
-            let bound = self
-                .expiries
-                .lock()
-                .ok()
-                .and_then(|expiries| expiries.bound(&signature));
-            let height = if let Some(_bound) = bound {
-                Some(self.provider.block_height(Commitment::Finalized).await?)
-            } else {
-                None
+            let context = broadcast.context.as_ref().ok_or_else(ledger_fault)?;
+            let admission: Admission =
+                serde_json::from_slice(&context.evidence).map_err(|_| ledger_fault())?;
+            let Some(status) = self.provider.signature_status(&signature).await? else {
+                return Ok(Observation::NotYet);
             };
-            let status = self.provider.signature_status(&signature).await?;
-            if let Some(status) = status {
-                return self
-                    .status_or_confirmed_observation(&signature, status, request)
-                    .await;
+            if status.commitment < admission.commitment {
+                return Ok(Observation::NotYet);
             }
-            if let (Some(bound), Some(height)) = (bound, height)
-                && height > bound
-            {
-                self.remove_expiry(&signature);
-                return Ok(Observation::Failed(Self::failed(
-                    "blockhash expired before the transaction landed",
-                )));
+            if let Some(error) = status.error {
+                let failure = Self::failed(chain_error_name(error));
+                return Ok(match status.commitment {
+                    Commitment::Finalized => Observation::FinalizedFailure(failure),
+                    _ => Observation::Failed(failure),
+                });
             }
-            Ok(Observation::NotYet)
+            self.confirmed_observation(&signature, request, &admission, broadcast, status.slot)
+                .await
         })
     }
 }

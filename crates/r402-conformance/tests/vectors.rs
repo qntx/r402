@@ -504,6 +504,9 @@ const fn chain_fault() -> Fault {
 }
 
 impl Provider for FaultProvider {
+    fn minimum_balance(&self, _space: u64) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+        Box::pin(async { Err(chain_fault()) })
+    }
     fn genesis_hash(&self) -> r402_core::BoxFuture<'_, Result<Hash, Fault>> {
         Box::pin(async { Err(chain_fault()) })
     }
@@ -545,6 +548,7 @@ impl Provider for FaultProvider {
     fn confirmed_transaction<'a>(
         &'a self,
         _signature: &'a solana_signature::Signature,
+        _commitment: Commitment,
     ) -> r402_core::BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>> {
         Box::pin(async { Err(chain_fault()) })
     }

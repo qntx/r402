@@ -64,6 +64,17 @@ struct Entry {
     since: UnixTime,
 }
 
+impl Entry {
+    fn live(&self, at: UnixTime) -> bool {
+        self.expires > at
+            || match &self.state {
+                State::Reserved => false,
+                State::Pending(b) => b.context.is_some(),
+                State::Settled(outcome) => outcome.pinned(),
+            }
+    }
+}
+
 /// The sequential specification of a settlement ledger.
 #[derive(Clone, Debug, Default)]
 pub struct ModelLedger {
@@ -84,9 +95,7 @@ impl ModelLedger {
     }
 
     fn live(&self, at: UnixTime) -> impl Iterator<Item = (&SettlementKey, &Entry)> {
-        self.entries
-            .iter()
-            .filter(move |(_, entry)| entry.expires > at)
+        self.entries.iter().filter(move |(_, entry)| entry.live(at))
     }
 
     fn lease_role(&self, lease: &Lease) -> Option<(u64, Role)> {
@@ -252,7 +261,7 @@ impl ModelLedger {
         let entry = self
             .entries
             .get_mut(lease.key())
-            .filter(|entry| entry.id == id && entry.expires > at)?;
+            .filter(|entry| entry.id == id && entry.live(at))?;
         Some((entry, role))
     }
 
@@ -322,6 +331,9 @@ impl ModelLedger {
                 let expected = match self.lookup(lease, at) {
                     None => Err(LedgerError::LeaseLost),
                     Some((entry, _)) => match &entry.state {
+                        State::Pending(b) if b.context.is_some() && b != outcome.broadcast() => {
+                            Err(LedgerError::Conflict)
+                        }
                         State::Reserved | State::Pending(_) => {
                             entry.state = State::Settled(outcome.clone());
                             entry.since = at;
@@ -483,6 +495,7 @@ pub fn outcome_response(network: &Network, outcome: &SettledOutcome) -> SettleRe
         SettledOutcome::Failed {
             broadcast,
             rejection,
+            ..
         } => SettleResponse {
             payer: rejection
                 .payer()
@@ -623,6 +636,9 @@ fn completed_answer(
     result: &Result<Completion, LedgerError>,
     claim: Claim,
 ) -> SettleResponse {
+    if matches!(result, Err(LedgerError::Conflict | LedgerError::LeaseLost)) {
+        return unknown_response(network, outcome.broadcast(), claim);
+    }
     let SettledOutcome::Confirmed { broadcast, .. } = outcome else {
         return outcome_response(network, outcome);
     };
@@ -736,25 +752,23 @@ fn advance(step: Step, record: &Record, network: &Network) -> Result<Step, Viola
             if *tx != broadcast.tx {
                 return unexpected("rule 4: observed a different transaction");
             }
-            Ok(match result {
-                Ok(Observation::Confirmed { amount }) => Step::Completing(
-                    lease,
-                    SettledOutcome::Confirmed {
-                        broadcast,
-                        amount: amount.clone(),
-                    },
-                    claim,
-                ),
-                Ok(Observation::Failed(rejection)) => Step::Completing(
-                    lease,
+            let outcome = match result {
+                Ok(Observation::Confirmed { amount }) => SettledOutcome::Confirmed {
+                    broadcast,
+                    amount: amount.clone(),
+                },
+                Ok(Observation::Failed(rejection) | Observation::FinalizedFailure(rejection)) => {
                     SettledOutcome::Failed {
+                        finalized: matches!(result, Ok(Observation::FinalizedFailure(_))),
                         broadcast,
                         rejection: rejection.clone(),
-                    },
-                    claim,
-                ),
-                Ok(Observation::NotYet) | Err(_) => Step::Observing(lease, broadcast, claim),
-            })
+                    }
+                }
+                Ok(Observation::NotYet) | Err(_) => {
+                    return Ok(Step::Observing(lease, broadcast, claim));
+                }
+            };
+            Ok(Step::Completing(lease, outcome, claim))
         }
         (
             Step::Completing(lease, outcome, claim),

@@ -62,6 +62,10 @@ pub struct Terms {
 /// The facts learned by successful static inspection.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Inspection {
+    /// Ordered protocol positions after the admitted tuples and guards are removed.
+    pub layout: Vec<u8>,
+    /// Requested compute budget.
+    pub compute_units: u32,
     /// Authority of the primary transfer.
     pub payer: Address,
     /// Token program used by every payment leg.
@@ -312,15 +316,22 @@ fn tuple_positions(
 /// # Errors
 /// Returns the first policy violation in specification order, classified as
 /// recoverable layout or semantic failure for verification path selection.
-#[allow(
-    clippy::too_many_lines,
-    reason = "the static policy is one ordered fail-fast pipeline"
-)]
 pub fn inspect(
     tx: &DecodedTransaction,
     account_keys: &[Address],
     terms: &Terms,
 ) -> Result<Inspection, InspectionFailure> {
+    local_checks(tx, terms)?;
+    inspect_resolved(tx, account_keys, terms)
+}
+
+pub(crate) fn local_checks(
+    tx: &DecodedTransaction,
+    terms: &Terms,
+) -> Result<(), InspectionFailure> {
+    if tx.transaction().uses_durable_nonce() {
+        return Err(terminal(SvmErrorCode::UnknownInstruction));
+    }
     match tx.version() {
         MessageVersion::Legacy | MessageVersion::V0 => {}
         MessageVersion::V1 => return Err(terminal(SvmErrorCode::UnsupportedTransactionVersion)),
@@ -333,21 +344,6 @@ pub fn inspect(
     }
 
     let static_keys = tx.transaction().message.static_account_keys();
-    let lookup_key_count = tx
-        .transaction()
-        .message
-        .address_table_lookups()
-        .map_or(0, |lookups| {
-            lookups
-                .iter()
-                .map(|lookup| lookup.writable_indexes.len() + lookup.readonly_indexes.len())
-                .sum()
-        });
-    if account_keys.len() != static_keys.len() + lookup_key_count
-        || !account_keys.iter().zip(static_keys).all(|(a, b)| a == b)
-    {
-        return Err(terminal(SvmErrorCode::TransactionCouldNotBeDecoded));
-    }
     if static_keys.first() != Some(&terms.fee_payer) {
         return Err(terminal(SvmErrorCode::FeePayerMismatch));
     }
@@ -370,6 +366,29 @@ pub fn inspect(
         }
     }
 
+    Ok(())
+}
+
+fn resolve_instructions<'a>(
+    tx: &'a DecodedTransaction,
+    account_keys: &'a [Address],
+) -> Result<Vec<Ix<'a>>, InspectionFailure> {
+    let static_keys = tx.transaction().message.static_account_keys();
+    let lookup_key_count = tx
+        .transaction()
+        .message
+        .address_table_lookups()
+        .map_or(0, |lookups| {
+            lookups
+                .iter()
+                .map(|lookup| lookup.writable_indexes.len() + lookup.readonly_indexes.len())
+                .sum()
+        });
+    if account_keys.len() != static_keys.len() + lookup_key_count
+        || !account_keys.iter().zip(static_keys).all(|(a, b)| a == b)
+    {
+        return Err(terminal(SvmErrorCode::TransactionCouldNotBeDecoded));
+    }
     let compiled = tx.transaction().message.instructions();
     let mut resolved = Vec::with_capacity(compiled.len());
     for (original, compiled_ix) in compiled.iter().enumerate() {
@@ -392,6 +411,79 @@ pub fn inspect(
         });
     }
 
+    Ok(resolved)
+}
+
+fn protocol_roles<'a>(
+    middle: Vec<&'a Ix<'a>>,
+) -> Result<Vec<(&'a Ix<'a>, Role)>, InspectionFailure> {
+    let mut phase = Phase::Start;
+    let mut roles = Vec::with_capacity(middle.len());
+    for ix in middle {
+        let next = role(ix)?.ok_or_else(|| recoverable(SvmErrorCode::UnknownInstruction))?;
+        let valid = match (phase, next) {
+            (Phase::Start, Role::Limit) => {
+                phase = Phase::Price;
+                true
+            }
+            (Phase::Price, Role::Price) => {
+                phase = Phase::Creates;
+                true
+            }
+            (Phase::Creates, Role::Create)
+            | (Phase::Transfers, Role::Transfer)
+            | (Phase::Memos, Role::Memo) => true,
+            (Phase::Creates, Role::Transfer) => {
+                phase = Phase::Transfers;
+                true
+            }
+            (Phase::Transfers, Role::Memo) => {
+                phase = Phase::Memos;
+                true
+            }
+            _ => false,
+        };
+        if !valid {
+            return Err(recoverable(SvmErrorCode::InstructionsOrder));
+        }
+        roles.push((ix, next));
+    }
+
+    Ok(roles)
+}
+
+/// Replay the tuple-aware projection of the bound message without consulting a new policy.
+pub(crate) fn replay_static(
+    tx: &DecodedTransaction,
+    keys: &[Address],
+    layout: &[u8],
+) -> Result<(), InspectionFailure> {
+    let resolved = resolve_instructions(tx, keys)?;
+    let middle = layout
+        .iter()
+        .map(|i| {
+            resolved
+                .get(usize::from(*i))
+                .ok_or_else(|| terminal(SvmErrorCode::TransactionCouldNotBeDecoded))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let roles = protocol_roles(middle)?;
+    if !roles.iter().any(|(_, role)| matches!(role, Role::Transfer)) {
+        return Err(terminal(SvmErrorCode::NoTransferInstruction));
+    }
+    Ok(())
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "the static policy is one ordered fail-fast pipeline"
+)]
+pub(crate) fn inspect_resolved(
+    tx: &DecodedTransaction,
+    account_keys: &[Address],
+    terms: &Terms,
+) -> Result<Inspection, InspectionFailure> {
+    let resolved = resolve_instructions(tx, account_keys)?;
     for ix in &resolved {
         if ix.program != &LIGHTHOUSE_PROGRAM {
             continue;
@@ -448,38 +540,14 @@ pub fn inspect(
         &terms.fee_payer,
     )?;
 
-    let mut phase = Phase::Start;
-    let mut roles = Vec::with_capacity(middle.len());
-    for ix in middle {
-        let next = role(ix)?.ok_or_else(|| recoverable(SvmErrorCode::UnknownInstruction))?;
-        let valid = match (phase, next) {
-            (Phase::Start, Role::Limit) => {
-                phase = Phase::Price;
-                true
-            }
-            (Phase::Price, Role::Price) => {
-                phase = Phase::Creates;
-                true
-            }
-            (Phase::Creates, Role::Create)
-            | (Phase::Transfers, Role::Transfer)
-            | (Phase::Memos, Role::Memo) => true,
-            (Phase::Creates, Role::Transfer) => {
-                phase = Phase::Transfers;
-                true
-            }
-            (Phase::Transfers, Role::Memo) => {
-                phase = Phase::Memos;
-                true
-            }
-            _ => false,
-        };
-        if !valid {
-            return Err(recoverable(SvmErrorCode::InstructionsOrder));
-        }
-        roles.push((ix, next));
-    }
-
+    let roles = protocol_roles(middle)?;
+    let layout = roles
+        .iter()
+        .map(|(ix, _)| {
+            u8::try_from(ix.original)
+                .map_err(|_| terminal(SvmErrorCode::TransactionCouldNotBeDecoded))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let mut compute_units = None;
     let mut unit_price = None;
     let mut creates = Vec::new();
@@ -508,9 +576,8 @@ pub fn inspect(
     if transfers.is_empty() {
         return Err(recoverable(SvmErrorCode::NoTransferInstruction));
     }
-    if compute_units.is_none() {
-        return Err(recoverable(SvmErrorCode::ComputeLimitInstruction));
-    }
+    let compute_units =
+        compute_units.ok_or_else(|| recoverable(SvmErrorCode::ComputeLimitInstruction))?;
     let price = unit_price.ok_or_else(|| recoverable(SvmErrorCode::ComputePriceInstruction))?;
     if price > terms.max_priority_fee_micro_lamports {
         return Err(terminal(SvmErrorCode::ComputePriceInstructionTooHigh));
@@ -663,6 +730,8 @@ pub fn inspect(
         .and_then(|ix| u8::try_from(ix.original).ok())
         .ok_or_else(|| recoverable(SvmErrorCode::NoTransferInstruction))?;
     Ok(Inspection {
+        layout,
+        compute_units,
         payer: payer.ok_or_else(|| recoverable(SvmErrorCode::NoTransferInstruction))?,
         token_program,
         decimals: decimals.ok_or_else(|| recoverable(SvmErrorCode::NoTransferInstruction))?,

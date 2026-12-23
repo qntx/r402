@@ -9,15 +9,14 @@ use base64::Engine;
 use libfuzzer_sys::fuzz_target;
 use serde_json::json;
 use solana_address::Address;
-use solana_message::VersionedMessage;
 
 fn transaction_base64() -> Option<String> {
-    let mut message = solana_message::Message::default();
-    message.header.num_required_signatures = 1;
-    message.account_keys.push(Address::new_from_array([1; 32]));
-    let transaction = solana_transaction::versioned::VersionedTransaction::new_unsigned(
-        VersionedMessage::Legacy(message),
-    );
+    let key = solana_keypair::Keypair::new_from_array([7; 32]);
+    let transaction = solana_transaction::versioned::VersionedTransaction::try_new(
+        rpc_common::fixture_message(),
+        &[&key],
+    )
+    .ok()?;
     wincode::serialize(&transaction)
         .ok()
         .map(|wire| base64::engine::general_purpose::STANDARD.encode(wire))
@@ -34,7 +33,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
     let mode = data.first().copied().unwrap_or(0) % 4;
-    let text = String::from_utf8_lossy(data.get(1..).unwrap_or(&[])).into_owned();
+    let text = String::from_utf8_lossy(data.get(2..).unwrap_or(&[])).into_owned();
     let index = data.get(1).copied().unwrap_or(0);
     let row = json!({
         "accountIndex": index,
@@ -43,7 +42,7 @@ fuzz_target!(|data: &[u8]| {
         "programId": Address::new_from_array([4; 32]).to_string(),
         "uiTokenAmount": {"amount": text, "decimals": 6}
     });
-    let meta = match mode {
+    let mut meta = match mode {
         0 => json!({
             "loadedAddresses": {"writable": [], "readonly": []},
             "innerInstructions": [],
@@ -63,6 +62,9 @@ fuzz_target!(|data: &[u8]| {
         }),
         _ => json!(text),
     };
+    if let Some(fields) = meta.as_object_mut() {
+        fields.insert("err".into(), serde_json::Value::Null);
+    }
     rpc_common::drive_svm_rpc(
         rpc_body(json!({
             "slot": 1,

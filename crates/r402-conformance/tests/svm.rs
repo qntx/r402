@@ -47,9 +47,8 @@ fn svm_error_table_matches_the_specification() {
         .iter()
         .filter_map(|entry| entry["code"].as_str())
         .map(|code| {
-            if code.starts_with("smart_wallet_") {
-                // The specification writes the TypeScript spellings in §3.1;
-                // every SDK prefixes them as invalid_exact_svm codes.
+            if code == "smart_wallet_program_not_allowed" {
+                // Only SVM-095 uses the SDK spelling. SVM-083 is literal.
                 format!("invalid_exact_svm_{code}")
             } else {
                 code.to_owned()

@@ -11,7 +11,8 @@ use solana_address::Address;
 
 use crate::error::SvmErrorCode;
 use crate::inspect::{
-    Inspection, InspectionFailure, InstructionTuple, Terms, inspect, static_compute_limit_error,
+    Inspection, InspectionFailure, InstructionTuple, Terms, inspect_resolved, local_checks,
+    static_compute_limit_error,
 };
 use crate::lookup::resolve_account_keys;
 use crate::programs::{ATA_PROGRAM, COMPUTE_BUDGET_PROGRAM, MEMO_PROGRAM, parse_mint};
@@ -210,6 +211,53 @@ pub struct Checked {
     pub evidence: VerificationEvidence,
     /// Canonical decoded transaction.
     pub decoded: DecodedTransaction,
+    /// Resolved transaction keys in runtime order.
+    pub account_keys: Vec<Address>,
+}
+
+pub(crate) struct Payment {
+    pub legs: Vec<crate::wire::Leg>,
+    pub asset: Address,
+    pub fee_payer: Address,
+    pub signers: Vec<Address>,
+}
+
+impl Payment {
+    pub(crate) fn parse(
+        requirements: &r402_core::wire::PaymentRequirements,
+        extra: &ExactSvmExtra,
+        signers: Vec<Address>,
+    ) -> Result<Self, Rejection> {
+        let asset = Address::from_str(&requirements.asset)
+            .map_err(|_| Rejection::new(&ErrorCode::InvalidPaymentRequirements))?;
+        let pay_to = Address::from_str(&requirements.pay_to)
+            .map_err(|_| Rejection::new(&ErrorCode::InvalidPaymentRequirements))?;
+        let amount = requirements
+            .amount
+            .as_str()
+            .parse::<u64>()
+            .map_err(|_| Rejection::new(&ErrorCode::InvalidPaymentRequirements))?;
+        let fee_payer = Address::from_str(&extra.fee_payer)
+            .map_err(|_| Rejection::new(&ErrorCode::InvalidPaymentRequirements))?;
+        let legs = legs(&pay_to, amount, extra)?;
+        Ok(Self {
+            legs,
+            asset,
+            fee_payer,
+            signers,
+        })
+    }
+}
+
+impl From<&Terms> for Payment {
+    fn from(terms: &Terms) -> Self {
+        Self {
+            legs: terms.legs.clone(),
+            asset: terms.asset,
+            fee_payer: terms.fee_payer,
+            signers: terms.signers.clone(),
+        }
+    }
 }
 
 /// Read-only verifier. It has no signing or sending object by construction.
@@ -259,25 +307,20 @@ impl Verifier {
         {
             return Err(SvmErrorCode::SplitAtaCreationNotAuthorized.rejection());
         }
-        let asset = Address::from_str(&requirements.asset)
-            .map_err(|_| Rejection::new(&ErrorCode::InvalidPaymentRequirements))?;
-        let pay_to = Address::from_str(&requirements.pay_to)
-            .map_err(|_| Rejection::new(&ErrorCode::InvalidPaymentRequirements))?;
-        let amount = requirements
-            .amount
-            .as_str()
-            .parse::<u64>()
-            .map_err(|_| Rejection::new(&ErrorCode::InvalidPaymentRequirements))?;
-        let fee_payer = Address::from_str(&extra.fee_payer)
-            .map_err(|_| Rejection::new(&ErrorCode::InvalidPaymentRequirements))?;
-        let legs = legs(&pay_to, amount, extra)?;
+        let Payment {
+            legs,
+            asset,
+            fee_payer,
+            signers,
+        } = Payment::parse(requirements, extra, self.fee_payers.clone())?;
+        let amount = legs.iter().map(|leg| leg.amount).sum();
         Ok(Terms {
             amount,
             legs,
             asset,
             memo: extra.memo.as_deref().map(|text| text.as_bytes().to_vec()),
             fee_payer,
-            signers: self.fee_payers.clone(),
+            signers,
             max_priority_fee_micro_lamports: self.policy.max_compute_unit_price,
             max_compute_units: self
                 .policy
@@ -331,11 +374,14 @@ impl Verifier {
             Ok(decoded) => decoded,
             Err(rejection) => return Ok(Err(rejection)),
         };
+        if let Err(failure) = local_checks(&decoded, &terms) {
+            return Ok(Err(failure.into_rejection()));
+        }
         let account_keys = match resolve_account_keys(&decoded, &*self.provider).await? {
             Ok(account_keys) => account_keys,
             Err(rejection) => return Ok(Err(rejection)),
         };
-        let inspection = inspect(&decoded, &account_keys, &terms);
+        let inspection = inspect_resolved(&decoded, &account_keys, &terms);
         match select_path(
             &decoded,
             &account_keys,
@@ -345,7 +391,8 @@ impl Verifier {
             self.policy.smart_wallet.as_ref(),
         ) {
             PathSelection::Static(inspection) => {
-                self.chain_check(decoded, inspection, terms.asset).await
+                self.chain_check(decoded, inspection, terms.asset, account_keys)
+                    .await
             }
             PathSelection::SmartWallet => {
                 let Some(policy) = self.policy.smart_wallet.as_ref() else {
@@ -353,7 +400,11 @@ impl Verifier {
                         SvmErrorCode::SmartWalletVerificationUnavailable.rejection()
                     ));
                 };
-                self.smart_check(decoded, &account_keys, &terms, policy)
+                let mut effective = policy.clone();
+                if let Some(cap) = self.policy.max_compute_units {
+                    effective.max_compute_units = effective.max_compute_units.min(cap);
+                }
+                self.smart_check(decoded, &account_keys, &terms, &effective)
                     .await
             }
             PathSelection::Reject(rejection) => Ok(Err(rejection)),
@@ -390,6 +441,7 @@ impl Verifier {
         };
         Ok(Ok(Checked {
             payer,
+            account_keys: account_keys.to_vec(),
             evidence: VerificationEvidence::SmartWallet(inspection),
             decoded,
         }))
@@ -400,6 +452,7 @@ impl Verifier {
         decoded: DecodedTransaction,
         inspection: Inspection,
         asset: Address,
+        account_keys: Vec<Address>,
     ) -> Result<Result<Checked, Rejection>, Fault> {
         let payer = inspection.payer.to_string();
         let payered = |rejection: Rejection| rejection.with_payer(payer.clone());
@@ -432,7 +485,13 @@ impl Verifier {
             }
             return Ok(Err(payered(base)));
         }
+        if simulation.units_consumed > u64::from(inspection.compute_units) {
+            return Ok(Err(payered(
+                SvmErrorCode::ComputeLimitInstructionTooHigh.rejection(),
+            )));
+        }
         Ok(Ok(Checked {
+            account_keys,
             payer: inspection.payer,
             evidence: VerificationEvidence::Static(inspection),
             decoded,

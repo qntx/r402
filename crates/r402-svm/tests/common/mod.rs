@@ -211,6 +211,7 @@ pub(crate) fn parsed_transfer(
         program_id: Some(program),
         accounts: vec![source, mint, destination, authority],
         transfer_checked: Some(ParsedTransferChecked {
+            source,
             amount,
             mint,
             destination,
@@ -247,6 +248,7 @@ pub(crate) const fn successful_simulation(
     inner_instructions: Vec<InnerInstructionGroup>,
 ) -> Simulation {
     Simulation {
+        units_consumed: 1,
         error: None,
         inner_instructions: Some(inner_instructions),
     }
@@ -365,10 +367,12 @@ impl FakeProvider {
                 accounts: BTreeMap::new(),
                 account_faults: BTreeSet::new(),
                 unsigned_simulation: Simulation {
+                    units_consumed: 1,
                     error: None,
                     inner_instructions: None,
                 },
                 signed_simulation: Simulation {
+                    units_consumed: 1,
                     error: None,
                     inner_instructions: None,
                 },
@@ -503,6 +507,9 @@ impl FakeProvider {
 }
 
 impl Provider for FakeProvider {
+    fn minimum_balance(&self, _space: u64) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+        Box::pin(async { Ok(2_039_280) })
+    }
     fn genesis_hash(&self) -> r402_core::BoxFuture<'_, Result<Hash, Fault>> {
         Box::pin(async { Ok(Hash::new_from_array([7; 32])) })
     }
@@ -591,6 +598,7 @@ impl Provider for FakeProvider {
     fn confirmed_transaction<'a>(
         &'a self,
         signature: &'a Signature,
+        _commitment: Commitment,
     ) -> r402_core::BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>> {
         self.record(format!("evidence:{signature}"));
         let evidence = {
@@ -797,6 +805,9 @@ pub(crate) fn no_lookup_evidence(
     inner_instructions: Option<Vec<InnerInstructionGroup>>,
 ) -> ConfirmedTransactionEvidence {
     ConfirmedTransactionEvidence {
+        slot: 7,
+        message_hash: decoded.message_hash(),
+        pre_balances: None,
         account_keys: decoded.transaction().message.static_account_keys().to_vec(),
         inner_instructions,
         pre_token_balances: None,
@@ -831,4 +842,9 @@ pub(crate) fn evidence_index(evidence: &ConfirmedTransactionEvidence, address: A
             .unwrap(),
     )
     .unwrap()
+}
+
+pub(crate) fn closed_url() -> String {
+    let socket = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    format!("http://{}", socket.local_addr().unwrap())
 }

@@ -110,6 +110,9 @@ impl ChainProvider {
 }
 
 impl Provider for ChainProvider {
+    fn minimum_balance(&self, _space: u64) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+        Box::pin(async { Err(Fault::bare(FaultKind::Network)) })
+    }
     fn genesis_hash(&self) -> r402_core::BoxFuture<'_, Result<Hash, Fault>> {
         Box::pin(async { Ok(Hash::new_from_array([7; 32])) })
     }
@@ -173,16 +176,19 @@ impl Provider for ChainProvider {
         let answer = self.payment(transaction).map(|(index, expired, _)| {
             if expired {
                 return Ok(Simulation {
+                    units_consumed: 1,
                     error: Some(ChainError::BlockhashNotFound),
                     inner_instructions: None,
                 });
             }
             match self.script(index).prepare {
                 PrepareStep::Sign => Ok(Simulation {
+                    units_consumed: 1,
                     error: None,
                     inner_instructions: None,
                 }),
                 PrepareStep::Reject => Ok(Simulation {
+                    units_consumed: 1,
                     error: Some(ChainError::InstructionError {
                         index: 2,
                         custom: Some(1),
@@ -198,6 +204,7 @@ impl Provider for ChainProvider {
     fn confirmed_transaction<'a>(
         &'a self,
         _signature: &'a Signature,
+        _commitment: Commitment,
     ) -> r402_core::BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>> {
         Box::pin(async { Ok(None) })
     }
@@ -229,10 +236,12 @@ impl Provider for ChainProvider {
                 None | Some(ObserveStep::NotYet) => Ok(None),
                 Some(ObserveStep::Fault) => Err(fault()),
                 Some(ObserveStep::Confirmed) => Ok(Some(SignatureStatus {
+                    slot: 7,
                     commitment: Commitment::Confirmed,
                     error: None,
                 })),
                 Some(ObserveStep::Failed) => Ok(Some(SignatureStatus {
+                    slot: 7,
                     commitment: Commitment::Confirmed,
                     error: Some(ChainError::Other),
                 })),

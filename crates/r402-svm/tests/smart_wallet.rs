@@ -192,7 +192,12 @@ async fn run_wrapper_simulation_with_signers(
 ) -> (SmartFixture, Result<Checked, Rejection>) {
     let ctx = Ctx::new();
     let wallet = wallet_program();
-    let instructions = wrapper_instructions(&ctx, wallet);
+    let mut instructions = wrapper_instructions(&ctx, wallet);
+    let ata = associated_token_address(&ctx.merchant, &ctx.mint, &TOKEN_2022_PROGRAM).unwrap();
+    instructions[2].accounts.extend([
+        AccountMeta::new(ata, false),
+        AccountMeta::new_readonly(TOKEN_2022_PROGRAM, false),
+    ]);
     let simulation = make_simulation(&ctx);
     let fixture = fixture_with(ctx, &instructions, simulation);
     let provider: Arc<dyn r402_svm::provider::Provider> =
@@ -236,8 +241,12 @@ async fn run_split_case(
 ) -> (SmartFixture, Result<Checked, Rejection>) {
     let ctx = Ctx::new();
     let wallet = wallet_program();
-    let instructions = wrapper_instructions(&ctx, wallet);
+    let mut instructions = wrapper_instructions(&ctx, wallet);
     let split_owner = unique(31);
+    let split_ata = associated_token_address(&split_owner, &ctx.mint, &TOKEN_PROGRAM).unwrap();
+    instructions[2]
+        .accounts
+        .push(AccountMeta::new(split_ata, false));
     let split_amount = 100_000_u64;
     let primary_amount = ctx.amount - split_amount;
     let simulation = make_simulation(&ctx, split_owner, primary_amount, split_amount);
@@ -546,9 +555,15 @@ async fn smart_wallet_compute_caps_are_enforced() {
     let simulation = correct_simulation_at(&ctx, 0);
     let fixture = fixture_with(ctx, &instructions, simulation);
     assert!(
-        checked_with(&fixture, SmartWalletPolicy::default())
-            .await
-            .payer
+        checked_with(
+            &fixture,
+            SmartWalletPolicy {
+                max_compute_units: 403_000,
+                ..SmartWalletPolicy::default()
+            }
+        )
+        .await
+        .payer
             == fixture.ctx.payer_address(),
         "missing compute instructions are allowed on Path 2"
     );
@@ -1236,6 +1251,7 @@ async fn semantic_failures_never_fall_through() {
     .await;
 
     let fixture = static_fixture_with_simulation(Simulation {
+        units_consumed: 1,
         error: Some(ChainError::Other),
         inner_instructions: Some(Vec::new()),
     });
@@ -1269,6 +1285,7 @@ async fn run_ata_case(
     ];
     let simulation = simulation(&ctx);
     let mut fixture = fixture_with(ctx, &instructions, simulation);
+    fixture.provider.remove_account(&fixture.ctx.merchant_ata());
     fixture.request = mutate_extra(fixture.request.clone(), |extra| {
         extra.ata_creation_required = creation_required;
     });
@@ -1329,8 +1346,9 @@ async fn validated_create_idempotent_is_the_only_fee_payer_exception() {
     })
     .await;
     assert!(
-        result.is_ok(),
-        "the CPI group of one validated creation is the bounded rent exception"
+        result
+            .unwrap_err()
+            .is(&SvmErrorCode::SmartWalletFeePayerNotIsolated)
     );
     assert_eq!(smart_simulation_calls(&fixture), 1);
 
@@ -1408,6 +1426,7 @@ async fn validated_create_idempotent_is_the_only_fee_payer_exception() {
     ];
     let simulation = correct_simulation_at(&ctx, 3);
     let mut fixture = fixture_with(ctx, &instructions, simulation);
+    fixture.provider.remove_account(&fixture.ctx.merchant_ata());
     fixture.request = mutate_extra(fixture.request.clone(), |extra| {
         extra.ata_creation_required = false;
         extra.splits = vec![Split {
@@ -1444,6 +1463,7 @@ async fn validated_create_idempotent_is_the_only_fee_payer_exception() {
     ];
     let simulation = correct_simulation_at(&ctx, 4);
     let mut fixture = fixture_with(ctx, &instructions, simulation);
+    fixture.provider.remove_account(&fixture.ctx.merchant_ata());
     fixture.request = mutate_extra(fixture.request.clone(), |extra| {
         extra.ata_creation_required = true;
     });
@@ -1802,9 +1822,15 @@ async fn path_selection_matrix_covers_static_layout_and_ceiling_rules() {
     let simulation = correct_simulation_at(&ctx, 1);
     let fixture = fixture_with(ctx, &instructions, simulation);
     assert!(
-        checked_with(&fixture, SmartWalletPolicy::default())
-            .await
-            .payer
+        checked_with(
+            &fixture,
+            SmartWalletPolicy {
+                max_compute_units: 403_000,
+                ..SmartWalletPolicy::default()
+            }
+        )
+        .await
+        .payer
             == fixture.ctx.payer_address(),
         "a missing compute limit is a recoverable layout difference"
     );
@@ -1918,6 +1944,7 @@ async fn path_selection_matrix_covers_static_layout_and_ceiling_rules() {
 async fn smart_inner_evidence_is_mandatory_and_fail_closed() {
     let fixture = expect_wrapper_rejection(
         |_ctx| Simulation {
+            units_consumed: 1,
             error: None,
             inner_instructions: None,
         },
@@ -2062,7 +2089,8 @@ async fn no_transfer_instruction_is_an_explicit_recoverable_layout_fallback() {
     let mut transfer = ctx.transfer(ctx.amount, ctx.decimals);
     transfer.data.truncate(5);
     let instructions = vec![limit(100_000), price(1), transfer, ctx.memo()];
-    let simulation = correct_simulation(&ctx);
+    let mut simulation = correct_simulation(&ctx);
+    simulation.error = Some(ChainError::Other);
     let fixture = fixture_with(ctx, &instructions, simulation);
 
     let rejection = verifier_with_policy(&fixture, Policy::default())
@@ -2072,8 +2100,18 @@ async fn no_transfer_instruction_is_an_explicit_recoverable_layout_fallback() {
         .unwrap_err();
     assert!(rejection.is(&SvmErrorCode::NoTransferInstruction));
 
-    let checked = checked_with(&fixture, token_allowing_policy()).await;
-    assert_eq!(checked.payer, fixture.ctx.payer_address());
+    let error = verifier_with_policy(
+        &fixture,
+        Policy {
+            smart_wallet: Some(token_allowing_policy()),
+            ..Policy::default()
+        },
+    )
+    .check(&fixture.request)
+    .await
+    .unwrap()
+    .unwrap_err();
+    assert!(error.is(&SvmErrorCode::SmartWalletSimulationFailed));
     assert_eq!(smart_simulation_calls(&fixture), 1);
 }
 
@@ -2120,4 +2158,168 @@ async fn wrapper_fee_payer_isolation_error_precedence_follows_path_selection() {
             "protocol instructions keep the static isolation baseline"
         );
     }
+}
+
+#[tokio::test]
+async fn implicit_units_are_bounded_before_simulation_and_consumption_is_checked() {
+    let ctx = Ctx::new();
+    let instructions = vec![
+        price(1),
+        wrapper_instruction(&ctx, wallet_program()),
+        ctx.memo(),
+    ];
+    let simulation = correct_simulation_at(&ctx, 1);
+    let f = fixture_with(ctx, &instructions, simulation.clone());
+    for cap in [1, 400_000, 402_999] {
+        let policy = SmartWalletPolicy {
+            max_compute_units: cap,
+            ..SmartWalletPolicy::default()
+        };
+        assert!(
+            rejection_with(&f, policy)
+                .await
+                .is(&SvmErrorCode::SmartWalletComputeUnitsTooHigh)
+        );
+    }
+    assert_eq!(smart_simulation_calls(&f), 0);
+    let mut excessive = simulation;
+    excessive.units_consumed = 403_001;
+    f.provider.set_unsigned_simulation(excessive);
+    assert!(
+        rejection_with(
+            &f,
+            SmartWalletPolicy {
+                max_compute_units: 403_000,
+                ..SmartWalletPolicy::default()
+            }
+        )
+        .await
+        .is(&SvmErrorCode::SmartWalletComputeUnitsTooHigh)
+    );
+    assert_eq!(smart_simulation_calls(&f), 1);
+}
+
+#[tokio::test]
+async fn creation_only_permits_one_exact_system_rent_payment() {
+    for (lamports, count, ok) in [
+        (2_039_280u64, 1, true),
+        (2_039_281, 1, false),
+        (2_039_280, 2, false),
+    ] {
+        let (_, result) = run_ata_case(valid_ata_create, true, |ctx| {
+            let data = [
+                &0u32.to_le_bytes()[..],
+                &lamports.to_le_bytes(),
+                &165u64.to_le_bytes(),
+                TOKEN_PROGRAM.as_ref(),
+            ]
+            .concat();
+            let ix = InnerInstruction::Resolved {
+                program_id: r402_svm::programs::SYSTEM_PROGRAM,
+                accounts: vec![ctx.fee_address(), ctx.merchant_ata()],
+                data,
+            };
+            successful_simulation(vec![
+                InnerInstructionGroup {
+                    index: 2,
+                    instructions: vec![ix; count],
+                },
+                correct_group(ctx, 3, ctx.amount),
+            ])
+        })
+        .await;
+        if ok {
+            assert!(result.is_ok(), "{result:?}");
+        } else {
+            assert!(
+                result
+                    .unwrap_err()
+                    .is(&SvmErrorCode::SmartWalletFeePayerNotIsolated)
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn partial_checked_requires_all_ten_bytes_and_preserves_authority() {
+    for length in [9, 10, 11] {
+        let (_, result) = run_wrapper_simulation(|ctx| {
+            let mut data =
+                r402_svm::programs::encode_transfer_checked(ctx.amount, ctx.decimals).to_vec();
+            data.resize(length, 0);
+            let ix = InnerInstruction::Resolved {
+                program_id: TOKEN_PROGRAM,
+                accounts: vec![
+                    ctx.payer_ata(),
+                    ctx.mint,
+                    ctx.merchant_ata(),
+                    ctx.payer_address(),
+                    ctx.payer_address(),
+                ],
+                data,
+            };
+            successful_simulation(vec![InnerInstructionGroup {
+                index: 2,
+                instructions: vec![ix],
+            }])
+        })
+        .await;
+        if length == 10 {
+            assert!(result.is_ok());
+        } else {
+            assert!(
+                result
+                    .unwrap_err()
+                    .is(&SvmErrorCode::SmartWalletVerificationUnavailable)
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn unchecked_transfers_cannot_hide_before_or_after_the_split() {
+    for position in [0, 2] {
+        let (_, result) = run_split_case(|ctx, owner, primary, split| {
+            let mut group = merge_groups(
+                2,
+                vec![
+                    correct_group(ctx, 2, primary),
+                    leg_group(ctx, 2, TOKEN_PROGRAM, owner, split, ctx.payer_address()),
+                ],
+            );
+            let ix = InnerInstruction::Resolved {
+                program_id: TOKEN_PROGRAM,
+                accounts: vec![ctx.payer_ata(), ctx.merchant_ata(), ctx.payer_address()],
+                data: [&[3][..], &1u64.to_le_bytes()].concat(),
+            };
+            group.instructions.insert(position, ix);
+            successful_simulation(vec![group])
+        })
+        .await;
+        assert!(
+            result
+                .unwrap_err()
+                .is(&SvmErrorCode::SplitUnexpectedTransfer)
+        );
+    }
+}
+
+#[tokio::test]
+async fn wallet_cannot_add_an_unadvertised_buyer_funded_creation() {
+    let ctx = Ctx::new();
+    let create = create_idempotent(ctx.payer_address(), unique(121), ctx.mint, TOKEN_PROGRAM);
+    let mut instructions = wrapper_instructions(&ctx, wallet_program());
+    instructions[2].accounts.extend(create.accounts.clone());
+    instructions[2]
+        .accounts
+        .push(AccountMeta::new_readonly(create.program_id, false));
+    let mut group = correct_group(&ctx, 2, ctx.amount);
+    group.instructions.push(InnerInstruction::Resolved {
+        program_id: create.program_id,
+        accounts: create.accounts.into_iter().map(|m| m.pubkey).collect(),
+        data: create.data,
+    });
+    let f = fixture_with(ctx, &instructions, successful_simulation(vec![group]));
+    let error = rejection_with(&f, SmartWalletPolicy::default()).await;
+    assert!(error.is(&SvmErrorCode::SplitAtaCreationNotAuthorized));
 }

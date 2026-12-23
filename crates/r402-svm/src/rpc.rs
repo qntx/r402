@@ -312,7 +312,14 @@ fn parse_transfer_checked(parsed: &Value) -> Result<Option<ParsedTransferChecked
     else {
         return Err(fault());
     };
+    let source = parse_address_text(info.get("source").and_then(Value::as_str))?;
+    if let Some(raw) = info.get("amount")
+        && raw.as_str() != Some(amount_text)
+    {
+        return Err(fault());
+    }
     Ok(Some(ParsedTransferChecked {
+        source,
         amount,
         mint,
         destination,
@@ -343,6 +350,46 @@ fn parse_inner_instruction(value: &Value) -> Result<InnerInstruction, Fault> {
         }
         let info = parsed.get("info").ok_or_else(fault)?;
         let transfer_checked = parse_transfer_checked(parsed)?;
+        let program = program_id.ok_or_else(fault)?;
+        if program == crate::programs::ATA_PROGRAM
+            && matches!(parsed["type"].as_str(), Some("create" | "createIdempotent"))
+        {
+            return Ok(InnerInstruction::Resolved {
+                program_id: program,
+                accounts: direct_info_addresses(info),
+                data: vec![1],
+            });
+        }
+        if matches!(
+            program,
+            crate::programs::TOKEN_PROGRAM | crate::programs::TOKEN_2022_PROGRAM
+        ) && parsed["type"] == "transfer"
+        {
+            let source = parse_address_text(info["source"].as_str())?;
+            let destination = parse_address_text(info["destination"].as_str())?;
+            let amount = info["amount"]
+                .as_str()
+                .ok_or_else(fault)?
+                .parse::<u64>()
+                .map_err(|_| fault())?;
+            let mut accounts = vec![source, destination];
+            accounts.extend(direct_info_addresses(info));
+            let mut data = vec![3];
+            data.extend_from_slice(&amount.to_le_bytes());
+            return Ok(InnerInstruction::Resolved {
+                program_id: program,
+                accounts,
+                data,
+            });
+        }
+        if program == crate::programs::SYSTEM_PROGRAM
+            && matches!(
+                parsed["type"].as_str(),
+                Some("createAccount" | "transfer" | "allocate" | "assign")
+            )
+        {
+            return parse_system(&parsed["type"], info);
+        }
         return Ok(InnerInstruction::Parsed {
             program_id,
             accounts: direct_info_addresses(info),
@@ -375,29 +422,46 @@ fn parse_inner_instruction(value: &Value) -> Result<InnerInstruction, Fault> {
     }
 
     let program_id = parse_optional_address(value.get("programId"))?.ok_or_else(fault)?;
-    let mut accounts = Vec::new();
-    let mut seen = std::collections::BTreeSet::new();
-    for account in value
-        .get("accounts")
-        .and_then(Value::as_array)
+    let accounts = value["accounts"]
+        .as_array()
         .ok_or_else(fault)?
-    {
-        let address = parse_address_text(account.as_str())?;
-        if seen.insert(address) {
-            accounts.push(address);
-        }
-    }
-    let data_text = value
-        .get("data")
-        .and_then(Value::as_str)
-        .ok_or_else(fault)?;
-    if bs58::decode(data_text).into_vec().is_err() {
-        return Err(fault());
-    }
-    Ok(InnerInstruction::Parsed {
-        program_id: Some(program_id),
+        .iter()
+        .map(|v| parse_address_text(v.as_str()))
+        .collect::<Result<_, _>>()?;
+    let data = bs58::decode(value["data"].as_str().ok_or_else(fault)?)
+        .into_vec()
+        .map_err(|_| fault())?;
+    Ok(InnerInstruction::Resolved {
+        program_id,
         accounts,
-        transfer_checked: None,
+        data,
+    })
+}
+
+fn parse_system(kind: &Value, info: &Value) -> Result<InnerInstruction, Fault> {
+    let addr = |name: &str| parse_address_text(info[name].as_str());
+    let number = |name: &str| info[name].as_u64().map(u64::to_le_bytes).ok_or_else(fault);
+    let (opcode, accounts) = match kind.as_str() {
+        Some("createAccount") => (0u32, vec![addr("source")?, addr("newAccount")?]),
+        Some("transfer") => (2, vec![addr("source")?, addr("destination")?]),
+        Some("allocate") => (8, vec![addr("account")?]),
+        Some("assign") => (1, vec![addr("account")?]),
+        _ => return Err(fault()),
+    };
+    let mut data = opcode.to_le_bytes().to_vec();
+    if matches!(opcode, 0 | 2) {
+        data.extend_from_slice(&number("lamports")?);
+    }
+    if matches!(opcode, 0 | 8) {
+        data.extend_from_slice(&number("space")?);
+    }
+    if matches!(opcode, 0 | 1) {
+        data.extend_from_slice(addr("owner")?.as_ref());
+    }
+    Ok(InnerInstruction::Resolved {
+        program_id: crate::programs::SYSTEM_PROGRAM,
+        accounts,
+        data,
     })
 }
 
@@ -552,6 +616,7 @@ fn parse_token_balances(
 /// Returns a network fault for malformed JSON values, transaction bytes,
 /// addresses, indexes or token-balance rows.
 fn parse_confirmed_transaction(
+    signature: &Signature,
     result: &Value,
 ) -> Result<Option<ConfirmedTransactionEvidence>, Fault> {
     if result.is_null() {
@@ -561,7 +626,7 @@ fn parse_confirmed_transaction(
     if meta.is_null() {
         return Ok(None);
     }
-    if !meta.is_object() {
+    if meta.get("err") != Some(&Value::Null) {
         return Err(fault());
     }
     let transaction_field = result
@@ -588,6 +653,10 @@ fn parse_confirmed_transaction(
     {
         return Err(fault());
     }
+    if transaction.signatures.first() != Some(signature) {
+        return Err(fault());
+    }
+    let message_hash = transaction.verify_and_hash_message().map_err(|_| fault())?;
     let mut account_keys = transaction.message.static_account_keys().to_vec();
     let (expected_writable, expected_readonly) = transaction
         .message
@@ -617,7 +686,21 @@ fn parse_confirmed_transaction(
         parse_token_balances(meta.get("preTokenBalances"), account_keys.len())?;
     let post_token_balances =
         parse_token_balances(meta.get("postTokenBalances"), account_keys.len())?;
+    let pre_balances = meta
+        .get("preBalances")
+        .map(|v| {
+            v.as_array()
+                .filter(|v| v.len() == account_keys.len())
+                .ok_or_else(fault)?
+                .iter()
+                .map(|n| n.as_u64().ok_or_else(fault))
+                .collect::<Result<Vec<_>, _>>()
+        })
+        .transpose()?;
     Ok(Some(ConfirmedTransactionEvidence {
+        slot: result["slot"].as_u64().ok_or_else(fault)?,
+        message_hash,
+        pre_balances,
         account_keys,
         inner_instructions,
         pre_token_balances,
@@ -633,12 +716,20 @@ const fn commitment_name(commitment: Commitment) -> &'static str {
     }
 }
 
-fn commitment_value(value: Option<&str>) -> Commitment {
-    match value {
-        Some("finalized") => Commitment::Finalized,
-        Some("confirmed") => Commitment::Confirmed,
-        _ => Commitment::Processed,
+fn status_error(err: &Value) -> Result<Option<ChainError>, Fault> {
+    use solana_transaction::TransactionError;
+    if err.is_null() {
+        return Ok(None);
     }
+    let typed: TransactionError = serde_json::from_value(err.clone()).map_err(|_| fault())?;
+    // Neither a stale hash nor a previously processed signature proves failure.
+    if matches!(
+        typed,
+        TransactionError::AlreadyProcessed | TransactionError::BlockhashNotFound
+    ) {
+        return Err(fault());
+    }
+    Ok(Some(chain_error(err)))
 }
 
 impl RpcClient {
@@ -917,17 +1008,28 @@ impl Provider for RpcClient {
             let params = json!([encoded, config]);
             let result = self.read("simulateTransaction", params).await?;
             let value = result.get("value").ok_or_else(fault)?;
-            let error = value
-                .get("err")
-                .filter(|error| !error.is_null())
-                .map(chain_error);
+            let err = value.get("err").ok_or_else(fault)?;
+            if !err.is_null() {
+                return Ok(Simulation {
+                    error: Some(chain_error(err)),
+                    units_consumed: value
+                        .get("unitsConsumed")
+                        .and_then(Value::as_u64)
+                        .unwrap_or_default(),
+                    inner_instructions: None,
+                });
+            }
             let inner_instructions = if inner_instructions {
                 normalize_inner_instructions(value.get("innerInstructions"))?
             } else {
                 None
             };
             Ok(Simulation {
-                error,
+                units_consumed: value
+                    .get("unitsConsumed")
+                    .and_then(Value::as_u64)
+                    .ok_or_else(fault)?,
+                error: None,
                 inner_instructions,
             })
         })
@@ -936,11 +1038,15 @@ impl Provider for RpcClient {
     fn confirmed_transaction<'a>(
         &'a self,
         signature: &'a Signature,
+        commitment: Commitment,
     ) -> r402_core::BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>> {
         Box::pin(async move {
-            let params = json!([signature.to_string(),{"encoding":"base64","commitment":"confirmed","maxSupportedTransactionVersion":0}]);
+            let level = commitment_name(commitment.max(Commitment::Confirmed));
+            let params = json!([signature.to_string(),{
+                "encoding":"base64","commitment":level,"maxSupportedTransactionVersion":0
+            }]);
             let result = self.read("getTransaction", params).await?;
-            parse_confirmed_transaction(&result)
+            parse_confirmed_transaction(signature, &result)
         })
     }
 
@@ -951,22 +1057,44 @@ impl Provider for RpcClient {
         Box::pin(async move {
             let params = json!([[signature.to_string()],{"searchTransactionHistory":true}]);
             let result = self.read("getSignatureStatuses", params).await?;
-            let status = result
+            let [status] = result
                 .get("value")
                 .and_then(Value::as_array)
-                .and_then(|items| items.first())
-                .cloned()
-                .unwrap_or(Value::Null);
+                .ok_or_else(fault)?
+                .as_slice()
+            else {
+                return Err(fault());
+            };
             if status.is_null() {
                 return Ok(None);
             }
-            let commitment =
-                commitment_value(status.get("confirmationStatus").and_then(Value::as_str));
-            let error = status
-                .get("err")
-                .filter(|error| !error.is_null())
-                .map(chain_error);
-            Ok(Some(SignatureStatus { commitment, error }))
+            let commitment = match status.get("confirmationStatus").and_then(Value::as_str) {
+                Some("finalized") => Commitment::Finalized,
+                Some("confirmed") => Commitment::Confirmed,
+                Some("processed") => Commitment::Processed,
+                _ => return Err(fault()),
+            };
+            let error = status_error(status.get("err").ok_or_else(fault)?)?;
+            Ok(Some(SignatureStatus {
+                slot: status
+                    .get("slot")
+                    .and_then(Value::as_u64)
+                    .ok_or_else(fault)?,
+                commitment,
+                error,
+            }))
+        })
+    }
+
+    fn minimum_balance(&self, space: u64) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+        Box::pin(async move {
+            self.read(
+                "getMinimumBalanceForRentExemption",
+                json!([space,{"commitment":"confirmed"}]),
+            )
+            .await?
+            .as_u64()
+            .ok_or_else(fault)
         })
     }
 

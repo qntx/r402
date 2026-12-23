@@ -30,8 +30,7 @@ upto smoke additionally requires the receipt amount to be the partial charge.
 `R402_E2E_MECHANISM=svm bash e2e/smoke.sh` uses a local
 `solana-test-validator`. Set `R402_SOLANA_TEST_VALIDATOR` to the pinned Agave
 binary; `solana`, `solana-keygen` and `spl-token` are read from the same
-directory. The validator uses RPC port 18500, faucet 18502, gossip 18503 and
-dynamic ports 18504–18530.
+directory. The validator uses a dynamically selected range of free loopback ports.
 
 For the Rust validator-backed tests, an explicitly set non-empty
 `R402_SOLANA_TEST_VALIDATOR` is a requirement: a missing binary panics

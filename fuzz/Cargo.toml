@@ -19,6 +19,7 @@ base64             = "0.23.1"
 solana-address     = { version = "2.9.1", features = ["copy"] }
 solana-message     = { version = "6.0.0", features = ["wincode"] }
 solana-signature   = "3.6.0"
+solana-keypair     = "4.0.1"
 solana-transaction = { version = "6.0.0", features = ["wincode"] }
 wincode            = "0.6.3"
 

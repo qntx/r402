@@ -75,6 +75,7 @@ trait method provider::Provider::block_height — Fetches the block height at `c
 trait method provider::Provider::confirmed_transaction — Fetches normalized execution evidence for a confirmed transaction.
 trait method provider::Provider::genesis_hash — The genesis hash of the chain the endpoint serves.
 trait method provider::Provider::latest_blockhash — Fetches the latest blockhash at processed commitment.
+trait method provider::Provider::minimum_balance — Minimum balance for a rent-exempt account of the given size.
 trait method provider::Provider::signature_status — Fetches a signature status, searching transaction history.
 trait method provider::Provider::simulate — Simulates a wire transaction without replacing its blockhash.
 enum provider::Sent — The result of submitting a transaction.
@@ -99,7 +100,6 @@ method server::ExactSvmServer::new — Creates the server mechanism.
 module settle — The chain-specific settlement steps for Solana `exact`.
 struct settle::ExactSvmSettlement — Solana exact settlement steps driven by core's settlement machine.
 method settle::ExactSvmSettlement::new — Creates settlement steps from a verifier and chain authority.
-constant settle::LANDING_WINDOW — Conservative duration in which a currently valid blockhash can land.
 struct settle::SignedTx — A fully signed transaction carried from prepare to submit.
 module signer — Signing abstraction used by clients and facilitator submitters.
 struct signer::LocalSigner — A local Ed25519 keypair signer.

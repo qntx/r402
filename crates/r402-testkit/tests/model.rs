@@ -30,6 +30,7 @@ fn claimant(value: &str) -> ClaimantKey {
 
 fn broadcast() -> Broadcast {
     Broadcast {
+        context: None,
         tx: TxRef::new("tx-1").unwrap(),
         payer: Some("payer".to_owned()),
     }

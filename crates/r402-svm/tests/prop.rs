@@ -25,7 +25,7 @@ use common::{
 };
 use proptest::prelude::*;
 use r402_core::amount::Amount;
-use r402_core::settlement::{SettleContext, Settlement, TxRef};
+use r402_core::settlement::{Prepare, SettleContext, Settlement};
 use r402_core::time::{Clock, UnixTime};
 use r402_svm::error::SvmErrorCode;
 use r402_svm::programs::{TOKEN_2022_PROGRAM, TOKEN_PROGRAM, associated_token_address};
@@ -38,7 +38,6 @@ use r402_svm::wire::{ExactSvmPayload, Leg, Split, TransactionVersions};
 use serde_json::json;
 use solana_address::Address;
 use solana_hash::Hash;
-use solana_signature::Signature;
 use solana_transaction::AccountMeta;
 use std::sync::Arc;
 
@@ -122,7 +121,7 @@ struct FallbackCase {
     request: r402_core::wire::PaymentRequest,
 }
 
-fn fallback_case(split: Option<Split>) -> FallbackCase {
+fn fallback_case(split: Option<Split>, total: u64) -> FallbackCase {
     let ctx = Ctx::new();
     let wallet = SmartWalletPolicy::default().allowed_programs[0];
     let mut wrapper = wrapper_instruction(&ctx, wallet);
@@ -145,15 +144,26 @@ fn fallback_case(split: Option<Split>) -> FallbackCase {
         ..Policy::default()
     };
     let (settlement, provider) = settlement_for(&ctx, policy);
-    let transfer = parsed_transfer_group(
+    let mut transfer = parsed_transfer_group(
         2,
         TOKEN_PROGRAM,
         ctx.payer_ata(),
         ctx.mint,
         ctx.merchant_ata(),
         ctx.payer_address(),
-        1,
+        total - split.as_ref().map_or(0, |s| s.amount),
     );
+    if let Some(s) = &split {
+        let ata = associated_token_address(&s.pay_to, &ctx.mint, &TOKEN_PROGRAM).unwrap();
+        transfer.instructions.push(common::parsed_transfer(
+            TOKEN_PROGRAM,
+            ctx.payer_ata(),
+            ctx.mint,
+            ata,
+            ctx.payer_address(),
+            s.amount,
+        ));
+    }
     provider.set_unsigned_simulation(successful_simulation(vec![transfer]));
     let mut evidence = no_lookup_evidence(&request_transaction(&request), None);
     let primary_index = evidence_index(&evidence, ctx.merchant_ata());
@@ -177,25 +187,34 @@ fn fallback_case(split: Option<Split>) -> FallbackCase {
 }
 
 fn observe_fallback(case: FallbackCase) -> r402_core::settlement::Observation {
-    let signature = Signature::from([42; 64]);
-    case.provider.set_status(
-        signature,
-        Some(SignatureStatus {
-            commitment: Commitment::Confirmed,
-            error: None,
-        }),
-    );
-    case.provider.set_confirmed(signature, Some(case.evidence));
-    let tx = TxRef::new(signature.to_string()).unwrap();
-    let request = case.request.clone();
-    let settlement = case.settlement;
     let runtime = tokio::runtime::Builder::new_current_thread()
         .build()
         .unwrap();
     runtime.block_on(async move {
+        let request = case.request;
+        let settlement = case.settlement;
+        let ctx = SettleContext {
+            now: UnixTime::from_secs(1_000),
+            deadline: UnixTime::from_secs(1_060),
+        };
+        let Prepare::Transaction(prepared) =
+            settlement.prepare(&request, &ctx).await.unwrap().unwrap()
+        else {
+            panic!("expected a transaction")
+        };
+        let signature = prepared.broadcast().tx.as_str().parse().unwrap();
+        case.provider.set_status(
+            signature,
+            Some(SignatureStatus {
+                slot: 7,
+                commitment: Commitment::Confirmed,
+                error: None,
+            }),
+        );
+        case.provider.set_confirmed(signature, Some(case.evidence));
         settlement
             .observe(
-                &tx,
+                prepared.broadcast(),
                 &request,
                 &SettleContext {
                     now: UnixTime::from_secs(1_000),
@@ -395,7 +414,7 @@ proptest! {
         post in prop_oneof![Just(0), Just(1), Just(u64::MAX), any::<u64>()],
         required in prop_oneof![Just(1), Just(u64::MAX), 1..=u64::MAX],
     ) {
-        let mut case = fallback_case(None);
+        let mut case = fallback_case(None,required);
         case.request.payment_requirements.amount = Amount::from(required);
         case.request.payment_payload.accepted = case.request.payment_requirements.clone();
         let observation = fallback_outcome(case, pre, post, None, None);
@@ -406,7 +425,7 @@ proptest! {
                 prop_assert!(!passed);
                 prop_assert!(rejection.is(&SvmErrorCode::PostSettlementTransferNotConfirmed));
             }
-            r402_core::settlement::Observation::NotYet => {
+            r402_core::settlement::Observation::NotYet | r402_core::settlement::Observation::FinalizedFailure(_) => {
                 return Err(TestCaseError::fail("complete balance evidence must be terminal"));
             }
         }
@@ -427,7 +446,7 @@ proptest! {
             amount: SPLIT_REQUIRED,
             memo: None,
             ata_creation_required: false,
-        }));
+        }),PRIMARY_REQUIRED+SPLIT_REQUIRED);
         let observation = fallback_outcome(
             case,
             primary_pre,
@@ -445,7 +464,7 @@ proptest! {
                 prop_assert!(!passed);
                 prop_assert!(rejection.is(&SvmErrorCode::PostSettlementTransferNotConfirmed));
             }
-            r402_core::settlement::Observation::NotYet => {
+            r402_core::settlement::Observation::NotYet | r402_core::settlement::Observation::FinalizedFailure(_) => {
                 return Err(TestCaseError::fail("complete balance evidence must be terminal"));
             }
         }

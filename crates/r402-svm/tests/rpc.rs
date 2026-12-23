@@ -265,8 +265,8 @@ async fn provider_methods_parse_json_rpc_results() {
             "getAccountInfo" => Reply::Json(json!({"value":{"owner":owner.to_string(),"lamports":7,"data":[base64::engine::general_purpose::STANDARD.encode([9,8]),"base64"]}})),
             "getLatestBlockhash" => Reply::Json(json!({"value":{"blockhash":hash.to_string(),"lastValidBlockHeight":44}})),
             "getBlockHeight" => Reply::Json(json!(55)),
-            "simulateTransaction" => Reply::Json(json!({"value":{"err":{"InstructionError":[2,{"Custom":1}]}}})),
-            "getSignatureStatuses" => Reply::Json(json!({"value":[{"confirmationStatus":"finalized","err":null}]})),
+            "simulateTransaction" => Reply::Json(json!({"value":{"unitsConsumed":1,"err":{"InstructionError":[2,{"Custom":1}]}}})),
+            "getSignatureStatuses" => Reply::Json(json!({"value":[{"slot":7,"confirmationStatus":"finalized","err":null}]})),
             _ => Reply::Status(500),
         }
     })
@@ -308,7 +308,10 @@ async fn provider_methods_parse_json_rpc_results() {
 }
 
 async fn simulation_error(err: Value) -> ChainError {
-    let server = server(result_handler(json!({"value":{"err":err}}))).await;
+    let server = server(result_handler(
+        json!({"value":{"unitsConsumed":1,"err":err}}),
+    ))
+    .await;
     client(&server)
         .simulate(b"tx", false, false)
         .await
@@ -344,7 +347,7 @@ async fn simulate_with_inner_instructions_sends_exact_request() {
     let seen = Arc::clone(&captured);
     let server = server(move |_, request| {
         seen.lock().unwrap().push(request);
-        Reply::Json(json!({"value":{"err":null,"innerInstructions":[]}}))
+        Reply::Json(json!({"value":{"unitsConsumed":1,"err":null,"innerInstructions":[]}}))
     })
     .await;
     let simulation = client(&server).simulate(b"tx", false, true).await.unwrap();
@@ -378,7 +381,7 @@ async fn compiled_inner_instructions_normalize() {
     let encoded_data = bs58::encode(data).into_string();
     let server = server(result_handler(json!({
         "value":{
-            "err":null,
+            "unitsConsumed":1,"err":null,
             "innerInstructions":[{
                 "index":3,
                 "instructions":[{
@@ -414,7 +417,7 @@ async fn json_parsed_transfer_checked_normalizes() {
     let source = solana_address::Address::new_from_array([24; 32]);
     let server = server(result_handler(json!({
         "value":{
-            "err":null,
+            "unitsConsumed":1,"err":null,
             "innerInstructions":[{
                 "index":1,
                 "instructions":[{
@@ -465,7 +468,7 @@ async fn json_parsed_multisig_transfer_checked_normalizes() {
     let signer = solana_address::Address::new_from_array([24; 32]);
     let server = server(result_handler(json!({
         "value":{
-            "err":null,
+            "unitsConsumed":1,"err":null,
             "innerInstructions":[{
                 "index":1,
                 "instructions":[{
@@ -504,10 +507,10 @@ async fn json_parsed_multisig_transfer_checked_normalizes() {
 }
 
 #[tokio::test]
-async fn parsed_instruction_without_program_id_is_retained() {
+async fn parsed_instruction_without_program_id_is_malformed() {
     let server = server(result_handler(json!({
         "value":{
-            "err":null,
+            "unitsConsumed":1,"err":null,
             "innerInstructions":[{
                 "index":1,
                 "instructions":[{
@@ -519,12 +522,7 @@ async fn parsed_instruction_without_program_id_is_retained() {
         }
     })))
     .await;
-    let simulation = client(&server).simulate(b"tx", false, true).await.unwrap();
-    let groups = simulation.inner_instructions.unwrap();
-    let InnerInstruction::Parsed { program_id, .. } = &groups[0].instructions[0] else {
-        panic!("expected parsed instruction");
-    };
-    assert_eq!(*program_id, None);
+    assert!(client(&server).simulate(b"tx", false, true).await.is_err());
 }
 
 #[tokio::test]
@@ -534,7 +532,7 @@ async fn scalar_and_partially_decoded_json_parsed_entries_normalize() {
     let second_account = solana_address::Address::new_from_array([28; 32]);
     let server = server(result_handler(json!({
         "value":{
-            "err":null,
+            "unitsConsumed":1,"err":null,
             "innerInstructions":[{
                 "index":1,
                 "instructions":[
@@ -567,10 +565,10 @@ async fn scalar_and_partially_decoded_json_parsed_entries_normalize() {
     );
     assert_eq!(
         groups[0].instructions[1],
-        InnerInstruction::Parsed {
-            program_id: Some(wrapper),
-            accounts: vec![first_account, second_account],
-            transfer_checked: None,
+        InnerInstruction::Resolved {
+            program_id: wrapper,
+            accounts: vec![first_account, first_account, second_account],
+            data: vec![9, 8],
         }
     );
 }
@@ -579,9 +577,9 @@ async fn scalar_and_partially_decoded_json_parsed_entries_normalize() {
 async fn absent_or_null_inner_instructions_stay_unavailable() {
     let server = server(move |count, _| {
         if count == 1 {
-            Reply::Json(json!({"value":{"err":null}}))
+            Reply::Json(json!({"value":{"unitsConsumed":1,"err":null}}))
         } else {
-            Reply::Json(json!({"value":{"err":null,"innerInstructions":null}}))
+            Reply::Json(json!({"value":{"unitsConsumed":1,"err":null,"innerInstructions":null}}))
         }
     })
     .await;
@@ -621,7 +619,7 @@ async fn malformed_inner_instruction_shapes_are_faults() {
         json!([{"index":0,"instructions":[{"programId":"11111111111111111111111111111111","parsed":{"type":"transferChecked","info":{"mint":"11111111111111111111111111111111","destination":"11111111111111111111111111111111","authority":"11111111111111111111111111111111","multisigAuthority":"11111111111111111111111111111111","tokenAmount":{"amount":"1"}}}}]}]),
     ] {
         let server = server(result_handler(
-            json!({"value":{"err":null,"innerInstructions":inner}}),
+            json!({"value":{"unitsConsumed":1,"err":null,"innerInstructions":inner}}),
         ))
         .await;
         assert!(client(&server).simulate(b"tx", false, true).await.is_err());
@@ -676,7 +674,7 @@ async fn confirmed_transaction_normalizes_evidence_and_request() {
     let result = confirmed_result(
         &encoded,
         &json!({
-            "err":null,
+            "unitsConsumed":1,"err":null,
             "loadedAddresses":{"writable":[writable.to_string()],"readonly":[readonly.to_string()]},
             "innerInstructions":[],
             "preTokenBalances":[{
@@ -694,9 +692,9 @@ async fn confirmed_transaction_normalizes_evidence_and_request() {
         Reply::Json(result.clone())
     })
     .await;
-    let signature = Signature::from([9; 64]);
+    let signature = transaction.signatures[0];
     let evidence = client_with_response_cap(&server, 16_384)
-        .confirmed_transaction(&signature)
+        .confirmed_transaction(&signature, Commitment::Confirmed)
         .await
         .unwrap()
         .unwrap();
@@ -737,7 +735,7 @@ async fn unavailable_confirmed_transaction_or_metadata_is_none() {
         let server = server(result_handler(result)).await;
         assert_eq!(
             client_with_response_cap(&server, 16_384)
-                .confirmed_transaction(&Signature::from([8; 64]))
+                .confirmed_transaction(&Signature::from([8; 64]), Commitment::Confirmed)
                 .await
                 .unwrap(),
             None
@@ -752,12 +750,12 @@ async fn absent_confirmed_evidence_fields_stay_unavailable() {
     let encoded =
         base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&transaction).unwrap());
     for meta in [
-        json!({}),
-        json!({"innerInstructions":null,"preTokenBalances":null,"postTokenBalances":null}),
+        json!({"err":null}),
+        json!({"err":null,"innerInstructions":null,"preTokenBalances":null,"postTokenBalances":null}),
     ] {
         let server = server(result_handler(confirmed_result(&encoded, &meta))).await;
         let evidence = client_with_response_cap(&server, 16_384)
-            .confirmed_transaction(&Signature::from([8; 64]))
+            .confirmed_transaction(&transaction.signatures[0], Commitment::Confirmed)
             .await
             .unwrap()
             .unwrap();
@@ -790,7 +788,7 @@ async fn malformed_confirmed_transaction_shapes_are_faults() {
         });
     let unsanitized_encoded =
         base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&unsanitized).unwrap());
-    for result in [
+    for mut result in [
         json!({"meta":{}}),
         json!({"transaction":[null,"base64"],"meta":{}}),
         json!({"transaction":["not base64!","base64"],"meta":{}}),
@@ -832,10 +830,13 @@ async fn malformed_confirmed_transaction_shapes_are_faults() {
             &json!({"postTokenBalances":[{"accountIndex":0,"mint":ctx.mint.to_string(),"uiTokenAmount":{"amount":"18446744073709551616"}}]}),
         ),
     ] {
+        if let Some(meta) = result["meta"].as_object_mut() {
+            meta.insert("err".into(), Value::Null);
+        }
         let server = server(result_handler(result)).await;
         assert!(
             client_with_response_cap(&server, 16_384)
-                .confirmed_transaction(&Signature::from([8; 64]))
+                .confirmed_transaction(&transaction.signatures[0], Commitment::Confirmed)
                 .await
                 .is_err()
         );
@@ -1171,7 +1172,7 @@ async fn simulate_uses_the_processed_commitment() {
             let config = &request["params"][1];
             assert_eq!(config["commitment"], json!("processed"));
         }
-        Reply::Json(json!({"value":{"err":null}}))
+        Reply::Json(json!({"value":{"unitsConsumed":1,"err":null}}))
     })
     .await;
     let error = client(&server)
@@ -1291,13 +1292,11 @@ fn failover_client(endpoints: Vec<RpcEndpoint>) -> RpcClient {
     .unwrap()
 }
 
-const REFUSED_PORT_URL: &str = "http://127.0.0.1:18701";
-
 #[tokio::test]
 async fn reads_and_sends_fail_over_a_refused_port() {
     let good = server(result_handler(json!(55))).await;
     let client = failover_client(vec![
-        RpcEndpoint::parse(REFUSED_PORT_URL).unwrap(),
+        RpcEndpoint::parse(&common::closed_url()).unwrap(),
         RpcEndpoint::parse(&good.url).unwrap(),
     ]);
     assert_eq!(
@@ -1307,7 +1306,7 @@ async fn reads_and_sends_fail_over_a_refused_port() {
     let signature = Signature::from([5; 64]);
     let sending = server(result_handler(json!(Signature::from([5; 64]).to_string()))).await;
     let client = failover_client(vec![
-        RpcEndpoint::parse(REFUSED_PORT_URL).unwrap(),
+        RpcEndpoint::parse(&common::closed_url()).unwrap(),
         RpcEndpoint::parse(&sending.url).unwrap(),
     ]);
     assert_eq!(
@@ -1554,4 +1553,65 @@ async fn loopback_requests_bypass_configured_proxies() {
         *accepted.lock().unwrap() >= 1,
         "the control client must have reached the black-hole proxy"
     );
+}
+
+#[tokio::test]
+async fn confirmed_identity_and_explicit_execution_success_are_required() {
+    let ctx = common::Ctx::new();
+    let mut tx = common::assemble(&ctx, &[ctx.transfer(ctx.amount, ctx.decimals)], true);
+    let signature = tx.signatures[0];
+    let encoded =
+        base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&tx).unwrap());
+    tx.message
+        .set_recent_blockhash(Hash::new_from_array([93; 32]));
+    let altered =
+        base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&tx).unwrap());
+    for (sig, wire, meta) in [
+        (Signature::from([35; 64]), &encoded, json!({"err":null})),
+        (signature, &encoded, json!({})),
+        (signature, &encoded, json!({"err":"BlockhashNotFound"})),
+        (signature, &altered, json!({"err":null})),
+    ] {
+        let server = server(result_handler(confirmed_result(wire, &meta))).await;
+        assert!(
+            client_with_response_cap(&server, 16_384)
+                .confirmed_transaction(&sig, Commitment::Confirmed)
+                .await
+                .is_err()
+        );
+    }
+}
+
+#[tokio::test]
+async fn malformed_status_or_duplicate_processing_cannot_prove_failed_execution() {
+    for err in [
+        json!(false),
+        json!({}),
+        json!("AlreadyProcessed"),
+        json!("BlockhashNotFound"),
+        json!({"InstructionError":[]}),
+    ] {
+        let server = server(result_handler(
+            json!({"value":[{"slot":7,"confirmationStatus":"finalized","err":err}]}),
+        ))
+        .await;
+        assert!(
+            client(&server)
+                .signature_status(&Signature::default())
+                .await
+                .is_err()
+        );
+    }
+}
+
+#[tokio::test]
+async fn successful_simulation_requires_explicit_units_and_error_fields() {
+    for value in [
+        json!({"err":null}),
+        json!({"unitsConsumed":1}),
+        json!({"unitsConsumed":1.5,"err":null}),
+    ] {
+        let server = server(result_handler(json!({"value":value}))).await;
+        assert!(client(&server).simulate(b"tx", false, true).await.is_err());
+    }
 }

@@ -150,10 +150,23 @@ impl TxRef {
     }
 }
 
+/// Mechanism evidence committed before dispatch. Its presence pins a payment
+/// until a finalized on-chain failure proves that it cannot pay.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reconciliation {
+    /// Digest of the original authorization, independent of the deduplication key.
+    pub binding: [u8; 32],
+    /// Mechanism-specific admission facts, without signed payloads.
+    pub evidence: Vec<u8>,
+}
+
 /// The transaction of a settlement, known before it is sent: an EVM
 /// transaction hash after signing, a Solana first signature.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Broadcast {
+    /// Durable facts for mechanisms requiring chain-based retention.
+    pub context: Option<Box<Reconciliation>>,
     /// The transaction reference.
     pub tx: TxRef,
     /// The payer, when the mechanism knows it.
@@ -233,6 +246,8 @@ pub enum Observation {
     },
     /// Final and failed.
     Failed(Rejection),
+    /// Finalized execution failed, ruling out a successful payment.
+    FinalizedFailure(Rejection),
 }
 
 /// The final result of a settlement, kept by the ledger for idempotent
@@ -248,11 +263,36 @@ pub enum SettledOutcome {
     },
     /// The transaction failed on chain.
     Failed {
+        /// The chain finalized an unsuccessful execution.
+        finalized: bool,
         /// The transaction.
         broadcast: Broadcast,
         /// Why it failed.
         rejection: Rejection,
     },
+}
+
+impl SettledOutcome {
+    /// The immutable write-ahead record.
+    #[must_use]
+    pub const fn broadcast(&self) -> &Broadcast {
+        match self {
+            Self::Confirmed { broadcast, .. } | Self::Failed { broadcast, .. } => broadcast,
+        }
+    }
+
+    /// Whether time alone is insufficient to evict this outcome.
+    #[must_use]
+    pub const fn pinned(&self) -> bool {
+        self.broadcast().context.is_some()
+            && !matches!(
+                self,
+                Self::Failed {
+                    finalized: true,
+                    ..
+                }
+            )
+    }
 }
 
 /// Inputs of the [`Settlement`] steps.
@@ -276,10 +316,9 @@ pub trait Settlement: Send + Sync {
     /// A [`Rejection`] when the payload is malformed for this mechanism.
     fn key(&self, request: &PaymentRequest) -> Result<SettlementKey, Rejection>;
 
-    /// The instant after which this payment can no longer land on chain
-    /// (EIP-3009 `validBefore`, an SVM blockhash expiry). The ledger keeps
-    /// the key at least until then, so an unknown broadcast can never be
-    /// repeated while it could still land.
+    /// Earliest expiry for the payment reservation. For time-bounded
+    /// authorizations this covers the last possible landing. A recorded
+    /// chain-bound payment remains pinned until final failure is proven.
     ///
     /// # Errors
     ///
@@ -315,16 +354,27 @@ pub trait Settlement: Send + Sync {
         ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Result<(), Rejection>, Fault>>;
 
+    /// Verifies the retry against immutable admission facts before observation or replay.
+    ///
+    /// # Errors
+    /// A fault if the persisted context cannot be interpreted.
+    fn matches_request(
+        &self,
+        _request: &PaymentRequest,
+        broadcast: &Broadcast,
+    ) -> Result<bool, Fault> {
+        Ok(broadcast.context.is_none())
+    }
+
     /// One bounded observation of a transaction. Dropping the future must
-    /// be harmless. `request` is the original payment request whose
-    /// settlement recorded the transaction.
+    /// be harmless. `request` has passed the binding check for this broadcast.
     ///
     /// A transaction the chain does not know is [`Observation::NotYet`],
     /// never [`Observation::Failed`]: a recorded transaction may not have
     /// been sent yet, or may still be propagating.
     fn observe<'a>(
         &'a self,
-        tx: &'a TxRef,
+        broadcast: &'a Broadcast,
         request: &'a PaymentRequest,
         ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Observation, Fault>>;
@@ -551,6 +601,7 @@ mod tests {
     fn prepared() -> Prepared {
         Prepared::new(
             Broadcast {
+                context: None,
                 tx: TxRef::new("tx-1").unwrap(),
                 payer: Some("payer".to_owned()),
             },
