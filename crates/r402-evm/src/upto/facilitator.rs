@@ -369,6 +369,7 @@ impl Settlement for UptoEvmFacilitator {
     fn observe<'a>(
         &'a self,
         tx: &'a TxRef,
+        _request: &'a PaymentRequest,
         _ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Observation, Fault>> {
         Box::pin(async move {
@@ -679,7 +680,7 @@ mod tests {
         provider.state.lock().unwrap().input = input;
         let (facilitator, _) = make_facilitator(provider);
         let tx = TxRef::new(B256::ZERO.to_string()).unwrap();
-        block_on(facilitator.observe(&tx, &settle_ctx(NOW))).unwrap()
+        block_on(facilitator.observe(&tx, &request(payload()), &settle_ctx(NOW))).unwrap()
     }
 
     fn valid_input(amount: u64) -> (Address, Bytes) {
@@ -1047,7 +1048,7 @@ mod tests {
         provider.state.lock().unwrap().input = input;
         let (facilitator, _) = make_facilitator(provider);
         let tx = TxRef::new(B256::ZERO.to_string()).unwrap();
-        block_on(facilitator.observe(&tx, &settle_ctx(NOW))).unwrap()
+        block_on(facilitator.observe(&tx, &request(payload()), &settle_ctx(NOW))).unwrap()
     }
 
     fn valid_eip3009_input(amount: u64) -> (Address, Bytes) {

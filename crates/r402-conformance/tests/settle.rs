@@ -676,6 +676,7 @@ impl Settlement for BusyObservation {
     fn observe<'a>(
         &'a self,
         _tx: &'a TxRef,
+        _request: &'a PaymentRequest,
         _ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Observation, Fault>> {
         let (clock, polls) = (Arc::clone(&self.clock), Arc::clone(&self.polls));

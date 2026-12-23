@@ -316,7 +316,8 @@ pub trait Settlement: Send + Sync {
     ) -> BoxFuture<'a, Result<Result<(), Rejection>, Fault>>;
 
     /// One bounded observation of a transaction. Dropping the future must
-    /// be harmless.
+    /// be harmless. `request` is the original payment request whose
+    /// settlement recorded the transaction.
     ///
     /// A transaction the chain does not know is [`Observation::NotYet`],
     /// never [`Observation::Failed`]: a recorded transaction may not have
@@ -324,6 +325,7 @@ pub trait Settlement: Send + Sync {
     fn observe<'a>(
         &'a self,
         tx: &'a TxRef,
+        request: &'a PaymentRequest,
         ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Observation, Fault>>;
 }

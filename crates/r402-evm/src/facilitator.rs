@@ -308,6 +308,7 @@ impl Settlement for ExactEvmFacilitator {
     fn observe<'a>(
         &'a self,
         tx: &'a TxRef,
+        _request: &'a PaymentRequest,
         _ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Observation, Fault>> {
         Box::pin(async move {
@@ -952,7 +953,7 @@ mod tests {
         let facilitator = make_facilitator(Arc::clone(&provider));
         let tx = TxRef::new(B256::ZERO.to_string()).unwrap();
         (
-            block_on(facilitator.observe(&tx, &ctx(100))).unwrap(),
+            block_on(facilitator.observe(&tx, &request(), &ctx(100))).unwrap(),
             provider,
         )
     }
@@ -1030,12 +1031,12 @@ mod tests {
         let facilitator = make_facilitator(Arc::clone(&provider));
         let tx = TxRef::new(B256::ZERO.to_string()).unwrap();
         assert!(matches!(
-            block_on(facilitator.observe(&tx, &ctx(100))).unwrap(),
+            block_on(facilitator.observe(&tx, &request(), &ctx(100))).unwrap(),
             Observation::Failed(_)
         ));
         provider.state.lock().unwrap().receipt = None;
         assert_eq!(
-            block_on(facilitator.observe(&tx, &ctx(100))).unwrap(),
+            block_on(facilitator.observe(&tx, &request(), &ctx(100))).unwrap(),
             Observation::NotYet
         );
     }

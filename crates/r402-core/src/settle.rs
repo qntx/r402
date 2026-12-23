@@ -172,8 +172,16 @@ pub async fn settle(
             }
         }
     };
-    let Some(observation) =
-        observe_until(settlement, &broadcast.tx, clock, sleeper, deadline, backoff).await
+    let Some(observation) = observe_until(
+        settlement,
+        &broadcast.tx,
+        request,
+        clock,
+        sleeper,
+        deadline,
+        backoff,
+    )
+    .await
     else {
         return Ok(unknown_response(network, &broadcast, claim));
     };
@@ -283,6 +291,7 @@ enum Final {
 async fn observe_until(
     settlement: &dyn Settlement,
     tx: &TxRef,
+    request: &PaymentRequest,
     clock: &dyn Clock,
     sleeper: &dyn Sleeper,
     deadline: UnixTime,
@@ -296,7 +305,12 @@ async fn observe_until(
             return None;
         }
         let ctx = SettleContext { now, deadline };
-        match first(settlement.observe(tx, &ctx), sleeper.sleep(remaining)).await {
+        match first(
+            settlement.observe(tx, request, &ctx),
+            sleeper.sleep(remaining),
+        )
+        .await
+        {
             Either::Right(()) => return None,
             Either::Left(Ok(Observation::Confirmed { amount })) => {
                 return Some(Final::Confirmed(amount));

@@ -136,9 +136,10 @@ impl Settlement for HangingSubmit {
     fn observe<'a>(
         &'a self,
         tx: &'a TxRef,
+        request: &'a PaymentRequest,
         ctx: &'a SettleContext,
     ) -> r402_core::BoxFuture<'a, Result<Observation, Fault>> {
-        self.inner.observe(tx, ctx)
+        self.inner.observe(tx, request, ctx)
     }
 }
 

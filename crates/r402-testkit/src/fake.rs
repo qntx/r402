@@ -404,6 +404,7 @@ impl Settlement for FakeMechanism {
     fn observe<'a>(
         &'a self,
         tx: &'a TxRef,
+        _request: &'a PaymentRequest,
         _ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Observation, Fault>> {
         Box::pin(async move {
@@ -780,11 +781,12 @@ impl<C: ScriptedChain> Settlement for InstrumentedSettlement<C> {
     fn observe<'a>(
         &'a self,
         tx: &'a TxRef,
+        request: &'a PaymentRequest,
         ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Observation, Fault>> {
         Box::pin(async move {
             yield_now().await;
-            let result = self.settlement().observe(tx, ctx).await;
+            let result = self.settlement().observe(tx, request, ctx).await;
             let traced = match &result {
                 Ok(observation) => Ok(observation.clone()),
                 Err(fault) => Err(fault.kind()),

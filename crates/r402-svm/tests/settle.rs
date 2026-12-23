@@ -174,7 +174,7 @@ fn prepared_signature(prepared: &Prepared) -> Signature {
 async fn observe(fixture: &Fixture, tx: &TxRef) -> Observation {
     fixture
         .settlement
-        .observe(tx, &context(START))
+        .observe(tx, &fixture.request, &context(START))
         .await
         .unwrap()
 }

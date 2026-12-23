@@ -291,6 +291,7 @@ impl Settlement for ExactSvmSettlement {
     fn observe<'a>(
         &'a self,
         tx: &'a TxRef,
+        _request: &'a PaymentRequest,
         _ctx: &'a r402_core::settlement::SettleContext,
     ) -> r402_core::BoxFuture<'a, Result<Observation, Fault>> {
         Box::pin(async move {
