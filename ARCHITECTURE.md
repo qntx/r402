@@ -1,6 +1,6 @@
 # r402 — architecture of the rewrite
 
-Status: decided by the owner on 2026-12-06. Baseline: upstream x402 specification at `b2028c6a` (2026-12-17),
+Status: decided by the owner on 2026-12-06. Baseline: upstream x402 specification at `dcd6d4f6` (2026-12-22 UTC),
 protocol version 2.
 
 ## Inputs
@@ -13,7 +13,7 @@ improvising.
 
 The repository keeps specification and interoperability pins separate. The vendored requirements and wire vectors
 (`crates/r402-conformance/requirements/in-scope.json` and `crates/r402-conformance/vectors/provenance.json`) pin
-upstream `b2028c6ab75149c8baaf6bcb9195bbd74452bcdf`. The exact-EVM and SVM cross-implementation fixtures are pinned
+upstream `dcd6d4f6ad32c9bcb4d917426acb773334ed003f`. The exact-EVM and SVM cross-implementation fixtures are pinned
 in their metadata to the published SDK 2.34.0 release commit `6db240ae6b70fd8b5bc9eb02b9224c53a9d664da`; the
 `upto` EVM cross-implementation fixtures are pinned to `b2028c6ab75149c8baaf6bcb9195bbd74452bcdf`.
 

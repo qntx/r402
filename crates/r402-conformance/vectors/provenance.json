@@ -1,24 +1,24 @@
 {
  "upstream": {
   "repo": "github.com/x402-foundation/x402",
-  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
+  "commit": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f"
  },
  "source": "x402-research/dossier/wire-vectors",
  "files": {
   "sdk-tests-go.json": {
-   "sha256": "49cadec73b3b6734fa04e22216cc02eec2f24ce38dea66bc34bd2896f12b620b",
+   "sha256": "31af2d1d3267230547afa5848d834dc281b5d1ccd7b05cb2bd0a74efe226826d",
    "vectors": 54
   },
   "sdk-tests-py.json": {
-   "sha256": "559b67d0535874000785e0e86e3775d52132924e3eb37bd97f0b4e260cfa286f",
+   "sha256": "5cc0a9334d90868cb96dec78042334d7b95748c41febb988dbe630a32ad89e93",
    "vectors": 59
   },
   "sdk-tests-ts.json": {
-   "sha256": "becf8a7f1f2e39a1b110256f1efd9bb95c1f1df63f647b6a57bcad931e00a1f8",
+   "sha256": "5c990fac956e095e82f0ef2bf11872de89fd719c7c42e95423cd1c9555697e30",
    "vectors": 123
   },
   "spec-examples.json": {
-   "sha256": "b5071b717823ba394e3992cead29fd85252a231d035b7a9c4c20abebb15bcb06",
+   "sha256": "fdd446a6b06faa1999900e2da96a3fef44cb71dc631290eb87a39d2039af2fc4",
    "vectors": 252
   }
  }

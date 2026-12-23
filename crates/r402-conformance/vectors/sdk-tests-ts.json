@@ -1,7 +1,7 @@
 {
   "upstream": {
     "repo": "github.com/x402-foundation/x402",
-    "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
+    "commit": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f"
   },
   "generated_by": "manual extraction from upstream unit tests",
   "vectors": [
@@ -21209,8 +21209,8 @@
       "provenance": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
         "lines": [
-          1082,
-          1118
+          1107,
+          1143
         ]
       },
       "quote": "expect(result.invalidReason).toBe(Errors.ErrInvalidSignature);",
@@ -21232,14 +21232,14 @@
       "expected_error": "permit2_allowance_required",
       "expected_error_source": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
-        "line": 1250
+        "line": 1275
       },
       "expected_http_status": null,
       "provenance": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
         "lines": [
-          1199,
-          1252
+          1224,
+          1277
         ]
       },
       "quote": "expect(result.invalidReason).toBe(\"permit2_allowance_required\");",
@@ -21260,14 +21260,14 @@
       "expected_error": "eip2612_spender_not_permit2",
       "expected_error_source": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
-        "line": 1299
+        "line": 1324
       },
       "expected_http_status": null,
       "provenance": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
         "lines": [
-          1253,
-          1312
+          1278,
+          1337
         ]
       },
       "quote": "expect(result.invalidReason).toBe(\"eip2612_spender_not_permit2\");",
@@ -21294,8 +21294,8 @@
       "provenance": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
         "lines": [
-          1363,
-          1375
+          1388,
+          1400
         ]
       },
       "quote": "expect(result.invalidReason).toBe(Errors.ErrFactoryNotAllowed);",
@@ -21323,8 +21323,8 @@
       "provenance": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
         "lines": [
-          1376,
-          1398
+          1401,
+          1423
         ]
       },
       "quote": "expect(result.invalidReason).toBe(Errors.ErrInvalidSignature);",
@@ -22496,8 +22496,8 @@
       "provenance": {
         "file": "typescript/packages/mechanisms/evm/test/unit/exact/facilitator.test.ts",
         "lines": [
-          1064,
-          1078
+          1089,
+          1103
         ]
       },
       "quote": "expect(result.errorReason).toBe(Errors.ErrEip3009NonceAlreadyUsed);",

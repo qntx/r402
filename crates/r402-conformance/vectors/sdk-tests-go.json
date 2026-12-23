@@ -1,7 +1,7 @@
 {
   "upstream": {
     "repo": "github.com/x402-foundation/x402",
-    "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
+    "commit": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f"
   },
   "generated_by": "manual extraction from upstream unit tests",
   "vectors": [
@@ -720,8 +720,8 @@
       "provenance": {
         "file": "go/mechanisms/svm/exact/facilitator/pending_settlement_test.go",
         "lines": [
-          322,
-          347
+          369,
+          394
         ]
       },
       "quote": "assert.Equal(t, ErrAmountMismatch, se.ErrorReason)",
@@ -749,8 +749,8 @@
       "provenance": {
         "file": "go/mechanisms/svm/exact/facilitator/pending_settlement_test.go",
         "lines": [
-          348,
-          374
+          395,
+          421
         ]
       },
       "quote": "assert.Equal(t, ErrFeePayerMismatch, se.ErrorReason)",

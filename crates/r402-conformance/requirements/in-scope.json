@@ -1,7 +1,7 @@
 {
  "upstream": {
   "repo": "github.com/x402-foundation/x402",
-  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
+  "commit": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f"
  },
  "source": "x402-research/dossier/requirements.json",
  "generated_by": "crates/r402-conformance/vendor.py",
@@ -4054,8 +4054,155 @@
    "test": "unit-vector"
   },
   {
-   "id": "HTTP-004",
+   "id": "HTTP-043",
    "dossier_id": "HTTP-004",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": "should",
+   "roles": [
+    "resource_server"
+   ],
+   "quote": "Servers should keep the encoded `PAYMENT-REQUIRED` header at or under 8,190 bytes.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     57,
+     57
+    ]
+   },
+   "section": "Transport: HTTP > Payment Required Signaling > Header Size",
+   "kind": "para",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-044",
+   "dossier_id": "HTTP-005",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Two different limits apply, and past either one common HTTP clients fail before the application can read the 402:",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     57,
+     57
+    ]
+   },
+   "section": "Transport: HTTP > Payment Required Signaling > Header Size",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-045",
+   "dossier_id": "HTTP-006",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**One header value:** Python aiohttp rejects a single header value over 8,190 bytes.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     59,
+     59
+    ]
+   },
+   "section": "Transport: HTTP > Payment Required Signaling > Header Size",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-046",
+   "dossier_id": "HTTP-007",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "**All response headers together:** Node.js `fetch` (undici) fails with `UND_ERR_HEADERS_OVERFLOW` once the names and values of all response headers reach 16 KB (16,384 bytes) in total.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     60,
+     60
+    ]
+   },
+   "section": "Transport: HTTP > Payment Required Signaling > Header Size",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-047",
+   "dossier_id": "HTTP-008",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "`Cache-Control`, CORS headers and cookies count as well, so a `PAYMENT-REQUIRED` header under 8,190 bytes does not by itself keep a response under this limit.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     60,
+     60
+    ]
+   },
+   "section": "Transport: HTTP > Payment Required Signaling > Header Size",
+   "kind": "list",
+   "test": "unit-vector"
+  },
+  {
+   "id": "HTTP-048",
+   "dossier_id": "HTTP-009",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Extensions count toward both limits.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     62,
+     62
+    ]
+   },
+   "section": "Transport: HTTP > Payment Required Signaling > Header Size",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-049",
+   "dossier_id": "HTTP-010",
+   "area": "HTTP",
+   "level": "implied",
+   "keyword_as_written": null,
+   "roles": [
+    "client"
+   ],
+   "quote": "Keep extension examples short: for Bazaar, one representative item, not a full response.",
+   "source": {
+    "file": "specs/transports-v2/http.md",
+    "lines": [
+     62,
+     62
+    ]
+   },
+   "section": "Transport: HTTP > Payment Required Signaling > Header Size",
+   "kind": "para",
+   "test": "e2e"
+  },
+  {
+   "id": "HTTP-004",
+   "dossier_id": "HTTP-011",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4066,8 +4213,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     57,
-     57
+     66,
+     66
     ]
    },
    "section": "Transport: HTTP > Payment Payload Transmission",
@@ -4076,7 +4223,7 @@
   },
   {
    "id": "HTTP-005",
-   "dossier_id": "HTTP-005",
+   "dossier_id": "HTTP-012",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4087,8 +4234,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     59,
-     60
+     68,
+     69
     ]
    },
    "section": "Transport: HTTP > Payment Payload Transmission",
@@ -4097,7 +4244,7 @@
   },
   {
    "id": "HTTP-006",
-   "dossier_id": "HTTP-006",
+   "dossier_id": "HTTP-013",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4108,8 +4255,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     113,
-     113
+     122,
+     122
     ]
    },
    "section": "Transport: HTTP > Settlement Response Delivery",
@@ -4118,7 +4265,7 @@
   },
   {
    "id": "HTTP-007",
-   "dossier_id": "HTTP-007",
+   "dossier_id": "HTTP-014",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4129,8 +4276,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     115,
-     116
+     124,
+     125
     ]
    },
    "section": "Transport: HTTP > Settlement Response Delivery",
@@ -4139,7 +4286,7 @@
   },
   {
    "id": "HTTP-008",
-   "dossier_id": "HTTP-008",
+   "dossier_id": "HTTP-015",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4151,8 +4298,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     168,
-     168
+     177,
+     177
     ]
    },
    "section": "Transport: HTTP > Header Summary",
@@ -4161,7 +4308,7 @@
   },
   {
    "id": "HTTP-009",
-   "dossier_id": "HTTP-009",
+   "dossier_id": "HTTP-016",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4173,8 +4320,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     169,
-     169
+     178,
+     178
     ]
    },
    "section": "Transport: HTTP > Header Summary",
@@ -4183,7 +4330,7 @@
   },
   {
    "id": "HTTP-010",
-   "dossier_id": "HTTP-010",
+   "dossier_id": "HTTP-017",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4195,8 +4342,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     170,
-     170
+     179,
+     179
     ]
    },
    "section": "Transport: HTTP > Header Summary",
@@ -4205,7 +4352,7 @@
   },
   {
    "id": "HTTP-011",
-   "dossier_id": "HTTP-011",
+   "dossier_id": "HTTP-018",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4216,8 +4363,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     174,
-     174
+     183,
+     183
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4226,7 +4373,7 @@
   },
   {
    "id": "HTTP-012",
-   "dossier_id": "HTTP-012",
+   "dossier_id": "HTTP-019",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": "cannot",
@@ -4237,8 +4384,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     174,
-     177
+     183,
+     186
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4247,7 +4394,7 @@
   },
   {
    "id": "HTTP-013",
-   "dossier_id": "HTTP-013",
+   "dossier_id": "HTTP-020",
    "area": "HTTP",
    "level": "SHOULD",
    "keyword_as_written": "SHOULD",
@@ -4258,8 +4405,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     179,
-     179
+     188,
+     188
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4268,7 +4415,7 @@
   },
   {
    "id": "HTTP-014",
-   "dossier_id": "HTTP-014",
+   "dossier_id": "HTTP-021",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4279,8 +4426,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     181,
-     182
+     190,
+     191
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4289,7 +4436,7 @@
   },
   {
    "id": "HTTP-015",
-   "dossier_id": "HTTP-015",
+   "dossier_id": "HTTP-022",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4300,8 +4447,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     182,
-     183
+     191,
+     192
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4310,7 +4457,7 @@
   },
   {
    "id": "HTTP-016",
-   "dossier_id": "HTTP-016",
+   "dossier_id": "HTTP-023",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4321,8 +4468,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     184,
-     186
+     193,
+     195
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4331,7 +4478,7 @@
   },
   {
    "id": "HTTP-017",
-   "dossier_id": "HTTP-017",
+   "dossier_id": "HTTP-024",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4342,8 +4489,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     186,
-     187
+     195,
+     196
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4352,7 +4499,7 @@
   },
   {
    "id": "HTTP-018",
-   "dossier_id": "HTTP-018",
+   "dossier_id": "HTTP-025",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4363,8 +4510,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     188,
-     189
+     197,
+     198
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4373,7 +4520,7 @@
   },
   {
    "id": "HTTP-019",
-   "dossier_id": "HTTP-019",
+   "dossier_id": "HTTP-026",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4384,8 +4531,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     189,
-     191
+     198,
+     200
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4394,7 +4541,7 @@
   },
   {
    "id": "HTTP-020",
-   "dossier_id": "HTTP-020",
+   "dossier_id": "HTTP-027",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": "never",
@@ -4405,8 +4552,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     191,
-     194
+     200,
+     203
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4415,7 +4562,7 @@
   },
   {
    "id": "HTTP-021",
-   "dossier_id": "HTTP-021",
+   "dossier_id": "HTTP-028",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4427,8 +4574,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     195,
-     199
+     204,
+     208
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4437,7 +4584,7 @@
   },
   {
    "id": "HTTP-022",
-   "dossier_id": "HTTP-022",
+   "dossier_id": "HTTP-029",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4448,8 +4595,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     199,
-     201
+     208,
+     210
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4458,7 +4605,7 @@
   },
   {
    "id": "HTTP-023",
-   "dossier_id": "HTTP-023",
+   "dossier_id": "HTTP-030",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4469,8 +4616,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     202,
-     203
+     211,
+     212
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4479,7 +4626,7 @@
   },
   {
    "id": "HTTP-024",
-   "dossier_id": "HTTP-024",
+   "dossier_id": "HTTP-031",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4490,8 +4637,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     203,
-     204
+     212,
+     213
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4500,7 +4647,7 @@
   },
   {
    "id": "HTTP-025",
-   "dossier_id": "HTTP-025",
+   "dossier_id": "HTTP-032",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4511,8 +4658,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     205,
-     206
+     214,
+     215
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4521,7 +4668,7 @@
   },
   {
    "id": "HTTP-026",
-   "dossier_id": "HTTP-026",
+   "dossier_id": "HTTP-033",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": "cannot",
@@ -4532,8 +4679,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     208,
-     210
+     217,
+     219
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4542,7 +4689,7 @@
   },
   {
    "id": "HTTP-027",
-   "dossier_id": "HTTP-027",
+   "dossier_id": "HTTP-034",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": "cannot",
@@ -4553,8 +4700,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     210,
-     212
+     219,
+     221
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4563,7 +4710,7 @@
   },
   {
    "id": "HTTP-028",
-   "dossier_id": "HTTP-028",
+   "dossier_id": "HTTP-035",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4574,8 +4721,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     212,
-     214
+     221,
+     223
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4584,7 +4731,7 @@
   },
   {
    "id": "HTTP-029",
-   "dossier_id": "HTTP-029",
+   "dossier_id": "HTTP-036",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": "should",
@@ -4595,8 +4742,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     216,
-     217
+     225,
+     226
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4605,7 +4752,7 @@
   },
   {
    "id": "HTTP-030",
-   "dossier_id": "HTTP-030",
+   "dossier_id": "HTTP-037",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4616,8 +4763,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     217,
-     223
+     226,
+     232
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4626,7 +4773,7 @@
   },
   {
    "id": "HTTP-031",
-   "dossier_id": "HTTP-031",
+   "dossier_id": "HTTP-038",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4638,8 +4785,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     223,
-     224
+     232,
+     233
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4648,7 +4795,7 @@
   },
   {
    "id": "HTTP-032",
-   "dossier_id": "HTTP-032",
+   "dossier_id": "HTTP-039",
    "area": "HTTP",
    "level": "MAY",
    "keyword_as_written": "MAY",
@@ -4659,8 +4806,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     226,
-     226
+     235,
+     235
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4669,7 +4816,7 @@
   },
   {
    "id": "HTTP-033",
-   "dossier_id": "HTTP-033",
+   "dossier_id": "HTTP-040",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4680,8 +4827,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     226,
-     229
+     235,
+     238
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4690,7 +4837,7 @@
   },
   {
    "id": "HTTP-034",
-   "dossier_id": "HTTP-034",
+   "dossier_id": "HTTP-041",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4701,8 +4848,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     229,
-     231
+     238,
+     240
     ]
    },
    "section": "Transport: HTTP > Header Summary > Browser clients",
@@ -4711,7 +4858,7 @@
   },
   {
    "id": "HTTP-035",
-   "dossier_id": "HTTP-035",
+   "dossier_id": "HTTP-042",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4722,8 +4869,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     235,
-     235
+     244,
+     244
     ]
    },
    "section": "Transport: HTTP > Response Body",
@@ -4732,7 +4879,7 @@
   },
   {
    "id": "HTTP-036",
-   "dossier_id": "HTTP-036",
+   "dossier_id": "HTTP-043",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4745,8 +4892,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     235,
-     235
+     244,
+     244
     ]
    },
    "section": "Transport: HTTP > Response Body",
@@ -4755,7 +4902,7 @@
   },
   {
    "id": "HTTP-037",
-   "dossier_id": "HTTP-037",
+   "dossier_id": "HTTP-044",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4768,8 +4915,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     239,
-     239
+     248,
+     248
     ]
    },
    "section": "Transport: HTTP > Error Handling",
@@ -4778,7 +4925,7 @@
   },
   {
    "id": "HTTP-038",
-   "dossier_id": "HTTP-038",
+   "dossier_id": "HTTP-045",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4791,8 +4938,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     243,
-     243
+     252,
+     252
     ]
    },
    "section": "Transport: HTTP > Error Handling",
@@ -4801,7 +4948,7 @@
   },
   {
    "id": "HTTP-039",
-   "dossier_id": "HTTP-039",
+   "dossier_id": "HTTP-046",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4814,8 +4961,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     244,
-     244
+     253,
+     253
     ]
    },
    "section": "Transport: HTTP > Error Handling",
@@ -4824,7 +4971,7 @@
   },
   {
    "id": "HTTP-040",
-   "dossier_id": "HTTP-040",
+   "dossier_id": "HTTP-047",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4837,8 +4984,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     245,
-     245
+     254,
+     254
     ]
    },
    "section": "Transport: HTTP > Error Handling",
@@ -4847,7 +4994,7 @@
   },
   {
    "id": "HTTP-041",
-   "dossier_id": "HTTP-041",
+   "dossier_id": "HTTP-048",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4858,8 +5005,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     246,
-     246
+     255,
+     255
     ]
    },
    "section": "Transport: HTTP > Error Handling",
@@ -4868,7 +5015,7 @@
   },
   {
    "id": "HTTP-042",
-   "dossier_id": "HTTP-042",
+   "dossier_id": "HTTP-049",
    "area": "HTTP",
    "level": "implied",
    "keyword_as_written": null,
@@ -4881,8 +5028,8 @@
    "source": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     247,
-     247
+     256,
+     256
     ]
    },
    "section": "Transport: HTTP > Error Handling",

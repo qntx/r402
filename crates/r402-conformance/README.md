@@ -5,8 +5,9 @@ for r402 (`publish = false`).
 
 `requirements/in-scope.json` is the current implementation slice of the
 research dossier's normative catalogue (every `CORE-*`, `HTTP-*` and
-`FAC-*` entry plus the exact-EVM, exact-SVM, generic-upto and upto-EVM
-slices selected by `vendor.py`), vendored with its upstream commit.
+`FAC-*` entry, exact settlement deduplication, exact EVM excluding
+transaction proof, exact SVM, generic upto, upto EVM and the EIP-2612
+and ERC-20 gas sponsorship extensions), vendored with its upstream commit.
 `requirements/ids.lock` gives every entry a persistent requirement ID:
 re-vendoring against a new upstream pin matches requirements by the
 hash of their whitespace-normalised quote, so renumbered-but-unchanged
@@ -14,8 +15,8 @@ entries keep their IDs, changed text retires the old ID and allocates
 a fresh one (numbers are never reused), and entries absent at the pin
 retire as `removed` or `out-of-scope`.
 Tests anywhere in the workspace link to an entry with a `/// req: <ID>`
-line above `#`test``; `waivers.toml` records the entries that are a
-real ambiguity of the specification or belong to a later stage.
+line above the test attribute. `waivers.toml` records why individual entries
+lack a test, including guidance about third-party clients.
 `cargo run -p r402-conformance --bin reqcheck` fails when an enforced
 entry (MUST, SHOULD, REQUIRED or implied) has neither, when a `req:` id
 or waiver cites an ID unknown or retired in the lock (printing the
