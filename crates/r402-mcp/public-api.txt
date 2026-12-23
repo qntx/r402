@@ -1,0 +1,11 @@
+module meta — MCP metadata and tool-result wire shapes for x402 payment messages.
+constant meta::PAYMENT_META_KEY — Request-params meta key carrying the [`PaymentPayload`].
+constant meta::PAYMENT_RESPONSE_META_KEY — Result meta key carrying the [`SettleResponse`].
+enum meta::RequiredProbe — The payment-required offer found in a tool result.
+enum meta::SettlementProbe — The settlement receipt found in a tool result.
+function meta::attach_payment — Inserts or replaces `_meta["x402/payment"]`, preserving other meta keys.
+function meta::attach_settlement — Inserts or replaces `_meta["x402/payment-response"]`, preserving other
+function meta::payment_required — Extracts a payment-required offer from a tool result.
+function meta::payment_required_result — Builds the payment-required tool result.
+function meta::presented_payment — Reads `_meta["x402/payment"]` out of request meta for the server engine.
+function meta::settlement — Reads the settlement receipt out of a tool result's meta.

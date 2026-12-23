@@ -20,6 +20,7 @@ use r402_core::time::Sleeper;
 #[cfg(feature = "svm")]
 use r402_svm as _;
 use r402_transport::{HttpTransport, Request, Response, TransportError, TransportErrorKind};
+use uuid as _;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{AbortSignal, Headers, ReadableStreamDefaultReader, RequestInit};

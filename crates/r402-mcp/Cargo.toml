@@ -1,0 +1,27 @@
+[package]
+name                   = "r402-mcp"
+description            = "x402 MCP buyer and server transport adapters"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+readme                 = "README.md"
+repository.workspace   = true
+authors.workspace      = true
+keywords.workspace     = true
+categories.workspace   = true
+
+[features]
+default = []
+client  = ["dep:r402-client", "rmcp/client"]
+server  = ["dep:r402-server", "rmcp/server"]
+
+[dependencies]
+r402-core.workspace  = true
+rmcp.workspace       = true
+serde_json.workspace = true
+r402-client          = { workspace = true, optional = true }
+r402-server          = { workspace = true, optional = true }
+
+[lints]
+workspace = true

@@ -1,5 +1,5 @@
 [workspace]
-members  = ["crates/r402", "crates/r402-transport", "crates/r402-conformance", "crates/r402-core", "crates/r402-extensions", "crates/r402-client", "crates/r402-evm", "crates/r402-facilitator", "crates/r402-http", "crates/r402-ledger-sql", "crates/r402-ledger-sqlite", "crates/r402-server", "crates/r402-svm", "crates/r402-testkit", "crates/r402-wasm-example"]
+members  = ["crates/r402", "crates/r402-transport", "crates/r402-conformance", "crates/r402-core", "crates/r402-extensions", "crates/r402-client", "crates/r402-evm", "crates/r402-facilitator", "crates/r402-http", "crates/r402-mcp", "crates/r402-ledger-sql", "crates/r402-ledger-sqlite", "crates/r402-server", "crates/r402-svm", "crates/r402-testkit", "crates/r402-wasm-example"]
 exclude  = ["fuzz"]
 resolver = "3"
 
@@ -22,6 +22,7 @@ r402-facilitator   = { path = "crates/r402-facilitator", version = "1.0.0-alpha.
 r402-server        = { path = "crates/r402-server", version = "1.0.0-alpha.0" }
 r402-client        = { path = "crates/r402-client", version = "1.0.0-alpha.0" }
 r402-http          = { path = "crates/r402-http", version = "1.0.0-alpha.0" }
+r402-mcp           = { path = "crates/r402-mcp", version = "1.0.0-alpha.0" }
 r402-ledger-sql    = { path = "crates/r402-ledger-sql", version = "1.0.0-alpha.0" }
 r402-ledger-sqlite = { path = "crates/r402-ledger-sqlite", version = "1.0.0-alpha.0" }
 r402-svm           = { path = "crates/r402-svm", version = "1.0.0-alpha.0" }
@@ -38,6 +39,8 @@ zeroize            = { version = "1.9.2", default-features = false, features = [
 base64     = { version = "0.23.1", default-features = false, features = ["alloc"] }
 serde      = { version = "1.0.230", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1.0.154", default-features = false, features = ["float_roundtrip", "std"] }
+rmcp       = { version = "3.15.0", default-features = false }
+uuid       = { version = "1", default-features = false }
 thiserror  = { version = "2.0.21", default-features = false, features = ["std"] }
 tracing    = { version = "0.1.44", default-features = false }
 url        = { version = "2.5.9", default-features = false, features = ["std"] }
