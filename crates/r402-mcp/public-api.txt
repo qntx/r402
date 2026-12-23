@@ -1,7 +1,14 @@
+type alias Meter — A meter hook computing the actual settle amount for an upto flow.
 enum PayError — Why a paid tool call failed.
 struct PayingClient — An MCP peer wrapper that pays payment-required tool results and retries once.
 method PayingClient::call_tool — Calls a tool, paying exactly once when the answer is a valid
 method PayingClient::new — Creates the wrapper.
+struct PaymentHandler — A [`ServerHandler`] pricing exact tools.
+method PaymentHandler::new — Creates the payment handler wrapper.
+struct Routes — Exact tool-name bindings of priced resources.
+method Routes::metered_route — Binds a tool name to a resource-server route with a meter hook for
+method Routes::new — An empty route table.
+method Routes::route — Binds a tool name to a resource-server route.
 module meta — MCP metadata and tool-result wire shapes for x402 payment messages.
 constant meta::PAYMENT_META_KEY — Request-params meta key carrying the [`PaymentPayload`].
 constant meta::PAYMENT_RESPONSE_META_KEY — Result meta key carrying the [`SettleResponse`].
