@@ -22,8 +22,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::{
-    Ctx, FakeProvider, FakeSubmitter, SendAnswer, assemble, devnet, good_instructions,
-    good_payment_request, payment_request,
+    Ctx, FakeProvider, FakeSubmitter, SendAnswer, assemble, devnet, encoded, good_instructions,
+    good_payment_request, limit, parsed_transfer_group, payment_request, price,
+    successful_simulation, wrapper_instruction,
 };
 use r402_core::error::ErrorCode;
 use r402_core::settlement::{
@@ -31,11 +32,12 @@ use r402_core::settlement::{
 };
 use r402_core::time::{Clock, UnixTime};
 use r402_svm::error::SvmErrorCode;
+use r402_svm::programs::TOKEN_PROGRAM;
 use r402_svm::provider::{
     ChainError, Commitment, LatestBlockhash, Provider, SignatureStatus, Submitter,
 };
 use r402_svm::settle::{ExactSvmSettlement, LANDING_WINDOW, SignedTx};
-use r402_svm::verify::{Policy, Verifier};
+use r402_svm::verify::{Policy, SmartWalletPolicy, Verifier};
 use r402_testkit::time::ManualClock;
 use solana_hash::Hash;
 use solana_signature::Signature;
@@ -51,8 +53,12 @@ struct Fixture {
 
 const START: u64 = 1_000;
 
-fn fixture_with_send(send: SendAnswer) -> Fixture {
-    let ctx = Ctx::new();
+fn fixture_parts(
+    ctx: Ctx,
+    request: r402_core::wire::PaymentRequest,
+    send: SendAnswer,
+    policy: Policy,
+) -> Fixture {
     let fee = ctx.fee.insecure_clone();
     let provider = FakeProvider::new(LatestBlockhash {
         blockhash: Hash::new_from_array([9; 32]),
@@ -69,7 +75,7 @@ fn fixture_with_send(send: SendAnswer) -> Fixture {
         devnet(),
         Arc::clone(&provider_trait),
         vec![ctx.fee_address()],
-        Policy::default(),
+        policy,
     ));
     let submitter_trait: Arc<dyn Submitter> = Arc::<FakeSubmitter>::clone(&submitter);
     let clock_trait: Arc<dyn Clock> = Arc::<ManualClock>::clone(&clock);
@@ -80,7 +86,6 @@ fn fixture_with_send(send: SendAnswer) -> Fixture {
         clock_trait,
         Commitment::Confirmed,
     ));
-    let request = good_payment_request(&ctx);
     Fixture {
         ctx,
         provider,
@@ -89,6 +94,49 @@ fn fixture_with_send(send: SendAnswer) -> Fixture {
         clock,
         request,
     }
+}
+
+fn fixture_with_send(send: SendAnswer) -> Fixture {
+    let ctx = Ctx::new();
+    let request = good_payment_request(&ctx);
+    fixture_parts(ctx, request, send, Policy::default())
+}
+
+fn smart_fixture_with(
+    make_simulation: impl FnOnce(&Ctx) -> r402_svm::provider::Simulation,
+) -> Fixture {
+    let ctx = Ctx::new();
+    let wallet = SmartWalletPolicy::default().allowed_programs[0];
+    let instructions = vec![
+        limit(100_000),
+        price(1),
+        wrapper_instruction(&ctx, wallet),
+        ctx.memo(),
+    ];
+    let simulation = make_simulation(&ctx);
+    let transaction = encoded(&ctx, &instructions, true);
+    let request = payment_request(&ctx, transaction);
+    let policy = Policy {
+        smart_wallet: Some(SmartWalletPolicy::default()),
+        ..Policy::default()
+    };
+    let fixture = fixture_parts(ctx, request, SendAnswer::Accepted, policy);
+    fixture.provider.set_unsigned_simulation(simulation);
+    fixture
+}
+
+fn smart_fixture() -> Fixture {
+    smart_fixture_with(|ctx| {
+        successful_simulation(vec![parsed_transfer_group(
+            2,
+            TOKEN_PROGRAM,
+            ctx.payer_ata(),
+            ctx.mint,
+            ctx.merchant_ata(),
+            ctx.payer_address(),
+            ctx.amount,
+        )])
+    })
 }
 
 fn unique_signature(byte: u8) -> Signature {
@@ -174,17 +222,14 @@ async fn any_message_byte_change_produces_a_different_key() {
     let fixture = fixture();
     let original_key = fixture.settlement.key(&fixture.request).unwrap();
     let instructions = vec![
-        common::limit(100_000),
-        common::price(2),
+        limit(100_000),
+        price(2),
         fixture
             .ctx
             .transfer(fixture.ctx.amount, fixture.ctx.decimals),
         fixture.ctx.memo(),
     ];
-    let changed = payment_request(
-        &fixture.ctx,
-        common::encoded(&fixture.ctx, &instructions, true),
-    );
+    let changed = payment_request(&fixture.ctx, encoded(&fixture.ctx, &instructions, true));
     assert_ne!(original_key, fixture.settlement.key(&changed).unwrap());
 }
 
@@ -712,4 +757,67 @@ fn concurrent_second_settle_is_duplicate_settlement() {
         "{responses:?}"
     );
     assert_eq!(fixture.submitter.send_calls(), 1);
+}
+
+#[tokio::test]
+async fn smart_prepare_uses_inner_evidence_only_for_unsigned_verification() {
+    let fixture = smart_fixture();
+    let prepared = prepared(&fixture).await;
+    assert!(prepared.broadcast().payer.is_some());
+    assert_eq!(
+        fixture.provider.calls(),
+        vec![
+            "simulate:false:true".to_owned(),
+            "simulate:true:false".to_owned(),
+            "latest_blockhash".to_owned(),
+        ]
+    );
+    assert_eq!(fixture.submitter.sign_calls(), 1);
+    assert_eq!(fixture.submitter.send_calls(), 0);
+}
+
+#[tokio::test]
+async fn smart_signed_preflight_failure_uses_the_smart_simulation_code() {
+    let fixture = smart_fixture();
+    fixture
+        .provider
+        .set_signed_simulation(r402_svm::provider::Simulation {
+            error: Some(ChainError::Other),
+            inner_instructions: None,
+        });
+    let rejection = fixture
+        .settlement
+        .prepare(&fixture.request, &context(START))
+        .await
+        .unwrap()
+        .unwrap_err();
+    assert!(rejection.is(&SvmErrorCode::SmartWalletSimulationFailed));
+    assert_eq!(
+        fixture.provider.calls(),
+        vec![
+            "simulate:false:true".to_owned(),
+            "simulate:true:false".to_owned(),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn smart_verification_simulation_failure_is_a_pre_send_rejection() {
+    let fixture = smart_fixture_with(|_ctx| r402_svm::provider::Simulation {
+        error: Some(ChainError::Other),
+        inner_instructions: Some(Vec::new()),
+    });
+    let rejection = fixture
+        .settlement
+        .prepare(&fixture.request, &context(START))
+        .await
+        .unwrap()
+        .unwrap_err();
+    assert!(rejection.is(&SvmErrorCode::SmartWalletSimulationFailed));
+    assert_eq!(
+        fixture.provider.calls(),
+        vec!["simulate:false:true".to_owned()]
+    );
+    assert_eq!(fixture.submitter.sign_calls(), 0);
+    assert_eq!(fixture.submitter.send_calls(), 0);
 }
