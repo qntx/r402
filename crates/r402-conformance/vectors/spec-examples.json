@@ -1,7 +1,7 @@
 {
  "upstream": {
   "repo": "github.com/x402-foundation/x402",
-  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
+  "commit": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f"
  },
  "generated_by": "tools/extract_spec_vectors.py",
  "vectors": [
@@ -589,8 +589,8 @@
    "provenance": {
     "file": "specs/extensions/bazaar.md",
     "lines": [
-     328,
-     355
+     334,
+     361
     ]
    },
    "section": "Extension: `bazaar` > Schema Validation > MCP Schema Example",
@@ -611,14 +611,14 @@
    "provenance": {
     "file": "specs/extensions/bazaar.md",
     "lines": [
-     548,
-     558
+     554,
+     564
     ]
    },
    "section": "Extension: `bazaar` > Dynamic Routes and `routeTemplate` > `routeTemplate` Wire Format",
    "context": "Example of an enriched extension for a dynamic route:",
    "notes": [
-    "does not parse as JSON even after stripping comments: Expecting property name enclosed in double quotes at line 556"
+    "does not parse as JSON even after stripping comments: Expecting property name enclosed in double quotes at line 562"
    ],
    "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
   },
@@ -5545,7 +5545,7 @@
     "scheme": "exact",
     "network": "atto:local",
     "amount": "500000000",
-    "asset": "atto",
+    "asset": "ATTO",
     "payTo": "atto://aaqccirdeqssmjzifevcwlbnfyxtamjsgm2dknrxha4tuoz4hu7d76lv23r6q",
     "maxTimeoutSeconds": 60,
     "extra": {}
@@ -10097,15 +10097,15 @@
    "provenance": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     67,
-     67
+     76,
+     76
     ]
    },
    "section": "Transport: HTTP > Payment Payload Transmission",
    "notes": [],
    "decoded_matches_block": [
-    78,
-    108
+    87,
+    117
    ],
    "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
   },
@@ -10152,8 +10152,8 @@
    "provenance": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     78,
-     108
+     87,
+     117
     ]
    },
    "section": "Transport: HTTP > Payment Payload Transmission",
@@ -10183,15 +10183,15 @@
    "provenance": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     123,
-     123
+     132,
+     132
     ]
    },
    "section": "Transport: HTTP > Settlement Response Delivery",
    "notes": [],
    "decoded_matches_block": [
-    134,
-    139
+    143,
+    148
    ],
    "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
   },
@@ -10213,8 +10213,8 @@
    "provenance": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     134,
-     139
+     143,
+     148
     ]
    },
    "section": "Transport: HTTP > Settlement Response Delivery",
@@ -10245,15 +10245,15 @@
    "provenance": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     147,
-     147
+     156,
+     156
     ]
    },
    "section": "Transport: HTTP > Settlement Response Delivery",
    "notes": [],
    "decoded_matches_block": [
-    155,
-    161
+    164,
+    170
    ],
    "validity_basis": "spec example: assumed valid unless a consistency note says otherwise"
   },
@@ -10276,8 +10276,8 @@
    "provenance": {
     "file": "specs/transports-v2/http.md",
     "lines": [
-     155,
-     161
+     164,
+     170
     ]
    },
    "section": "Transport: HTTP > Settlement Response Delivery",
@@ -10487,7 +10487,7 @@
      "content": [
       {
        "type": "text",
-       "text": "{\"x402Version\":2,\"error\":\"Settlement failed\",\"resource\":{\"url\":\"mcp://tool/financial_analysis\",\"description\":\"Advanced financial analysis tool\",\"mimeType\":\"application/json\"},\"accepts\":[...]}"
+       "text": "{\"x402Version\":2,\"error\":\"Settlement failed\",\"resource\":{\"url\":\"mcp://tool/financial_analysis\",\"description\":\"Advanced financial analysis tool\",\"mimeType\":\"application/json\"},\"accepts\":[{\"scheme\":\"exact\",\"network\":\"eip155:84532\",\"amount\":\"10000\",\"asset\":\"0x036CbD53842c5426634e7929541eC2318f3dCF7e\",\"payTo\":\"0x209693Bc6afc0C5328bA36FaF03C514EF312287C\",\"maxTimeoutSeconds\":60,\"extra\":{\"name\":\"USDC\",\"version\":\"2\"}}]}"
       }
      ]
     }

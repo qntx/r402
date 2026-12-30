@@ -72,22 +72,6 @@ DEDUP_ANCHORS = {
     )
 }
 
-# The generic exact scheme's SVM safety summary. The normative implementation
-# requirements live in scheme_exact_svm.md and enter scope through the
-# SCHEME-EXACT-SVM family; these quotes keep the summary in scope only while
-# upstream carries it verbatim in the generic document.
-SVM_SCHEME_EXACT_ANCHORS = {
-    (EXACT_SCHEME_FILE, normalize_quote(q))
-    for q in (
-        "Fee payer safety: the fee payer MUST NOT appear as an account in sensitive instructions or be the transfer authority/source.",
-        "The sole bounded exception is fee-payer-funded ATA creation for recipients the Resource Server marks `ataCreationRequired`, and only when the facilitator advertises that it sponsors ATA creation, in the account positions listed in `scheme_exact_svm.md` §2.1.1 (see Multi-Payee Splits below).",
-        "Destination correctness: the receiver MUST match the `payTo` derived destination for the specified `asset`.",
-        "With splits, each leg's receiver MUST match the destination derived from that leg's `payTo`.",
-        "Amount: the transfer to `payTo` MUST be at least `amount` (overpayment is tolerated for smart-wallet rounding, `scheme_exact_svm.md` §1.4).",
-        "With splits, `payTo` MUST receive at least the remainder and each split recipient exactly its declared amount (see Multi-Payee Splits below).",
-    )
-}
-
 # ARCHITECTURE §12 (2026-12-18): transaction-proof is a stage-4 family.
 # The line range is the section boundary at the baseline pin and is a
 # curation anchor, not a positional requirement ID.
@@ -400,7 +384,6 @@ def scope_requirements(requirements):
             or r["id"].startswith("SCHEME-UPTO-EVM-")
             or r["id"].startswith(("EXT-EIP2612GAS-", "EXT-ERC20GAS-"))
             or anchor_matches(r, DEDUP_ANCHORS)
-            or anchor_matches(r, SVM_SCHEME_EXACT_ANCHORS)
         )
     ]
 
@@ -432,9 +415,6 @@ def scope_description(requirements):
     parts.append("SCHEME-UPTO-* (generic upto only)")
     parts.append("SCHEME-UPTO-EVM-* (upto on EVM; eip3009-only behaviour is lane S3-1c)")
     parts.append("EXT-EIP2612GAS-*, EXT-ERC20GAS-* (gas-sponsoring extensions, lane S3-3)")
-    svm = positional_label(requirements, SVM_SCHEME_EXACT_ANCHORS)
-    if svm:
-        parts.append(f"{svm} (SVM subsection of the exact scheme)")
     return "; ".join(parts)
 
 

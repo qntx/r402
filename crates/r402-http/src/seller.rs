@@ -135,6 +135,15 @@ impl Default for LayerConfig {
 }
 
 /// A tower layer pricing exact routes.
+///
+/// For compatibility with common HTTP clients, keep the base64-encoded
+/// `PAYMENT-REQUIRED` value at or below 8,190 bytes on typical routes.
+/// Keep the combined size of all response header names and values below
+/// 16,384 bytes, including `Cache-Control`, CORS headers and cookies.
+/// Route extensions count toward both budgets. Outer middleware can add
+/// headers after this layer builds the 402, so the application owns the
+/// final budget. The layer preserves the challenge's offers and extensions
+/// without enforcing these recommendations.
 #[derive(Clone, Debug)]
 pub struct PaymentLayer {
     server: Arc<ResourceServer>,
