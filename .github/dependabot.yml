@@ -1,7 +1,7 @@
 # Version updates. A release must be at least seven days old before
 # Dependabot proposes it (the repository's supply-chain rule); security
-# updates are not delayed. A maintainer reviews each Dependabot pull
-# request (changelog read) and merges it after review and green CI.
+# updates are not delayed. Green minor/patch pull requests are squash-merged
+# by the Dependabot workflow; majors and red CI remain manual review.
 
 version: 2
 updates:
