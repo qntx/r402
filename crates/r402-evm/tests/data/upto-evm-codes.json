@@ -1,13 +1,13 @@
 {
  "upstream": {
   "repo": "github.com/x402-foundation/x402",
-  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
+  "commit": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f"
  },
  "generated_by": "crates/r402-conformance/vendor.py",
  "spec_source": "specs/schemes/upto/scheme_upto_evm.md",
  "reference_source": {
   "path": "typescript/packages/mechanisms/evm/src/upto/facilitator/errors.ts",
-  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
+  "commit": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f"
  },
  "spec_codes": [
   {

@@ -1,12 +1,12 @@
 {
  "upstream": {
   "repo": "github.com/x402-foundation/x402",
-  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf"
+  "commit": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f"
  },
  "generated_by": "crates/r402-conformance/vendor.py",
  "source": {
   "path": "typescript/packages/mechanisms/evm/src/defaultAssets.ts",
-  "commit": "b2028c6ab75149c8baaf6bcb9195bbd74452bcdf",
+  "commit": "dcd6d4f6ad32c9bcb4d917426acb773334ed003f",
   "selection": "index-0 entry per network"
  },
  "networks": [
