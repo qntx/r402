@@ -22,6 +22,9 @@ pub const LIGHTHOUSE_PROGRAM: Address =
     Address::from_str_const("L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95");
 /// System program.
 pub const SYSTEM_PROGRAM: Address = Address::from_str_const("11111111111111111111111111111111");
+/// Address lookup table program.
+pub const LOOKUP_TABLE_PROGRAM: Address =
+    Address::from_str_const("AddressLookupTab1e1111111111111111111111111");
 
 /// `SetComputeUnitLimit` discriminator.
 pub const COMPUTE_LIMIT_DISCRIMINATOR: u8 = 2;
@@ -141,6 +144,27 @@ pub fn parse_mint(data: &[u8]) -> Option<Mint> {
         return None;
     }
     data.get(44).copied().map(|decimals| Mint { decimals })
+}
+
+const LOOKUP_TABLE_META_BYTES: usize = 56;
+
+/// Parses the packed address section of an address lookup table account.
+///
+/// The fixed 56-byte metadata header is followed by packed 32-byte addresses.
+/// Truncated or partially packed data is rejected.
+#[must_use]
+pub fn parse_lookup_table(data: &[u8]) -> Option<Vec<Address>> {
+    if data.len() < LOOKUP_TABLE_META_BYTES
+        || !(data.len() - LOOKUP_TABLE_META_BYTES).is_multiple_of(32)
+    {
+        return None;
+    }
+    data.get(LOOKUP_TABLE_META_BYTES..)?
+        .as_chunks::<32>()
+        .0
+        .iter()
+        .map(|chunk| Some(Address::new_from_array(*chunk)))
+        .collect()
 }
 
 #[cfg(test)]

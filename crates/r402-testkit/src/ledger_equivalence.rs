@@ -109,6 +109,7 @@ fn claimant(n: u8) -> Option<ClaimantKey> {
 
 fn broadcast(tx: u8, payer: bool) -> Broadcast {
     Broadcast {
+        context: None,
         tx: valid(TxRef::new(format!("0xtx{tx}"))),
         payer: payer.then(|| "0xpayer".to_owned()),
     }
@@ -130,16 +131,19 @@ fn outcome(n: u8) -> SettledOutcome {
             amount: Some(valid("01000".parse())),
         },
         3 => SettledOutcome::Failed {
+            finalized: false,
             broadcast,
             rejection: Rejection::new(&ErrorCode::InvalidTransactionState),
         },
         4 => SettledOutcome::Failed {
+            finalized: false,
             broadcast,
             rejection: Rejection::new(&ErrorCode::InvalidTransactionState)
                 .with_message("reverted: \"quoted\" \u{e9}")
                 .with_payer("0xother"),
         },
         _ => SettledOutcome::Failed {
+            finalized: false,
             broadcast,
             rejection: Rejection::new(&ErrorCode::InsufficientFunds).with_payer("0xpayer"),
         },

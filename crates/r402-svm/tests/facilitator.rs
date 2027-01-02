@@ -36,6 +36,7 @@ use r402_svm::networks::SOLANA_TESTNET;
 use r402_svm::provider::{Commitment, LatestBlockhash, Provider, Sent, SignatureStatus, Submitter};
 use r402_svm::server::ExactSvmServer;
 use r402_svm::signer::LocalSigner;
+use r402_svm::verify::SmartWalletPolicy;
 use r402_testkit::runtime::ManualRuntime;
 use r402_testkit::time::ManualClock;
 use serde_json::json;
@@ -121,6 +122,74 @@ fn kind_extra_omits_fail_closed_defaults() {
     let extra = mechanism.kind_extra(&devnet()).unwrap();
     assert!(!extra.contains_key("maxSplits"));
     assert!(!extra.contains_key("ataCreationSponsored"));
+    assert!(!extra.contains_key("features"));
+}
+
+#[test]
+fn smart_wallet_feature_is_advertised_only_when_enabled() {
+    let mut config = FacilitatorConfig::default();
+    config.policy.smart_wallet = Some(SmartWalletPolicy::default());
+    let (_end, mechanism) = make_facilitator(config);
+    let extra = mechanism.kind_extra(&devnet()).unwrap();
+    assert_eq!(
+        extra.get("features"),
+        Some(&json!({"smartWalletSupported": true}))
+    );
+}
+
+/// req: SCHEME-EXACT-SVM-100
+#[test]
+fn smart_wallet_capability_is_compile_time_and_config_is_validated() {
+    let (_end, disabled) = make_facilitator(FacilitatorConfig::default());
+    assert!(
+        !disabled
+            .kind_extra(&devnet())
+            .unwrap()
+            .contains_key("features")
+    );
+
+    let mut config = FacilitatorConfig::default();
+    config.policy.smart_wallet = Some(SmartWalletPolicy::default());
+    let (_end, enabled) = make_facilitator(config);
+    assert_eq!(
+        enabled.kind_extra(&devnet()).unwrap().get("features"),
+        Some(&json!({"smartWalletSupported": true}))
+    );
+
+    let mut config = FacilitatorConfig::default();
+    config.policy.max_compute_units = Some(0);
+    assert_eq!(
+        facilitator_error(config, "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"),
+        ConfigError::ZeroComputeUnits
+    );
+
+    let mut config = FacilitatorConfig::default();
+    config.policy.smart_wallet = Some(SmartWalletPolicy {
+        max_compute_units: 0,
+        ..SmartWalletPolicy::default()
+    });
+    assert_eq!(
+        facilitator_error(config, "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"),
+        ConfigError::ZeroComputeUnits
+    );
+}
+
+#[test]
+fn smart_wallet_policy_defaults_to_the_specification_allowlist() {
+    let policy = SmartWalletPolicy::default();
+    assert_eq!(policy.max_compute_units, 400_000);
+    assert_eq!(policy.max_priority_fee_micro_lamports, 50_000);
+    let expected = [
+        "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf",
+        "SMRTzfY6DfH5ik3TKiyLFfXexV8uSG3d2UksSCYdunG",
+        "SWiGmQedKzMz1tiTqoJCWeGDnGXfNBp2PkXLkpCAtQo",
+        "swigypWHEksbC64pWKwah1WTeh9JXwx8H1rJHLdbQMB",
+        "GovER5Lthms3bLBqWub97yVrMmEogzX7xNjdXpPPCVZw",
+        "CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d",
+        &r402_svm::programs::LIGHTHOUSE_PROGRAM.to_string(),
+    ]
+    .map(|text| text.parse().unwrap());
+    assert_eq!(policy.allowed_programs, expected);
 }
 
 fn facilitator_error(config: FacilitatorConfig, network: &str) -> ConfigError {
@@ -142,6 +211,23 @@ fn every_config_error_case_is_returned() {
     assert_eq!(
         facilitator_error(config, "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"),
         ConfigError::MaxSplits
+    );
+
+    let mut config = FacilitatorConfig::default();
+    config.policy.max_compute_units = Some(0);
+    assert_eq!(
+        facilitator_error(config, "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"),
+        ConfigError::ZeroComputeUnits
+    );
+
+    let mut config = FacilitatorConfig::default();
+    config.policy.smart_wallet = Some(SmartWalletPolicy {
+        max_compute_units: 0,
+        ..SmartWalletPolicy::default()
+    });
+    assert_eq!(
+        facilitator_error(config, "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"),
+        ConfigError::ZeroComputeUnits
     );
 
     let mut config = FacilitatorConfig::default();
@@ -240,6 +326,7 @@ fn no_fee_payers_is_a_config_error() {
 async fn end_to_end_client_server_verify_and_settle_succeeds() {
     let (end, mechanism) = make_facilitator(FacilitatorConfig::default());
     end.provider.set_default_status(Some(SignatureStatus {
+        slot: 7,
         commitment: Commitment::Confirmed,
         error: None,
     }));

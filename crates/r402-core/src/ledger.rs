@@ -44,6 +44,15 @@ enum Role {
 }
 
 impl Entry {
+    fn live(&self, now: UnixTime) -> bool {
+        self.expires > now
+            || match &self.state {
+                State::Reserved => false,
+                State::Pending { broadcast, .. } => broadcast.context.is_some(),
+                State::Settled(outcome) => outcome.pinned(),
+            }
+    }
+
     fn reservation(&self, key: &SettlementKey) -> Reservation {
         match &self.state {
             State::Reserved => Reservation::InFlight,
@@ -106,10 +115,10 @@ impl MemoryLedger {
     /// A ledger holding at most `capacity` live keys, reading time from
     /// `clock`.
     ///
-    /// An entry, settled ones included, lives until its payment's
-    /// validity window ends (or the settle deadline, if later). This is
-    /// intended: the stored outcome must be replayed, and an unknown
-    /// transaction must never be repeated, for as long as the payment can
+    /// The payment window and settle deadline establish the earliest
+    /// expiry. Chain-bound broadcasts stay pinned unless a finalized
+    /// failure proves the payment cannot succeed. Other entries remain
+    /// available for replay for as long as the payment can
     /// still land. A payment valid for years (a far-future EIP-3009
     /// `validBefore`) therefore holds its entry for years. Size `capacity`
     /// for the most payments accepted within the longest validity window
@@ -146,11 +155,11 @@ impl MemoryLedger {
     ) -> Result<Reservation, LedgerError> {
         let capacity = self.capacity;
         self.with(|entries, now| {
-            if let Some(entry) = entries.map.get(key).filter(|entry| entry.expires > now) {
+            if let Some(entry) = entries.map.get(key).filter(|entry| entry.live(now)) {
                 return Ok(entry.reservation(key));
             }
             if !entries.map.contains_key(key) && entries.map.len() >= capacity {
-                entries.map.retain(|_, entry| entry.expires > now);
+                entries.map.retain(|_, entry| entry.live(now));
             }
             if !entries.map.contains_key(key) && entries.map.len() >= capacity {
                 return Err(LedgerError::Full);
@@ -178,7 +187,7 @@ impl MemoryLedger {
             let (entry, role) = entries
                 .map
                 .get_mut(lease.key())
-                .filter(|entry| entry.expires > now)
+                .filter(|entry| entry.live(now))
                 .and_then(|entry| role_of(entry, lease.token()).map(|role| (entry, role)))
                 .ok_or(LedgerError::LeaseLost)?;
             if f(entry, role, now)? {
@@ -233,10 +242,15 @@ impl SettlementLedger for MemoryLedger {
             let entry = entries
                 .map
                 .get_mut(lease.key())
-                .filter(|entry| entry.expires > now)
+                .filter(|entry| entry.live(now))
                 .filter(|entry| role_of(entry, lease.token()).is_some())
                 .ok_or(LedgerError::LeaseLost)?;
             match &entry.state {
+                State::Pending { broadcast, .. }
+                    if broadcast.context.is_some() && broadcast != outcome.broadcast() =>
+                {
+                    Err(LedgerError::Conflict)
+                }
                 State::Reserved | State::Pending { .. } => {
                     entry.state = State::Settled(outcome.clone());
                     Ok(Completion::Stored)
@@ -260,7 +274,7 @@ impl SettlementLedger for MemoryLedger {
         let result = self.with(|entries, now| {
             let mut stats = LedgerStats::default();
             let mut oldest: Option<UnixTime> = None;
-            for entry in entries.map.values().filter(|entry| entry.expires > now) {
+            for entry in entries.map.values().filter(|entry| entry.live(now)) {
                 entry.tally(&mut stats, &mut oldest);
             }
             stats.oldest_pending = oldest.map(|since| now.saturating_since(since));

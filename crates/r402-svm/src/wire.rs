@@ -375,6 +375,8 @@ pub struct KindExtra {
     pub max_splits: u8,
     /// Whether recipient ATA creation is sponsor-funded.
     pub ata_creation_sponsored: bool,
+    /// Whether simulation-based smart-wallet verification is enabled.
+    pub smart_wallet_supported: bool,
 }
 
 impl KindExtra {
@@ -399,11 +401,16 @@ impl KindExtra {
             .filter(|value| usize::from(*value) <= MAX_SPLITS)
             .unwrap_or(0);
         let ata_creation_sponsored = object.get("ataCreationSponsored") == Some(&Value::Bool(true));
+        let smart_wallet_supported = object
+            .get("features")
+            .and_then(|features| features.get("smartWalletSupported"))
+            == Some(&Value::Bool(true));
         Ok(Self {
             fee_payer,
             transaction_versions,
             max_splits,
             ata_creation_sponsored,
+            smart_wallet_supported,
         })
     }
 
@@ -424,6 +431,9 @@ impl KindExtra {
         }
         if self.ata_creation_sponsored {
             out.insert("ataCreationSponsored".to_owned(), Value::Bool(true));
+        }
+        if self.smart_wallet_supported {
+            out.insert("features".to_owned(), json!({"smartWalletSupported": true}));
         }
         out
     }

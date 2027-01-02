@@ -260,9 +260,33 @@ call, bounded retries with jitter, and redact URLs in errors. All decode paths a
 Stage-1 scope: EVM `exact` (EIP-3009 with EOA, ERC-1271 and ERC-6492 signatures behind a fail-closed factory
 allowlist; Permit2 via the x402 proxy) and SVM `exact` path 1 (spec §3.1 layout by instruction identity, v0 and legacy
 transactions, sanitize before use, memo taken from the server's requirements, fee-payer isolation, simulate before
-sign, bounded confirmation). Order of later mechanisms: EVM `upto`, SVM path 2 (smart wallets), gas-sponsoring
-extensions (atomic only), then other families in order of upstream reference availability, then `batch-settlement`
-and `auth-capture` written from their specs.
+sign, bounded confirmation). Order of later mechanisms: gas-sponsoring extensions (atomic only), then other families
+in order of upstream reference availability, then `batch-settlement` and `auth-capture` written from their specs.
+
+SVM `exact` checks local signatures, version, size and durable-nonce exclusion before resolving lookup tables.
+Path 2 verifies allowlisted wallet programs, compute and price limits, sponsor isolation and payment legs using simulation.
+For Agave 4.4.2 a missing limit costs at most 3,000 CU per Compute Budget instruction and 200,000 per other
+instruction, capped at 1,400,000. Price and unit ceilings independently bound the priority fee, rounded up to a
+lamport. Consumption in both simulations must also fit the admitted units.
+
+The first successful prepare binds both sets of terms and the canonical buyer transaction to the single message key.
+The broadcast stores their digest, the original tuple-filtered static layout or wallet path, commitment, ordered key digest
+and managed key positions. Schema 3 persists these facts atomically. Retry checks precede observation and success
+replay. Changed terms return `duplicate_settlement` with the original transaction. A matching foreign claimant can
+finish reconciliation. Only the original claimant or the one keyless call storing the result can receive success.
+
+Static payments without lookups need only signature status. Static ALT and Path 2 require trusted same-chain RPC
+history with the matching signature, verified message, slot, ordered keys and successful metadata. Missing history
+leaves the payment pending. Present inner instructions, even an empty list, take priority over balance deltas.
+Balance evidence alone cannot establish transfer count, authority or every unrelated outflow.
+An unknown wrapper carrying the sponsor yields UnknownInstruction with Path 2 disabled and fails sponsor isolation
+when allowed on Path 2. An unavailable address lookup table yields `smart_wallet_alt_resolution_not_available`.
+
+The payment timeout and request deadline set the earliest expiry. Wall time, absent history and an expired
+blockhash cannot prove non-execution. Recorded SVM payments stay pinned across cleanup and restart unless a
+finalized execution failure is recorded and the deadline has passed. Plan ledger capacity accordingly. A full
+ledger rejects new reservations. Opening an older schema fails. Operators must reconcile outstanding payments
+before retiring an old store.
 
 Of the two gas-sponsoring extensions, `eip2612GasSponsoring` ships for exact and upto Permit2: the EIP-2612
 approval and the settlement land atomically inside a single facilitator-sent `settleWithPermit` proxy transaction,

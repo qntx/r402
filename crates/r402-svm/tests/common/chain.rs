@@ -20,7 +20,7 @@ use base64::Engine;
 use r402_core::settle::Spawn;
 use r402_core::time::{Clock, Sleeper, UnixTime};
 use r402_svm::programs::{
-    ATA_PROGRAM, SYSTEM_PROGRAM, TOKEN_2022_PROGRAM, associated_token_address,
+    ATA_PROGRAM, LOOKUP_TABLE_PROGRAM, SYSTEM_PROGRAM, TOKEN_2022_PROGRAM, associated_token_address,
 };
 use serde_json::{Value, json};
 use solana_address::Address;
@@ -29,7 +29,27 @@ use solana_keypair::{Keypair, Signer as _};
 use solana_signature::Signature;
 use solana_transaction::{AccountMeta, Instruction};
 
-pub(crate) const RPC_URL: &str = "http://127.0.0.1:18500";
+static BASE: std::sync::LazyLock<u16> = std::sync::LazyLock::new(|| {
+    for _ in 0..64 {
+        let socket = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let base = socket.local_addr().unwrap().port();
+        if base <= u16::MAX - 30
+            && (base + 1..=base + 30).all(|port| {
+                std::net::TcpListener::bind(("127.0.0.1", port)).is_ok()
+                    && std::net::UdpSocket::bind(("127.0.0.1", port)).is_ok()
+            })
+        {
+            return base;
+        }
+    }
+    panic!("no free validator port range");
+});
+
+pub(crate) fn rpc_url() -> &'static str {
+    static URL: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| format!("http://127.0.0.1:{}", *BASE));
+    &URL
+}
 
 /// The validator's network: `solana:` plus the first 32 characters of its
 /// genesis hash, the CAIP-2 reference the client gate checks.
@@ -264,13 +284,13 @@ impl Validator {
             .arg("--bind-address")
             .arg("127.0.0.1")
             .arg("--rpc-port")
-            .arg("18500")
+            .arg(BASE.to_string())
             .arg("--faucet-port")
-            .arg("18502")
+            .arg((*BASE + 2).to_string())
             .arg("--gossip-port")
-            .arg("18503")
+            .arg((*BASE + 3).to_string())
             .arg("--dynamic-port-range")
-            .arg("18504-18530")
+            .arg(format!("{}-{}", *BASE + 4, *BASE + 30))
             .arg("--ticks-per-slot")
             .arg("32")
             .stdin(Stdio::null())
@@ -337,6 +357,59 @@ pub(crate) fn create_account(
         accounts: vec![
             AccountMeta::new(*payer, true),
             AccountMeta::new(*account, true),
+        ],
+        data,
+    }
+}
+
+pub(crate) fn create_lookup_table(
+    authority: &Address,
+    payer: &Address,
+    recent_slot: u64,
+) -> (Instruction, Address) {
+    let (table, bump) = Address::find_program_address(
+        &[authority.as_ref(), &recent_slot.to_le_bytes()],
+        &LOOKUP_TABLE_PROGRAM,
+    );
+    let mut data = Vec::with_capacity(13);
+    data.extend_from_slice(&0_u32.to_le_bytes());
+    data.extend_from_slice(&recent_slot.to_le_bytes());
+    data.push(bump);
+    (
+        Instruction {
+            program_id: LOOKUP_TABLE_PROGRAM,
+            accounts: vec![
+                AccountMeta::new(table, false),
+                AccountMeta::new_readonly(*authority, false),
+                AccountMeta::new(*payer, true),
+                AccountMeta::new_readonly(SYSTEM_PROGRAM, false),
+            ],
+            data,
+        },
+        table,
+    )
+}
+
+pub(crate) fn extend_lookup_table(
+    table: Address,
+    authority: &Address,
+    payer: &Address,
+    addresses: &[Address],
+) -> Instruction {
+    let address_count = u64::try_from(addresses.len()).expect("lookup-table address count");
+    let mut data = Vec::with_capacity(12 + 32 * addresses.len());
+    data.extend_from_slice(&2_u32.to_le_bytes());
+    data.extend_from_slice(&address_count.to_le_bytes());
+    for address in addresses {
+        data.extend_from_slice(address.as_ref());
+    }
+    Instruction {
+        program_id: LOOKUP_TABLE_PROGRAM,
+        accounts: vec![
+            AccountMeta::new(table, false),
+            AccountMeta::new_readonly(*authority, true),
+            AccountMeta::new(*payer, true),
+            AccountMeta::new_readonly(SYSTEM_PROGRAM, false),
         ],
         data,
     }

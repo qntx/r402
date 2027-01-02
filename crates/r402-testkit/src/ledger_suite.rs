@@ -77,6 +77,7 @@ impl<L: SettlementLedger> Case<L> {
     fn broadcast(&self, tx: &str) -> Result<Broadcast, SuiteFailure> {
         match TxRef::new(tx) {
             Ok(tx) => Ok(Broadcast {
+                context: None,
                 tx,
                 payer: Some("payer".to_owned()),
             }),
@@ -124,6 +125,7 @@ where
     complete_reports_the_transition_once(case("complete reports the transition once")).await?;
     concurrent_completes_make_one_transition(case("concurrent completes make one transition"))
         .await?;
+    pinned_broadcast(case("chain-bound reservations require final failure")).await?;
     capacity_fails_closed(case("capacity fails closed"), capacity).await?;
     stats_count_live_records_by_state(case("stats count live records by state")).await?;
     stats_report_the_oldest_pending(case("stats report the oldest pending")).await
@@ -354,6 +356,7 @@ async fn settled_is_replayed<L: SettlementLedger>(c: Case<L>) -> Result<(), Suit
         "repeated complete failed",
     )?;
     let failed = SettledOutcome::Failed {
+        finalized: false,
         broadcast: c.broadcast("tx-a")?,
         rejection: Rejection::new(&ErrorCode::InvalidTransactionState),
     };
@@ -656,6 +659,7 @@ async fn complete_reports_the_transition_once<L: SettlementLedger>(
         "reconcile repeat",
     )?;
     let different = SettledOutcome::Failed {
+        finalized: false,
         broadcast: sent,
         rejection: Rejection::new(&ErrorCode::InvalidTransactionState),
     };
@@ -769,4 +773,58 @@ async fn capacity_fails_closed<L: SettlementLedger>(
     )?;
     c.clock.advance(Duration::from_secs(10));
     c.acquire(&key("over"), 10).await.map(drop)
+}
+
+async fn pinned_broadcast<L: SettlementLedger>(c: Case<L>) -> Result<(), SuiteFailure> {
+    let payment = key("pinned");
+    let holder = c.acquire(&payment, 1).await?;
+    let mut original = c.broadcast("tx-pinned")?;
+    original.context = Some(Box::new(r402_core::settlement::Reconciliation {
+        binding: [5; 32],
+        evidence: vec![9],
+    }));
+    c.expect(
+        c.ledger.record_broadcast(&holder, &original).await.is_ok(),
+        "record failed",
+    )?;
+    c.clock.advance(Duration::from_secs(1));
+    let Ok(Reservation::Pending {
+        lease, broadcast, ..
+    }) = c
+        .ledger
+        .reserve(&payment, None, Duration::from_secs(1))
+        .await
+    else {
+        return c.fail("pending was evicted");
+    };
+    c.expect(original == broadcast, "changed admission")?;
+    let wrong = SettledOutcome::Confirmed {
+        broadcast: c.broadcast("tx-pinned")?,
+        amount: None,
+    };
+    c.expect(
+        matches!(
+            c.ledger.complete(&lease, &wrong).await,
+            Err(LedgerError::Conflict)
+        ),
+        "changed context was accepted",
+    )?;
+    let final_failure = SettledOutcome::Failed {
+        broadcast: original,
+        finalized: true,
+        rejection: Rejection::new(&ErrorCode::InvalidTransactionState),
+    };
+    c.expect(
+        matches!(
+            c.ledger.complete(&lease, &final_failure).await,
+            Ok(Completion::Stored)
+        ),
+        "finalized execution failure was not recorded",
+    )?;
+    let next = c.acquire(&payment, 3).await?;
+    c.expect(
+        matches!(c.ledger.release(&holder).await, Err(LedgerError::LeaseLost)),
+        "stale release after reclaim",
+    )?;
+    c.expect(c.ledger.release(&next).await.is_ok(), "new lease lost")
 }

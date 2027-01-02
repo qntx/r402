@@ -184,16 +184,12 @@ fn buyer() -> Arc<Client> {
 }
 
 async fn serve(app: Router) -> (JoinHandle<()>, u16) {
-    for port in 18550..=18599 {
-        if let Ok(listener) = TcpListener::bind(("127.0.0.1", port)).await {
-            let port = listener.local_addr().unwrap().port();
-            let task = tokio::spawn(async move {
-                axum::serve(listener, app).await.unwrap();
-            });
-            return (task, port);
-        }
-    }
-    panic!("no test port free");
+    let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let task = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    (task, port)
 }
 
 struct Harness {
@@ -1252,15 +1248,11 @@ fn error_text(error: &dyn std::error::Error) -> String {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn audit_err_1_remote_facilitator_errors_never_carry_the_url() {
-    let mut closed = None;
-    for candidate in 18550..=18599 {
-        if let Ok(listener) = std::net::TcpListener::bind(("127.0.0.1", candidate)) {
-            closed = Some(candidate);
-            drop(listener);
-            break;
-        }
-    }
-    let closed = closed.unwrap();
+    let closed = std::net::TcpListener::bind(("127.0.0.1", 0))
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
     let url: reqwest::Url = format!("http://127.0.0.1:{closed}/SECRET/?key=SECRET")
         .parse()
         .unwrap();

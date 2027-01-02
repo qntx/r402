@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 999b09c832547932adf2e10928b74dbd43bf3b7af9bf06dc2d4e14ece13958be # shrinks to scenario = Scenario { payments: [Payment { valid_for: 3, settle_amount: None, script: ChainScript { prepare: Sign, submit: [], observe: [] } }], settles: [Call { payment: 0, claimant: Some(ClaimantKey("A")) }], deadline: 3, ledger_faults: {}, crashes: 0 }, schedule = [6, 64, 24, 0, 16, 40, 21]
+cc 51cfe959db0d9a7f863fa5a02e33ff9b263afadb6e28098d566f4fb726fcec9f # shrinks to scenario = Scenario { payments: [Payment { valid_for: 2, settle_amount: None, script: ChainScript { prepare: Sign, submit: [], observe: [NotYet, Confirmed, Failed] } }], settles: [Call { payment: 0, claimant: None }, Call { payment: 0, claimant: None }], deadline: 3, ledger_faults: {}, crashes: 0 }, schedule = [148, 194, 162, 28, 151, 41, 171, 84]

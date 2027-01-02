@@ -106,6 +106,7 @@ fn run_calls(
         let key = SettlementKey::new(format!("key-{}", rng.below(6)));
         let tx = TxRef::new(format!("0xtx{step}")).unwrap();
         let broadcast = Broadcast {
+            context: None,
             tx,
             payer: Some("0xpayer".to_owned()),
         };

@@ -1,4 +1,4 @@
-//! The stored format of schema version 2 is frozen: the schema text, the
+//! The stored format of schema version 3 is frozen: the schema text, the
 //! columns of every row state, the refusal of a version-1 file written
 //! from the committed fixture, and the decoder's refusals.
 
@@ -38,6 +38,7 @@ fn clock(secs: u64) -> Arc<dyn Clock> {
 
 fn broadcast(tx: &str, payer: Option<&str>) -> Broadcast {
     Broadcast {
+        context: None,
         tx: TxRef::new(tx).unwrap(),
         payer: payer.map(str::to_owned),
     }
@@ -52,6 +53,7 @@ fn confirmed() -> SettledOutcome {
 
 fn failed() -> SettledOutcome {
     SettledOutcome::Failed {
+        finalized: false,
         broadcast: broadcast("0xfailed", None),
         rejection: Rejection::new(&ErrorCode::InvalidTransactionState)
             .with_message("execution reverted")
@@ -69,6 +71,7 @@ fn columns(key: &str, holder: i64, claimant: Option<&str>, state: i64, ttl: i64)
         tx: None,
         payer: None,
         outcome: None,
+        context: None,
         expires: i64::try_from(T0).unwrap() * NANOS + ttl * NANOS,
         since: i64::try_from(T0).unwrap() * NANOS,
     }
@@ -117,7 +120,7 @@ fn golden_rows() -> Vec<Columns> {
 
 fn stored_rows(conn: &Connection) -> Vec<Columns> {
     let mut statement = conn
-        .prepare("SELECT key, holder, reconcile, claimant, state, tx, payer, outcome, expires, since FROM settlements ORDER BY key")
+        .prepare("SELECT key, holder, reconcile, claimant, state, tx, payer, outcome, expires, since, context FROM settlements ORDER BY key")
         .unwrap();
     statement
         .query_map([], |r| {
@@ -132,6 +135,7 @@ fn stored_rows(conn: &Connection) -> Vec<Columns> {
                 outcome: r.get(7)?,
                 expires: r.get(8)?,
                 since: r.get(9)?,
+                context: r.get(10)?,
             })
         })
         .unwrap()
@@ -196,7 +200,7 @@ fn rows_are_stored_in_the_documented_format() {
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
     assert_eq!(version, SCHEMA_VERSION);
-    assert_eq!(SCHEMA_VERSION, 2);
+    assert_eq!(SCHEMA_VERSION, 3);
     let journal: String = conn
         .query_row("PRAGMA journal_mode", [], |r| r.get(0))
         .unwrap();
@@ -241,6 +245,7 @@ const GOLDEN_SCHEMA: &[(&str, &str, Option<&str>)] = &[
     state     INTEGER NOT NULL,
     tx        TEXT,
     payer     TEXT,
+    context   TEXT,
     outcome   TEXT,
     expires   INTEGER NOT NULL,
     since     INTEGER NOT NULL
@@ -295,7 +300,8 @@ fn malformed_columns() -> Vec<(Columns, FormatError)> {
         (altered(settled(), |c| c.reconcile = 4), FormatError::Tokens),
         (altered(settled(), |c| c.expires = -1), FormatError::Expiry),
         (altered(settled(), |c| c.since = -1), FormatError::Since),
-        (altered(settled(), |c| c.state = 3), FormatError::State),
+        (altered(settled(), |c| c.state = 3), FormatError::Columns),
+        (altered(settled(), |c| c.state = 4), FormatError::State),
         (altered(settled(), |c| c.state = -1), FormatError::State),
         (
             altered(reserved.clone(), |c| c.tx = some("0x")),
@@ -395,6 +401,7 @@ fn columns_round_trip_and_malformed_columns_are_refused() {
     assert_eq!(Row::decode(&too_long), Err(FormatError::OutcomeTooLong));
     let unstorable = Row {
         state: r402_ledger_sql::format::RowState::Settled(SettledOutcome::Failed {
+            finalized: false,
             broadcast: broadcast("0xtx", None),
             rejection: Rejection::new(&ErrorCode::InvalidTransactionState)
                 .with_message("x".repeat(64 * 1024)),

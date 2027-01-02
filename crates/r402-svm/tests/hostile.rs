@@ -54,7 +54,7 @@ fn positive_v0_payment_passes() {
 fn positive_legacy_payment_passes() {
     let ctx = Ctx::new();
     let tx = decode_good(&ctx, &good_instructions(&ctx), false);
-    inspect(&tx, &ctx.terms()).unwrap();
+    inspect_static(&tx, &ctx.terms()).unwrap();
 }
 
 /// req: SCHEME-EXACT-SVM-112
@@ -534,16 +534,16 @@ fn v1_is_rejected_before_instruction_inspection() {
     .unwrap();
     let encoded =
         base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&tx).unwrap());
-    let err = inspect(&decode(&encoded).unwrap(), &ctx.terms()).unwrap_err();
-    assert!(err.is(&SvmErrorCode::UnsupportedTransactionVersion));
+    let err = inspect_static(&decode(&encoded).unwrap(), &ctx.terms()).unwrap_err();
+    assert!(
+        err.rejection()
+            .is(&SvmErrorCode::UnsupportedTransactionVersion)
+    );
 }
 
-/// req: SCHEME-EXACT-SVM-062
 /// req: SCHEME-EXACT-SVM-082
-/// req: SCHEME-EXACT-SVM-083
-/// req: SCHEME-EXACT-SVM-084
 #[test]
-fn alt_is_rejected_without_resolution() {
+fn alt_resolved_keys_participate_in_static_inspection() {
     let ctx = Ctx::new();
     let lookup_address = unique(45);
     let mut ixs = good_instructions(&ctx);
@@ -571,8 +571,17 @@ fn alt_is_rejected_without_resolution() {
     .unwrap();
     let encoded =
         base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&tx).unwrap());
-    let err = inspect(&decode(&encoded).unwrap(), &ctx.terms()).unwrap_err();
-    assert!(err.is(&SvmErrorCode::SmartWalletAltResolutionNotAvailable));
+    let decoded = decode(&encoded).unwrap();
+    let mut keys = decoded.transaction().message.static_account_keys().to_vec();
+    keys.push(lookup_address);
+    inspect(&decoded, &keys, &ctx.terms()).unwrap();
+
+    let err = inspect_static(&decoded, &ctx.terms()).unwrap_err();
+    assert!(
+        err.rejection()
+            .is(&SvmErrorCode::TransactionCouldNotBeDecoded)
+    );
+    assert!(!err.is_recoverable_layout());
 }
 
 /// req: SCHEME-EXACT-SVM-087
@@ -601,8 +610,8 @@ fn signer_ceiling_bad_signature_and_fee_payer_mismatch_are_rejected() {
         base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&tx).unwrap());
     let mut terms = ctx.terms();
     terms.max_required_signatures = 2;
-    let err = inspect(&decode(&encoded).unwrap(), &terms).unwrap_err();
-    assert!(err.is(&SvmErrorCode::ExcessiveSigners));
+    let err = inspect_static(&decode(&encoded).unwrap(), &terms).unwrap_err();
+    assert!(err.rejection().is(&SvmErrorCode::ExcessiveSigners));
 
     let mut tx = assemble(&ctx, &good_instructions(&ctx), true);
     if let Some(signature) = tx.signatures.get_mut(1) {
@@ -610,13 +619,13 @@ fn signer_ceiling_bad_signature_and_fee_payer_mismatch_are_rejected() {
     }
     let encoded =
         base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&tx).unwrap());
-    let err = inspect(&decode(&encoded).unwrap(), &ctx.terms()).unwrap_err();
-    assert!(err.is(&SvmErrorCode::SignatureInvalid));
+    let err = inspect_static(&decode(&encoded).unwrap(), &ctx.terms()).unwrap_err();
+    assert!(err.rejection().is(&SvmErrorCode::SignatureInvalid));
 
     let mut terms = ctx.terms();
     terms.fee_payer = unique(55);
     let err = run(&ctx, &good_instructions(&ctx), &terms).unwrap_err();
-    assert!(err.is(&SvmErrorCode::FeePayerMismatch));
+    assert!(err.rejection().is(&SvmErrorCode::FeePayerMismatch));
 }
 
 /// req: SCHEME-EXACT-SVM-101
@@ -951,10 +960,10 @@ fn inspect_fee_only(
     ctx: &Ctx,
     instructions: &[Instruction],
     terms: &r402_svm::inspect::Terms,
-) -> Result<r402_svm::inspect::Inspection, r402_core::error::Rejection> {
+) -> Result<r402_svm::inspect::Inspection, r402_svm::inspect::InspectionFailure> {
     let encoded = base64::engine::general_purpose::STANDARD
         .encode(wincode::serialize(&assemble_fee_only(ctx, instructions)).unwrap());
-    inspect(&decode(&encoded).unwrap(), terms)
+    inspect_static(&decode(&encoded).unwrap(), terms)
 }
 
 /// req: SCHEME-EXACT-SVM-090
@@ -1239,8 +1248,8 @@ fn oversized_v0_transaction_is_rejected() {
         memo,
     ];
     let encoded = encoded(&ctx, &ixs, true);
-    let err = inspect(&decode(&encoded).unwrap(), &ctx.terms()).unwrap_err();
-    assert!(err.is(&SvmErrorCode::TransactionSizeExceeded));
+    let err = inspect_static(&decode(&encoded).unwrap(), &ctx.terms()).unwrap_err();
+    assert!(err.rejection().is(&SvmErrorCode::TransactionSizeExceeded));
 }
 
 #[test]
@@ -1376,4 +1385,146 @@ fn repeated_memos_are_accepted_without_required_memo() {
         ctx.memo(),
     ];
     run(&ctx, &ixs, &terms).unwrap();
+}
+
+#[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one table maps each failure site to its structural class"
+)]
+fn inspection_failures_are_structurally_classified_for_path_selection() {
+    let ctx = Ctx::new();
+    let cases: Vec<(
+        Vec<Instruction>,
+        r402_svm::inspect::Terms,
+        SvmErrorCode,
+        bool,
+    )> = {
+        let mut unknown = good_instructions(&ctx);
+        unknown.push(Instruction {
+            program_id: unique(99),
+            accounts: vec![],
+            data: vec![1],
+        });
+
+        let mut order = good_instructions(&ctx);
+        order.swap(0, 2);
+
+        let mut malformed_limit = good_instructions(&ctx);
+        malformed_limit[0].data = vec![2];
+
+        let mut malformed_price = good_instructions(&ctx);
+        malformed_price[1].data = vec![3];
+
+        let missing_transfer = vec![
+            limit(100),
+            price(1),
+            Instruction {
+                program_id: LIGHTHOUSE_PROGRAM,
+                accounts: vec![AccountMeta::new_readonly(ctx.payer_address(), true)],
+                data: vec![2],
+            },
+        ];
+
+        let (_owner, mut too_few_split, split_terms) = split_fixture(&ctx);
+        too_few_split.remove(3);
+
+        let mut mixed_split = split_fixture(&ctx).1;
+        let split_owner = unique(77);
+        let token2022_ata = r402_svm::programs::associated_token_address(
+            &split_owner,
+            &ctx.mint,
+            &r402_svm::programs::TOKEN_2022_PROGRAM,
+        )
+        .unwrap();
+        mixed_split[3] = ctx.transfer_to(
+            token2022_ata,
+            250,
+            ctx.decimals,
+            ctx.payer_address(),
+            ctx.mint,
+            r402_svm::programs::TOKEN_2022_PROGRAM,
+        );
+
+        let amount = vec![
+            limit(100),
+            price(1),
+            ctx.transfer(ctx.amount - 1, ctx.decimals),
+            ctx.memo(),
+        ];
+        let mut decimal_mismatch = split_fixture(&ctx).1;
+        if let Some(byte) = decimal_mismatch
+            .get_mut(3)
+            .and_then(|instruction| instruction.data.get_mut(9))
+        {
+            *byte = ctx.decimals.saturating_add(1);
+        }
+
+        let mut too_high = ctx.terms();
+        too_high.max_compute_units = 99;
+        let high_layout = good_instructions(&ctx);
+
+        vec![
+            (unknown, ctx.terms(), SvmErrorCode::UnknownInstruction, true),
+            (order, ctx.terms(), SvmErrorCode::InstructionsOrder, true),
+            (
+                malformed_limit,
+                ctx.terms(),
+                SvmErrorCode::ComputeLimitInstruction,
+                true,
+            ),
+            (
+                malformed_price,
+                ctx.terms(),
+                SvmErrorCode::ComputePriceInstruction,
+                true,
+            ),
+            (
+                missing_transfer,
+                ctx.terms(),
+                SvmErrorCode::NoTransferInstruction,
+                true,
+            ),
+            (
+                too_few_split,
+                split_terms.clone(),
+                SvmErrorCode::SplitLegUnmatched,
+                true,
+            ),
+            (
+                mixed_split,
+                split_terms,
+                SvmErrorCode::SplitLegUnmatched,
+                false,
+            ),
+            (
+                decimal_mismatch,
+                split_fixture(&ctx).2,
+                SvmErrorCode::NoTransferInstruction,
+                false,
+            ),
+            (amount, ctx.terms(), SvmErrorCode::AmountMismatch, false),
+            (
+                high_layout,
+                too_high,
+                SvmErrorCode::ComputeLimitInstructionTooHigh,
+                false,
+            ),
+        ]
+    };
+
+    for (instructions, terms, code, recoverable) in cases {
+        let failure = run(&ctx, &instructions, &terms).unwrap_err();
+        assert!(
+            failure.rejection().is(&code),
+            "got {}",
+            failure.rejection().code()
+        );
+        assert_eq!(
+            failure.is_recoverable_layout(),
+            recoverable,
+            "{}",
+            failure.rejection().code()
+        );
+    }
 }

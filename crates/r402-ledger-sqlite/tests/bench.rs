@@ -61,6 +61,7 @@ fn report(name: &str, mut samples: Vec<Duration>) {
 fn settle_once(ledger: &SqliteLedger, n: usize, phases: &mut [Vec<Duration>; 3]) {
     let key = SettlementKey::new(format!("eip155:8453/bench/{n}"));
     let tx = Broadcast {
+        context: None,
         tx: TxRef::new(format!("0x{n:064x}")).unwrap(),
         payer: Some("0xpayer".to_owned()),
     };

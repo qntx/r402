@@ -303,6 +303,7 @@ impl FakeMechanism {
                 };
                 Ok(Ok(Prepare::Transaction(Prepared::new(
                     Broadcast {
+                        context: None,
                         tx,
                         payer: Some(PAYER.to_owned()),
                     },
@@ -403,11 +404,12 @@ impl Settlement for FakeMechanism {
 
     fn observe<'a>(
         &'a self,
-        tx: &'a TxRef,
+        tx: &'a Broadcast,
+        _request: &'a PaymentRequest,
         _ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Observation, Fault>> {
         Box::pin(async move {
-            match self.step(tx) {
+            match self.step(&tx.tx) {
                 ObserveStep::NotYet => Ok(Observation::NotYet),
                 ObserveStep::Fault => Err(Fault::bare(FaultKind::Network)),
                 ObserveStep::Confirmed => Ok(Observation::Confirmed { amount: None }),
@@ -721,6 +723,14 @@ impl<C: ScriptedChain> Settlement for InstrumentedSettlement<C> {
         self.settlement().key(request)
     }
 
+    fn matches_request(
+        &self,
+        request: &PaymentRequest,
+        broadcast: &Broadcast,
+    ) -> Result<bool, Fault> {
+        self.settlement().matches_request(request, broadcast)
+    }
+
     fn valid_until(&self, request: &PaymentRequest) -> Result<UnixTime, Rejection> {
         self.settlement().valid_until(request)
     }
@@ -779,12 +789,14 @@ impl<C: ScriptedChain> Settlement for InstrumentedSettlement<C> {
 
     fn observe<'a>(
         &'a self,
-        tx: &'a TxRef,
+        tx: &'a Broadcast,
+        request: &'a PaymentRequest,
         ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Observation, Fault>> {
         Box::pin(async move {
             yield_now().await;
-            let result = self.settlement().observe(tx, ctx).await;
+            let result = self.settlement().observe(tx, request, ctx).await;
+            let tx = &tx.tx;
             let traced = match &result {
                 Ok(observation) => Ok(observation.clone()),
                 Err(fault) => Err(fault.kind()),

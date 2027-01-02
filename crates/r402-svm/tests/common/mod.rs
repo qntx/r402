@@ -3,7 +3,7 @@
     reason = "shared harness items are used by different test binaries"
 )]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
 use base64::Engine;
@@ -15,11 +15,14 @@ use r402_core::wire::{PaymentPayload, PaymentRequest, PaymentRequirements};
 use r402_svm::inspect::{Terms, inspect};
 use r402_svm::networks::SOLANA_DEVNET;
 use r402_svm::programs::{
-    COMPUTE_BUDGET_PROGRAM, MEMO_PROGRAM, TOKEN_PROGRAM, associated_token_address,
+    ATA_PROGRAM, COMPUTE_BUDGET_PROGRAM, CREATE_IDEMPOTENT_DISCRIMINATOR, LOOKUP_TABLE_PROGRAM,
+    MEMO_PROGRAM, SYSTEM_PROGRAM, TOKEN_PROGRAM, associated_token_address,
     encode_compute_unit_limit, encode_compute_unit_price, encode_transfer_checked,
 };
 use r402_svm::provider::{
-    Account, Commitment, LatestBlockhash, Provider, Sent, SignatureStatus, Simulation, Submitter,
+    Account, Commitment, ConfirmedTokenBalance, ConfirmedTransactionEvidence, InnerInstruction,
+    InnerInstructionGroup, LatestBlockhash, ParsedTransferChecked, Provider, Sent, SignatureStatus,
+    Simulation, Submitter,
 };
 use r402_svm::transaction::{DecodedTransaction, decode};
 use r402_svm::wire::{ExactSvmExtra, ExactSvmPayload, Leg};
@@ -157,6 +160,100 @@ pub(crate) fn price(price: u64) -> Instruction {
     }
 }
 
+/// An opaque wallet-wrapper instruction carrying the accounts a CPI payment
+/// would need in a real compiled transaction.
+pub(crate) fn wrapper_instruction(ctx: &Ctx, program: Address) -> Instruction {
+    Instruction {
+        program_id: program,
+        accounts: vec![
+            AccountMeta::new_readonly(ctx.payer_address(), true),
+            AccountMeta::new(ctx.payer_ata(), false),
+            AccountMeta::new_readonly(ctx.mint, false),
+            AccountMeta::new(ctx.merchant_ata(), false),
+            AccountMeta::new_readonly(TOKEN_PROGRAM, false),
+        ],
+        data: vec![2],
+    }
+}
+
+/// The exact six-account `CreateIdempotent` shape.
+pub(crate) fn create_idempotent(
+    funding: Address,
+    owner: Address,
+    mint: Address,
+    token_program: Address,
+) -> Instruction {
+    let ata = associated_token_address(&owner, &mint, &token_program).unwrap();
+    Instruction {
+        program_id: ATA_PROGRAM,
+        accounts: vec![
+            AccountMeta::new(funding, true),
+            AccountMeta::new(ata, false),
+            AccountMeta::new_readonly(owner, false),
+            AccountMeta::new_readonly(mint, false),
+            AccountMeta::new_readonly(SYSTEM_PROGRAM, false),
+            AccountMeta::new_readonly(token_program, false),
+        ],
+        data: vec![CREATE_IDEMPOTENT_DISCRIMINATOR],
+    }
+}
+
+/// A normalized parsed `TransferChecked` CPI instruction.
+pub(crate) fn parsed_transfer(
+    program: Address,
+    source: Address,
+    mint: Address,
+    destination: Address,
+    authority: Address,
+    amount: u64,
+) -> InnerInstruction {
+    InnerInstruction::Parsed {
+        program_id: Some(program),
+        accounts: vec![source, mint, destination, authority],
+        transfer_checked: Some(ParsedTransferChecked {
+            source,
+            amount,
+            mint,
+            destination,
+            authority,
+        }),
+    }
+}
+
+/// A one-instruction CPI group containing a parsed `TransferChecked`.
+pub(crate) fn parsed_transfer_group(
+    index: u8,
+    program: Address,
+    source: Address,
+    mint: Address,
+    destination: Address,
+    authority: Address,
+    amount: u64,
+) -> InnerInstructionGroup {
+    InnerInstructionGroup {
+        index,
+        instructions: vec![parsed_transfer(
+            program,
+            source,
+            mint,
+            destination,
+            authority,
+            amount,
+        )],
+    }
+}
+
+/// A successful simulation with the supplied CPI evidence.
+pub(crate) const fn successful_simulation(
+    inner_instructions: Vec<InnerInstructionGroup>,
+) -> Simulation {
+    Simulation {
+        units_consumed: 1,
+        error: None,
+        inner_instructions: Some(inner_instructions),
+    }
+}
+
 pub(crate) fn good_instructions(ctx: &Ctx) -> Vec<Instruction> {
     vec![
         limit(100_000),
@@ -203,35 +300,55 @@ pub(crate) fn encoded(ctx: &Ctx, instructions: &[Instruction], v0: bool) -> Stri
         .encode(wincode::serialize(&assemble(ctx, instructions, v0)).unwrap())
 }
 
+/// Packed address lookup-table account data: the 56-byte runtime header
+/// followed by 32-byte addresses.
+pub(crate) fn lookup_account_data(addresses: &[Address]) -> Vec<u8> {
+    let mut data = vec![0_u8; 56];
+    for address in addresses {
+        data.extend_from_slice(address.as_ref());
+    }
+    data
+}
+
 pub(crate) fn decode_good(ctx: &Ctx, instructions: &[Instruction], v0: bool) -> DecodedTransaction {
     decode(&encoded(ctx, instructions, v0)).unwrap()
+}
+
+pub(crate) fn inspect_static(
+    tx: &DecodedTransaction,
+    terms: &Terms,
+) -> Result<r402_svm::inspect::Inspection, r402_svm::inspect::InspectionFailure> {
+    inspect(tx, tx.transaction().message.static_account_keys(), terms)
 }
 
 pub(crate) fn run(
     ctx: &Ctx,
     instructions: &[Instruction],
     terms: &Terms,
-) -> Result<r402_svm::inspect::Inspection, r402_core::error::Rejection> {
-    inspect(&decode_good(ctx, instructions, true), terms)
+) -> Result<r402_svm::inspect::Inspection, r402_svm::inspect::InspectionFailure> {
+    inspect_static(&decode_good(ctx, instructions, true), terms)
 }
 
 pub(crate) fn assert_rejection(
-    result: Result<r402_svm::inspect::Inspection, r402_core::error::Rejection>,
+    result: Result<r402_svm::inspect::Inspection, r402_svm::inspect::InspectionFailure>,
     code: r402_svm::error::SvmErrorCode,
 ) {
     let err = result.unwrap_err();
-    assert!(err.is(&code), "got {}", err.code());
+    assert!(err.rejection().is(&code), "got {}", err.rejection().code());
 }
 
 #[derive(Debug)]
 struct ProviderScripts {
     accounts: BTreeMap<Address, Account>,
+    account_faults: BTreeSet<Address>,
     unsigned_simulation: Simulation,
     signed_simulation: Simulation,
     latest: LatestBlockhash,
     heights: BTreeMap<Commitment, u64>,
     statuses: BTreeMap<Signature, Option<SignatureStatus>>,
     default_status: Option<SignatureStatus>,
+    confirmed: BTreeMap<Signature, Option<ConfirmedTransactionEvidence>>,
+    default_confirmed: Option<ConfirmedTransactionEvidence>,
     hang_status: bool,
     interleave: bool,
 }
@@ -248,12 +365,23 @@ impl FakeProvider {
         Self {
             scripts: Mutex::new(ProviderScripts {
                 accounts: BTreeMap::new(),
-                unsigned_simulation: Simulation { error: None },
-                signed_simulation: Simulation { error: None },
+                account_faults: BTreeSet::new(),
+                unsigned_simulation: Simulation {
+                    units_consumed: 1,
+                    error: None,
+                    inner_instructions: None,
+                },
+                signed_simulation: Simulation {
+                    units_consumed: 1,
+                    error: None,
+                    inner_instructions: None,
+                },
                 latest,
                 heights: BTreeMap::new(),
                 statuses: BTreeMap::new(),
                 default_status: None,
+                confirmed: BTreeMap::new(),
+                default_confirmed: None,
                 hang_status: false,
                 interleave: false,
             }),
@@ -306,6 +434,11 @@ impl FakeProvider {
         );
     }
 
+    /// Makes one account read fail with a transport-style fault.
+    pub(crate) fn fail_account(&self, address: Address) {
+        self.scripts().account_faults.insert(address);
+    }
+
     /// Adds or replaces one account.
     pub(crate) fn set_account(&self, address: Address, account: Account) {
         self.scripts().accounts.insert(address, account);
@@ -353,6 +486,20 @@ impl FakeProvider {
         self.scripts().default_status = status;
     }
 
+    /// Sets confirmed-transaction evidence for one signature.
+    pub(crate) fn set_confirmed(
+        &self,
+        signature: Signature,
+        evidence: Option<ConfirmedTransactionEvidence>,
+    ) {
+        self.scripts().confirmed.insert(signature, evidence);
+    }
+
+    /// Sets confirmed-transaction evidence for a signature with no specific entry.
+    pub(crate) fn set_default_confirmed(&self, evidence: Option<ConfirmedTransactionEvidence>) {
+        self.scripts().default_confirmed = evidence;
+    }
+
     /// Adds one scheduling point to every provider answer.
     pub(crate) fn set_interleave(&self, interleave: bool) {
         self.scripts().interleave = interleave;
@@ -360,6 +507,9 @@ impl FakeProvider {
 }
 
 impl Provider for FakeProvider {
+    fn minimum_balance(&self, _space: u64) -> r402_core::BoxFuture<'_, Result<u64, Fault>> {
+        Box::pin(async { Ok(2_039_280) })
+    }
     fn genesis_hash(&self) -> r402_core::BoxFuture<'_, Result<Hash, Fault>> {
         Box::pin(async { Ok(Hash::new_from_array([7; 32])) })
     }
@@ -373,15 +523,29 @@ impl Provider for FakeProvider {
         address: &'a Address,
     ) -> r402_core::BoxFuture<'a, Result<Option<Account>, Fault>> {
         self.record(format!("account:{address}"));
-        let (account, interleave) = {
+        let (account, fault, interleave) = {
             let scripts = self.scripts();
-            (scripts.accounts.get(address).cloned(), scripts.interleave)
+            (
+                scripts.accounts.get(address).cloned(),
+                scripts.account_faults.contains(address),
+                scripts.interleave,
+            )
         };
+        if account
+            .as_ref()
+            .is_some_and(|account| account.owner == LOOKUP_TABLE_PROGRAM)
+        {
+            self.record(format!("lookup:{address}"));
+        }
         Box::pin(async move {
             if interleave {
                 r402_testkit::runtime::yield_now().await;
             }
-            Ok(account)
+            if fault {
+                Err(Fault::bare(FaultKind::Network))
+            } else {
+                Ok(account)
+            }
         })
     }
 
@@ -414,13 +578,14 @@ impl Provider for FakeProvider {
         &'a self,
         _transaction: &'a [u8],
         sig_verify: bool,
+        inner_instructions: bool,
     ) -> r402_core::BoxFuture<'a, Result<Simulation, Fault>> {
-        self.record(format!("simulate:{sig_verify}"));
+        self.record(format!("simulate:{sig_verify}:{inner_instructions}"));
         let scripts = self.scripts();
         let (simulation, interleave) = if sig_verify {
-            (scripts.signed_simulation, scripts.interleave)
+            (scripts.signed_simulation.clone(), scripts.interleave)
         } else {
-            (scripts.unsigned_simulation, scripts.interleave)
+            (scripts.unsigned_simulation.clone(), scripts.interleave)
         };
         Box::pin(async move {
             if interleave {
@@ -428,6 +593,24 @@ impl Provider for FakeProvider {
             }
             Ok(simulation)
         })
+    }
+
+    fn confirmed_transaction<'a>(
+        &'a self,
+        signature: &'a Signature,
+        _commitment: Commitment,
+    ) -> r402_core::BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>> {
+        self.record(format!("evidence:{signature}"));
+        let evidence = {
+            let scripts = self.scripts();
+            scripts
+                .confirmed
+                .get(signature)
+                .cloned()
+                .flatten()
+                .or_else(|| scripts.default_confirmed.clone())
+        };
+        Box::pin(async move { Ok(evidence) })
     }
 
     fn signature_status<'a>(
@@ -596,4 +779,72 @@ pub(crate) fn payment_request(ctx: &Ctx, transaction: String) -> PaymentRequest 
 /// The canonical happy payment request for `ctx`.
 pub(crate) fn good_payment_request(ctx: &Ctx) -> PaymentRequest {
     payment_request(ctx, encoded(ctx, &good_instructions(ctx), true))
+}
+
+/// Mutates the exact-SVM extra object in both copies of the requirements.
+pub(crate) fn mutate_extra(
+    mut request: PaymentRequest,
+    mutate: impl FnOnce(&mut ExactSvmExtra),
+) -> PaymentRequest {
+    let mut extra = ExactSvmExtra::parse(request.payment_requirements.extra.as_ref()).unwrap();
+    mutate(&mut extra);
+    request.payment_requirements.extra = Some(extra.to_object());
+    request.payment_payload.accepted = request.payment_requirements.clone();
+    request
+}
+
+/// Decodes the transaction carried by a payment request.
+pub(crate) fn request_transaction(request: &PaymentRequest) -> DecodedTransaction {
+    let payload = ExactSvmPayload::from_object(&request.payment_payload.payload).unwrap();
+    decode(&payload.transaction).unwrap()
+}
+
+/// Confirmed-transaction evidence for a transaction without lookup tables.
+pub(crate) fn no_lookup_evidence(
+    decoded: &DecodedTransaction,
+    inner_instructions: Option<Vec<InnerInstructionGroup>>,
+) -> ConfirmedTransactionEvidence {
+    ConfirmedTransactionEvidence {
+        slot: 7,
+        message_hash: decoded.message_hash(),
+        pre_balances: None,
+        account_keys: decoded.transaction().message.static_account_keys().to_vec(),
+        inner_instructions,
+        pre_token_balances: None,
+        post_token_balances: None,
+    }
+}
+
+/// One confirmed-token-balance row.
+pub(crate) const fn token_balance(
+    account_index: u16,
+    mint: Address,
+    owner: Option<Address>,
+    program: Option<Address>,
+    amount: u64,
+) -> ConfirmedTokenBalance {
+    ConfirmedTokenBalance {
+        account_index,
+        mint,
+        owner,
+        program,
+        amount,
+    }
+}
+
+/// The runtime account index of an address in confirmed evidence.
+pub(crate) fn evidence_index(evidence: &ConfirmedTransactionEvidence, address: Address) -> u16 {
+    u16::try_from(
+        evidence
+            .account_keys
+            .iter()
+            .position(|key| *key == address)
+            .unwrap(),
+    )
+    .unwrap()
+}
+
+pub(crate) fn closed_url() -> String {
+    let socket = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    format!("http://{}", socket.local_addr().unwrap())
 }

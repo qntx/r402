@@ -28,7 +28,7 @@ use r402_core::mechanism::FacilitatorMechanism;
 use r402_core::settle::{Backoff, SettleJob, settle, spawn_settle};
 use r402_core::settlement::{
     ClaimantKey, Completion, Observation, Prepare, Prepared, Reservation, SettleContext,
-    Settlement, SettlementKey, SettlementLedger, TxRef,
+    Settlement, SettlementKey, SettlementLedger,
 };
 use r402_core::time::{Clock, UnixTime};
 use r402_core::wire::{PaymentRequest, SettleResponse};
@@ -675,7 +675,8 @@ impl Settlement for BusyObservation {
 
     fn observe<'a>(
         &'a self,
-        _tx: &'a TxRef,
+        _tx: &'a r402_core::settlement::Broadcast,
+        _request: &'a PaymentRequest,
         _ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Observation, Fault>> {
         let (clock, polls) = (Arc::clone(&self.clock), Arc::clone(&self.polls));

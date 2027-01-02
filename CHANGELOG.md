@@ -12,6 +12,12 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Added
 
+- SVM `exact` Path 2 smart-wallet verification and settlement reconciliation:
+  normalized CPI and confirmed-transaction evidence, address lookup-table
+  resolution, smart-wallet policy and the `/supported` capability
+  advertisement, simulation-based admission verification, and stateless
+  post-settlement verification with the confirmed transaction's token-balance
+  fallback.
 - `eip2612GasSponsoring` for exact and upto EVM Permit2: buyers holding
   zero native gas can pay in one atomic facilitator transaction. The new
   `r402-extensions` crate (feature `eip2612-gas`) carries the extension's
@@ -27,6 +33,13 @@ The format is based on [Keep a Changelog]; this project follows
 
 ### Changed
 
+- **Breaking:** prepare SVM chain access and policy for smart-wallet
+  verification: `Provider::simulate` takes an inner-instruction flag,
+  `Provider` requires `confirmed_transaction`, resolution-aware inspection
+  takes the resolved account keys, and `Policy::max_compute_units` is
+  `Option<u32>` with `None` meaning the implicit 400,000-compute-unit
+  ceiling. Facilitator policy can carry `SmartWalletPolicy` and advertise
+  the smart-wallet feature.
 - **Breaking:** centralise randomness injection in
   `r402_core::entropy::{Entropy, OsEntropy}`, with `OsEntropy` behind the
   new `r402-core` `getrandom` feature. This replaces and removes
@@ -41,6 +54,18 @@ The format is based on [Keep a Changelog]; this project follows
 - **Breaking:** `Settlement::prepare` returns `Prepare`, so mechanism
   implementations distinguish a signed transaction from a validated
   zero-charge settlement (`Prepare::NoCharge`).
+- **Breaking:** `Settlement::observe` takes the recorded `Broadcast` and bound
+  request. `Broadcast.context` carries first-admission facts. SQL ledger
+  schema 3 rejects older files. SVM broadcasts stay reserved through
+  expiry unless a finalized chain failure proves they cannot succeed.
+- **Breaking:** SVM `Checked.inspection` becomes `evidence` with resolved
+  `account_keys`. Inspection results expose compute units. `Simulation`
+  loses `Copy` and requires `units_consumed` and `inner_instructions`.
+  Update `KindExtra` literals with the wallet capability. Providers must
+  report status slots, support rent quotes and supply verified history
+  at the original commitment for static ALT and smart-wallet payments.
+  SVM-083 returns `smart_wallet_alt_resolution_not_available`. Unknown
+  wrappers containing the sponsor return UnknownInstruction when disabled.
 - **Breaking:** `Authorized::settle` takes an optional settle amount for
   upto mechanisms instead of settling with no argument.
 - **Breaking:** add the required synchronous `ClientMechanism::supports`

@@ -42,7 +42,8 @@ use r402_evm::eip712::TypedData;
 use r402_svm::client::{ClientConfig, ExactSvmClient};
 use r402_svm::programs::{TOKEN_PROGRAM, associated_token_address};
 use r402_svm::provider::{
-    Account, Commitment, LatestBlockhash, Provider, SignatureStatus, Simulation,
+    Account, Commitment, ConfirmedTransactionEvidence, LatestBlockhash, Provider, SignatureStatus,
+    Simulation,
 };
 use r402_svm::signer::{Signer as SvmSigner, SignerError};
 use r402_svm::transaction::MessageVersion;
@@ -156,7 +157,16 @@ impl Provider for StaticProvider {
         &'a self,
         _transaction: &'a [u8],
         _sig_verify: bool,
+        _inner_instructions: bool,
     ) -> BoxFuture<'a, Result<Simulation, Fault>> {
+        Box::pin(async { Err(Fault::bare(FaultKind::Network)) })
+    }
+
+    fn confirmed_transaction<'a>(
+        &'a self,
+        _signature: &'a Signature,
+        _commitment: Commitment,
+    ) -> BoxFuture<'a, Result<Option<ConfirmedTransactionEvidence>, Fault>> {
         Box::pin(async { Err(Fault::bare(FaultKind::Network)) })
     }
 
@@ -167,6 +177,9 @@ impl Provider for StaticProvider {
         Box::pin(async { Err(Fault::bare(FaultKind::Network)) })
     }
 
+    fn minimum_balance(&self, _space: u64) -> BoxFuture<'_, Result<u64, Fault>> {
+        Box::pin(async { Err(Fault::bare(FaultKind::Network)) })
+    }
     fn genesis_hash(&self) -> BoxFuture<'_, Result<Hash, Fault>> {
         Box::pin(async { Err(Fault::bare(FaultKind::Network)) })
     }

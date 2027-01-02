@@ -331,6 +331,7 @@ impl Settlement for UptoEvmFacilitator {
             );
             Ok(Ok(Prepare::Transaction(Prepared::new(
                 Broadcast {
+                    context: None,
                     tx: reference,
                     payer: Some(payer.to_string()),
                 },
@@ -368,14 +369,15 @@ impl Settlement for UptoEvmFacilitator {
 
     fn observe<'a>(
         &'a self,
-        tx: &'a TxRef,
+        tx: &'a Broadcast,
+        _request: &'a PaymentRequest,
         _ctx: &'a SettleContext,
     ) -> BoxFuture<'a, Result<Observation, Fault>> {
         Box::pin(async move {
-            let hash: B256 = tx
-                .as_str()
-                .parse()
-                .map_err(|_| Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference))?;
+            let hash: B256 =
+                tx.tx.as_str().parse().map_err(|_| {
+                    Fault::new(FaultKind::Task, SettlementFault::InvalidTxReference)
+                })?;
             let chain = &self.chain;
             let provider = Arc::clone(&chain.provider);
             let Some(receipt) = provider.receipt(hash).await? else {
@@ -679,7 +681,16 @@ mod tests {
         provider.state.lock().unwrap().input = input;
         let (facilitator, _) = make_facilitator(provider);
         let tx = TxRef::new(B256::ZERO.to_string()).unwrap();
-        block_on(facilitator.observe(&tx, &settle_ctx(NOW))).unwrap()
+        block_on(facilitator.observe(
+            &Broadcast {
+                tx: tx.clone(),
+                context: None,
+                payer: None,
+            },
+            &request(payload()),
+            &settle_ctx(NOW),
+        ))
+        .unwrap()
     }
 
     fn valid_input(amount: u64) -> (Address, Bytes) {
@@ -1047,7 +1058,16 @@ mod tests {
         provider.state.lock().unwrap().input = input;
         let (facilitator, _) = make_facilitator(provider);
         let tx = TxRef::new(B256::ZERO.to_string()).unwrap();
-        block_on(facilitator.observe(&tx, &settle_ctx(NOW))).unwrap()
+        block_on(facilitator.observe(
+            &Broadcast {
+                tx: tx.clone(),
+                context: None,
+                payer: None,
+            },
+            &request(payload()),
+            &settle_ctx(NOW),
+        ))
+        .unwrap()
     }
 
     fn valid_eip3009_input(amount: u64) -> (Address, Bytes) {

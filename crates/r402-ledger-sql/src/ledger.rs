@@ -12,7 +12,9 @@ use r402_core::time::{Clock, UnixTime};
 
 use crate::connection::{Access, Connection, Value};
 use crate::error::{OpenError, StorageFault};
-use crate::format::{Columns, PENDING, RESERVED, Row, RowState, SCHEMA_VERSION, SETTLED, nanos};
+use crate::format::{
+    Columns, FINALIZED_FAILURE, PENDING, RESERVED, Row, RowState, SCHEMA_VERSION, SETTLED, nanos,
+};
 
 pub(crate) const CREATE_SETTLEMENTS: &str = "CREATE TABLE settlements (
     key       TEXT    NOT NULL PRIMARY KEY,
@@ -22,6 +24,7 @@ pub(crate) const CREATE_SETTLEMENTS: &str = "CREATE TABLE settlements (
     state     INTEGER NOT NULL,
     tx        TEXT,
     payer     TEXT,
+    context   TEXT,
     outcome   TEXT,
     expires   INTEGER NOT NULL,
     since     INTEGER NOT NULL
@@ -51,18 +54,18 @@ const OBJECTS: &str = "SELECT type, name, tbl_name, sql FROM sqlite_schema \
      AND name NOT LIKE '\\_\\_cf\\_%' ESCAPE '\\' ORDER BY name";
 
 const SELECT_ROW: &str = "SELECT CAST(holder AS TEXT), CAST(reconcile AS TEXT), claimant, \
-     CAST(state AS TEXT), tx, payer, outcome, CAST(expires AS TEXT), CAST(since AS TEXT) \
+     CAST(state AS TEXT), tx, payer, context, outcome, CAST(expires AS TEXT), CAST(since AS TEXT) \
      FROM settlements WHERE key = ?";
 
 const INSERT_ROW: &str = "INSERT INTO settlements \
-     (key, holder, reconcile, claimant, state, tx, payer, outcome, expires, since) \
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+     (key, holder, reconcile, claimant, state, tx, payer, context, outcome, expires, since) \
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
 const UPDATE_ROW: &str = "UPDATE settlements SET holder = ?, reconcile = ?, claimant = ?, \
-     state = ?, tx = ?, payer = ?, outcome = ?, expires = ?, since = ? WHERE key = ?";
+     state = ?, tx = ?, payer = ?, context = ?, outcome = ?, expires = ?, since = ? WHERE key = ?";
 
 const STATS: &str = "SELECT CAST(state AS TEXT), CAST(count(*) AS TEXT), \
-     CAST(min(since) AS TEXT) FROM settlements WHERE expires > ? GROUP BY state";
+     CAST(min(since) AS TEXT) FROM settlements WHERE expires > ? OR (context IS NOT NULL AND state != 3) GROUP BY state";
 
 const COUNTERS: &str = "SELECT CAST(next_token AS TEXT), CAST(rows AS TEXT) \
      FROM ledger WHERE id = 0";
@@ -145,7 +148,7 @@ fn tally(rows: Vec<Vec<Option<String>>>, now: UnixTime) -> Result<LedgerStats, S
                 stats.pending = count;
                 oldest = Some(UnixTime::from_duration(Duration::from_nanos(since)));
             }
-            SETTLED => stats.settled = count,
+            SETTLED | FINALIZED_FAILURE => stats.settled += count,
             _ => return Err(StorageFault::Malformed),
         }
     }
@@ -269,7 +272,7 @@ impl<C: Connection> Ledger<C> {
             }
             if rows >= capacity {
                 rows -= count(conn.execute(
-                    "DELETE FROM settlements WHERE expires <= ?",
+                    "DELETE FROM settlements WHERE (context IS NULL OR state = 3) AND expires <= ?",
                     &[Value::Integer(nanos(now))],
                 )?);
             }
@@ -335,6 +338,11 @@ impl<C: Connection> Ledger<C> {
         outcome: &SettledOutcome,
     ) -> Result<Completion, LedgerError> {
         self.with_lease(lease, |conn, mut row, _, now| match &row.state {
+            RowState::Pending(broadcast)
+                if broadcast.context.is_some() && broadcast != outcome.broadcast() =>
+            {
+                Ok(Err(LedgerError::Conflict))
+            }
             RowState::Reserved | RowState::Pending(_) => {
                 row.state = RowState::Settled(outcome.clone());
                 row.since = now;
@@ -390,7 +398,7 @@ impl<C: Connection> Ledger<C> {
             let (next, rows) = counters(conn)?;
             let deleted = conn.execute(
                 "DELETE FROM settlements WHERE key IN \
-                 (SELECT key FROM settlements WHERE expires <= ? ORDER BY expires LIMIT ?)",
+                 (SELECT key FROM settlements WHERE (context IS NULL OR state = 3) AND expires <= ? ORDER BY expires LIMIT ?)",
                 &[Value::Integer(nanos(now)), Value::Integer(count(max_rows))],
             )?;
             set_counters(conn, next, rows - count(deleted))?;
@@ -401,6 +409,11 @@ impl<C: Connection> Ledger<C> {
 
 fn live(row: &Row, now: UnixTime) -> bool {
     nanos(row.expires) > nanos(now)
+        || match &row.state {
+            RowState::Reserved => false,
+            RowState::Pending(broadcast) => broadcast.context.is_some(),
+            RowState::Settled(outcome) => outcome.pinned(),
+        }
 }
 
 const fn role_of(row: &Row, token: u64) -> Option<Role> {
@@ -443,6 +456,7 @@ fn load(conn: &mut impl Connection, key: &SettlementKey) -> Result<Option<Row>, 
         state,
         tx,
         payer,
+        context,
         outcome,
         expires,
         since,
@@ -456,6 +470,7 @@ fn load(conn: &mut impl Connection, key: &SettlementKey) -> Result<Option<Row>, 
         state,
         tx,
         payer,
+        context,
         outcome,
         expires: integer(expires.as_ref())?,
         since: integer(since.as_ref())?,
@@ -481,6 +496,7 @@ fn write(
     let claimant = c.claimant.as_deref().map_or(Value::Null, Value::Text);
     let tx = c.tx.as_deref().map_or(Value::Null, Value::Text);
     let payer = c.payer.as_deref().map_or(Value::Null, Value::Text);
+    let context = c.context.as_deref().map_or(Value::Null, Value::Text);
     let outcome = c.outcome.as_deref().map_or(Value::Null, Value::Text);
     let params = [
         Value::Integer(c.holder),
@@ -489,19 +505,20 @@ fn write(
         Value::Integer(c.state),
         tx,
         payer,
+        context,
         outcome,
         Value::Integer(c.expires),
         Value::Integer(c.since),
     ];
     match operation {
         Insert => {
-            let mut all = Vec::with_capacity(10);
+            let mut all = Vec::with_capacity(11);
             all.push(Value::Text(c.key.as_str()));
             all.extend_from_slice(&params);
             conn.execute(INSERT_ROW, &all)?;
         }
         Update => {
-            let mut all = Vec::with_capacity(10);
+            let mut all = Vec::with_capacity(11);
             all.extend_from_slice(&params);
             all.push(Value::Text(c.key.as_str()));
             conn.execute(UPDATE_ROW, &all)?;

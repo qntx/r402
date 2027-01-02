@@ -152,15 +152,19 @@ struct settlement::Prepared — A signed transaction ready to send, from [`Settl
 method settlement::Prepared::broadcast — The transaction reference and payer.
 method settlement::Prepared::new — A prepared transaction named by `broadcast`, carrying the
 method settlement::Prepared::payload — The payload, if it is a `T`.
+struct settlement::Reconciliation — Mechanism evidence committed before dispatch. Its presence pins a payment
 enum settlement::Reservation — What [`SettlementLedger::reserve`] found.
 struct settlement::SettleContext — Inputs of the [`Settlement`] steps.
 enum settlement::SettledOutcome — The final result of a settlement, kept by the ledger for idempotent
+method settlement::SettledOutcome::broadcast — The immutable write-ahead record.
+method settlement::SettledOutcome::pinned — Whether time alone is insufficient to evict this outcome.
 trait settlement::Settlement — The chain-specific steps of settlement. The state machine of
 trait method settlement::Settlement::key — The idempotency key of the payment.
+trait method settlement::Settlement::matches_request — Verifies the retry against immutable admission facts before observation or replay.
 trait method settlement::Settlement::observe — One bounded observation of a transaction. Dropping the future must
 trait method settlement::Settlement::prepare — Re-checks the payment and either builds and signs its transaction
 trait method settlement::Settlement::submit — Sends a prepared transaction and returns as soon as it is handed to
-trait method settlement::Settlement::valid_until — The instant after which this payment can no longer land on chain
+trait method settlement::Settlement::valid_until — Earliest expiry for the payment reservation. For time-bounded
 struct settlement::SettlementKey — The idempotency key of one payment, e.g. chain, asset, payer and nonce
 method settlement::SettlementKey::as_str — The canonical string form.
 method settlement::SettlementKey::new — A key from its canonical string form.

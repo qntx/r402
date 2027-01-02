@@ -3,8 +3,8 @@
 //! format is canonical).
 //!
 //! Input: holder, reconcile, expires and since as little-endian `i64`, the
-//! state as one signed byte, a byte whose low four bits say which of
-//! claimant, transaction, payer and outcome are present, then the key and
+//! state as one signed byte, a byte whose low five bits say which of
+//! claimant, transaction, payer, outcome and context are present, then the key and
 //! the present text columns separated by `0x00`.
 
 #![no_main]
@@ -46,6 +46,7 @@ fn columns(data: &[u8]) -> Option<Columns> {
         tx,
         payer,
         outcome,
+        context: optional(16),
         expires,
         since,
     })

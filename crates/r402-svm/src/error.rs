@@ -53,7 +53,37 @@ svm_error_codes! {
     true PreflightPostflightFeePayerNotIsolated = "invalid_exact_svm_preflight_postflight_fee_payer_not_isolated",
     true PreflightPostflightTransferNotAllowed = "invalid_exact_svm_preflight_postflight_transfer_not_allowed",
     true SplitsInvalid = "invalid_exact_svm_splits_invalid",
-    true SmartWalletAltResolutionNotAvailable = "invalid_exact_svm_smart_wallet_alt_resolution_not_available",
+    true SmartWalletAltResolutionNotAvailable = "smart_wallet_alt_resolution_not_available",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:113.
+    false SmartWalletFeePayerNotIsolated = "invalid_exact_svm_smart_wallet_fee_payer_not_isolated",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:115.
+    false SmartWalletMalformedComputeBudget = "invalid_exact_svm_smart_wallet_malformed_compute_budget",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:117.
+    false SmartWalletMalformedComputeLimit = "invalid_exact_svm_smart_wallet_malformed_compute_limit",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:119.
+    false SmartWalletMalformedComputePrice = "invalid_exact_svm_smart_wallet_malformed_compute_price",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:121.
+    false SmartWalletComputeUnitsTooHigh = "invalid_exact_svm_smart_wallet_compute_units_too_high",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:123.
+    false SmartWalletPriorityFeeTooHigh = "invalid_exact_svm_smart_wallet_priority_fee_too_high",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:125.
+    false SmartWalletUnsupportedComputeBudgetInstruction = "invalid_exact_svm_smart_wallet_unsupported_compute_budget_instruction",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:131.
+    false SmartWalletVerificationUnavailable = "invalid_exact_svm_smart_wallet_verification_not_available",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:135.
+    false SmartWalletSimulationFailed = "invalid_exact_svm_smart_wallet_simulation_failed",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:136.
+    false SmartWalletCannotDeriveDestinationAta = "invalid_exact_svm_smart_wallet_cannot_derive_destination_ata",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:138.
+    false SmartWalletNoTransferInSimulation = "invalid_exact_svm_smart_wallet_no_transfer_in_simulation",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:140.
+    false SmartWalletTransferMismatch = "invalid_exact_svm_smart_wallet_transfer_mismatch",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:141.
+    false SmartWalletMultipleMatchingTransfers = "invalid_exact_svm_smart_wallet_multiple_matching_transfers",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:143.
+    true SmartWalletProgramNotAllowed = "invalid_exact_svm_smart_wallet_program_not_allowed",
+    // TypeScript: typescript/packages/mechanisms/svm/src/exact/facilitator/errors.ts:110.
+    false PostSettlementTransferNotConfirmed = "post_settlement_transfer_not_confirmed",
     true SplitAtaCreationNotAuthorized = "split_ata_creation_not_authorized",
     true SplitCountExceeded = "split_count_exceeded",
     true SplitLegUnmatched = "split_leg_unmatched",
@@ -120,6 +150,6 @@ mod tests {
             assert_eq!(SvmErrorCode::from_str(code.as_str()), Ok(*code));
             assert!(seen.insert(code.as_str()));
         }
-        assert_eq!(SvmErrorCode::ALL.len(), 36);
+        assert_eq!(SvmErrorCode::ALL.len(), 51);
     }
 }

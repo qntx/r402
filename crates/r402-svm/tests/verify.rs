@@ -29,8 +29,8 @@ use r402_core::version::X402Version;
 use r402_core::wire::{PaymentPayload, PaymentRequest, PaymentRequirements};
 use r402_svm::error::SvmErrorCode;
 use r402_svm::networks::SOLANA_DEVNET;
-use r402_svm::programs::TOKEN_2022_PROGRAM;
-use r402_svm::provider::{ChainError, LatestBlockhash, Simulation};
+use r402_svm::programs::{LOOKUP_TABLE_PROGRAM, TOKEN_2022_PROGRAM};
+use r402_svm::provider::{Account, ChainError, LatestBlockhash, Simulation};
 use r402_svm::verify::{Policy, Verifier};
 use r402_svm::wire::{ExactSvmExtra, ExactSvmPayload};
 use solana_hash::Hash;
@@ -146,7 +146,7 @@ async fn verify_happy_path_and_no_destination_account_lookup() {
             .provider
             .calls()
             .iter()
-            .any(|call| call == "simulate:false")
+            .any(|call| call == "simulate:false:false")
     );
 }
 
@@ -222,9 +222,11 @@ async fn mint_mismatch_when_decimals_differ() {
 
 async fn simulation_failure(error: ChainError) -> Rejection {
     let fixture = make_fixture();
-    fixture
-        .provider
-        .set_unsigned_simulation(Simulation { error: Some(error) });
+    fixture.provider.set_unsigned_simulation(Simulation {
+        units_consumed: 1,
+        error: Some(error),
+        inner_instructions: None,
+    });
     rejection_of(&fixture).await
 }
 
@@ -250,7 +252,9 @@ async fn transfer_custom_error_one_is_core_insufficient_funds() {
 async fn recipient_ata_missing_is_diagnosed_after_simulation_failure() {
     let fixture = make_fixture();
     fixture.provider.set_unsigned_simulation(Simulation {
+        units_consumed: 1,
         error: Some(ChainError::Other),
+        inner_instructions: None,
     });
     fixture.provider.remove_account(&fixture.ctx.merchant_ata());
     assert!(
@@ -264,7 +268,9 @@ async fn recipient_ata_missing_is_diagnosed_after_simulation_failure() {
 async fn recipient_ata_wrong_program_owner_is_diagnosed_after_simulation_failure() {
     let fixture = make_fixture();
     fixture.provider.set_unsigned_simulation(Simulation {
+        units_consumed: 1,
         error: Some(ChainError::Other),
+        inner_instructions: None,
     });
     fixture
         .provider
@@ -452,4 +458,192 @@ async fn verify_never_touches_the_fee_payer_key() {
     assert!(verifier.check(&fixture.request).await.unwrap().is_err());
     assert_eq!(fixture.submitter.sign_calls(), 0);
     assert_eq!(fixture.submitter.send_calls(), 0);
+}
+
+fn lookup_transaction(ctx: &Ctx, table: solana_address::Address) -> String {
+    let lookup_address = unique(45);
+    let mut instructions = good_instructions(ctx);
+    if let Some(memo) = instructions.get_mut(3) {
+        memo.accounts
+            .push(solana_transaction::AccountMeta::new_readonly(
+                lookup_address,
+                false,
+            ));
+    }
+    let table_account = solana_message::AddressLookupTableAccount {
+        key: table,
+        addresses: vec![lookup_address],
+    };
+    let message = solana_message::VersionedMessage::V0(
+        solana_message::v0::Message::try_compile(
+            &ctx.fee_address(),
+            &instructions,
+            &[table_account],
+            ctx.hash.clone(),
+        )
+        .unwrap(),
+    );
+    let transaction = solana_transaction::versioned::VersionedTransaction::try_new(
+        message,
+        &[&ctx.fee, &ctx.payer],
+    )
+    .unwrap();
+    base64::Engine::encode(
+        &base64::engine::general_purpose::STANDARD,
+        wincode::serialize(&transaction).unwrap(),
+    )
+}
+
+fn lookup_account_data(addresses: &[solana_address::Address]) -> Vec<u8> {
+    let mut data = vec![0_u8; 56];
+    for address in addresses {
+        data.extend_from_slice(address.as_ref());
+    }
+    data
+}
+
+fn request_with_transaction(fixture: &Fixture, transaction: String) -> PaymentRequest {
+    let mut request = fixture.request.clone();
+    request.payment_payload.payload = ExactSvmPayload { transaction }.to_object();
+    request
+}
+
+/// req: SCHEME-EXACT-SVM-082
+#[tokio::test]
+async fn valid_alt_transaction_verifies_after_resolution() {
+    let fixture = make_fixture();
+    let table = unique(44);
+    let lookup_address = unique(45);
+    fixture.provider.set_account(
+        table,
+        Account {
+            owner: LOOKUP_TABLE_PROGRAM,
+            lamports: 1,
+            data: lookup_account_data(&[lookup_address]),
+        },
+    );
+    let request = request_with_transaction(&fixture, lookup_transaction(&fixture.ctx, table));
+    let checked = verifier(&fixture).check(&request).await.unwrap().unwrap();
+    assert_eq!(checked.payer, fixture.ctx.payer_address());
+    assert!(
+        fixture
+            .provider
+            .calls()
+            .contains(&format!("account:{table}"))
+    );
+}
+
+/// req: SCHEME-EXACT-SVM-083
+#[tokio::test]
+async fn missing_malformed_wrong_owner_and_out_of_range_alts_fail_closed() {
+    use std::time::Duration;
+
+    use r402_core::ledger::MemoryLedger;
+    use r402_core::mechanism::{FacilitatorMechanism, VerifyContext};
+    use r402_core::settle::{Backoff, settle};
+    use r402_core::time::UnixTime;
+    use r402_core::wire::VerifyResponse;
+    use r402_svm::facilitator::{ExactSvmFacilitator, FacilitatorConfig};
+    use r402_testkit::time::ManualClock;
+
+    const CODE: &str = "smart_wallet_alt_resolution_not_available";
+    for account in [
+        None,
+        Some(Account {
+            owner: unique(90),
+            lamports: 1,
+            data: lookup_account_data(&[unique(45)]),
+        }),
+        Some(Account {
+            owner: LOOKUP_TABLE_PROGRAM,
+            lamports: 1,
+            data: vec![0_u8; 57],
+        }),
+        Some(Account {
+            owner: LOOKUP_TABLE_PROGRAM,
+            lamports: 1,
+            data: lookup_account_data(&[]),
+        }),
+    ] {
+        let fixture = make_fixture();
+        let table = unique(44);
+        if let Some(account) = account {
+            fixture.provider.set_account(table, account);
+        }
+        let request = request_with_transaction(&fixture, lookup_transaction(&fixture.ctx, table));
+        let now = UnixTime::from_secs(1_000);
+        let clock = Arc::new(ManualClock::new(now));
+        let submitter = Arc::new(fixture.submitter);
+        let mechanism = ExactSvmFacilitator::new(
+            network(),
+            fixture.provider,
+            Arc::<FakeSubmitter>::clone(&submitter),
+            Arc::<ManualClock>::clone(&clock),
+            FacilitatorConfig::default(),
+        )
+        .unwrap();
+        let rejection = mechanism
+            .verify(&request, &VerifyContext { now })
+            .await
+            .unwrap()
+            .unwrap_err();
+        let verified = serde_json::to_value(VerifyResponse::invalid(&rejection)).unwrap();
+        assert_eq!(verified["invalidReason"], CODE);
+
+        let ledger = MemoryLedger::new(1, Arc::<ManualClock>::clone(&clock));
+        let response = settle(
+            &request,
+            None,
+            mechanism.settlement(),
+            &ledger,
+            clock.as_ref(),
+            clock.as_ref(),
+            UnixTime::from_secs(1_060),
+            Backoff {
+                initial: Duration::from_secs(1),
+                max: Duration::from_secs(2),
+            },
+        )
+        .await
+        .unwrap();
+        assert!(!response.success);
+        assert_eq!(response.transaction, "");
+        assert_eq!(serde_json::to_value(response).unwrap()["errorReason"], CODE);
+        assert_eq!(submitter.sign_calls(), 0);
+        assert_eq!(submitter.send_calls(), 0);
+    }
+}
+
+/// req: SCHEME-EXACT-SVM-084
+#[tokio::test]
+async fn alt_lookup_transport_failure_is_a_fault_not_open_verification() {
+    let fixture = make_fixture();
+    let table = unique(44);
+    fixture.provider.fail_account(table);
+    let request = request_with_transaction(&fixture, lookup_transaction(&fixture.ctx, table));
+    assert!(verifier(&fixture).check(&request).await.is_err());
+}
+
+#[tokio::test]
+async fn invalid_buyer_signature_precedes_an_unavailable_lookup_table() {
+    use base64::Engine as _;
+    let fixture = make_fixture();
+    let table = unique(44);
+    fixture.provider.fail_account(table);
+    let mut tx = r402_svm::transaction::decode(&lookup_transaction(&fixture.ctx, table))
+        .unwrap()
+        .transaction()
+        .clone();
+    *tx.signatures.last_mut().unwrap() = solana_signature::Signature::default();
+    let request = request_with_transaction(
+        &fixture,
+        base64::engine::general_purpose::STANDARD.encode(wincode::serialize(&tx).unwrap()),
+    );
+    let error = verifier(&fixture)
+        .check(&request)
+        .await
+        .unwrap()
+        .unwrap_err();
+    assert!(error.is(&SvmErrorCode::SignatureInvalid));
+    assert_eq!(fixture.provider.calls(), Vec::<String>::new());
 }

@@ -168,6 +168,7 @@ fn corrupted_pages_fail_closed_at_open_or_first_use() {
 
 fn broadcast() -> Broadcast {
     Broadcast {
+        context: None,
         tx: TxRef::new("0xtx-malformed").unwrap(),
         payer: Some("0xpayer".to_owned()),
     }
@@ -230,11 +231,11 @@ fn a_schema_from_the_future_is_refused() {
     let path = dir.path().join("ledger.db");
     create_closed_ledger(&path);
     let conn = Connection::open(&path).unwrap();
-    conn.pragma_update(None, "user_version", 3).unwrap();
+    conn.pragma_update(None, "user_version", 4).unwrap();
     drop(conn);
     let observed = open_error(&path, Options::new(8));
     assert!(
-        matches!(observed, OpenError::UnsupportedVersion(3)),
+        matches!(observed, OpenError::UnsupportedVersion(4)),
         "version 3 is refused as unsupported, got {observed:?}"
     );
 }
